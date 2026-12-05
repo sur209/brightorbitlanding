@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#141a3a">
+<meta name="description" content="Lantern Pairs: uncover two paper lanterns per turn, find every matching pair and light up the whole night fair. A free memory game by Bright Orbit Games.">
+<link rel="canonical" href="https://brightorbitgames.com/lantern-pairs/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Lantern Pairs | Bright Orbit Games</title>
+<style>
+  :root { color-scheme: dark; --round: ui-rounded, "Arial Rounded MT Bold", "Nunito", "Quicksand", "Trebuchet MS", system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #141a3a; overflow: hidden; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-family: var(--round); color: #fff3d6; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #ov { position: fixed; inset: 0; z-index: 5; display: flex; box-sizing: border-box; overflow: auto;
+    padding: max(58px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    background: rgba(8, 10, 30, .55); }
+  #ov[hidden], #ov [hidden] { display: none !important; }
+  .panel { width: min(23rem, 100%); margin: auto; box-sizing: border-box; text-align: center; touch-action: auto;
+    background: linear-gradient(180deg, #232a5e, #1a1f48); border: 3px solid #e9b24f; border-radius: 22px; padding: 1.1rem 1.2rem 1.1rem;
+    box-shadow: 0 0 0 3px #6b3d12, 0 18px 50px rgba(0, 0, 0, .55), 0 0 60px rgba(255, 190, 90, .18); }
+  .logo { margin: 0 0 .3rem; font: 900 clamp(2.3rem, 11vw, 3rem)/.95 var(--round); color: #ffcf6a; text-shadow: 0 3px 0 #a3461f, 0 0 22px rgba(255, 180, 70, .55); }
+  .logo span { display: block; }
+  .logo span + span { color: #ff8a5c; }
+  #art { display: block; margin: 0 auto .35rem; }
+  .tag { margin: 0 0 .9rem; color: #e8dcc0; line-height: 1.35; font-weight: 600; }
+  h2 { margin: .1rem 0 .7rem; font: 900 1.6rem/1.1 var(--round); color: #ffcf6a; }
+  .btns { display: grid; gap: .55rem; }
+  button { font: 800 1rem/1.1 var(--round); cursor: pointer; padding: .8rem 1rem; border-radius: 14px; border: 0; background: #39407a; color: #fff3d6; box-shadow: 0 3px 0 #22275a; touch-action: manipulation; }
+  button:hover { background: #454d8e; }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #22275a; }
+  button.pri { background: linear-gradient(180deg, #ff8f5a, #e0533b); color: #fff; font-size: 1.15rem; box-shadow: 0 4px 0 #9a2e1e; text-shadow: 0 1px 0 rgba(100, 20, 10, .5); }
+  button.pri:hover { background: linear-gradient(180deg, #ffa070, #ea6448); }
+  button:focus-visible { outline: 3px solid #7fd6ff; outline-offset: 2px; }
+  button:disabled { cursor: default; opacity: .55; transform: none; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+  .sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .2rem 0 .1rem; }
+  .sizes button { padding: .5rem .2rem .45rem; border-radius: 12px; display: grid; gap: .15rem; font-size: .8rem; }
+  .sizes button b { font-size: 1.35rem; line-height: 1; color: #ffcf6a; }
+  .sizes button small { font-weight: 700; font-size: .72rem; color: #c9c3e6; min-height: 1em; }
+  .sizes button[aria-current="true"] { background: #5a4a9a; box-shadow: 0 3px 0 #2f2566, inset 0 0 0 2px #ffcf6a; }
+  .sizes button svg { width: 14px; height: 14px; margin: 0 auto; }
+  .lbl { margin: .55rem 0 .25rem; font-weight: 800; font-size: .85rem; color: #c9c3e6; text-transform: uppercase; letter-spacing: .06em; }
+  .langs { display: flex; gap: .4rem; justify-content: center; margin: .8rem 0 0; flex-wrap: wrap; }
+  .langs button { padding: .5rem .75rem; font-size: .85rem; border-radius: 12px; }
+  .langs button[aria-pressed="true"] { background: #e9b24f; color: #2a1606; box-shadow: 0 3px 0 #8a5a12; }
+  .help { text-align: left; margin: 0 0 1rem; padding-left: 1.1rem; color: #efe6cf; line-height: 1.42; font-weight: 600; font-size: .97rem; }
+  .help li { margin: .35rem 0; }
+  .stats { display: grid; gap: .4rem; margin: .2rem 0 .9rem; }
+  .stat { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: rgba(255, 255, 255, .07); border-radius: 12px; padding: .5rem .8rem; font-weight: 700; color: #d9d2ef; }
+  .stat b { color: #fff3d6; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .stat.tot b { color: #ffcf6a; font-size: 1.45rem; }
+  .rec { margin: 0 0 .6rem; color: #ffcf6a; font-weight: 900; font-size: 1.1rem; }
+  .rec:empty { display: none; }
+  .corner { position: fixed; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); z-index: 4; display: grid; place-items: center; box-sizing: border-box;
+    width: 44px; height: 44px; padding: 0; border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d12; color: #fff; font: 700 16px/1 system-ui, sans-serif; box-shadow: none; }
+  .corner:hover { background: #252a33; }
+  .corner:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #hud { position: fixed; z-index: 3; top: max(6px, env(safe-area-inset-top)); left: 56px; right: 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  #hud[hidden], #msg[hidden], #peek-btn[hidden], .corner[hidden] { display: none; }
+  .pill { display: flex; gap: .7rem; align-items: center; height: 44px; box-sizing: border-box; padding: 0 1rem; border-radius: 22px; background: rgba(10, 12, 34, .78); border: 1px solid #ffffff30;
+    font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 100%; }
+  .pill .sep { opacity: .4; }
+  #h-pairs { color: #ffcf6a; }
+  #msg { display: grid; gap: 4px; justify-items: center; padding: .35rem .9rem .45rem; border-radius: 14px; background: rgba(10, 12, 34, .72); font-weight: 800; font-size: 1rem; text-align: center; max-width: 100%; box-sizing: border-box; }
+  #msg i { display: block; width: 9rem; max-width: 100%; height: 5px; border-radius: 3px; background: #ffffff25; overflow: hidden; }
+  #msg i b { display: block; height: 100%; width: 100%; background: #ffcf6a; transform-origin: left; }
+  #msg i[hidden] { display: none; }
+  #peek-btn { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .5rem; padding: .7rem 1.2rem;
+    background: linear-gradient(180deg, #ffd27a, #e9a83f); color: #3a2006; box-shadow: 0 4px 0 #9a6418, 0 6px 16px rgba(0, 0, 0, .4); white-space: nowrap; }
+  #peek-btn:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 2px 0 #9a6418; }
+  #peek-btn:disabled { background: #5d5a78; color: #c8c4dc; box-shadow: 0 4px 0 #34324d; opacity: 1; }
+  #peek-btn svg { width: 24px; height: 24px; flex: none; }
+  @media (max-height: 540px) {
+    .panel { padding: .7rem 1rem; width: min(31rem, 100%); }
+    #art { display: none; } .logo { font-size: 2rem; } .logo span { display: inline; } .logo span + span { margin-left: .3em; }
+    .tag { margin-bottom: .5rem; } button { padding: .55rem .9rem; } .langs { margin-top: .5rem; }
+    .stats { grid-template-columns: repeat(3, 1fr); } .stat { flex-direction: column; gap: .1rem; padding: .35rem .4rem; font-size: .85rem; }
+    #s-done .btns, #s-pause .btns { grid-template-columns: 1fr 1fr; } .help { font-size: .9rem; line-height: 1.3; } h2 { font-size: 1.35rem; margin-bottom: .5rem; }
+  }
+</style>
+<style>
+  .arcade-back {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff45;
+    border-radius: 8px;
+    background: #0a0d12;
+    color: #fff;
+    font: 700 24px/1 system-ui, sans-serif;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .arcade-back:hover { background: #252a33; }
+  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="arcade-back" id="arcadeBack" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<button class="corner" id="pause-btn" type="button" hidden aria-label="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button>
+<canvas id="c" tabindex="0" aria-label="Lantern Pairs"></canvas>
+<div id="hud" hidden>
+  <div class="pill"><span id="h-pairs"></span><span class="sep">·</span><span id="h-turns"></span></div>
+  <div id="msg" hidden><span id="msg-t"></span><i id="msg-bar"><b></b></i></div>
+</div>
+<button id="peek-btn" type="button" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3.2"/></svg>
+  <span id="peek-lbl"></span>
+</button>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="sa"></div>
+<div id="ov">
+  <section class="panel" id="s-menu">
+    <svg id="art" width="150" height="74" viewBox="0 0 150 74" aria-hidden="true">
+      <defs><radialGradient id="lp-g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd780" stop-opacity=".7"/><stop offset="1" stop-color="#ffd780" stop-opacity="0"/></radialGradient>
+        <radialGradient id="lp-p" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff8e0"/><stop offset=".6" stop-color="#ffd98a"/><stop offset="1" stop-color="#ef9f45"/></radialGradient></defs>
+      <path d="M0 6 Q75 22 150 6" stroke="#8a7fb8" stroke-width="1.5" fill="none"/>
+      <g transform="translate(40 12)"><circle cx="0" cy="32" r="34" fill="url(#lp-g)"/><line x1="0" y1="0" x2="0" y2="8" stroke="#8a7fb8" stroke-width="1.5"/><rect x="-8" y="7" width="16" height="5" rx="1.5" fill="#3b2418"/><path d="M-11 12C-21 15-21 49-11 52H11C21 49 21 15 11 12Z" fill="url(#lp-p)"/><path d="M0 22 3 29 10 29 4.5 33.5 6.5 41 0 36.5-6.5 41-4.5 33.5-10 29-3 29Z" fill="#9a6a00"/><rect x="-7" y="52" width="14" height="4" rx="1.5" fill="#3b2418"/><path d="M0 56V62" stroke="#e0533b" stroke-width="2"/></g>
+      <g transform="translate(110 12)"><circle cx="0" cy="32" r="34" fill="url(#lp-g)"/><line x1="0" y1="0" x2="0" y2="8" stroke="#8a7fb8" stroke-width="1.5"/><rect x="-8" y="7" width="16" height="5" rx="1.5" fill="#3b2418"/><path d="M-11 12C-21 15-21 49-11 52H11C21 49 21 15 11 12Z" fill="url(#lp-p)"/><path d="M0 22 3 29 10 29 4.5 33.5 6.5 41 0 36.5-6.5 41-4.5 33.5-10 29-3 29Z" fill="#9a6a00"/><rect x="-7" y="52" width="14" height="4" rx="1.5" fill="#3b2418"/><path d="M0 56V62" stroke="#e0533b" stroke-width="2"/></g>
+      <g transform="translate(75 18)"><line x1="0" y1="-4" x2="0" y2="4" stroke="#8a7fb8" stroke-width="1.5"/><rect x="-7" y="3" width="14" height="4" rx="1.5" fill="#3b2418"/><path d="M-9 7C-18 10-18 40-9 43H9C18 40 18 10 9 7Z" fill="#7a1f2b"/><path d="M-13 18H13M-14 26H14M-13 34H13" stroke="#4e1019" stroke-width="1.2"/><rect x="-6" y="43" width="12" height="4" rx="1.5" fill="#3b2418"/></g>
+    </svg>
+    <div class="logo"><span data-t="logo1">Lantern</span><span data-t="logo2">Pairs</span></div>
+    <p class="tag" data-t="tagline"></p>
+    <div class="btns">
+      <button class="pri" id="go-play" type="button"></button>
+    </div>
+    <p class="lbl" data-t="sizeT"></p>
+    <div class="sizes" id="sizes"></div>
+    <div class="row2" style="margin-top:.6rem">
+      <button type="button" id="go-help" data-t="help"></button>
+      <button type="button" class="snd-btn"></button>
+    </div>
+    <div class="langs">
+      <button type="button" data-lang="es">Español</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="pt">Português</button>
+    </div>
+  </section>
+  <section class="panel" id="s-help" hidden>
+    <h2 data-t="helpT"></h2>
+    <ul class="help" id="help-list"></ul>
+    <div class="btns"><button class="pri" type="button" data-act="menu" data-t="back"></button></div>
+  </section>
+  <section class="panel" id="s-pause" hidden>
+    <h2 data-t="paused"></h2>
+    <p class="tag" id="p-size"></p>
+    <div class="btns">
+      <button class="pri" type="button" data-act="resume" data-t="resume"></button>
+      <button type="button" class="snd-btn"></button>
+      <button type="button" data-act="reshuffle" data-t="reshuffle"></button>
+      <button type="button" data-act="menu" data-t="menu"></button>
+    </div>
+  </section>
+  <section class="panel" id="s-done" hidden>
+    <h2 data-t="doneT"></h2>
+    <p class="rec" id="d-rec"></p>
+    <div class="stats">
+      <div class="stat tot"><span data-t="turns"></span><b id="d-turns"></b></div>
+      <div class="stat"><span data-t="time"></span><b id="d-time"></b></div>
+      <div class="stat"><span data-t="best"></span><b id="d-best"></b></div>
+    </div>
+    <div class="btns">
+      <button class="pri" type="button" data-act="next" id="d-next"></button>
+      <button type="button" data-act="repeat" data-t="repeat"></button>
+      <button type="button" data-act="menu" data-t="menu"></button>
+    </div>
+  </section>
+</div>
+<script>
+'use strict';
+/* =====================================================================
+   Lantern Pairs — Bright Orbit Games
+   Memoria: destapar dos faroles por turno y encontrar los pares.
+   Un solo archivo, sin dependencias. El bloque CORE (reglas y figuras)
+   no toca el DOM: lo usan también las pruebas de Node (tools/).
+   ===================================================================== */
+/*CORE-START*/
+const SIZES = [3, 6, 8, 10];          // pares por tablero
+const PREVIEW_T = [3, 4, 5, 6];       // segundos con todo a la vista antes del primer turno
+const CMP_MATCH_T = 0.55;             // comparación de un par correcto
+const CMP_MISS_T = 1.0;               // comparación de dos distintos (luego se tapan)
+const PEEK_T = 2.0;                   // «Mirar otra vez»
+const NFIG = 10;
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+/* Baraja por semilla: elige `pairs` figuras distintas y mezcla dos copias de cada una. */
+function makeDeck(pairs, seed) {
+  const r = rng(seed), figs = [];
+  for (let i = 0; i < NFIG; i++) figs.push(i);
+  for (let i = NFIG - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = figs[i]; figs[i] = figs[j]; figs[j] = t; }
+  const deck = [];
+  for (let k = 0; k < pairs; k++) deck.push(figs[k], figs[k]);
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+  return deck;
+}
+/* Fases: preview (todo a la vista) → first (primera elección) → second (segunda) →
+   compare (dos destapados, entrada bloqueada) → first … → done (tablero completo).
+   peek muestra el tablero y vuelve a la fase anterior. */
+function newGame(level, seed) {
+  const pairs = SIZES[level], n = pairs * 2;
+  return { level, pairs, seed: seed >>> 0, deck: makeDeck(pairs, seed), matched: new Array(n).fill(false), open: [],
+    phase: 'preview', t: PREVIEW_T[level], cmp: '', back: '', turns: 0, found: 0, misses: 0, peeks: 0, time: 0 };
+}
+function pick(g, i) {
+  if (!(i >= 0 && i < g.deck.length)) return 'bad';
+  if (g.phase !== 'first' && g.phase !== 'second') return 'blocked';
+  if (g.matched[i]) return 'matched';
+  if (g.open.indexOf(i) >= 0) return 'same';
+  if (g.phase === 'first') { g.open = [i]; g.phase = 'second'; return 'first'; }
+  g.open.push(i); g.turns++;
+  g.phase = 'compare';
+  if (g.deck[g.open[0]] === g.deck[i]) { g.cmp = 'match'; g.t = CMP_MATCH_T; }
+  else { g.cmp = 'miss'; g.t = CMP_MISS_T; g.misses++; }
+  return g.cmp;
+}
+function resolve(g) {
+  if (g.phase !== 'compare') return '';
+  const ev = g.cmp;
+  if (ev === 'match') { g.matched[g.open[0]] = g.matched[g.open[1]] = true; g.found++; }
+  g.open = []; g.cmp = ''; g.t = 0;
+  g.phase = g.found === g.pairs ? 'done' : 'first';
+  return g.phase === 'done' ? 'done' : ev;
+}
+function peek(g) {
+  if (g.phase !== 'first' && g.phase !== 'second') return false;
+  g.back = g.phase; g.phase = 'peek'; g.t = PEEK_T; g.peeks++;
+  return true;
+}
+/* Avanza los relojes. Devuelve el evento que cerró una fase ('' si ninguno). */
+function step(g, dt) {
+  const p = g.phase;
+  if (p === 'first' || p === 'second' || p === 'compare' || p === 'peek') g.time += dt;
+  if (p === 'preview') { g.t -= dt; if (g.t <= 0) { g.t = 0; g.phase = 'first'; return 'start'; } }
+  else if (p === 'compare') { g.t -= dt; if (g.t <= 0) return resolve(g); }
+  else if (p === 'peek') { g.t -= dt; if (g.t <= 0) { g.t = 0; g.phase = g.back || 'first'; g.back = ''; return 'peekEnd'; } }
+  return '';
+}
+/* Guardado: la comparación en curso se resuelve antes de guardar (un par visto cuenta). */
+function serialize(g) {
+  const c = { phase: g.phase, open: g.open.slice(), matched: g.matched.slice(), found: g.found, cmp: g.cmp, t: g.t, pairs: g.pairs, back: g.back };
+  if (c.phase === 'compare') resolve(c);
+  return { v: 1, level: g.level, seed: g.seed, deck: g.deck.slice(), matched: c.matched.map(m => m ? 1 : 0).join(''),
+    turns: g.turns, misses: g.misses, peeks: g.peeks, time: Math.round(g.time * 10) / 10 };
+}
+function deserialize(o) {
+  if (!o || o.v !== 1 || !(o.level >= 0 && o.level < SIZES.length) || (o.level | 0) !== o.level) return null;
+  const pairs = SIZES[o.level], n = pairs * 2;
+  if (!Array.isArray(o.deck) || o.deck.length !== n || typeof o.matched !== 'string' || o.matched.length !== n) return null;
+  const cnt = new Array(NFIG).fill(0), mcnt = new Array(NFIG).fill(0);
+  for (let i = 0; i < n; i++) {
+    const f = o.deck[i]; if (!(f >= 0 && f < NFIG) || (f | 0) !== f) return null;
+    cnt[f]++; if (o.matched[i] === '1') mcnt[f]++; else if (o.matched[i] !== '0') return null;
+  }
+  let distinct = 0, found = 0;
+  for (let f = 0; f < NFIG; f++) {
+    if (cnt[f] !== 0 && cnt[f] !== 2) return null;
+    if (cnt[f]) distinct++;
+    if (mcnt[f] === 1) return null;
+    if (mcnt[f] === 2) found++;
+  }
+  if (distinct !== pairs) return null;
+  const num = v => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 0;
+  const turns = Math.max(num(o.turns) | 0, found);
+  const g = { level: o.level, pairs, seed: (o.seed >>> 0), deck: o.deck.slice(), matched: o.matched.split('').map(ch => ch === '1'), open: [],
+    phase: 'first', t: 0, cmp: '', back: '', turns, found, misses: Math.min(num(o.misses) | 0, turns), peeks: num(o.peeks) | 0, time: num(o.time) };
+  if (found === pairs) g.phase = 'done';
+  else if (turns === 0) { g.phase = 'preview'; g.t = PREVIEW_T[g.level]; }
+  return g;
+}
+
+/* ---- Figuras: siluetas en polígonos (relleno «nonzero»), dentro de [-1, 1]. Cada una se
+   reconoce sin color; las pruebas las rasterizan y comparan entre sí. */
+function F_circ(cx, cy, r, n) { n = n || 36; const p = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; p.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } return p; }
+function F_ell(cx, cy, rx, ry, rot, n) {
+  n = n || 36; rot = rot || 0; const p = [], c = Math.cos(rot), s = Math.sin(rot);
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, x = Math.cos(a) * rx, y = Math.sin(a) * ry; p.push(cx + x * c - y * s, cy + x * s + y * c); }
+  return p;
+}
+function F_crescent(r1, c2x, c2y, r2, n) {
+  const d = Math.hypot(c2x, c2y), ang = Math.atan2(c2y, c2x);
+  const al = Math.acos((r1 * r1 + d * d - r2 * r2) / (2 * r1 * d));
+  const p = [];
+  for (let k = 0; k <= n; k++) { const a = ang + al + (Math.PI * 2 - 2 * al) * k / n; p.push(Math.cos(a) * r1, Math.sin(a) * r1); }
+  const a2 = Math.atan2(Math.sin(ang - al) * r1 - c2y, Math.cos(ang - al) * r1 - c2x);
+  const a1 = Math.atan2(Math.sin(ang + al) * r1 - c2y, Math.cos(ang + al) * r1 - c2x);
+  let da = ((a1 - a2) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  const mid = ang + Math.PI, near = a => Math.abs(Math.atan2(Math.sin(a - mid), Math.cos(a - mid)));
+  if (near(a2 + da / 2) > near(a2 + (da - Math.PI * 2) / 2)) da -= Math.PI * 2;
+  for (let k = 1; k < n; k++) { const a = a2 + da * k / n; p.push(c2x + Math.cos(a) * r2, c2y + Math.sin(a) * r2); }
+  return p;
+}
+function F_star(cx, cy, ro, ri, pts) { const p = []; for (let k = 0; k < pts * 2; k++) { const a = -Math.PI / 2 + k * Math.PI / pts, r = k % 2 ? ri : ro; p.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } return p; }
+function F_heart() { const p = []; for (let k = 0; k < 60; k++) { const t = k / 60 * Math.PI * 2, s = Math.sin(t); p.push(16 * s * s * s, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))); } return p; }
+function F_band(cx, cy, r1, r2, a0, a1) { const p = []; for (let k = 0; k <= 16; k++) { const a = a0 + (a1 - a0) * k / 16; p.push(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } for (let k = 16; k >= 0; k--) { const a = a0 + (a1 - a0) * k / 16; p.push(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); } return p; }
+function F_bar(x1, y1, x2, y2, w) { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), nx = -dy / l * w / 2, ny = dx / l * w / 2; return [x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny]; }
+const FIG_DEF = [
+  /* 0 luna */      () => [{ p: F_crescent(0.85, 0.42, -0.3, 0.7, 40) }],
+  /* 1 estrella */  () => [{ p: F_star(0, 0.06, 1, 0.42, 5) }],
+  /* 2 pez */       () => [{ p: F_ell(-0.18, 0, 0.62, 0.4) }, { p: [0.28, 0, 0.95, -0.52, 0.78, 0, 0.95, 0.52] }, { p: [-0.42, -0.33, 0.08, -0.36, -0.1, -0.64] }, { p: F_circ(-0.5, -0.08, 0.09, 16), h: 1 }],
+  /* 3 gato */      () => [{ p: F_circ(0, 0.12, 0.7) }, { p: [-0.7, -0.08, -0.62, -0.92, -0.12, -0.5] }, { p: [0.7, -0.08, 0.12, -0.5, 0.62, -0.92] },
+                           { p: F_ell(-0.26, 0.04, 0.09, 0.15, 0, 16), h: 1 }, { p: F_ell(0.26, 0.04, 0.09, 0.15, 0, 16), h: 1 }, { p: [-0.09, 0.3, 0.09, 0.3, 0, 0.42], h: 1 }],
+  /* 4 flor */      () => { const o = []; for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * Math.PI * 2 / 5; o.push({ p: F_circ(Math.cos(a) * 0.3, -0.45 + Math.sin(a) * 0.3, 0.22) }); }
+                           o.push({ p: F_circ(0, -0.45, 0.2) }, { p: F_circ(0, -0.45, 0.08, 16), h: 1 }, { p: F_bar(0, -0.3, 0, 0.98, 0.11) }, { p: F_ell(0.27, 0.42, 0.28, 0.1, -0.55) }, { p: F_ell(-0.27, 0.62, 0.28, 0.1, 0.55) }); return o; },
+  /* 5 corazón */   () => [{ p: F_heart() }],
+  /* 6 árbol */     () => [{ p: [0, -1, -0.42, -0.4, 0.42, -0.4] }, { p: [0, -0.66, -0.62, 0.08, 0.62, 0.08] }, { p: [0, -0.28, -0.82, 0.56, 0.82, 0.56] }, { p: [-0.14, 0.5, 0.14, 0.5, 0.14, 1, -0.14, 1] }],
+  /* 7 paraguas */  () => { const p = []; for (let k = 0; k <= 24; k++) { const a = Math.PI + Math.PI * k / 24; p.push(Math.cos(a) * 0.95, -0.15 + Math.sin(a) * 0.75); }
+                           for (let s = 3; s >= 0; s--) { const xc = -0.95 + 0.2375 * (2 * s + 1); for (let k = 1; k < 10; k++) { const a = Math.PI * k / 10; p.push(xc + Math.cos(a) * 0.2375, -0.15 - Math.sin(a) * 0.14); } }
+                           return [{ p }, { p: F_bar(0, -0.2, 0, 0.72, 0.1) }, { p: F_band(-0.17, 0.72, 0.22, 0.12, 0, Math.PI) }]; },
+  /* 8 mariposa */  () => [{ p: F_ell(-0.48, -0.32, 0.46, 0.36, -0.55) }, { p: F_ell(0.48, -0.32, 0.46, 0.36, 0.55) }, { p: F_ell(-0.34, 0.38, 0.3, 0.27, 0.5) }, { p: F_ell(0.34, 0.38, 0.3, 0.27, -0.5) },
+                           { p: F_ell(0, 0.05, 0.1, 0.6) }, { p: F_bar(-0.03, -0.5, -0.3, -0.95, 0.07) }, { p: F_bar(0.03, -0.5, 0.3, -0.95, 0.07) }],
+  /* 9 barco */     () => [{ p: [-0.98, 0.36, 0.98, 0.36, 0.62, 0.82, -0.62, 0.82] }, { p: [-0.04, -0.92, 0.04, -0.92, 0.04, 0.4, -0.04, 0.4] }, { p: [0.12, -0.86, 0.12, 0.26, 0.8, 0.26] },
+                           { p: [-0.12, -0.58, -0.12, 0.26, -0.62, 0.26] }, { p: [0.04, -0.92, 0.34, -0.83, 0.04, -0.74] }],
+];
+const FIG_INK = ['#2c3d94', '#8a5a00', '#0b6e7c', '#5d2f82', '#a8285c', '#b3261e', '#23702a', '#c2410c', '#1d56b0', '#5b3412'];
+function F_area(p) { let a = 0; for (let i = 0, n = p.length; i < n; i += 2) { const j = (i + 2) % n; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return a / 2; }
+function F_rev(p) { const q = []; for (let i = p.length - 2; i >= 0; i -= 2) q.push(p[i], p[i + 1]); return q; }
+/* Centra cada figura, la lleva a un lado mayor de 1,8 y orienta los polígonos (agujeros al revés). */
+function buildFigs() {
+  return FIG_DEF.map(fn => {
+    const polys = fn();
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const o of polys) if (!o.h) for (let i = 0; i < o.p.length; i += 2) { x0 = Math.min(x0, o.p[i]); x1 = Math.max(x1, o.p[i]); y0 = Math.min(y0, o.p[i + 1]); y1 = Math.max(y1, o.p[i + 1]); }
+    const s = 1.8 / Math.max(x1 - x0, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    return polys.map(o => {
+      let p = o.p.map((v, i) => (v - (i % 2 ? cy : cx)) * s);
+      const a = F_area(p); if ((o.h && a > 0) || (!o.h && a < 0)) p = F_rev(p);
+      return { p, h: !!o.h };
+    });
+  });
+}
+const FIGS = buildFigs();
+/*CORE-END*/
+
+/* ============================================================ guardado e idioma */
+const LANGS = ['es', 'en', 'pt'];
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ }
+  return null;
+}
+function storeJSON(k) { try { const s = store(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
+   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
+   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
+   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
+const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+function detectLang() {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
+  const saved = store('lanternpairs-lang'); if (LANGS.includes(saved)) return saved;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
+  if (TZ_ES.test(tz)) return 'es';
+  if (TZ_PT.test(tz)) return 'pt';
+  if (TZ_EN.test(tz)) return 'en';
+  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
+  return 'en';
+}
+const STR = {
+  es: {
+    title: 'Faroles Gemelos', logo1: 'Faroles', logo2: 'Gemelos', tagline: 'Destapa dos faroles por turno y enciende todos los pares.',
+    play: 'Jugar', playN: 'Jugar · {0} pares', cont: 'Continuar · {0} pares', sizeT: 'Tamaño', pairsW: 'pares', bestS: 'Mejor: {0}', lockedA: 'Bloqueado: completa {0} pares',
+    help: 'Ayuda', helpT: 'Cómo jugar', back: 'Volver', soundOn: 'Sonido: sí', soundOff: 'Sonido: no',
+    paused: 'Pausa', resume: 'Continuar', reshuffle: 'Barajar de nuevo', menu: 'Menú', sizeLine: 'Tablero de {0} pares',
+    pairsOf: 'Pares {0}/{1}', turnsN: 'Turnos {0}', memo: 'Memoriza los faroles', look: 'Mira bien…', hint: 'Elige dos faroles iguales', peek: 'Mirar otra vez',
+    doneT: '¡Feria iluminada!', turns: 'Turnos', time: 'Tiempo', best: 'Mejor', newBest: '¡Nuevo récord!', next: 'Siguiente: {0} pares', repeat: 'Repetir', again: 'Jugar otra vez',
+    helpL: ['Destapa dos faroles. Si son iguales, quedan encendidos.',
+      'Enciende todos los pares para iluminar la feria.',
+      '«Mirar otra vez» muestra el tablero un momento.',
+      'Táctil o ratón: toca un farol.',
+      'Teclado: flechas mueven · Espacio destapa · H mira · P pausa · M sonido.',
+      'Mando: cruceta mueve · A destapa · X mira · Start pausa.'],
+    figs: ['luna', 'estrella', 'pez', 'gato', 'flor', 'corazón', 'árbol', 'paraguas', 'mariposa', 'barco'],
+    liveMatch: '¡Par de {0}!', liveDone: 'Tablero completo',
+    backAria: 'Volver a Bright Orbit Games', canvasAria: 'Faroles Gemelos: juego de memoria', pauseAria: 'Pausa',
+  },
+  en: {
+    title: 'Lantern Pairs', logo1: 'Lantern', logo2: 'Pairs', tagline: 'Uncover two lanterns per turn and light up every pair.',
+    play: 'Play', playN: 'Play · {0} pairs', cont: 'Continue · {0} pairs', sizeT: 'Board size', pairsW: 'pairs', bestS: 'Best: {0}', lockedA: 'Locked: finish {0} pairs',
+    help: 'Help', helpT: 'How to play', back: 'Back', soundOn: 'Sound: on', soundOff: 'Sound: off',
+    paused: 'Paused', resume: 'Resume', reshuffle: 'Shuffle again', menu: 'Menu', sizeLine: 'Board of {0} pairs',
+    pairsOf: 'Pairs {0}/{1}', turnsN: 'Turns {0}', memo: 'Remember the lanterns', look: 'Take a look…', hint: 'Pick two matching lanterns', peek: 'Peek again',
+    doneT: 'The fair is lit!', turns: 'Turns', time: 'Time', best: 'Best', newBest: 'New best!', next: 'Next: {0} pairs', repeat: 'Play this size again', again: 'Play again',
+    helpL: ['Uncover two lanterns. If they match, they stay lit.',
+      'Light every pair to brighten the whole fair.',
+      '“Peek again” shows the board for a moment.',
+      'Touch or mouse: tap a lantern.',
+      'Keyboard: arrows move · Space uncovers · H peeks · P pause · M sound.',
+      'Gamepad: d-pad moves · A uncovers · X peeks · Start pause.'],
+    figs: ['moon', 'star', 'fish', 'cat', 'flower', 'heart', 'tree', 'umbrella', 'butterfly', 'boat'],
+    liveMatch: 'Pair of {0}!', liveDone: 'Board complete',
+    backAria: 'Back to Bright Orbit Games', canvasAria: 'Lantern Pairs: memory game', pauseAria: 'Pause',
+  },
+  pt: {
+    title: 'Lanternas Gêmeas', logo1: 'Lanternas', logo2: 'Gêmeas', tagline: 'Descubra duas lanternas por vez e acenda todos os pares.',
+    play: 'Jogar', playN: 'Jogar · {0} pares', cont: 'Continuar · {0} pares', sizeT: 'Tamanho', pairsW: 'pares', bestS: 'Melhor: {0}', lockedA: 'Bloqueado: complete {0} pares',
+    help: 'Ajuda', helpT: 'Como jogar', back: 'Voltar', soundOn: 'Som: sim', soundOff: 'Som: não',
+    paused: 'Pausa', resume: 'Continuar', reshuffle: 'Embaralhar de novo', menu: 'Menu', sizeLine: 'Tabuleiro de {0} pares',
+    pairsOf: 'Pares {0}/{1}', turnsN: 'Jogadas {0}', memo: 'Memorize as lanternas', look: 'Olhe bem…', hint: 'Escolha duas lanternas iguais', peek: 'Olhar de novo',
+    doneT: 'A feira acendeu!', turns: 'Jogadas', time: 'Tempo', best: 'Melhor', newBest: 'Novo recorde!', next: 'Próximo: {0} pares', repeat: 'Repetir', again: 'Jogar de novo',
+    helpL: ['Descubra duas lanternas. Se forem iguais, ficam acesas.',
+      'Acenda todos os pares para iluminar a feira.',
+      '“Olhar de novo” mostra o tabuleiro por um instante.',
+      'Toque ou mouse: toque numa lanterna.',
+      'Teclado: setas movem · Espaço descobre · H olha · P pausa · M som.',
+      'Controle: direcional move · A descobre · X olha · Start pausa.'],
+    figs: ['lua', 'estrela', 'peixe', 'gato', 'flor', 'coração', 'árvore', 'guarda-chuva', 'borboleta', 'barco'],
+    liveMatch: 'Par de {0}!', liveDone: 'Tabuleiro completo',
+    backAria: 'Voltar para Bright Orbit Games', canvasAria: 'Lanternas Gêmeas: jogo da memória', pauseAria: 'Pausa',
+  },
+};
+let LANG = detectLang();
+function tr(k, ...a) {
+  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
+  if (typeof s === 'string') a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
+  return s;
+}
+const fmtTime = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ============================================================ sonido (suave, senoidal) */
+const sfx = {
+  ctx: null, out: null, muted: store('lanternpairs-mute') === '1',
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : 0.25; this.out.connect(this.ctx.destination); } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) { this.muted = m; store('lanternpairs-mute', m ? '1' : '0'); if (this.out) this.out.gain.value = m ? 0 : 0.25; refreshTexts(); },
+  tone(f, d, type, v, when, f2) {
+    if (!this.ctx || this.muted) return;
+    const c = this.ctx, t = c.currentTime + (when || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.03);
+  },
+  flip() { this.tone(660, 0.14, 'triangle', 0.3); },
+  match() { this.tone(784, 0.4, 'sine', 0.35, 0.02); this.tone(1175, 0.55, 'sine', 0.25, 0.11); },
+  miss() { this.tone(392, 0.28, 'sine', 0.22, 0, 330); },
+  peek() { this.tone(523, 0.22, 'triangle', 0.2); this.tone(659, 0.26, 'triangle', 0.16, 0.08); },
+  start() { this.tone(587, 0.2, 'sine', 0.2); },
+  done() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.6, 'sine', 0.28, i * 0.11)); },
+};
+
+/* ============================================================ estado de la app */
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const A = {
+  scr: 'menu', G: null, t: 0, level: 0, noSave: false, cursor: 0, showCursor: false, doneT: 0,
+  flip: new Float32Array(20), pop: new Float32Array(20), wob: new Float32Array(20),
+  best: storeJSON('lanternpairs-best') || {}, cleared: parseInt(store('lanternpairs-cleared') || '-1', 10),
+  hud: '', lastRec: '',
+};
+if (!(A.cleared >= -1 && A.cleared < SIZES.length)) A.cleared = -1;
+const unlocked = () => Math.min(SIZES.length - 1, A.cleared + 1);
+
+/* ============================================================ dibujo */
+let W = 0, H = 0, DPR = 1;
+const L = { cols: 0, rows: 0, cw: 0, ch: 0, cellW: 0, cellH: 0, x0: 0, y0: 0, n: 0 };
+const SPR = { back: null, face: [], glow: null, w: 0, h: 0, bg: null };
+const FIG_PATH = FIGS.map(polys => { const p = new Path2D(); for (const o of polys) { p.moveTo(o.p[0], o.p[1]); for (let i = 2; i < o.p.length; i += 2) p.lineTo(o.p[i], o.p[i + 1]); p.closePath(); } return p; });
+function safe() { const s = getComputedStyle($('sa')); return { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 }; }
+function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * DPR)); c.height = Math.max(1, Math.ceil(h * DPR)); const x = c.getContext('2d'); x.scale(DPR, DPR); return [c, x]; }
+/* forma del farol: cuerpo abombado entre y0 e y1 */
+function bodyPath(c, cx, y0, y1, w) {
+  const hh = y1 - y0;
+  c.beginPath(); c.moveTo(cx - 0.3 * w, y0);
+  c.bezierCurveTo(cx - 0.53 * w, y0 + 0.07 * hh, cx - 0.53 * w, y1 - 0.07 * hh, cx - 0.3 * w, y1);
+  c.lineTo(cx + 0.3 * w, y1);
+  c.bezierCurveTo(cx + 0.53 * w, y1 - 0.07 * hh, cx + 0.53 * w, y0 + 0.07 * hh, cx + 0.3 * w, y0);
+  c.closePath();
+}
+const LY = { b0: 0.15, b1: 0.84 };   // cuerpo del farol, en fracción del alto
+function drawLantern(c, w, h, lit, fig) {
+  const cx = w / 2, y0 = h * LY.b0, y1 = h * LY.b1, ym = (y0 + y1) / 2;
+  c.strokeStyle = '#8a7fb8'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx, h * 0.09); c.stroke();
+  c.fillStyle = '#3b2418'; c.beginPath(); c.roundRect(cx - 0.24 * w, h * 0.085, 0.48 * w, h * 0.075, 3); c.fill();
+  c.fillStyle = '#d9a441'; c.fillRect(cx - 0.24 * w, h * 0.15, 0.48 * w, Math.max(1, h * 0.01));
+  bodyPath(c, cx, y0, y1, w);
+  let gr;
+  if (lit) { gr = c.createRadialGradient(cx, ym - h * 0.05, 1, cx, ym, w * 0.62); gr.addColorStop(0, '#fffbea'); gr.addColorStop(0.55, '#ffe3a1'); gr.addColorStop(1, '#f0a248'); }
+  else { gr = c.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); gr.addColorStop(0, '#4c1220'); gr.addColorStop(0.5, '#8a2838'); gr.addColorStop(1, '#4c1220'); }
+  c.fillStyle = gr; c.fill();
+  c.save(); bodyPath(c, cx, y0, y1, w); c.clip();
+  c.strokeStyle = lit ? 'rgba(170,100,30,.22)' : 'rgba(30,5,12,.45)'; c.lineWidth = Math.max(1, w * 0.012);
+  for (let k = 1; k <= 4; k++) { const yy = y0 + (y1 - y0) * k / 5; c.beginPath(); c.moveTo(cx - w / 2, yy - h * 0.012); c.quadraticCurveTo(cx, yy + h * 0.02, cx + w / 2, yy - h * 0.012); c.stroke(); }
+  c.restore();
+  c.strokeStyle = lit ? 'rgba(150,80,10,.5)' : 'rgba(20,4,10,.7)'; c.lineWidth = 1.5; bodyPath(c, cx, y0, y1, w); c.stroke();
+  c.fillStyle = '#3b2418'; c.beginPath(); c.roundRect(cx - 0.2 * w, y1 - 1, 0.4 * w, h * 0.06, 3); c.fill();
+  c.strokeStyle = '#d94a35'; c.lineWidth = Math.max(1.5, w * 0.025); c.lineCap = 'round';
+  c.beginPath(); for (const dx of [-0.05, 0, 0.05]) { c.moveTo(cx + dx * w, y1 + h * 0.06); c.lineTo(cx + dx * w * 1.3, h * 0.985); } c.stroke();
+  if (fig >= 0) {
+    const s = Math.min(0.36 * w, 0.29 * (y1 - y0));
+    c.save(); c.translate(cx, ym); c.scale(s, s); c.fillStyle = FIG_INK[fig]; c.fill(FIG_PATH[fig]); c.restore();
+  } else {
+    /* emblema igual en todos los faroles apagados */
+    const s = Math.min(0.12 * w, 0.09 * (y1 - y0));
+    c.save(); c.translate(cx, ym); c.fillStyle = 'rgba(233,178,79,.55)'; c.beginPath();
+    for (let k = 0; k < 8; k++) { const a = -Math.PI / 2 + k * Math.PI / 4, r = k % 2 ? s * 0.38 : s; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    c.closePath(); c.fill(); c.restore();
+  }
+}
+function buildSprites() {
+  const w = L.cw, h = L.ch; if (!w || !h) return;
+  SPR.w = w; SPR.h = h;
+  let x; [SPR.back, x] = mk(w, h); drawLantern(x, w, h, false, -1);
+  SPR.face = [];
+  for (let f = 0; f < NFIG; f++) { const [cv, cx2] = mk(w, h); drawLantern(cx2, w, h, true, f); SPR.face.push(cv); }
+  const gs = w * 2.1; [SPR.glow, x] = mk(gs, gs);
+  const g = x.createRadialGradient(gs / 2, gs / 2, 0, gs / 2, gs / 2, gs / 2);
+  g.addColorStop(0, 'rgba(255,210,110,.55)'); g.addColorStop(0.45, 'rgba(255,180,80,.2)'); g.addColorStop(1, 'rgba(255,170,70,0)');
+  x.fillStyle = g; x.fillRect(0, 0, gs, gs);
+}
+/* fondo: cielo, estrellas y la feria a lo lejos */
+const BULBS = 26;
+function buildBg() {
+  const [cv, c] = mk(W, H); SPR.bg = cv;
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d1230'); g.addColorStop(0.7, '#251c4a'); g.addColorStop(1, '#3a2350');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const r = rng(7);
+  for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(255,255,240,' + (0.25 + r() * 0.5).toFixed(2) + ')'; const s = r() < 0.15 ? 1.6 : 1; c.fillRect(r() * W, r() * H * 0.75, s, s); }
+  const gy = H - Math.min(70, H * 0.09);
+  c.fillStyle = '#0a0b20';
+  c.beginPath(); c.moveTo(0, H); c.lineTo(0, gy + 10);
+  const tents = Math.max(3, Math.round(W / 160));
+  for (let k = 0; k < tents; k++) { const x0 = k / tents * W, x1 = (k + 1) / tents * W, tw = x1 - x0; c.lineTo(x0 + tw * 0.1, gy + 10); c.lineTo(x0 + tw * 0.5, gy - 22 - (k % 2) * 10); c.lineTo(x0 + tw * 0.9, gy + 10); }
+  c.lineTo(W, gy + 10); c.lineTo(W, H); c.closePath(); c.fill();
+  const wx = W * 0.86, wy = gy - 18, wr = Math.min(46, W * 0.08);
+  c.strokeStyle = '#0a0b20'; c.lineWidth = 3; c.beginPath(); c.arc(wx, wy, wr, 0, Math.PI * 2); c.stroke();
+  c.lineWidth = 1.5; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx + Math.cos(a) * wr, wy + Math.sin(a) * wr); c.stroke(); }
+  c.lineWidth = 3; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx - wr * 0.6, gy + 12); c.moveTo(wx, wy); c.lineTo(wx + wr * 0.6, gy + 12); c.stroke();
+  SPR.bulbY = gy + 4;
+}
+function bulbPos(k) { const x = (k + 0.5) / BULBS * W; return [x, SPR.bulbY + Math.sin((k + 0.5) / BULBS * Math.PI * 6) * 4]; }
+function chooseGrid(n, bw, bh) {
+  let best = null;
+  for (let cols = 2; cols <= n; cols++) {
+    if (n % cols) continue; const rows = n / cols; if (rows < 2) continue;
+    const cw = Math.min(bw / cols * 0.88, bh / rows * 0.9 * 0.7, 150);
+    if (!best || cw > best.cw + 0.5) best = { cols, rows, cw };
+  }
+  return best;
+}
+function layout() {
+  W = window.innerWidth; H = window.innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  const sf = safe();
+  const top = sf.t + 58 + 40, bottom = sf.b + 74, left = sf.l + 8, right = sf.r + 8;
+  const n = A.G ? A.G.deck.length : 6;
+  const bw = Math.max(100, W - left - right), bh = Math.max(100, H - top - bottom);
+  const gd = chooseGrid(n, bw, bh);
+  L.cols = gd.cols; L.rows = gd.rows; L.n = n;
+  L.cw = Math.floor(gd.cw); L.ch = Math.floor(gd.cw / 0.7);
+  L.cellW = Math.min(bw / gd.cols, L.cw / 0.8); L.cellH = Math.min(bh / gd.rows, L.ch / 0.9);
+  L.x0 = left + (bw - L.cellW * gd.cols) / 2; L.y0 = top + (bh - L.cellH * gd.rows) / 2;
+  buildSprites(); buildBg();
+}
+function cellRect(i) { const c = i % L.cols, r = Math.floor(i / L.cols); return { x: L.x0 + c * L.cellW, y: L.y0 + r * L.cellH, w: L.cellW, h: L.cellH }; }
+function hitCard(px, py) {
+  if (!A.G) return -1;
+  const c = Math.floor((px - L.x0) / L.cellW), r = Math.floor((py - L.y0) / L.cellH);
+  if (c < 0 || r < 0 || c >= L.cols || r >= L.rows) return -1;
+  return r * L.cols + c;
+}
+/* partículas: reserva fija */
+const PARTS = []; for (let i = 0; i < 90; i++) PARTS.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, t: 0, max: 1, c: '' });
+function sparkle(x, y, n, col) {
+  if (reduceMotion) n = Math.ceil(n / 3);
+  for (let k = 0; k < n; k++) {
+    const p = PARTS.find(q => !q.on); if (!p) return;
+    const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 110;
+    p.on = true; p.x = x; p.y = y; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s - 40; p.t = 0; p.max = 0.6 + Math.random() * 0.5; p.c = col || '#ffd77a';
+  }
+}
+function shown(G, i) { return G.matched[i] || G.open.indexOf(i) >= 0 || G.phase === 'preview' || G.phase === 'peek'; }
+function render() {
+  if (!W || !H) return;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (SPR.bg) ctx.drawImage(SPR.bg, 0, 0, W, H); else { ctx.fillStyle = '#141a3a'; ctx.fillRect(0, 0, W, H); }
+  const G = A.G;
+  /* guirnalda de la feria: se enciende con los pares encontrados */
+  const prog = G ? G.found / G.pairs : 0, lit = Math.round(prog * BULBS);
+  ctx.strokeStyle = '#2c2550'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let k = 0; k < BULBS; k++) { const [x, y] = bulbPos(k); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+  for (let k = 0; k < BULBS; k++) {
+    const [x, y] = bulbPos(k), on = k < lit;
+    if (on && SPR.glow) { const gs = 34; ctx.globalAlpha = 0.8; ctx.drawImage(SPR.glow, x - gs / 2, y - gs / 2, gs, gs); ctx.globalAlpha = 1; }
+    ctx.fillStyle = on ? ['#ffd77a', '#ff9a6a', '#9fe3ff', '#c8a6ff'][k % 4] : '#3b3560';
+    ctx.beginPath(); ctx.arc(x, y, on ? 3.2 : 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!G || A.scr === 'menu' || A.scr === 'help') return drawParts();
+  /* alambres de cada fila */
+  ctx.strokeStyle = '#6d64a0'; ctx.lineWidth = 1.5;
+  for (let r = 0; r < L.rows; r++) {
+    const y = L.y0 + r * L.cellH + (L.cellH - L.ch) / 2;
+    ctx.beginPath(); ctx.moveTo(L.x0 - 6, y); ctx.quadraticCurveTo(L.x0 + L.cellW * L.cols / 2, y + 10, L.x0 + L.cellW * L.cols + 6, y); ctx.stroke();
+  }
+  const w = L.cw, h = L.ch;
+  for (let i = 0; i < G.deck.length; i++) {
+    const rc = cellRect(i), cx = rc.x + rc.w / 2, top = rc.y + (rc.h - h) / 2;
+    const sag = 10 * (1 - Math.pow((cx - (L.x0 + L.cellW * L.cols / 2)) / (L.cellW * L.cols / 2 + 6), 2)) * 0.5;
+    const f = A.flip[i];
+    let rot = 0;
+    if (!reduceMotion) rot = Math.sin(A.t * 1.3 + i * 1.7) * 0.025 + A.wob[i] * Math.sin(A.t * 28) * 0.09;
+    const pop = 1 + A.pop[i] * 0.1;
+    ctx.save(); ctx.translate(cx, top + sag); ctx.rotate(rot); ctx.scale(pop, pop);
+    if (G.matched[i]) { const gs = w * 2.1, a = 0.75 + Math.sin(A.t * 2 + i) * 0.15; ctx.globalAlpha = a; ctx.drawImage(SPR.glow, -gs / 2, h * 0.5 - gs / 2, gs, gs); ctx.globalAlpha = 1; }
+    if (reduceMotion) {
+      ctx.drawImage(SPR.back, -w / 2, 0, w, h);
+      if (f > 0) { ctx.globalAlpha = f; ctx.drawImage(SPR.face[G.deck[i]], -w / 2, 0, w, h); ctx.globalAlpha = 1; }
+    } else {
+      const sx = Math.abs(Math.cos(f * Math.PI)) || 0.001;
+      ctx.scale(sx, 1);
+      ctx.drawImage(f < 0.5 ? SPR.back : SPR.face[G.deck[i]], -w / 2, 0, w, h);
+      ctx.scale(1 / sx, 1);
+    }
+    if (G.open.indexOf(i) >= 0 && f > 0.5) {
+      ctx.strokeStyle = G.cmp === 'match' ? '#ffe58a' : '#ffffff'; ctx.lineWidth = 3;
+      bodyPath(ctx, 0, h * LY.b0 - 4, h * LY.b1 + 4, w * 1.1); ctx.stroke();
+    }
+    ctx.restore();
+    if (A.showCursor && i === A.cursor && (A.scr === 'play' || A.scr === 'pause')) {
+      ctx.save(); ctx.strokeStyle = '#7fd6ff'; ctx.lineWidth = 3; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.roundRect(rc.x + 3, rc.y + 2, rc.w - 6, rc.h - 4, 12); ctx.stroke(); ctx.restore();
+    }
+  }
+  drawParts();
+}
+function drawParts() {
+  for (const p of PARTS) if (p.on) {
+    const k = 1 - p.t / p.max; ctx.globalAlpha = Math.max(0, k); ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 1.5 + 2 * k, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ============================================================ interfaz */
+function show(scr) {
+  A.scr = scr;
+  for (const id of ['menu', 'help', 'pause', 'done']) $('s-' + id).hidden = id !== scr;
+  $('ov').hidden = scr === 'play';
+  const inGame = scr === 'play';
+  $('hud').hidden = !(inGame || scr === 'pause' || scr === 'done');
+  $('peek-btn').hidden = !inGame; $('pause-btn').hidden = !inGame;
+  if (scr === 'menu') refreshMenu();
+  if (inGame) canvas.focus({ preventScroll: true });
+  else { const b = $('s-' + scr) && $('s-' + scr).querySelector('button.pri'); if (b && (A.kbd || A.pad)) b.focus({ preventScroll: true }); }
+  updateHud(true);
+}
+function refreshTexts() {
+  document.documentElement.lang = LANG;
+  document.title = tr('title') + ' | Bright Orbit Games';
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
+  document.querySelectorAll('.snd-btn').forEach(b => { b.textContent = sfx.muted ? tr('soundOff') : tr('soundOn'); });
+  document.querySelectorAll('.langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false'));
+  $('help-list').innerHTML = ''; for (const l of tr('helpL')) { const li = document.createElement('li'); li.textContent = l; $('help-list').appendChild(li); }
+  $('peek-lbl').textContent = tr('peek');
+  canvas.setAttribute('aria-label', tr('canvasAria'));
+  const a = $('arcadeBack'); a.setAttribute('aria-label', tr('backAria')); a.setAttribute('title', tr('backAria'));
+  $('pause-btn').setAttribute('aria-label', tr('pauseAria'));
+  if (A.G) $('p-size').textContent = tr('sizeLine', A.G.pairs);
+  refreshMenu(); updateHud(true);
+  if (A.scr === 'done') fillDone();
+}
+const LOCK_SVG = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="6" width="9" height="7" rx="1.5" fill="#c9c3e6"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="#c9c3e6" stroke-width="1.6"/></svg>';
+function refreshMenu() {
+  const sv = loadSaved();
+  $('go-play').textContent = sv ? tr('cont', SIZES[sv.level]) : tr('playN', SIZES[Math.min(A.level, unlocked())]);
+  const box = $('sizes'); box.innerHTML = '';
+  SIZES.forEach((n, lv) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.size = lv;
+    const open = lv <= unlocked(), best = A.best[n];
+    b.innerHTML = '<b>' + n + '</b><span>' + tr('pairsW') + '</span><small>' + (open ? (best ? tr('bestS', best) : '') : LOCK_SVG) + '</small>';
+    if (!open) { b.disabled = true; b.setAttribute('aria-label', n + ' ' + tr('pairsW') + '. ' + tr('lockedA', SIZES[lv - 1])); }
+    if (lv === Math.min(A.level, unlocked()) && !sv) b.setAttribute('aria-current', 'true');
+    box.appendChild(b);
+  });
+}
+function updateHud(force) {
+  const G = A.G; if (!G) return;
+  const key = G.found + '|' + G.turns + '|' + G.phase + '|' + LANG + '|' + (G.open.length);
+  if (force || key !== A.hud) {
+    A.hud = key;
+    $('h-pairs').textContent = tr('pairsOf', G.found, G.pairs);
+    $('h-turns').textContent = tr('turnsN', G.turns);
+    $('peek-btn').disabled = !(G.phase === 'first' || G.phase === 'second');
+    let m = '', bar = false;
+    if (G.phase === 'preview') { m = tr('memo'); bar = true; }
+    else if (G.phase === 'peek') { m = tr('look'); bar = true; }
+    else if (G.level === 0 && G.turns === 0 && G.open.length === 0 && (G.phase === 'first')) m = tr('hint');
+    $('msg').hidden = !m || A.scr === 'done'; $('msg-t').textContent = m; $('msg-bar').hidden = !bar;
+  }
+  if (G.phase === 'preview' || G.phase === 'peek') {
+    const tot = G.phase === 'preview' ? PREVIEW_T[G.level] : PEEK_T;
+    $('msg-bar').firstChild.style.transform = 'scaleX(' + Math.max(0, G.t / tot).toFixed(3) + ')';
+  }
+}
+function announce(s) { $('live').textContent = s; }
+function loadSaved() { return deserialize(storeJSON('lanternpairs-save')); }
+function saveGame() {
+  if (!A.G || A.noSave) return;
+  if (A.G.phase === 'done' && A.scr === 'done') { store('lanternpairs-save', null); return; }
+  store('lanternpairs-save', JSON.stringify(serialize(A.G)));
+}
+function startBoard(level, seed, from) {
+  A.level = level;
+  A.G = from || newGame(level, seed === undefined ? (Math.random() * 4294967296) >>> 0 : seed);
+  A.flip.fill(0); A.pop.fill(0); A.wob.fill(0); A.doneT = 0;
+  for (let i = 0; i < A.G.deck.length; i++) if (A.G.matched[i]) A.flip[i] = 1;
+  if (A.cursor >= A.G.deck.length) A.cursor = 0;
+  for (const p of PARTS) p.on = false;
+  layout();
+  $('p-size').textContent = tr('sizeLine', A.G.pairs);
+  show('play');
+  if (A.G.phase === 'done') { A.doneT = 0.2; }
+  else { sfx.start(); saveGame(); }
+}
+function finishBoard() {
+  const G = A.G, n = G.pairs;
+  A.lastRec = '';
+  if (!A.noSave) {
+    if (!A.best[n] || G.turns < A.best[n]) { if (A.best[n]) A.lastRec = tr('newBest'); A.best[n] = G.turns; store('lanternpairs-best', JSON.stringify(A.best)); }
+    if (G.level > A.cleared) { A.cleared = G.level; store('lanternpairs-cleared', String(A.cleared)); }
+    store('lanternpairs-save', null);
+  }
+  fillDone(); show('done');
+}
+function fillDone() {
+  const G = A.G; if (!G) return;
+  $('d-turns').textContent = G.turns; $('d-time').textContent = fmtTime(G.time);
+  $('d-best').textContent = A.best[G.pairs] || G.turns; $('d-rec').textContent = A.lastRec ? tr('newBest') : '';
+  const last = G.level >= SIZES.length - 1;
+  $('d-next').textContent = last ? tr('again') : tr('next', SIZES[G.level + 1]);
+}
+function onEvent(ev) {
+  const G = A.G;
+  if (ev === 'start') { sfx.start(); }
+  if (ev === 'match' || ev === 'done') {
+    const pair = A.lastPair || [];
+    for (const i of pair) { A.pop[i] = 1; const rc = cellRect(i); sparkle(rc.x + rc.w / 2, rc.y + rc.h / 2, 14); }
+    announce(tr('liveMatch', tr('figs')[G.deck[pair[0]]]));
+    saveGame();
+  }
+  if (ev === 'miss') { sfx.miss(); saveGame(); }
+  if (ev === 'done') {
+    sfx.done(); announce(tr('liveDone')); A.doneT = 1.4;
+    for (let k = 0; k < 4; k++) { const rc = cellRect(Math.floor(Math.random() * G.deck.length)); sparkle(rc.x + rc.w / 2, rc.y + rc.h / 2, 12, ['#ffd77a', '#ff9a6a', '#9fe3ff', '#c8a6ff'][k]); }
+  }
+}
+function tryPick(i) {
+  const G = A.G; if (!G || A.scr !== 'play') return 'off';
+  const r = pick(G, i);
+  if (r === 'first' || r === 'match' || r === 'miss') {
+    sfx.flip(); announce(tr('figs')[G.deck[i]]);
+    if (r === 'match') { sfx.match(); A.lastPair = G.open.slice(); }
+    if (r === 'miss') { for (const j of G.open) A.wob[j] = 1; }
+    updateHud();
+  }
+  return r;
+}
+function tryPeek() {
+  const G = A.G; if (!G || A.scr !== 'play') return false;
+  const ok = peek(G); if (ok) { sfx.peek(); updateHud(true); }
+  return ok;
+}
+function pauseGame() { if (A.scr !== 'play') return; saveGame(); show('pause'); }
+function resumeGame() { if (A.scr !== 'pause') return; show('play'); }
+function moveCursor(dx, dy) {
+  if (!A.G) return;
+  if (!A.showCursor) { A.showCursor = true; return; }
+  let c = A.cursor % L.cols, r = Math.floor(A.cursor / L.cols);
+  c = Math.max(0, Math.min(L.cols - 1, c + dx)); r = Math.max(0, Math.min(L.rows - 1, r + dy));
+  A.cursor = r * L.cols + c;
+}
+function act(a) {
+  sfx.unlock();
+  if (a === 'menu') { if (A.scr === 'pause' || A.scr === 'play') saveGame(); show('menu'); }
+  else if (a === 'resume') resumeGame();
+  else if (a === 'reshuffle') { const lv = A.G ? A.G.level : 0; store('lanternpairs-save', null); startBoard(lv); }
+  else if (a === 'repeat') startBoard(A.G.level);
+  else if (a === 'next') startBoard(Math.min(SIZES.length - 1, A.G.level + 1));
+}
+
+/* ============================================================ entrada */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  sfx.unlock();
+  if (b.dataset.act) act(b.dataset.act);
+  else if (b.dataset.lang) { LANG = b.dataset.lang; store('lanternpairs-lang', LANG); refreshTexts(); }
+  else if (b.dataset.size !== undefined) { const lv = +b.dataset.size; if (lv <= unlocked()) { A.noSave = false; store('lanternpairs-save', null); startBoard(lv); } }
+  else if (b.classList.contains('snd-btn')) sfx.setMuted(!sfx.muted);
+  else if (b.id === 'go-play') { A.noSave = false; const sv = loadSaved(); if (sv) startBoard(sv.level, 0, sv); else startBoard(Math.min(A.level, unlocked())); }
+  else if (b.id === 'go-help') show('help');
+  else if (b.id === 'pause-btn') pauseGame();
+  else if (b.id === 'peek-btn') { tryPeek(); canvas.focus({ preventScroll: true }); }
+});
+canvas.addEventListener('pointerdown', e => {
+  sfx.unlock();
+  if (A.scr !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault();
+  A.showCursor = false;
+  const i = hitCard(e.clientX, e.clientY);
+  if (i >= 0) { A.cursor = i; tryPick(i); }
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+function menuNav(d) {
+  const sec = $('s-' + A.scr); if (!sec) return;
+  const it = Array.from(sec.querySelectorAll('button')).filter(b => !b.hidden && !b.disabled && b.offsetParent !== null), i = it.indexOf(document.activeElement);
+  if (it.length) it[i < 0 ? 0 : (i + d + it.length) % it.length].focus();
+}
+function backAct() { if (A.scr === 'pause') resumeGame(); else if (A.scr === 'help') show('menu'); else if (A.scr === 'done') act('menu'); }
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.code; A.kbd = true;
+  if (k === 'KeyM') { if (!e.repeat) { sfx.unlock(); sfx.setMuted(!sfx.muted); } return; }
+  if (k === 'Escape' || k === 'KeyP') { if (e.repeat) return; e.preventDefault(); if (A.scr === 'play') pauseGame(); else backAct(); return; }
+  if (A.scr !== 'play') {
+    if (k === 'ArrowDown' || k === 'ArrowRight') { e.preventDefault(); menuNav(1); } else if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); menuNav(-1); }
+    return;
+  }
+  const onBtn = e.target && e.target.tagName === 'BUTTON';
+  if (k === 'ArrowLeft') { e.preventDefault(); moveCursor(-1, 0); }
+  else if (k === 'ArrowRight') { e.preventDefault(); moveCursor(1, 0); }
+  else if (k === 'ArrowUp') { e.preventDefault(); moveCursor(0, -1); }
+  else if (k === 'ArrowDown') { e.preventDefault(); moveCursor(0, 1); }
+  else if (k === 'Space' || k === 'Enter') { if (onBtn) return; e.preventDefault(); sfx.unlock(); if (!e.repeat) { A.showCursor = true; tryPick(A.cursor); } }
+  else if (k === 'KeyH') { e.preventDefault(); sfx.unlock(); if (!e.repeat) tryPeek(); }
+});
+/* mando: cruceta o stick mueve, A destapa, X mira, Start pausa; en los menús cruceta, A y B */
+const PADP = {}, PADN = {};
+function pollPad() {
+  const ps = navigator.getGamepads ? navigator.getGamepads() : null; if (!ps) return;
+  let gp = null; for (let i = 0; i < ps.length; i++) if (ps[i] && ps[i].connected) { gp = ps[i]; break; }
+  if (!gp) return;
+  const bt = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  PADN.u = bt(12) || ay < -0.6; PADN.d = bt(13) || ay > 0.6; PADN.l = bt(14) || ax < -0.6; PADN.r = bt(15) || ax > 0.6;
+  PADN.a = bt(0); PADN.b = bt(1); PADN.x = bt(2) || bt(3); PADN.st = bt(9);
+  const hit = k => PADN[k] && !PADP[k];
+  if (Object.keys(PADN).some(hit)) { A.pad = true; sfx.unlock(); }
+  if (hit('st')) { if (A.scr === 'play') pauseGame(); else if (A.scr === 'pause') resumeGame(); }
+  else if (A.scr === 'play') {
+    if (hit('l')) moveCursor(-1, 0); if (hit('r')) moveCursor(1, 0); if (hit('u')) moveCursor(0, -1); if (hit('d')) moveCursor(0, 1);
+    if (hit('a')) { A.showCursor = true; tryPick(A.cursor); } if (hit('x')) tryPeek();
+  } else {
+    if (hit('u') || hit('l')) menuNav(-1); if (hit('d') || hit('r')) menuNav(1);
+    if (hit('a')) { const f = document.activeElement; if (f && f.tagName === 'BUTTON') f.click(); else menuNav(0); }
+    if (hit('b')) backAct();
+  }
+  for (const k in PADN) PADP[k] = PADN[k];
+}
+window.addEventListener('blur', () => pauseGame());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); saveGame(); } });
+window.addEventListener('pagehide', saveGame);
+window.addEventListener('resize', layout);
+
+/* ============================================================ bucle (60 Hz fijos) */
+const DT = 1 / 60;
+function tick() {
+  pollPad();
+  if (A.scr === 'pause') return;
+  A.t += DT;
+  const G = A.G;
+  if (A.scr === 'play' && G) {
+    const ev = step(G, DT);
+    if (ev) onEvent(ev);
+    if (A.doneT > 0) { A.doneT -= DT; if (A.doneT <= 0) finishBoard(); }
+    updateHud();
+  }
+  if (G) {
+    const sp = DT / (reduceMotion ? 0.15 : 0.22);
+    for (let i = 0; i < G.deck.length; i++) {
+      const tg = shown(G, i) ? 1 : 0;
+      A.flip[i] = tg > A.flip[i] ? Math.min(tg, A.flip[i] + sp) : Math.max(tg, A.flip[i] - sp);
+      if (A.pop[i] > 0) A.pop[i] = Math.max(0, A.pop[i] - DT * 2.5);
+      if (A.wob[i] > 0) A.wob[i] = Math.max(0, A.wob[i] - DT * 3);
+    }
+  }
+  for (const p of PARTS) if (p.on) { if ((p.t += DT) >= p.max) { p.on = false; continue; } p.vy += 160 * DT; p.x += p.vx * DT; p.y += p.vy * DT; }
+}
+let last = performance.now(), acc = 0;
+function update(dt) { acc += dt; let n = 0; while (acc >= DT - 1e-6 && n++ < 36000) { tick(); acc -= DT; } if (acc < 0) acc = 0; }
+function frame(now) {
+  requestAnimationFrame(frame);
+  let d = (now - last) / 1000; last = now; if (d > 0.1) d = 0.1;
+  if (!W || !H) layout();
+  update(d); render();
+}
+
+/* ============================================================ gancho de pruebas */
+window.LP = {
+  get state() { return A.G; }, get scr() { return A.scr; }, get app() { return A; }, get layout() { return L; },
+  update(dt) { update(dt); render(); }, render,
+  reset(level, seed) { A.noSave = true; startBoard(level || 0, seed === undefined ? 1 : seed); return A.G; },
+  pick: tryPick, peek: tryPeek, pause: pauseGame, resume: resumeGame, save: saveGame,
+  cardCenter(i) { const r = cellRect(i); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; },
+  serialize: () => A.G && serialize(A.G), SIZES, PREVIEW_T, FIGS, STR,
+};
+
+/* ============================================================ arranque */
+(function boot() {
+  refreshTexts();
+  layout();
+  const m = /^#pares-(\d+)$/.exec(location.hash || '');
+  if (m && SIZES.indexOf(+m[1]) >= 0) { A.noSave = true; startBoard(SIZES.indexOf(+m[1])); }
+  else { const sv = loadSaved(); A.level = sv ? sv.level : unlocked(); show('menu'); }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
