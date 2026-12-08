@@ -334,19 +334,22 @@ const CURVES = {
    st/ac/re: arranque, activo y recuperación (cuadros de 60 Hz). hb: [x desde el centro hacia adelante, y desde los pies, ancho, alto].
    b: P (daño de puño) o K (daño de patada). tr: barra que entrena. lvl: nivel en que se desbloquea. */
 const MOVES = {
-  p1: { st: 4, ac: 3, re: 9, mul: 1, b: 'P', hb: [4, -52, 32, 18], fx: 'push', tr: 'F', lvl: 1 },
-  p2: { st: 4, ac: 3, re: 10, mul: 1, b: 'P', hb: [4, -52, 34, 18], fx: 'push', tr: 'F', lvl: 1 },
-  hook: { st: 7, ac: 4, re: 16, mul: 1.8, b: 'P', hb: [2, -54, 36, 22], fx: 'far', tr: 'F', lvl: 5, fin: true },
-  kick: { st: 7, ac: 4, re: 14, mul: 1, b: 'K', hb: [4, -38, 48, 18], fx: 'push', tr: 'A', lvl: 1 },
+  p1: { st: 4, ac: 3, re: 9, mul: 1, b: 'P', hb: [4, -52, 32, 18], fx: 'push', tr: 'F', lvl: 1, walk: true },
+  p2: { st: 4, ac: 3, re: 10, mul: 1, b: 'P', hb: [4, -52, 34, 18], fx: 'push', tr: 'F', lvl: 1, walk: true },
+  hook: { st: 7, ac: 4, re: 16, mul: 1.8, b: 'P', hb: [2, -54, 36, 22], fx: 'far', tr: 'F', lvl: 5, fin: true, walk: true },
+  kick: { st: 7, ac: 4, re: 14, mul: 1, b: 'K', hb: [4, -38, 48, 18], fx: 'push', tr: 'A', lvl: 1, walk: true },
   ap: { st: 4, ac: 3, re: 10, mul: 0.9, b: 'P', hb: [2, -50, 32, 22], fx: 'air', tr: 'F', lvl: 1, air: true },
   ak: { st: 5, ac: 30, re: 10, mul: 1.2, b: 'K', hb: [0, -30, 36, 30], fx: 'air', tr: 'A', lvl: 1, air: true, untilLand: true },
   sweep: { st: 8, ac: 5, re: 16, mul: 0.8, b: 'K', hb: [0, -18, 48, 18], fx: 'down', tr: 'A', lvl: 3 },
   up: { st: 5, ac: 4, re: 18, mul: 1.5, b: 'P', hb: [-2, -74, 32, 46], fx: 'launch', tr: 'F', lvl: 7, fin: true },
   burst: { st: 12, ac: 6, re: 20, mul: 3, b: 'P', radius: 180, fx: 'down', tr: 'FA', lvl: 13, inv: true },
   spin: { st: 6, ac: 8, re: 12, mul: 1.4, b: 'K', hb: [-44, -42, 88, 28], fx: 'air', tr: 'A', lvl: 17, air: true },
-  ck1: { st: 6, ac: 4, re: 12, mul: 1, b: 'K', hb: [4, -38, 48, 18], fx: 'push', tr: 'A', lvl: 22 },
-  ck2: { st: 8, ac: 5, re: 18, mul: 2.2, b: 'K', hb: [2, -50, 50, 24], fx: 'launch2', tr: 'A', lvl: 22, fin: true },
+  ck1: { st: 6, ac: 4, re: 12, mul: 1, b: 'K', hb: [4, -38, 48, 18], fx: 'push', tr: 'A', lvl: 22, walk: true },
+  ck2: { st: 8, ac: 5, re: 18, mul: 2.2, b: 'K', hb: [2, -50, 50, 24], fx: 'launch2', tr: 'A', lvl: 22, fin: true, walk: true },
 };
+/* Golpes de pie (walk: true): se puede seguir avanzando mientras salen, más lento. Hacia atrás no: el golpe
+   compromete hasta su recuperación, que se corta caminando hacia atrás. La Barrida, el Uppercut y el Estallido son quietos. */
+const WALK_ATK = 0.7;
 /* Golpes nuevos por nivel (para las tarjetas). */
 const UNLOCKS = [[3, 'sweep'], [5, 'hook'], [7, 'up'], [10, 'dbl'], [13, 'burst'], [17, 'spin'], [22, 'combo']];
 const hasMove = (pr, lvl) => pr.L >= lvl;
@@ -439,9 +442,9 @@ const TRAMOS = [
 ];
 /* Ajuste fino del daño de los rivales en cada tramo (multiplica su daño base). Lo calcula tools/ajuste.cjs con el bot torpe
    para que, con el nivel recomendado, se gane cerca del 80 % (más en el primer escenario). */
-const TRAMO_DMG = [1, 1.28, 0.75, 0.78, 0.75, 1.27, 1.01, 0.98, 0.88, 0.88, 1.09, 0.88, 0.84, 1.29, 1.1, 0.76, 0.76, 0.78, 0.75, 0.62, 0.76, 0.71, 0.68, 0.69, 0.65, 0.74, 0.66, 0.62, 0.69, 0.58];
+const TRAMO_DMG = [1, 1.41, 0.94, 1, 1.21, 1.64, 1.36, 1.37, 1.31, 1.02, 1.49, 1.27, 0.95, 1.41, 1.56, 0.95, 0.82, 0.88, 0.82, 0.86, 0.95, 0.79, 0.82, 0.71, 1.02, 0.87, 0.82, 0.76, 0.73, 0.66];
 /* En la Segunda tinta y después, el daño se multiplica además por esto (lo calcula tools/ajuste.cjs). */
-const CICLO_DMG = [2.26, 2.69, 1.99, 1.84, 1.77, 1.77]; /* Segunda tinta en adelante, por escenario (tools/ajuste.cjs … ciclo) */
+const CICLO_DMG = [1.46, 2.4, 2.11, 2.01, 1.67, 1.74]; /* Segunda tinta en adelante, por escenario (tools/ajuste.cjs … ciclo) */
 const isSolid = t => t === '#' || t === '>' || t === '<';
 const isOne = t => t === '=' || t === 'b';
 const tramoInfo = i => { const j = i % 30; return { cycle: Math.floor(i / 30) + 1, scene: Math.floor(j / 5), tramo: j % 5, boss: j % 5 === 4 }; };
@@ -701,7 +704,9 @@ function stepPlayer(G) {
   /* andar */
   if (!p.mv) { if (I.left && !I.right) p.f = -1; else if (I.right && !I.left) p.f = 1; }
   const dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
-  if (p.onGround && (p.crouch || atkGround)) p.vx = approach(p.vx, 0, PHYS.fric * DT);
+  const walkAtk = atkGround && p.onGround && MOVES[p.mv].walk && dir === p.f;
+  if (walkAtk) p.vx = approach(p.vx, dir * spd * WALK_ATK, PHYS.accG * DT);
+  else if (p.onGround && (p.crouch || atkGround)) p.vx = approach(p.vx, 0, PHYS.fric * DT);
   else if (p.mv === 'ak') { /* la patada voladora sigue su diagonal */ }
   else if (dir) p.vx = approach(p.vx, dir * spd, (p.onGround ? PHYS.accG : PHYS.accA) * DT);
   else if (p.onGround) p.vx = approach(p.vx, 0, PHYS.fric * DT);
@@ -1679,7 +1684,7 @@ function runPose(out, ph, k, t) {
   return out;
 }
 function easePose(cur, tgt, k) { for (let i = 0; i < 9; i++) cur[i] += (tgt[i] - cur[i]) * k; }
-const TMP = new Array(9).fill(0);
+const TMP = new Array(9).fill(0), TMP2 = new Array(9).fill(0);
 /* Puntos del esqueleto. f = 1 mira a la derecha. */
 function skel(P, x, y, f, sc, ground) {
   const r = D2R;
@@ -2383,7 +2388,15 @@ function drawPlayer(g, th) {
   if (lying) tgt = PZ.lie;
   else if (G.phase === 'clear') tgt = PZ.win;
   else if (p.st === 'hurt') tgt = PZ.hurt;
-  else if (p.mv) { const m = MOVES[p.mv], nm = MOVE_POSE[p.mv]; tgt = p.mvF <= m.st ? (PZ[nm + 'w'] || PZ.idle) : PZ[nm]; rate = p.mvF <= m.st ? 0.45 : 0.6; }
+  else if (p.mv) {
+    const m = MOVES[p.mv], nm = MOVE_POSE[p.mv]; tgt = p.mvF <= m.st ? (PZ[nm + 'w'] || PZ.idle) : PZ[nm]; rate = p.mvF <= m.st ? 0.45 : 0.6;
+    /* puño caminando: brazos y torso del golpe, piernas de la carrera */
+    if (m.walk && m.b === 'P' && p.onGround && Math.abs(p.vx) > 15) {
+      PV.ph += Math.abs(p.vx) * dt / 34 * Math.PI; runPose(TMP2, PV.ph, Math.min(1, Math.abs(p.vx) / 200), UI.time);
+      for (let i = 0; i < 9; i++) if (i < 5) TMP2[i] = tgt[i];
+      tgt = TMP2;
+    }
+  }
   else if (!p.onGround) tgt = p.vy < 0 ? PZ.jump : PZ.fall;
   else if (p.crouch) tgt = PZ.crouch;
   else if (Math.abs(p.vx) > 15) { PV.ph += Math.abs(p.vx) * dt / 34 * Math.PI; tgt = runPose(TMP, PV.ph, Math.min(1, Math.abs(p.vx) / 200), UI.time); rate = 0.5; }
