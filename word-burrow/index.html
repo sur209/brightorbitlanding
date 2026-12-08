@@ -214,7 +214,7 @@ const STR = {
     title: 'Palabra del Día', practice: 'Práctica', back_arcade: 'Volver a Bright Orbit Games', canvas: 'Palabra del Día: tablero de 6 intentos y teclado',
     help: 'Cómo jugar', stats: 'Estadísticas', opts: 'Opciones', hint: 'Pista', menu: 'Menú', close: 'Cerrar', language: 'Idioma', sound: 'Sonido',
     contrast: 'Alto contraste', yes: 'Sí', no: 'No', to_practice: 'Jugar práctica', to_daily: 'Volver a la palabra del día', another: 'Otra palabra',
-    m_short: 'Faltan letras', m_list: 'No está en la lista', m_hint_soon: 'La pista se abre en el tercer intento', m_hint_day: 'Ya usaste la pista de hoy',
+    m_short: 'Faltan letras', m_list: 'No está en la lista', m_enter: 'Apretá ENTER para probar la palabra', m_none: 'Ninguna de esas letras está en la palabra', m_hint_soon: 'La pista se abre en el tercer intento', m_hint_day: 'Ya usaste la pista de hoy',
     m_hint_max: 'Ya usaste las 2 pistas de esta palabra', m_hint_all: 'Ya encontraste todas las letras en su lugar', m_hint: 'La letra {0} va en el lugar {1}',
     m_copied: 'Resultado copiado', m_nocopy: 'No se pudo copiar', m_daily_done: 'Ya jugaste la palabra de hoy',
     win: ['¡Increíble!', '¡Genial!', '¡Muy bien!', '¡Bien hecho!', '¡Lo lograste!', '¡Justo a tiempo!'], lose: 'La palabra era', won_in: 'Adivinaste en {0} de 6',
@@ -237,7 +237,7 @@ const STR = {
     title: 'Word Burrow', practice: 'Practice', back_arcade: 'Back to Bright Orbit Games', canvas: 'Word Burrow: six-try board and keyboard',
     help: 'How to play', stats: 'Statistics', opts: 'Options', hint: 'Hint', menu: 'Menu', close: 'Close', language: 'Language', sound: 'Sound',
     contrast: 'High contrast', yes: 'On', no: 'Off', to_practice: 'Play practice', to_daily: "Back to today's word", another: 'Another word',
-    m_short: 'Not enough letters', m_list: 'Not in word list', m_hint_soon: 'The hint opens on your third try', m_hint_day: "You already used today's hint",
+    m_short: 'Not enough letters', m_list: 'Not in word list', m_enter: 'Press ENTER to try the word', m_none: 'None of those letters are in the word', m_hint_soon: 'The hint opens on your third try', m_hint_day: "You already used today's hint",
     m_hint_max: 'You already used both hints for this word', m_hint_all: 'You already found every letter in place', m_hint: 'The letter {0} goes in spot {1}',
     m_copied: 'Result copied', m_nocopy: 'Could not copy', m_daily_done: "You already played today's word",
     win: ['Incredible!', 'Brilliant!', 'Great!', 'Well done!', 'You got it!', 'Phew!'], lose: 'The word was', won_in: 'Solved in {0} of 6',
@@ -260,7 +260,7 @@ const STR = {
     title: 'Palavra do Dia', practice: 'Prática', back_arcade: 'Voltar para Bright Orbit Games', canvas: 'Palavra do Dia: tabuleiro de 6 tentativas e teclado',
     help: 'Como jogar', stats: 'Estatísticas', opts: 'Opções', hint: 'Dica', menu: 'Menu', close: 'Fechar', language: 'Idioma', sound: 'Som',
     contrast: 'Alto contraste', yes: 'Sim', no: 'Não', to_practice: 'Jogar prática', to_daily: 'Voltar para a palavra do dia', another: 'Outra palavra',
-    m_short: 'Faltam letras', m_list: 'Não está na lista', m_hint_soon: 'A dica abre na terceira tentativa', m_hint_day: 'Você já usou a dica de hoje',
+    m_short: 'Faltam letras', m_list: 'Não está na lista', m_enter: 'Aperte ENTRA para testar a palavra', m_none: 'Nenhuma dessas letras está na palavra', m_hint_soon: 'A dica abre na terceira tentativa', m_hint_day: 'Você já usou a dica de hoje',
     m_hint_max: 'Você já usou as 2 dicas desta palavra', m_hint_all: 'Você já achou todas as letras no lugar', m_hint: 'A letra {0} vai na posição {1}',
     m_copied: 'Resultado copiado', m_nocopy: 'Não foi possível copiar', m_daily_done: 'Você já jogou a palavra de hoje',
     win: ['Incrível!', 'Genial!', 'Muito bem!', 'Mandou bem!', 'Conseguiu!', 'Por pouco!'], lose: 'A palavra era', won_in: 'Acertou em {0} de 6',
@@ -363,7 +363,7 @@ function recomputeKeys() {
 }
 function setGame(o) {
   G.rows = (o.rows || []).slice(); G.evals = G.rows.map(w => evaluate(w, G.answer)); G.hints = (o.hints || []).slice();
-  G.cur = ''; G.done = !!o.done; G.won = !!o.won; G.reveal = null; G.shake = 0; G.leaves = []; G.endAt = 0;
+  G.cur = ''; G.done = !!o.done; G.won = !!o.won; G.reveal = null; G.shake = 0; G.leaves = []; G.endAt = 0; G.fullT = 0; G.nudged = false;
   G.tilo = { pose: G.done ? (G.won ? 'cheer' : 'sad') : 'idle', t: 0, peek: 0 };
   recomputeKeys();
 }
@@ -408,10 +408,12 @@ function back() {
 }
 function enter() {
   if (busy()) return { ok: false, reason: 'busy' };
+  G.nudged = true;                                   /* ya sabe que hay que apretar ENTER: no se lo recordamos */
   if (G.cur.length < LEN) { G.shake = REDUCE ? 0 : 0.42; toast(tr('m_short')); sfx.bad(); return { ok: false, reason: 'short' }; }
   if (!isValid(G.lang, G.cur)) { G.shake = REDUCE ? 0 : 0.42; toast(tr('m_list')); sfx.bad(); return { ok: false, reason: 'list' }; }
   const w = G.cur, e = evaluate(w, G.answer);
   G.rows.push(w); G.evals.push(e); G.cur = '';
+  if (!OPTS.ent && !G.test) { OPTS.ent = 1; saveOpts(); }   /* ya probó una palabra alguna vez: no hace falta recordarle ENTER */
   const dur = REDUCE ? 0.05 : REVEAL_GAP * (LEN - 1) + REVEAL_ONE;
   G.reveal = { row: G.rows.length - 1, t: 0, dur, peeked: false };
   e.forEach((s, i) => sfx.stone(s, REDUCE ? 0 : i * REVEAL_GAP + REVEAL_ONE * 0.55));
@@ -422,6 +424,7 @@ function afterReveal() {
   recomputeKeys();
   const won = e.every(s => s === 2);
   if (won || G.rows.length >= TRIES) finish(won);
+  else if (e.every(s => s === 0)) toast(tr('m_none'));   /* todo tierra oscura: que se note que la fila sí se probó */
   persist(); updateUI();
 }
 function finish(won) {
@@ -651,7 +654,10 @@ function drawKeys() {
     let fill = '#6A5646', txt = '#F7EEE2', mark = 0;
     if (st === 2) { fill = P.c2; txt = P.t2; mark = 2; } else if (st === 1) { fill = P.c1; txt = P.t1; mark = 1; } else if (st === 0) { fill = OPTS.hc ? '#1A1817' : '#2E241D'; txt = OPTS.hc ? '#6E6A66' : '#7D6E63'; }
     if (k.c === 'ENTER' || k.c === 'BACK') { fill = '#8A6F52'; }
+    const ready = k.c === 'ENTER' && G.cur.length === LEN && !busy();   /* fila llena: ENTER se enciende */
+    if (ready) { fill = OPTS.hc ? '#FFFFFF' : '#F2C14E'; txt = '#2A1A06'; }
     const down = pressed.k === k && pressed.t > 0 ? 2 : 0;
+    if (ready) { const a = REDUCE ? 0.85 : 0.55 + 0.45 * Math.sin(G.t * 6); cx.strokeStyle = `rgba(255, 226, 140, ${a})`; cx.lineWidth = 3; rr(cx, k.x - 3, k.y - 3 + down, k.w + 6, k.h + 6, 10); cx.stroke(); }
     cx.fillStyle = 'rgba(0, 0, 0, .3)'; rr(cx, k.x, k.y + 3, k.w, k.h, 7); cx.fill();
     cx.fillStyle = fill; rr(cx, k.x, k.y + down, k.w, k.h, 7); cx.fill();
     cx.fillStyle = txt; cx.textAlign = 'center'; cx.textBaseline = 'middle';
@@ -729,6 +735,8 @@ function update(dt) {
   for (let i = 0; i < LEN; i++) if (G.typeT[i] > 0) G.typeT[i] = Math.max(0, G.typeT[i] - dt);
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
   if (pressed.t > 0) pressed.t -= dt;
+  /* fila llena y quieta 3 s sin probarla: recordar ENTER (una vez, y solo a quien nunca probó una palabra) */
+  if (G.cur.length === LEN && !busy()) { G.fullT += dt; if (G.fullT >= 3 && !G.nudged && !OPTS.ent) { G.nudged = true; toast(tr('m_enter')); } } else G.fullT = 0;
   if (G.reveal) {
     const R = G.reveal; R.t += dt;
     if (!R.peeked) { const e = G.evals[R.row]; const firstIn = e.indexOf(2);
