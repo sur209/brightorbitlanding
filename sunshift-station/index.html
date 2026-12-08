@@ -1,0 +1,1498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a101a">
+<meta name="description" content="Restore a solar-powered space station in a free incremental game. Route power, automate production, and bring the station back to life.">
+<link rel="canonical" href="https://brightorbitgames.com/sunshift-station/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Sunshift Station | Bright Orbit Games</title>
+<style>
+  :root { color-scheme: dark; --bg:#0a101a; --panel:#111a29; --well:#0c1422; --line:#2b394e; --muted:#a7b7cb;
+    --ink:#f4f5f6; --amber:#ffc18a; --teal:#9fe3df; --blue:#a8c7ff; --peach:#ffb995;
+    --mono:ui-monospace, 'Cascadia Mono', Consolas, monospace; accent-color:#ffbc83; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:radial-gradient(ellipse at 32% 0,#17283c 0,transparent 43rem),var(--bg); color:var(--ink);
+    font: 400 15px/1.5 system-ui,sans-serif; padding:0 max(14px,env(safe-area-inset-right)) max(34px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
+  button,input,select { font:inherit; }
+  button,.jump,select { min-height:44px; min-width:44px; touch-action:manipulation; }
+  button,.jump,select { color:var(--ink); background:#1b293c; border:1px solid #3a4c65; border-radius:7px; font-weight:650; }
+  button,select { cursor:pointer; padding:7px 12px; }
+  button:hover:not([aria-disabled="true"]),.jump:hover { background:#293e56; }
+  button[aria-disabled="true"] { background:#172131; border-color:#2b394e; color:#a7b7cb; cursor:default; }
+  :focus-visible { outline:2px solid var(--teal); outline-offset:3px; }
+  a { color:inherit; }
+  h1,h2,h3,p { margin:0; }
+  h2 { font-size:1.13rem; line-height:1.22; }
+  h3 { font-size:1rem; line-height:1.25; }
+  .mono { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  .muted { color:var(--muted); }
+  .small { font-size:.82rem; }
+  .sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  [hidden] { display:none !important; }
+  .arcade-back {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff45;
+    border-radius: 8px;
+    background: #0a0d12;
+    color: #fff;
+    font: 700 24px/1 system-ui, sans-serif;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .arcade-back:hover { background: #252a33; }
+  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .shell { max-width:1320px; margin:auto; }
+  header { min-height:98px; padding:max(19px,env(safe-area-inset-top)) 0 15px; display:flex; gap:15px;
+    align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); margin-bottom:18px; }
+  .identity { display:flex; align-items:center; gap:14px; min-width:0; }
+  .emblem { width:43px; height:43px; flex:none; display:grid; place-items:center; color:#1e1720;
+    border-radius:10px; border:1px solid #ffdcaf; background:linear-gradient(140deg,#ffe2ad,#ff9e62); font-size:25px; }
+  h1 { font-size:clamp(1.55rem,3.2vw,2.65rem); letter-spacing:-.054em; line-height:1.02; font-weight:770; }
+  .strap { color:var(--muted); margin-top:5px; font-size:.86rem; }
+  .toolbar { display:flex; gap:7px; align-items:center; }
+  .toolbar button { padding-inline:11px; }
+  .toolbar .icon { font-size:1.06rem; }
+  .board { display:grid; grid-template-columns:minmax(0,1.42fr) minmax(0,1fr); gap:14px; align-items:start; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; min-width:0; overflow:hidden; }
+  .pad { padding:16px; }
+  .heading { display:flex; align-items:center; justify-content:space-between; gap:9px; margin-bottom:11px; flex-wrap:wrap; }
+  .kicker { color:var(--amber); text-transform:uppercase; font:700 .73rem/1.35 var(--mono); letter-spacing:.105em; }
+  .pill { display:inline-flex; gap:6px; align-items:center; color:var(--teal); border:1px solid #33555e;
+    border-radius:5px; padding:3px 6px; background:#112b35; font:700 .72rem/1.3 var(--mono); }
+  .pill.warn { color:var(--amber); background:#33252c; border-color:#785341; }
+  #objective { grid-area:1 / 2; min-height:184px; border-top:2px solid #efa566; }
+  #station { grid-area:1 / 1 / 3; }
+  #inventory { grid-area:3 / 1; }
+  #grid { grid-area:2 / 2 / 6; }
+  #upgrades { grid-area:4 / 1; }
+  #log { grid-area:5 / 1; }
+  canvas { display:block; width:100%; aspect-ratio: 8 / 5; background:#060d1a; border-block:1px solid var(--line); }
+  .station-band { padding:12px 15px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .station-key { padding:10px 14px; display:flex; gap:7px 16px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  .station-key span { white-space:nowrap; }
+  .mark { color:var(--amber); margin-right:4px; }
+  details summary { min-height:44px; display:flex; align-items:center; gap:9px; cursor:pointer; touch-action:manipulation; font-weight:700; }
+  details summary::before { content:'▸'; color:var(--amber); }
+  details[open] summary::before { content:'▾'; }
+  .modules { padding:0 14px; }
+  .module-list { margin:0 0 12px; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px 10px; list-style:none; }
+  .module-list li { display:flex; align-items:baseline; gap:6px; }
+  .module-list .restored { color:var(--teal); }
+  .storage { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .reservoir { display:grid; align-content:start; gap:5px; background:var(--well); border:1px solid var(--line); padding:11px; border-radius:7px; }
+  .stock-number { font:700 clamp(.85rem,2.1vw,1.23rem)/1.3 var(--mono); letter-spacing:-.04em; overflow-wrap:anywhere; }
+  progress { width:100%; height:5px; border:0; border-radius:10px; overflow:hidden; background:#263347; color:var(--resource,var(--teal)); }
+  progress::-webkit-progress-bar { background:#263347; }
+  progress::-webkit-progress-value { background:var(--resource,var(--teal)); }
+  progress::-moz-progress-bar { background:var(--resource,var(--teal)); }
+  .res0 { --resource:#ffc18a; } .res1 { --resource:#a1c6ff; } .res2 { --resource:#a0e2d4; }
+  .material { color:var(--resource); font-weight:700; }
+  .goal-title { font-size:clamp(1.22rem,2.35vw,1.78rem); letter-spacing:-.031em; margin-bottom:4px; }
+  .goal-lead { color:var(--muted); margin-bottom:11px; }
+  .cost { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin:9px 0; }
+  .cost span { background:var(--well); border:1px solid var(--line); padding:5px 5px; border-radius:5px;
+    font:650 .75rem/1.35 var(--mono); overflow-wrap:anywhere; }
+  .cost .enough { border-color:#385b55; }
+  .cost b { color:var(--resource); }
+  .actions { display:flex; gap:7px; flex-wrap:wrap; align-items:center; }
+  .primary { border-color:#ffc492; background:#ffbc83; color:#201726; }
+  .primary:hover:not([aria-disabled="true"]) { color:#201726; background:#ffd1a6; }
+  .status { margin-top:8px; color:var(--muted); }
+  .grid-state { display:grid; gap:4px; margin-bottom:8px; padding:10px; border:1px solid var(--line); border-radius:7px; background:var(--well); }
+  .grid-state.warn { border-color:#785341; }
+  .grid-row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .settings label { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
+  .settings input { width:19px; height:19px; flex:none; margin:0 3px; }
+  label select { max-width:100%; }
+  .machine { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--line); }
+  .machine h3 { margin-bottom:4px; }
+  .machine .rate { color:var(--teal); }
+  .stepper { display:flex; flex-wrap:nowrap; align-items:center; gap:4px; }
+  .stepper button { padding:0; font-size:1.25rem; }
+  .stepper output { min-width:43px; text-align:center; font:700 .78rem/1.4 var(--mono); }
+  .grid-links { display:flex; justify-content:space-between; gap:4px 10px; align-items:center; flex-wrap:wrap; }
+  .jump { display:inline-flex; align-items:center; padding:7px 9px; text-decoration:none; }
+  .upgrade-list { display:grid; gap:9px; }
+  .upgrade { padding:9px 10px; border:1px solid var(--line); border-radius:7px; background:var(--well); }
+  .upgrade .cost span { background:var(--panel); }
+  .order-list { display:grid; gap:6px; margin-top:9px; }
+  .order-list button { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:3px 9px; text-align:left; }
+  .progress-counts { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--muted); margin-top:7px; }
+  .progress-counts b { color:var(--ink); }
+  .notice { margin-bottom:12px; border:1px solid #785341; background:#2d222b; padding:9px 12px; border-radius:8px; }
+  .notice.success { border-color:#33555e; background:#112b35; }
+  .notice .actions { margin-top:6px; }
+  #log ol { padding-left:22px; }
+  dialog { width:min(480px,calc(100% - 28px)); color:var(--ink); background:var(--panel); border:1px solid #52637b;
+    border-radius:12px; padding:20px; max-height:calc(100% - 28px); overflow:auto; }
+  dialog::backdrop { background:#050914d9; }
+  dialog .actions { margin-top:15px; }
+  dialog p + p { margin-top:9px; }
+  dialog h2 { margin-bottom:10px; }
+  #ending-canvas { border:1px solid var(--line); border-radius:7px; margin:0 0 13px; }
+  @media (max-width:660px) {
+    header { padding-top:max(10px,env(safe-area-inset-top)); margin-bottom:12px; min-height:63px; gap:7px; }
+    .identity { padding-left:43px; }
+    .emblem,.strap { display:none; }
+    .toolbar { gap:4px; }
+    .toolbar button { padding:4px; }
+    .board { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
+    .pad { padding:12px; }
+    .station-band { padding:9px 12px; }
+    .reservoir { padding:7px; }
+    .module-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .stock-number { font-size:.92rem; }
+  }
+  @media (orientation:landscape) and (min-width:560px) and (max-width:660px) {
+    .board { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
+  }
+  @media (min-width:661px) and (max-width:1440px) {
+    header { padding-left:45px; }
+  }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
+</style>
+</head>
+<body>
+<a class="arcade-back" id="arcade-back" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<div class="shell">
+  <header>
+    <div class="identity">
+      <div class="emblem" aria-hidden="true">◈</div>
+      <div><h1 id="title">Sunshift Station</h1><p class="strap" id="strap"></p></div>
+    </div>
+    <nav class="toolbar" id="toolbar" aria-label="Settings"></nav>
+  </header>
+  <div id="notice"></div>
+  <div id="return-note"></div>
+  <main class="board">
+    <section id="objective" class="panel pad" aria-labelledby="goal-heading"></section>
+    <section id="station" class="panel" aria-labelledby="station-heading">
+      <div class="station-band" id="station-band"></div>
+      <canvas id="station-art" width="800" height="500" aria-hidden="true"></canvas>
+      <div id="station-key" class="station-key small"></div>
+      <details class="modules"><summary id="modules-title"></summary><ul id="modules" class="module-list small"></ul></details>
+    </section>
+    <section id="inventory" class="panel pad" aria-labelledby="inventory-heading"></section>
+    <section id="grid" class="panel pad" aria-labelledby="grid-heading"></section>
+    <section id="upgrades" class="panel pad" aria-labelledby="upgrades-heading" tabindex="-1"></section>
+    <section id="log" class="panel pad" aria-labelledby="log-heading" hidden></section>
+  </main>
+</div>
+<div id="announcer" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
+<dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+<script id="ss51-core">
+'use strict';
+const Sunshift = (() => {
+  const VERSION = 1;
+  const SAVE_KEY = 'sunshiftstation-save';
+  const MACHINES = ['drone', 'foundry', 'workshop'];
+  const RATES = [[0,750,1500,2500,4000], [600,900,1350,2000,3000], [350,550,800,1200,1800]];
+  const REPAIRS = [[30,24,0], [70,65,30], [160,160,105], [260,190,135], [340,210,175],
+    [600,360,290], [850,490,400], [1200,680,580], [1800,920,900]];
+  const UPGRADES = [
+    [[12,0,0], [90,35,0], [180,100,45], [480,300,130]],
+    [[24,10,0], [75,45,12], [160,140,55], [450,280,120]],
+    [[30,18,0], [70,75,16], [190,140,70], [500,340,150]]
+  ];
+  const ORDERS = [[1700,250,0], [0,1050,300], [0,0,1000], [2100,1300,1150]];
+  const CAPS = [[450000,360000,260000], [1000000,720000,580000], [7000000,4500000,4000000]];
+  const ZERO = [0,0,0];
+  const OFFLINE_LIMIT = 7200000;
+  const copy = s => ({...s, stock: [...s.stock], levels: [...s.levels], power: [...s.power],
+    orders: [...s.orders], repairs: [...s.repairs]});
+  const total = xs => xs.reduce((a,b) => a+b, 0);
+  const has = (s,cost) => cost.every((amount,i) => s.stock[i] >= amount * 1000);
+  const clock = s => s.ticks * 1000 + s.remainder;
+  const fresh = (stamp = 0) => ({version: VERSION, revision: 0, stamp, remainder: 0, ticks: 0,
+    stock: [0,0,0], levels: [0,0,0], repairs: [], orders: [false,false,false,false], selected: null,
+    reserve: true, power: [2,2,0], priority: 0, charge: 0, solar: 0, paused: false,
+    lastCollect: null, campaign: null, complete: null});
+
+  function limits(s) {
+    const n = s.repairs.length;
+    const act = n >= 6 ? 3 : n >= 3 ? 2 : 1;
+    return {act, caps: CAPS[act-1], day: 2 + act*2, night: act > 1 ? act+1 : 0,
+      battery: n >= 7 ? 120 : n >= 5 ? 90 : 0, workshop: n > 0, maxLevel: act+1};
+  }
+
+  function project(s) {
+    if (!s.levels[0]) return {type:'upgrade', index:0, cost:UPGRADES[0][0]};
+    if (s.repairs.length < REPAIRS.length) {
+      return {type:'repair', index:s.repairs.length, cost:REPAIRS[s.repairs.length]};
+    }
+    return s.selected === null ? null : {type:'order', index:s.selected, cost:ORDERS[s.selected]};
+  }
+
+  function network(s, l = limits(s)) {
+    const eclipse = l.act > 1 && s.solar >= 90;
+    const free = l.day - total(s.power);
+    const drain = eclipse ? Math.min(s.charge, Math.max(0, total(s.power)-l.night)) : 0;
+    const fill = eclipse ? 0 : Math.min(l.battery-s.charge, free);
+    const effective = [...s.power];
+    if (eclipse) {
+      let available = l.night + drain;
+      const order = [s.priority, ...[0,1,2].filter(i => i !== s.priority)];
+      for (const i of order) {
+        effective[i] = Math.min(s.power[i], available);
+        available -= effective[i];
+      }
+    }
+    return {eclipse, free, drain, fill, effective, remaining:l.act === 1 ? null : (eclipse ? 120 : 90)-s.solar};
+  }
+
+  function produce(s, details) {
+    const l = limits(s);
+    const grid = network(s,l);
+    const reservation = s.reserve ? project(s)?.cost ?? ZERO : ZERO;
+    const flow = details ? [] : null;
+    s.charge += grid.fill-grid.drain;
+    for (const i of [0,1,2]) {
+      const nominal = RATES[i][s.levels[i]] * grid.effective[i];
+      const space = l.caps[i]-s.stock[i];
+      const source = i === 0 ? Infinity : s.stock[i-1];
+      const usable = i === 0 ? Infinity : Math.max(0, source-reservation[i-1]*1000);
+      const byInput = Math.floor(usable/2);
+      let quantity = Math.min(nominal, space, byInput);
+      let status = 'running';
+      if (i === 2 && !l.workshop) { status = 'locked'; quantity = 0; }
+      else if (i === 0 && !s.levels[0]) status = 'manual';
+      else if (!s.power[i]) status = 'off';
+      else if (!grid.effective[i]) status = 'noPower';
+      else if (quantity < nominal) {
+        if (quantity === space) status = 'full';
+        else status = Math.floor(source/2) > byInput ? 'reserved' : 'noInput';
+      }
+      s.stock[i] += quantity;
+      if (i > 0) s.stock[i-1] -= quantity*2;
+      if (flow) flow.push({quantity, input:i === 0 ? 0 : quantity*2, status});
+    }
+    if (l.act > 1) s.solar = (s.solar + 1) % 120;
+    return flow;
+  }
+
+  function advance(s, ms) {
+    if (s.paused || !Number.isFinite(ms) || ms <= 0) return s;
+    const elapsed = s.remainder + Math.floor(ms);
+    const ticks = Math.floor(elapsed/1000);
+    const next = copy(s);
+    next.remainder = elapsed % 1000;
+    next.ticks += ticks;
+    for (let i = 0; i < ticks; i++) produce(next, false);
+    return next;
+  }
+
+  function away(s, now) {
+    const elapsed = s.levels[0] && !s.paused ? Math.max(0, Math.min(now-s.stamp, OFFLINE_LIMIT)) : 0;
+    const sim = advance(s,elapsed);
+    return {state:{...sim, stamp:Math.max(s.stamp,now)}, ticks:sim.ticks-s.ticks,
+      delta:sim.stock.map((value,i) => value-s.stock[i])};
+  }
+
+  function availability(s, a) {
+    if (!a || (s.paused && a.type !== 'pause')) return 'actionPaused';
+    const l = limits(s);
+    const i = a.index;
+    switch (a.type) {
+      case 'collect':
+        if (s.levels[0]) return 'stale';
+        if (s.stock[0] >= l.caps[0]) return 'full';
+        if (s.lastCollect !== null && clock(s)-s.lastCollect < 1000) return 'cooldown';
+        return '';
+      case 'upgrade':
+        if (!MACHINES[i] || !Number.isInteger(i) || s.levels[i]+1 !== a.level) return 'stale';
+        if ((i === 2 && !l.workshop) || a.level > l.maxLevel) return 'locked';
+        return has(s,UPGRADES[i][a.level-1]) ? '' : 'funds';
+      case 'repair':
+        if (i !== s.repairs.length || !REPAIRS[i] || !s.levels[0]) return 'stale';
+        return has(s,REPAIRS[i]) ? '' : 'funds';
+      case 'select':
+        return s.campaign !== null && Number.isInteger(i) && s.orders[i] === false ? '' : 'stale';
+      case 'order':
+        if (s.selected !== i || s.campaign === null || !ORDERS[i] || s.orders[i]) return 'stale';
+        return has(s,ORDERS[i]) ? '' : 'funds';
+      case 'power':
+        if (!Array.isArray(a.value) || a.value.length !== 3 || a.value.some(n => !integer(n,0,l.day)) ||
+            total(a.value) > l.day || (!l.workshop && a.value[2])) return 'powerLimit';
+        return '';
+      case 'priority':
+        return l.act > 1 && integer(i,0,2) ? '' : 'locked';
+      case 'reserve': return typeof a.value === 'boolean' ? '' : 'stale';
+      case 'pause': return typeof a.value === 'boolean' ? '' : 'stale';
+      default: return 'stale';
+    }
+  }
+
+  function act(s,a) {
+    const error = availability(s,a);
+    if (error) return {state:s, error};
+    const next = copy(s);
+    const i = a.index;
+    let cost;
+    switch (a.type) {
+      case 'collect':
+        next.stock[0] = Math.min(limits(s).caps[0], s.stock[0]+2000);
+        next.lastCollect = clock(s);
+        break;
+      case 'upgrade': cost = UPGRADES[i][a.level-1]; next.levels[i]++; break;
+      case 'repair':
+        cost = REPAIRS[i];
+        next.repairs.push(s.ticks);
+        if (i === 8) next.campaign = s.ticks;
+        break;
+      case 'order': cost = ORDERS[i]; next.orders[i] = true; next.selected = null; break;
+      case 'select': next.selected = i; break;
+      case 'power': next.power = [...a.value]; break;
+      case 'priority': next.priority = i; break;
+      case 'reserve': next.reserve = a.value; break;
+      case 'pause': next.paused = a.value; break;
+    }
+    if (cost) next.stock = s.stock.map((n,j) => n-cost[j]*1000);
+    if (next.complete === null && next.campaign !== null && total(next.levels) === 12 && next.orders.every(Boolean)) {
+      next.complete = s.ticks;
+    }
+    return {state:next, error:''};
+  }
+
+  function integer(value,min,max = Number.MAX_SAFE_INTEGER) {
+    return Number.isSafeInteger(value) && value >= min && value <= max;
+  }
+
+  function valid(s) {
+    if (!s || !Array.isArray(s.repairs) || s.repairs.length > 9 || !integer(s.ticks,0,Math.floor(Number.MAX_SAFE_INTEGER/1000)-1)) return false;
+    const l = limits(s);
+    const vector = (values,n,check) => Array.isArray(values) && values.length === n && values.every(check);
+    if (!integer(s.stamp,0,8640000000000000) || !integer(s.revision,0) || !integer(s.remainder,0,999) ||
+        !vector(s.stock,3,(n,i) => integer(n,0,l.caps[i])) || !vector(s.levels,3,n => integer(n,0,l.maxLevel)) ||
+        !s.repairs.every((n,i) => integer(n,s.repairs[i-1] ?? 0,s.ticks)) ||
+        !vector(s.orders,4,n => typeof n === 'boolean') || !vector(s.power,3,n => integer(n,0,l.day)) ||
+        total(s.power) > l.day || (!l.workshop && (s.power[2] || s.levels[2])) ||
+        s.solar !== (l.act === 1 ? 0 : (s.ticks-s.repairs[2])%120) || !integer(s.charge,0,l.battery) ||
+        !integer(s.priority,0,l.act === 1 ? 0 : 2) || typeof s.reserve !== 'boolean' || typeof s.paused !== 'boolean' ||
+        (s.lastCollect !== null && !integer(s.lastCollect,0,clock(s))) || (l.workshop && !s.levels[0])) return false;
+    const ended = s.repairs.length === 9;
+    const full = ended && total(s.levels) === 12 && s.orders.every(Boolean);
+    return s.campaign === (ended ? s.repairs[8] : null) &&
+      (ended || !s.orders.some(Boolean)) &&
+      (s.selected === null || (ended && integer(s.selected,0,3) && !s.orders[s.selected])) &&
+      (full ? integer(s.complete,s.campaign,s.ticks) : s.complete === null);
+  }
+
+  // Older schemas can be upgraded here before validation, without touching the raw save on failure.
+  function migrate(snapshot) {
+    switch (snapshot?.version) {
+      case 1: return snapshot;
+      default: return null;
+    }
+  }
+
+  function load(storage, now) {
+    try {
+      const raw = storage.getItem(SAVE_KEY);
+      if (raw === null) return {state:fresh(now), issue:''};
+      let data;
+      try { data = JSON.parse(raw); } catch { return {state:fresh(now), issue:'invalidSave'}; }
+      if (integer(data?.version,VERSION+1)) return {state:fresh(now), issue:'futureSave'};
+      const snapshot = migrate(data);
+      return valid(snapshot) ? {state:copy(snapshot), issue:''} : {state:fresh(now), issue:'invalidSave'};
+    } catch { return {state:fresh(now), issue:'storageError'}; }
+  }
+
+  function save(storage,s,now) {
+    const snapshot = {...s, revision:s.revision+1, stamp:Math.max(now,s.stamp)};
+    try {
+      storage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+      return {state:snapshot, issue:''};
+    } catch { return {state:{...s,stamp:snapshot.stamp}, issue:'storageError'}; }
+  }
+
+  // Enter only at an explicit test breakpoint. Real gameplay never calls this.
+  function scenario(name) {
+    const count = {start:0, act1:2, act2:4, battery:5, act3:8, epilogue:9, restored:9}[name];
+    if (!integer(count,0,9)) throw new RangeError('Unknown scenario');
+    if (name === 'start') return fresh();
+    const s = fresh();
+    s.repairs = Array(count).fill(0);
+    const l = limits(s);
+    s.levels = [l.maxLevel,l.maxLevel,l.maxLevel];
+    s.stock = [...l.caps];
+    s.power = [l.day-3,2,1];
+    s.solar = ['act2','battery'].includes(name) ? 95 : 0;
+    s.ticks = s.solar;
+    s.charge = name === 'battery' ? 64 : 0;
+    if (count === 9) s.campaign = 0;
+    if (name === 'restored') { s.orders.fill(true); s.complete = 0; }
+    return s;
+  }
+
+  return {fresh, copy, limits, network, project, has, clock, advance, away, act, availability, load, save,
+    scenario, flow:s => produce(copy(s),true), MACHINES, REPAIRS, UPGRADES, ORDERS, RATES, SAVE_KEY};
+})();
+</script>
+<script id="ss51-text">
+'use strict';
+const STR = {
+  es: {
+    title:'Estación Solar', strap:'Restauración de una estación orbital', back:'Volver a Bright Orbit Games',
+    preferences:'Ajustes', language:'Idioma', help:'Cómo jugar', close:'Cerrar', pause:'Pausar', resume:'Reanudar',
+    mute:'Silenciar', unmute:'Activar sonido', reset:'Reiniciar partida', cancel:'Cancelar',
+    resetMessage:'Se borrará la partida de Estación Solar y empezarás de cero.', paused:'Partida en pausa',
+    pausedHint:'La producción y el ciclo solar se detienen hasta que reanudes.',
+    act:'Acto {0} · {1}', acts:['Encendido','Órbita','Reapertura'], epilogue:'Epílogo',
+    sectors:'Módulos de la estación', station:'Vista de la estación', operational:'Operativo', pending:'Pendiente',
+    inventory:'Almacenes', materials:['Chatarra','Metal','Piezas'], codes:['C','M','P'], machines:['Dron','Fundición','Taller'],
+    objective:'Objetivo actual', boot:'Poner en marcha el dron', bootHint:'Recogé chatarra para instalar el piloto automático.',
+    collect:'Recoger chatarra', collectLabel:'Recoger 2 de chatarra', collected:'Recogiste chatarra.',
+    install:'Instalar piloto automático', repair:'Confirmar reparación', ready:'Listo', gathering:'Reuniendo materiales',
+    grid:'Red eléctrica', day:'Sol', night:'Eclipse', changeNight:'Eclipse en {0}', changeDay:'Sol en {0}',
+    earlyDay:'Luz continua', warning:'Cambio cercano', free:'{0} de {1} bloques diurnos libres', battery:'Batería',
+    gridLabels:'Bloques efectivos / pedidos', batteryHint:'Cada bloque pedido puede gastar batería, aunque la máquina esté parada.',
+    batteryLocked:'Batería pendiente de instalación', charge:'Carga +{0}/s', drain:'Drenaje −{0}/s', idle:'Sin intercambio',
+    priority:'Prioridad de eclipse', reserve:'Reservar para el proyecto', suggestion:'Aplicar reparto 2 / 1 / 1',
+    chain:'Chatarra → Metal → Piezas', energy:'{0} efectivos de {1} pedidos', less:'Quitar un bloque a {0}', more:'Dar un bloque a {0}',
+    level:'Nivel {0}', input:'Usa {0} {1}/s', output:'Produce {0} {1}/s',
+    running:'En producción', locked:'Bloqueada', manual:'Control manual', off:'Apagada', noPower:'Sin energía durante eclipse',
+    full:'Almacén lleno', reserved:'En reserva', noInput:'Sin insumo', cooldown:'Una recolección por segundo.',
+    stale:'La acción ya cambió.', actionPaused:'Reanudá la partida para actuar.', funds:'Faltan materiales.', powerLimit:'No hay bloques disponibles para ese reparto.',
+    upgrades:'Mejoras', buy:'Comprar mejora', buyReserve:'Comprar usando reserva', rateChange:'Por bloque y segundo · {0} → {1} {2}',
+    upgradeNotice:'Mejora instalada · {0}', upgradeAll:'Todas las mejoras instaladas', unlockAct:'Próximo nivel en el acto {0}',
+    campaign:'Campaña completa', completion:'Restauración al 100 %', docking:'La primera nave está llegando al muelle.',
+    skip:'Omitir llegada', continue:'Seguir en la estación', choose:'Elegir un encargo', chooseHint:'Seleccioná el encargo al que querés destinar la reserva.',
+    dispatch:'Despachar encargo', dispatched:'Encargo despachado · {0}', orderDone:'Despachado', orders:'Encargos', repairCount:'Reparaciones',
+    history:'Registro de hitos', repaired:'Reparación completada · {0}',
+    armMessage:'El brazo está listo. El taller transforma metal en piezas. Probá el reparto 2 / 1 / 1.',
+    orbitMessage:'Primer contacto. Ahora hay más potencia al sol. Elegí qué máquina alimentar primero durante el eclipse.',
+    reopenMessage:'El hábitat vuelve a funcionar. La red ampliada permite preparar el muelle y encender el faro.',
+    debutMessage:'La primera nave llegó. Podés seguir operando la estación y despachar encargos.',
+    returnSummary:'De vuelta en la estación', returnDuration:'La estación trabajó {0} durante tu ausencia.', dismiss:'Entendido',
+    initial:'Abriendo la partida…', reader:'Otra pestaña opera la estación. Esta vista es de solo lectura.',
+    takeOver:'Tomar el control', waiting:'Esperando que se libere el control…', testMode:'Escenario de prueba en memoria',
+    temporary:'El bloqueo de escritura no está disponible. Esta sesión es temporal.',
+    invalidSave:'La partida guardada está dañada. Podés conservarla o confirmar un reinicio.',
+    futureSave:'La partida pertenece a una versión más nueva. Podés conservarla o confirmar un reinicio.',
+    storageError:'No se pudo acceder al guardado. El avance es temporal hasta que se escriba de nuevo.',
+    helpText:[
+      'Recogé chatarra, instalá el piloto y repartí energía. El dron recoge chatarra, la fundición hace metal y el taller arma piezas.',
+      'La reserva protege la chatarra y el metal del objetivo activo. Si falta un insumo, asigná más bloques a la máquina que lo produce.',
+      'La antena inicia el ciclo solar. Los bloques diurnos libres cargan la batería. En eclipse se gasta carga para atender bloques pedidos, incluso si la máquina está llena o sin materiales.',
+      'Usá Tab y Mayús+Tab para moverte, Enter o Espacio para activar, P o Escape para pausar y M para silenciar. En mando, usá cruceta, A para activar, B para volver y Start para pausar.'
+    ],
+    repairs:[['Brazo de montaje','Activa el taller para convertir metal en piezas.'],['Anillo de servicio','Ilumina las ventanas del anillo.'],
+      ['Antena de enlace','Restablece el contacto y habilita la red con eclipses.'],['Colector exterior','Despliega el segundo par de paneles.'],
+      ['Banco de baterías','Guarda bloques diurnos libres para el eclipse.'],['Hábitat','Devuelve la luz al hábitat y amplía la red y los almacenes.'],
+      ['Ala solar','Extiende los paneles y amplía la batería a 120 puntos.'],['Muelle de atraque','Abre la compuerta y enciende las luces de aproximación.'],
+      ['Faro orbital','Guía a la primera nave de regreso a la estación.']],
+    upgradeNames:[['Piloto automático','Pinza doble','Dron auxiliar','Equipo de rescate'],['Bobina reforzada','Crisol gemelo','Horno continuo','Fundición de arco'],
+      ['Brazo de precisión','Mesa doble','Línea de montaje','Taller modular']],
+    orderNames:[['Recuperación de órbita','Anclá una cápsula de reciclaje junto al colector.'],['Auxilio a la colonia','Equipá la nave de carga ámbar del muelle.'],
+      ['Repuestos de emergencia','Prepará un cofre de repuestos junto al hábitat.'],['Feria inaugural','Encendé las guirnaldas para recibir a las naves visitantes.']]
+  },
+  en: {
+    title:'Sunshift Station', strap:'Orbital station restoration', back:'Back to Bright Orbit Games',
+    preferences:'Settings', language:'Language', help:'How to play', close:'Close', pause:'Pause', resume:'Resume',
+    mute:'Mute', unmute:'Unmute', reset:'Reset game', cancel:'Cancel', resetMessage:'This deletes the Sunshift Station save and starts a new game.',
+    paused:'Game paused', pausedHint:'Production and the solar cycle stop until you resume.',
+    act:'Act {0} · {1}', acts:['Power-up','Orbit','Reopening'], epilogue:'Epilogue',
+    sectors:'Station modules', station:'Station view', operational:'Online', pending:'Pending',
+    inventory:'Storage', materials:['Scrap','Metal','Parts'], codes:['S','M','P'], machines:['Drone','Foundry','Workshop'],
+    objective:'Current objective', boot:'Get the drone running', bootHint:'Collect scrap to install the autopilot.',
+    collect:'Collect scrap', collectLabel:'Collect 2 scrap', collected:'Scrap collected.',
+    install:'Install autopilot', repair:'Confirm repair', ready:'Ready', gathering:'Gathering materials',
+    grid:'Power grid', day:'Sunlight', night:'Eclipse', changeNight:'Eclipse in {0}', changeDay:'Sunlight in {0}',
+    earlyDay:'Continuous sunlight', warning:'Phase change soon', free:'{0} of {1} daytime blocks free', battery:'Battery',
+    gridLabels:'Active / requested blocks', batteryHint:'Requested blocks can drain the battery even when a machine is idle.',
+    batteryLocked:'Battery awaiting installation', charge:'Charging +{0}/s', drain:'Draining −{0}/s', idle:'No charge or drain',
+    priority:'Eclipse priority', reserve:'Reserve for the project', suggestion:'Apply 2 / 1 / 1 allocation',
+    chain:'Scrap → Metal → Parts', energy:'{0} active of {1} requested', less:'Remove one block from {0}', more:'Give one block to {0}',
+    level:'Level {0}', input:'Uses {0} {1}/s', output:'Makes {0} {1}/s',
+    running:'Producing', locked:'Locked', manual:'Manual control', off:'Switched off', noPower:'Unpowered during eclipse',
+    full:'Storage full', reserved:'Reserved', noInput:'No input', cooldown:'Collect once per second.',
+    stale:'That action has changed.', actionPaused:'Resume the game to take action.', funds:'More materials needed.', powerLimit:'Not enough blocks for that allocation.',
+    upgrades:'Upgrades', buy:'Buy upgrade', buyReserve:'Buy with reserved stock', rateChange:'Per block per second · {0} → {1} {2}',
+    upgradeNotice:'Upgrade installed · {0}', upgradeAll:'All upgrades installed', unlockAct:'Next level in Act {0}',
+    campaign:'Campaign complete', completion:'Restoration at 100%', docking:'The first ship is approaching the dock.',
+    skip:'Skip arrival', continue:'Stay on the station', choose:'Choose a commission', chooseHint:'Select a commission to reserve materials for it.',
+    dispatch:'Dispatch commission', dispatched:'Commission dispatched · {0}', orderDone:'Dispatched', orders:'Commissions', repairCount:'Repairs',
+    history:'Milestone log', repaired:'Repair complete · {0}',
+    armMessage:'The arm is ready. The workshop turns metal into parts. Try a 2 / 1 / 1 allocation.',
+    orbitMessage:'First contact. There’s more power in sunlight. Choose which machine gets power first during eclipse.',
+    reopenMessage:'The habitat is back online. The expanded grid can power the dock and orbital beacon.',
+    debutMessage:'The first ship has arrived. Keep operating the station and dispatch commissions.',
+    returnSummary:'Back on the station', returnDuration:'The station worked for {0} while you were away.', dismiss:'Got it',
+    initial:'Opening save…', reader:'Another tab is operating the station. This view is read-only.',
+    takeOver:'Take control', waiting:'Waiting for control to be released…', testMode:'In-memory test scenario',
+    temporary:'A write lock is unavailable. This session is temporary.',
+    invalidSave:'The save is damaged. Keep it or confirm a reset.',
+    futureSave:'This save belongs to a newer version. Keep it or confirm a reset.',
+    storageError:'Could not access saved data. Progress is temporary until the next successful save.',
+    helpText:[
+      'Collect scrap, install the autopilot and route power. The drone collects scrap, the foundry makes metal and the workshop makes parts.',
+      'The reserve protects scrap and metal for the current project. If you run out of an input, route more power to the machine that makes it.',
+      'The antenna starts the solar cycle. Spare daytime blocks charge the battery. During eclipse, requested blocks drain the battery even when machines are full or out of materials.',
+      'Use Tab and Shift+Tab to move, Enter or Space to activate, P or Escape to pause and M to mute. On a controller, use the D-pad, A to activate, B to go back and Start to pause.'
+    ],
+    repairs:[['Assembly arm','Unlocks the workshop to turn metal into parts.'],['Service ring','Lights up the windows around the service ring.'],
+      ['Communications antenna','Restores contact and enables the eclipse power grid.'],['Outer collector','Deploys the second pair of panels.'],
+      ['Battery bank','Stores spare daytime power for eclipses.'],['Habitat','Lights up the habitat and expands the grid and storage.'],
+      ['Solar wing','Extends the panels and raises battery capacity to 120.'],['Docking bay','Opens the hatch and switches on the approach lights.'],
+      ['Orbital beacon','Guides the first ship back to the station.']],
+    upgradeNames:[['Autopilot','Twin gripper','Support drone','Salvage crew'],['Reinforced coil','Twin crucible','Continuous furnace','Arc foundry'],
+      ['Precision arm','Twin workbench','Assembly line','Modular workshop']],
+    orderNames:[['Orbital salvage','Secure a recycling pod beside the collector.'],['Colony relief','Outfit the amber cargo ship at the dock.'],
+      ['Emergency spares','Stock a spare-parts chest beside the habitat.'],['Opening fair','Light the garlands to welcome visiting ships.']]
+  },
+  pt: {
+    title:'Estação Solar', strap:'Restauração de uma estação orbital', back:'Voltar para Bright Orbit Games',
+    preferences:'Configurações', language:'Idioma', help:'Como jogar', close:'Fechar', pause:'Pausar', resume:'Retomar',
+    mute:'Silenciar', unmute:'Ativar som', reset:'Reiniciar partida', cancel:'Cancelar', resetMessage:'O progresso de Estação Solar será apagado e você começará do zero.',
+    paused:'Partida pausada', pausedHint:'A produção e o ciclo solar param até você retomar.',
+    act:'Ato {0} · {1}', acts:['Ativação','Órbita','Reabertura'], epilogue:'Epílogo',
+    sectors:'Módulos da estação', station:'Vista da estação', operational:'Operacional', pending:'Pendente',
+    inventory:'Armazéns', materials:['Sucata','Metal','Peças'], codes:['S','M','P'], machines:['Drone','Fundição','Oficina'],
+    objective:'Objetivo atual', boot:'Coloque o drone em operação', bootHint:'Recolha sucata para instalar o piloto automático.',
+    collect:'Recolher sucata', collectLabel:'Recolher 2 de sucata', collected:'Você recolheu sucata.',
+    install:'Instalar piloto automático', repair:'Confirmar reparo', ready:'Pronto', gathering:'Reunindo materiais',
+    grid:'Rede elétrica', day:'Sol', night:'Eclipse', changeNight:'Eclipse em {0}', changeDay:'Sol em {0}',
+    earlyDay:'Luz contínua', warning:'Mudança de fase próxima', free:'{0} de {1} blocos diurnos livres', battery:'Bateria',
+    gridLabels:'Blocos ativos / solicitados', batteryHint:'Blocos solicitados podem consumir bateria mesmo com a máquina parada.',
+    batteryLocked:'Bateria aguardando instalação', charge:'Carga +{0}/s', drain:'Consumo −{0}/s', idle:'Sem carga ou consumo',
+    priority:'Prioridade no eclipse', reserve:'Reservar para o projeto', suggestion:'Aplicar distribuição 2 / 1 / 1',
+    chain:'Sucata → Metal → Peças', energy:'{0} ativos de {1} solicitados', less:'Tirar um bloco de {0}', more:'Dar um bloco a {0}',
+    level:'Nível {0}', input:'Usa {0} {1}/s', output:'Produz {0} {1}/s',
+    running:'Em produção', locked:'Bloqueada', manual:'Controle manual', off:'Desligada', noPower:'Sem energia no eclipse',
+    full:'Armazém cheio', reserved:'Em reserva', noInput:'Sem insumo', cooldown:'Uma coleta por segundo.',
+    stale:'Essa ação mudou.', actionPaused:'Retome a partida para agir.', funds:'Faltam materiais.', powerLimit:'Não há blocos suficientes para essa distribuição.',
+    upgrades:'Melhorias', buy:'Comprar melhoria', buyReserve:'Comprar usando a reserva', rateChange:'Por bloco e por segundo · {0} → {1} {2}',
+    upgradeNotice:'Melhoria instalada · {0}', upgradeAll:'Todas as melhorias instaladas', unlockAct:'Próximo nível no ato {0}',
+    campaign:'Campanha concluída', completion:'Restauração em 100%', docking:'A primeira nave está se aproximando da doca.',
+    skip:'Pular a chegada', continue:'Continuar na estação', choose:'Escolha uma encomenda', chooseHint:'Selecione a encomenda para a qual deseja reservar materiais.',
+    dispatch:'Despachar encomenda', dispatched:'Encomenda despachada · {0}', orderDone:'Despachada', orders:'Encomendas', repairCount:'Reparos',
+    history:'Registro de marcos', repaired:'Reparo concluído · {0}',
+    armMessage:'O braço está pronto. A oficina transforma metal em peças. Experimente a distribuição 2 / 1 / 1.',
+    orbitMessage:'Primeiro contato. Agora há mais energia ao sol. Escolha qual máquina recebe energia primeiro no eclipse.',
+    reopenMessage:'O habitat voltou a funcionar. A rede ampliada permite preparar a doca e acender o farol.',
+    debutMessage:'A primeira nave chegou. Você pode seguir operando a estação e despachar encomendas.',
+    returnSummary:'De volta à estação', returnDuration:'A estação trabalhou por {0} durante sua ausência.', dismiss:'Entendi',
+    initial:'Abrindo a partida…', reader:'Outra aba está operando a estação. Esta visualização é somente para leitura.',
+    takeOver:'Assumir o controle', waiting:'Aguardando a liberação do controle…', testMode:'Cenário de teste em memória',
+    temporary:'O bloqueio de gravação está indisponível. Esta sessão é temporária.',
+    invalidSave:'O progresso salvo está danificado. Você pode mantê-lo ou confirmar o reinício.',
+    futureSave:'O progresso salvo pertence a uma versão mais recente. Você pode mantê-lo ou confirmar o reinício.',
+    storageError:'Não foi possível acessar o progresso salvo. O avanço é temporário até a próxima gravação bem-sucedida.',
+    helpText:[
+      'Recolha sucata, instale o piloto e distribua energia. O drone coleta sucata, a fundição produz metal e a oficina monta peças.',
+      'A reserva protege a sucata e o metal do objetivo atual. Se faltar um insumo, envie mais energia à máquina que o produz.',
+      'A antena inicia o ciclo solar. Blocos diurnos livres carregam a bateria. No eclipse, os blocos solicitados gastam carga mesmo se a máquina estiver cheia ou sem materiais.',
+      'Use Tab e Shift+Tab para navegar, Enter ou Espaço para ativar, P ou Escape para pausar e M para silenciar. No controle, use o direcional, A para ativar, B para voltar e Start para pausar.'
+    ],
+    repairs:[['Braço de montagem','Libera a oficina para transformar metal em peças.'],['Anel de serviço','Ilumina as janelas do anel de serviço.'],
+      ['Antena de comunicação','Restaura o contato e ativa a rede com eclipses.'],['Coletor externo','Estende o segundo par de painéis.'],
+      ['Banco de baterias','Armazena os blocos diurnos livres para o eclipse.'],['Habitat','Religa as luzes do habitat e amplia a rede e os armazéns.'],
+      ['Asa solar','Estende os painéis e aumenta a bateria para 120 pontos.'],['Doca de acoplamento','Abre a comporta e acende as luzes de aproximação.'],
+      ['Farol orbital','Guia a primeira nave de volta à estação.']],
+    upgradeNames:[['Piloto automático','Garra dupla','Drone auxiliar','Equipe de resgate'],['Bobina reforçada','Cadinho duplo','Forno contínuo','Fundição a arco'],
+      ['Braço de precisão','Bancada dupla','Linha de montagem','Oficina modular']],
+    orderNames:[['Resgate orbital','Prenda uma cápsula de reciclagem junto ao coletor.'],['Socorro à colônia','Equipe a nave de carga âmbar na doca.'],
+      ['Peças de emergência','Estoque um baú de peças junto ao habitat.'],['Feira inaugural','Acenda as luzes festivas para receber as naves visitantes.']]
+  }
+};
+</script>
+<script id="ss51-art">
+'use strict';
+const StationArt = (() => {
+  const W = 800, H = 500;
+  const palette = {cream:'#f6dbb0', rim:'#9d674f', wall:'#a95139', shadow:'#632f32', ink:'#182538', lit:'#8ff3df', gold:'#ffc285'};
+  const backgrounds = new Map();
+  function shape(ctx, points, fill, stroke, width = 1) {
+    ctx.beginPath();
+    points.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+    if (fill) { ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+  }
+  function ellipse(ctx,x,y,rx,ry,fill,stroke,width = 1) {
+    ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+  }
+  function rect(ctx,x,y,w,h,color) { ctx.fillStyle = color; ctx.fillRect(x,y,w,h); }
+
+  function sky(eclipse) {
+    if (backgrounds.has(eclipse)) return backgrounds.get(eclipse);
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const skyColor = ctx.createLinearGradient(0,0,W,H);
+    skyColor.addColorStop(0,eclipse ? '#070a18' : '#090f21');
+    skyColor.addColorStop(.62,eclipse ? '#19223a' : '#1b304d');
+    skyColor.addColorStop(1,'#080e1c');
+    rect(ctx,0,0,W,H,skyColor);
+    let seed = 518;
+    const random = () => ((seed = (Math.imul(seed,1664525)+1013904223) >>> 0)/4294967296);
+    for (let i=0; i<215; i++) {
+      const x=random()*W, y=random()*H, r=random()*1.4+.24;
+      ellipse(ctx,x,y,r,r,`rgba(187,219,251,${.14+random()*.55})`);
+    }
+    const light = ctx.createRadialGradient(668,91,3,668,91,eclipse ? 80 : 145);
+    light.addColorStop(0,eclipse ? '#9f7179ab' : '#f6bf7bdf');
+    light.addColorStop(.28,eclipse ? '#85547038' : '#c7815342');
+    light.addColorStop(1,'#f3a96700');
+    rect(ctx,510,0,290,246,light);
+    ellipse(ctx,668,91,23,23,eclipse ? '#080e22' : '#ffdfab',eclipse ? '#d69180' : '#fff0c4',1.5);
+    const planet = ctx.createLinearGradient(400,352,470,580);
+    planet.addColorStop(0,eclipse ? '#233956' : '#3674a0');
+    planet.addColorStop(.21,eclipse ? '#152747' : '#204b73');
+    planet.addColorStop(.78,'#101c36');
+    ellipse(ctx,464,782,590,407,null,eclipse ? '#3d638251' : '#4c9ac477',14);
+    ellipse(ctx,464,786,590,408,planet,eclipse ? '#62718c' : '#8bd2f2',2);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(464,786,590,408,0,0,Math.PI*2); ctx.clip();
+    for (let i=0; i<22; i++) {
+      const x=random()*970-120, y=398+random()*120, w=126+random()*305;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.bezierCurveTo(x+w*.25,y-47,x+w*.55,y-49,x+w,y-24);
+      ctx.strokeStyle = `rgba(105,171,206,${.06+random()*.18})`; ctx.lineWidth = 1+random()*7; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.setLineDash([3,8]);
+    shape(ctx,[[24,120],[776,120]],null,'#9ab5d42c');
+    shape(ctx,[[24,372],[776,372]],null,'#9ab5d421');
+    ctx.setLineDash([]);
+    for (const [x,y,sx,sy] of [[24,24,1,1],[776,24,-1,1],[24,476,1,-1],[776,476,-1,-1]]) {
+      shape(ctx,[[x,y+sy*18],[x,y],[x+sx*18,y]],null,'#b7d8f877',1.5);
+    }
+    backgrounds.set(eclipse,canvas);
+    return canvas;
+  }
+
+  function truss(ctx,x,y,w) {
+    rect(ctx,x,y,w,32,'#202b3d');
+    for (let i=x; i<x+w-19; i+=20) shape(ctx,[[i,y+4],[i+16,y+28],[i+20,y+4]],null,'#8e675e',2);
+    rect(ctx,x,y,w,4,palette.rim); rect(ctx,x,y+28,w,4,'#9c6249');
+  }
+
+  function cells(ctx,x,y,direction,len,tilt,on) {
+    ctx.save(); ctx.translate(x,y); ctx.scale(direction,1); ctx.transform(1,tilt,0,1,0,0);
+    truss(ctx,0,-12,len,1);
+    for (const yy of [-52,17]) {
+      rect(ctx,21,yy,len-21,38,on ? '#e4a06b' : '#6a6874');
+      rect(ctx,24,yy+3,len-27,32,on ? '#244766' : '#222c44');
+      for (let i=26; i<len-3; i+=9) rect(ctx,i,yy+3,1,32,on ? '#628ca8' : '#394559');
+      rect(ctx,24,yy+18,len-27,1,'#668cac');
+      rect(ctx,24,yy+33,len-27,2,on ? '#3a6e92' : '#394559');
+    }
+    rect(ctx,1,-6,len,8,'#9b736f');
+    ctx.restore();
+  }
+
+  function hull(ctx,x,y,w,h,on) {
+    const chamfer = 11, depth = 15;
+    const points = [[x,y+chamfer],[x+chamfer,y],[x+w-chamfer,y],[x+w,y+chamfer],[x+w,y+h-chamfer],
+      [x+w-chamfer,y+h],[x+chamfer,y+h],[x,y+h-chamfer]];
+    shape(ctx,points.map(([px,py]) => [px+depth,py-11]),on ? '#9c563e' : '#554452','#211d2b',3);
+    shape(ctx,[[x,y+chamfer],[x+depth,y-1],[x+w-chamfer+depth,y-11],[x+w,y+chamfer]],on ? '#f0ad79' : '#a77c70');
+    shape(ctx,points,on ? palette.cream : '#b49d92','#211e2c',3);
+    shape(ctx,[[x+3,y+h-13],[x+w-3,y+h-13],[x+w-12,y+h-2],[x+12,y+h-2]],on ? '#bc6547' : '#855955');
+    rect(ctx,x+10,y+16,w-20,h-31,'#171e2a');
+    for (const xx of [x+13,x+w-17]) for (const yy of [y+7,y+h-9]) rect(ctx,xx,yy,4,2,'#73504e');
+  }
+
+  function lamp(ctx,x,y,on,r = 3) {
+    if (on) ellipse(ctx,x,y,r*2.5,r*2.5,'#ffd39127');
+    ellipse(ctx,x,y,r,r,on ? '#ffe1a7' : '#69616a');
+  }
+
+  function ship(ctx,x,y,scale,amber) {
+    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+    shape(ctx,[[18,0],[6,-8],[-29,-12],[-23,-5],[-38,0],[-23,5],[-29,12],[6,8]],amber ? '#ef9e4e' : '#e6d1b3','#121e33',2);
+    shape(ctx,[[10,0],[3,-3],[-12,-2],[-11,2],[3,3]],'#4ea4b7');
+    shape(ctx,[[-37,-2],[-52,0],[-37,2]],'#a5f5ed90');
+    ctx.restore();
+  }
+
+  function draw(canvas,s,t,eclipse,arrival,flash) {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width) return;
+    const dpr = Math.min(devicePixelRatio || 1,2);
+    const width = Math.round(bounds.width*dpr);
+    const height = Math.round(bounds.height*dpr);
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    const c = canvas.getContext('2d');
+    c.setTransform(width/W,0,0,height/H,0,0);
+    c.drawImage(sky(eclipse),0,0);
+    const n=s.repairs.length;
+    const deployment = index => flash?.index === index ? Math.max(.04,1-flash.alpha) : 1;
+    const sway=Math.sin(t*1.45), step=(x,y,color) => rect(c,x,y,3,3,color);
+    ellipse(c,405,264,310,109,null,'#adc8e535');
+    ellipse(c,405,264,292,95,null,'#adc8e51c');
+    if (n >= 7) cells(c,548,323,1,51+92*deployment(6),-.25,true);
+    if (n >= 4) cells(c,259,315,-1,56+76*deployment(3),-.18,true);
+    cells(c,236,229,-1,138,-.18,true);
+    cells(c,552,231,1,137,-.19,true);
+    if (n < 4) cells(c,253,302,-1,56,-.18,false);
+    if (n < 7) cells(c,558,312,1,51,-.23,false);
+    truss(c,130,240,548);
+    shape(c,[[290,237],[301,187],[495,184],[520,232],[512,323],[301,322]],palette.shadow,'#221f30',3);
+    ellipse(c,404,259,111,87,'#a95a47','#e39266',10);
+    ellipse(c,404,262,96,70,'#4c3846','#302537',4);
+    for (let i=0; i<15; i++) {
+      const a = Math.PI*i/7;
+      lamp(c,404+104*Math.cos(a),259+79*Math.sin(a),n>=2,2.8);
+    }
+    // Foundry, workshop and drone bay are drawn as separate cutaway modules.
+    hull(c,297,209,200,111,true);
+    hull(c,201,226,111,86,n>=1);
+    hull(c,481,221,108,86,n>=2);
+    rect(c,318,230,155,66,'#432d3a');
+    rect(c,319,280,154,15,'#764536');
+    shape(c,[[349,243],[452,243],[439,278],[365,278]],'#e98358','#f2ac70',4);
+    ellipse(c,400,242,51,9,'#ffb265','#e28a56',3);
+    ellipse(c,401,242,40,5,'#ffd493');
+    for (let i=0;i<7;i++) {
+      const x=367+i*11, y=233-((i*6+t*13)%24);
+      ellipse(c,x,y,1.8,1.8,'#ffce8bad');
+    }
+    for (let i=0;i<5;i++) step(327+i*9,284,i%2 ? '#ffc08b' : '#c98156');
+    rect(c,217,281,77,10,n>=1 ? '#6a9e98' : '#554654');
+    for (let i=0;i<6;i++) rect(c,217+i*12+(n>=1 ? (t*11)%9 : 0),285,7,3,'#172a3a');
+    shape(c,[[225,276],[225,254],[255,248+(n>=1 ? sway*3 : 0)],[267,263]],null,n>=1 ? '#ffae71' : '#957b77',6);
+    shape(c,[[261,263],[264,273],[270,271],[273,263]],null,n>=1 ? '#ffddac' : '#8b7375',3);
+    const droneY=257+(s.levels[0] ? sway*3 : 0);
+    shape(c,[[500,droneY],[511,droneY-9],[558,droneY-9],[572,droneY],[557,droneY+11],[511,droneY+11]],'#eb9b6c','#ffd7a6',2);
+    rect(c,521,droneY-4,29,7,s.levels[0] ? '#8be5d9' : '#6c8b98');
+    shape(c,[[523,droneY+11],[517,droneY+19],[522,droneY+23],[528,droneY+17],[545,droneY+17],[550,droneY+23],[555,droneY+19],[550,droneY+11]],null,'#e3bd9c',3);
+    // Radio mast, habitat, battery bank, docking hatch and beacon.
+    shape(c,[[380,196],[396,146],[420,195]],null,'#ba815f',5);
+    rect(c,394,144,8,58,palette.cream);
+    if (n>=3) {
+      c.save(); c.translate(398,151); c.rotate(-.42+sway*.055+(1-deployment(2))*.41);
+      c.beginPath(); c.ellipse(0,0,39,20,0,0,Math.PI); c.closePath(); c.fillStyle='#efbb8a'; c.fill();
+      shape(c,[[-39,0],[0,8],[39,0]],null,'#9c5a50',2);
+      shape(c,[[0,7],[0,-16]],null,palette.cream,3); lamp(c,0,-16,true); c.restore();
+    } else { shape(c,[[375,155],[398,149],[419,153]],null,'#897278',5); }
+    hull(c,463,165,97,45,n>=6);
+    for (let i=0;i<6;i++) rect(c,478+i*11,184,7,8,n>=6 ? (i%2 ? '#e9be8d' : '#a3e6d9') : '#424b59');
+    hull(c,333,325,117,57,n>=5);
+    for (let i=0;i<6;i++) rect(c,348+i*15,347,9,13,n>=5 ? (i/6 < s.charge/Sunshift.limits(s).battery ? '#9bead3' : '#798e9a') : '#514c59');
+    hull(c,535,291,104,59,n>=8);
+    ellipse(c,619,320,n>=8 ? 8+17*deployment(7) : 25,23,n>=8 ? '#152032' : '#8c625d',n>=8 ? '#f9b987' : '#ae8f84',5);
+    if (n>=8) for (let i=0;i<5;i++) lamp(c,648+i*13,320,(i+Math.floor(t*5))%5<3,2);
+    shape(c,[[528,166],[539,125],[550,166]],null,'#c48d73',4);
+    rect(c,534,121,10,10,n>=9 ? '#ffe6a4' : '#827482');
+    if (n>=9) {
+      const glow=c.createRadialGradient(539,125,0,539,125,45+sway*5);
+      glow.addColorStop(0,'#fff4cbbd'); glow.addColorStop(1,'#fff1b700');
+      rect(c,485,71,110,110,glow);
+      const x=arrival === null ? 694 : 812-(Math.min(1,arrival)**.75)*118;
+      ship(c,x,315,-1.12,false);
+    }
+    if (s.orders[0]) { hull(c,188,319,49,36,true); ellipse(c,212,337,7,7,'#8adbc4'); }
+    if (s.orders[1]) ship(c,659,363,.89,true);
+    if (s.orders[2]) {
+      rect(c,565,176,23,20,'#f0b584'); rect(c,574,180,5,12,'#893f43'); rect(c,571,184,11,4,'#893f43');
+    }
+    if (s.orders[3]) {
+      shape(c,[[252,225],[304,208],[350,219],[454,219],[503,207],[540,222]],null,'#e49877',1.5);
+      for (let i=0;i<17;i++) lamp(c,257+i*17,218+Math.cos(i*.87)*7,(i+Math.floor(t*3))%6!==0,2.4);
+      ship(c,695+sway*4,165,.66,false); ship(c,152+sway*3,349,.53,true);
+    }
+    if (flash) {
+      const [x,y] = [[248,263],[405,310],[398,149],[136,317],[393,353],[506,185],[676,311],[610,317],[539,123]][flash.index];
+      c.globalAlpha = flash.alpha; ellipse(c,x,y,23+26*(1-flash.alpha),23+26*(1-flash.alpha),null,'#ffcf8c',2.5);
+      c.globalAlpha = 1;
+    }
+  }
+  return {draw};
+})();
+</script>
+<script id="ss51-browser">
+'use strict';
+(() => {
+  const G = Sunshift;
+  const LANGS = ['es','en','pt'];
+  const LANG_KEY = 'sunshiftstation-lang', MUTE_KEY = 'sunshiftstation-mute';
+  const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+  const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+  const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+  const query = new URLSearchParams(location.search);
+  const storage = {
+    getItem:key => localStorage.getItem(key),
+    setItem:(key,value) => localStorage.setItem(key,value)
+  };
+  function preference(key) { try { return storage.getItem(key); } catch { return null; } }
+  function detectLang() {
+    const forced = query.get('lang');
+    if (LANGS.includes(forced)) return forced;
+    const saved = preference(LANG_KEY);
+    if (LANGS.includes(saved)) return saved;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+    if (TZ_ES.test(tz)) return 'es';
+    if (TZ_PT.test(tz)) return 'pt';
+    if (TZ_EN.test(tz)) return 'en';
+    const locales = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
+    return Array.from(locales, l => l.slice(0,2).toLowerCase()).find(l => LANGS.includes(l)) ?? 'en';
+  }
+  let lang = detectLang(), muted = preference(MUTE_KEY) === '1';
+  let formatter, signedFormatter, durationFormatter;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const T = (key,...values) => STR[lang][key].replace(/\{(\d+)\}/g, (_,i) => values[i]);
+  const terms = key => STR[lang][key];
+  const fmt = n => formatter.format(n);
+  const amount = n => fmt(n/1000);
+  const duration = seconds => [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+    .slice(seconds >= 3600 ? 0 : 1).map(n => durationFormatter.format(n)).join(':');
+  const $ = id => document.getElementById(id);
+  const icon = ['◇','▥','⊞'];
+  const art = $('station-art');
+  const dialog = $('dialog');
+  let state = G.fresh(Date.now());
+  let mode = 'loading', waiting = false, loadIssue = '', writeIssue = '', preferenceIssue = false;
+  let releaseLock, lockRequest, generation = 0, suspended = false;
+  let mono = null, nextSave = 0, frame = 0, present = false;
+  let returnNote = null, overlay = '', previousFocus = null, arrival = null, flash = null;
+  let dialogReturn = '', lastPhase, noticeKey = '';
+  const blocked = () => Boolean(loadIssue) || mode === 'loading' || mode === 'reader';
+  const inFocus = () => !suspended && !document.hidden && document.hasFocus();
+  const patchCache = new WeakMap();
+
+  function applyLanguage() {
+    const locale = {es:'es-AR',en:'en-US',pt:'pt-BR'}[lang];
+    formatter = new Intl.NumberFormat(locale,{maximumFractionDigits:3});
+    signedFormatter = new Intl.NumberFormat(locale,{maximumFractionDigits:3,signDisplay:'exceptZero'});
+    durationFormatter = new Intl.NumberFormat(locale,{minimumIntegerDigits:2,useGrouping:false});
+    document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+    document.title = `${T('title')} | Bright Orbit Games`;
+    $('title').textContent = T('title');
+    $('strap').textContent = T('strap');
+    $('toolbar').setAttribute('aria-label',T('preferences'));
+    $('arcade-back').setAttribute('aria-label',T('back'));
+    $('arcade-back').title = T('back');
+    $('modules-title').textContent = T('sectors');
+  }
+
+  function patch(id,html) {
+    const el = $(id);
+    if (patchCache.get(el) === html) return;
+    const active = el.contains(document.activeElement) ? document.activeElement : null;
+    const key = active?.dataset.focus;
+    patchCache.set(el,html);
+    el.innerHTML = html;
+    if (key) {
+      const replacement = [...el.querySelectorAll('[data-focus]')].find(node => node.dataset.focus === key);
+      (replacement ?? el.querySelector('[data-fallback]'))?.focus({preventScroll:true});
+    }
+  }
+
+  function button(label,data,{key=data,primary=false,disabled=false,aria='',current=false,extra=''}={}) {
+    return `<button type="button" data-command="${data}" data-focus="${key}"${disabled ? ' aria-disabled="true"' : ''}` +
+      `${primary ? ' class="primary"' : ''}${aria ? ` aria-label="${aria}" title="${aria}"` : ''}` +
+      `${current ? ' aria-pressed="true"' : ''}${extra}>${label}</button>`;
+  }
+
+  function announce(message) {
+    $('announcer').replaceChildren(document.createTextNode(message));
+  }
+
+  function heading(id,label) { return `<h2 id="${id}" data-fallback tabindex="-1">${T(label)}</h2>`; }
+  function progress() {
+    const counts = [state.repairs.length,state.levels.reduce((a,b) => a+b,0),state.orders.filter(Boolean).length];
+    return `<p class="progress-counts small">${['repairCount','upgrades','orders'].map((key,i) =>
+      `<span>${T(key)} <b class="mono">${counts[i]}/${[9,12,4][i]}</b></span>`).join('')}</p>`;
+  }
+
+  function costLines(cost) {
+    if (!cost) return '';
+    return `<div class="cost">${cost.map((target,i) => {
+      const stock = Math.min(state.stock[i], target*1000);
+      const full = stock === target*1000;
+      return `<span class="res${i} ${full ? 'enough' : ''}" aria-label="${terms('materials')[i]} ${amount(stock)} / ${fmt(target)}"><b>${terms('codes')[i]}</b> ${amount(stock)} / ${fmt(target)}${full && target ? ' ✓' : ''}</span>`;
+    }).join('')}</div>`;
+  }
+
+  function goal(l) {
+    const p = G.project(state);
+    const n = state.repairs.length;
+    const mission = state.orders.every(Boolean) ? '' : ['','armMessage','','orbitMessage','','','reopenMessage','','','debutMessage'][n];
+    const tag = n === 9 ? T('epilogue') : T('act',fmt(l.act),terms('acts')[l.act-1]);
+    let title, lead, action = '';
+    if (p?.type === 'upgrade') {
+      const ready = G.has(state,p.cost);
+      title = T('boot'); lead = T('bootHint');
+      action = ready ? button(T('install'),'upgrade:0:1',{key:'goal-action',primary:true,disabled:blocked()}) :
+        button(T('collect'),'collect',{key:'goal-action',primary:true,disabled:blocked(),aria:T('collectLabel')});
+    } else if (p?.type === 'repair') {
+      [title,lead] = terms('repairs')[p.index];
+      action = button(T('repair'),`repair:${p.index}`,{key:'goal-action',primary:true,disabled:blocked() || !G.has(state,p.cost)});
+    } else if (p) {
+      [title,lead] = terms('orderNames')[p.index];
+      action = button(T('dispatch'),`order:${p.index}`,{key:'goal-action',primary:true,disabled:blocked() || !G.has(state,p.cost)});
+    } else {
+      title = state.complete !== null ? T('completion') : state.orders.every(Boolean) ? T('campaign') : T('choose');
+      lead = state.orders.every(Boolean) ? '' : T('chooseHint');
+    }
+    const choices = n === 9 && !state.orders.every(Boolean) ? `<div class="order-list">${terms('orderNames').map(([name],i) => {
+      if (state.orders[i]) return `<p class="small muted">✓ ${name} · ${T('orderDone')}</p>`;
+      const quote = G.ORDERS[i].map((cost,j) => `${terms('codes')[j]} ${fmt(cost)}`).join(' · ');
+      return button(`${name}<span class="small mono">${quote}</span>`,`select:${i}`,{disabled:blocked(),current:state.selected === i,
+        extra:state.selected !== i ? ' aria-pressed="false"' : '', primary:state.selected === i});
+    }).join('')}</div>` : '';
+    return `<div class="heading"><span class="kicker">${T('objective')}</span><span class="pill">${tag}</span></div>
+      <h2 class="goal-title" id="goal-heading" data-fallback tabindex="-1">${title}</h2>${lead ? `<p class="goal-lead">${lead}</p>` : ''}
+      ${p?.type === 'upgrade' && G.has(state,p.cost) ? `<p class="small muted">${T('rateChange',amount(G.RATES[0][0]),amount(G.RATES[0][1]),terms('codes')[0])}</p>` : ''}
+      ${costLines(p?.cost)}${action ? `<div class="actions">${action}<span class="small muted">${T(G.has(state,p.cost) ? 'ready' : 'gathering')}</span></div>` : ''}
+      ${choices}${n === 9 ? progress() : ''}${mission ? `<p class="status small">${T(mission)}</p>` : ''}`;
+  }
+
+  function station(l,grid) {
+    patch('station-band',`${heading('station-heading','station')}<span class="pill${grid.eclipse ? ' warn' : ''}">${grid.eclipse ? '◐' : '☀'} ${T(grid.eclipse ? 'night' : 'day')}</span>`);
+    patch('station-key',terms('machines').map((name,i) => `<span><b class="mark" aria-hidden="true">${icon[i]}</b>${name} · <span class="muted">${i === 2 && !l.workshop ? T('locked') : T('level',fmt(state.levels[i]))}</span></span>`).join(''));
+    patch('modules',terms('repairs').map(([label],i) => `<li><b aria-hidden="true" class="${i < state.repairs.length ? 'restored' : 'muted'}">${i < state.repairs.length ? '✓' : '○'}</b><span>${label}<span class="sr"> · ${T(i < state.repairs.length ? 'operational' : 'pending')}</span></span></li>`).join(''));
+  }
+
+  function inventory(l) {
+    return `<div class="heading">${heading('inventory-heading','inventory')}${l.workshop ? `<span class="small muted">${T('chain')}</span>` : ''}</div>
+      <div class="storage">${terms('materials').map((name,i) => `<div class="reservoir res${i}">
+      <span class="material"><span aria-hidden="true">${icon[i]}</span> ${name}</span>
+      <strong class="stock-number">${amount(state.stock[i])}</strong><progress aria-label="${name}" value="${state.stock[i]}" max="${l.caps[i]}"></progress>
+      <span class="muted mono small">/ ${amount(l.caps[i])}</span></div>`).join('')}</div>`;
+  }
+
+  function renderGrid(l,g) {
+    patch('grid',`<div class="heading">${heading('grid-heading','grid')}<span class="small muted">${T('gridLabels')}</span></div><div id="grid-top"></div><div id="grid-settings" class="settings"></div>
+      <div id="grid-machine-0" class="machine"></div><div id="grid-machine-1" class="machine"></div><div id="grid-machine-2" class="machine"></div><div id="grid-foot"></div>`);
+    const warning = g.remaining !== null && g.remaining <= 10;
+    patch('grid-top',`<div class="grid-state${warning ? ' warn' : ''}">
+      <div class="grid-row"><span class="pill${g.eclipse || warning ? ' warn' : ''}">${g.eclipse ? '◐' : '☀'} ${T(g.eclipse ? 'night' : 'day')}</span>
+      <span class="mono small">${g.remaining === null ? T('earlyDay') : T(g.eclipse ? 'changeDay' : 'changeNight',duration(g.remaining))}</span></div>
+      <p class="small muted">${T('free',fmt(g.free),fmt(l.day))}${warning ? ` · <strong>${T('warning')}</strong>` : ''}</p>
+      ${l.battery ? `<div class="grid-row small"><b>${T('battery')} <span class="mono">${fmt(state.charge)} / ${fmt(l.battery)}</span></b>
+        <span class="mono muted">${g.drain ? T('drain',fmt(g.drain)) : g.fill ? T('charge',fmt(g.fill)) : T('idle')}</span></div>
+        <progress aria-label="${T('battery')}" value="${state.charge}" max="${l.battery}"></progress>${g.eclipse ? `<p class="muted small">${T('batteryHint')}</p>` : ''}` : l.act > 1 ? `<p class="muted small">${T('batteryLocked')}</p>` : ''}
+      </div>`);
+    patch('grid-settings',`<label><input type="checkbox" data-setting="reserve" data-focus="reserve" ${state.reserve ? 'checked' : ''}${blocked() ? ' disabled' : ''}>${T('reserve')}</label>
+      ${l.act > 1 ? `<label>${T('priority')} <select data-setting="priority" data-focus="priority" ${blocked() ? 'disabled' : ''}>${terms('machines').map((name,i) => `<option value="${i}"${i === state.priority ? ' selected' : ''}>${name}</option>`).join('')}</select></label>` : ''}`);
+    const flow = G.flow(state);
+    for (const [i,machine] of terms('machines').entries()) {
+      const disabled = blocked() || (i === 2 && !l.workshop);
+      const rates = `${T('output',amount(flow[i].quantity),terms('materials')[i].toLocaleLowerCase())}` +
+        (i ? ` · ${T('input',amount(flow[i].input),terms('materials')[i-1].toLocaleLowerCase())}` : '');
+      patch(`grid-machine-${i}`,`<div><h3><span class="mark" aria-hidden="true">${icon[i]}</span>${machine}</h3>
+        <p class="small rate">${rates}</p>${flow[i].status !== 'running' ? `<p class="small muted">${T(flow[i].status)}</p>` : ''}</div>
+        <div class="stepper">${button('−',`power:${i}:-1`,{disabled:disabled || !state.power[i],aria:T('less',machine)})}
+        <output aria-label="${T('energy',fmt(g.effective[i]),fmt(state.power[i]))}">${fmt(g.effective[i])} / ${fmt(state.power[i])}</output>
+        ${button('+',`power:${i}:1`,{disabled:disabled || !g.free,aria:T('more',machine)})}</div>`);
+    }
+    patch('grid-foot',`<div class="grid-links">${state.repairs.length === 1 ? button(T('suggestion'),'suggest',{disabled:blocked()}) : ''}
+      <a class="jump" href="#upgrades">${T('upgrades')} ↓</a></div>`);
+  }
+
+  function upgradeList(l) {
+    return `<div class="heading">${heading('upgrades-heading','upgrades')}<span class="muted mono small">${fmt(state.levels.reduce((a,b) => a+b,0))}/12</span></div>
+      <div class="upgrade-list">${terms('machines').map((name,i) => {
+        const level = state.levels[i];
+        if ((i === 2 && !l.workshop) || (i === 0 && !level)) return '';
+        let content;
+        if (level === 4) content = `<p class="small muted">${T('upgradeAll')}</p>`;
+        else if (level >= l.maxLevel) content = `<p class="small muted">${T('unlockAct',fmt(l.act+1))}</p>`;
+        else {
+          const cost = G.UPGRADES[i][level];
+          const reserve = state.reserve ? G.project(state)?.cost : null;
+          const uses = Boolean(reserve?.some((n,j) => j<2 && cost[j] && (state.stock[j]-cost[j]*1000 < n*1000)));
+          content = `<h3>${terms('upgradeNames')[i][level]}</h3>
+            <p class="small muted">${T('rateChange',amount(G.RATES[i][level]),amount(G.RATES[i][level+1]),terms('codes')[i])}</p>
+            ${costLines(cost)}${button(T(uses ? 'buyReserve' : 'buy'),`upgrade:${i}:${level+1}`,{key:`upgrade-${i}`,disabled:blocked() || !G.has(state,cost)})}`;
+        }
+        return `<article class="upgrade"><div class="heading"><strong>${name}</strong><span class="pill">${T('level',fmt(level))}</span></div>${content}</article>`;
+      }).join('')}</div>`;
+  }
+
+  function render() {
+    const l = G.limits(state), net = G.network(state,l);
+    patch('toolbar',`${button('<span class="icon" aria-hidden="true">♫</span>','mute',{aria:T(muted ? 'unmute' : 'mute'),extra:` aria-pressed="${muted}"`})}
+      ${button(`<span class="icon" aria-hidden="true">${state.paused ? '▶' : 'Ⅱ'}</span>`,'pause',{aria:T(state.paused ? 'resume' : 'pause'),disabled:blocked()})}
+      ${button('<span class="icon" aria-hidden="true">⚙</span>','settings',{aria:T('preferences')})}`);
+    patch('objective',goal(l));
+    station(l,net);
+    patch('inventory',inventory(l));
+    renderGrid(l,net);
+    patch('upgrades',upgradeList(l));
+    $('log').hidden = !state.repairs.length;
+    patch('log',`${heading('log-heading','history')}${progress()}
+      <ol class="small">${state.repairs.map((time,i) => `<li>${terms('repairs')[i][0]} · <span class="mono muted">${duration(time)}</span></li>`).join('')}</ol>
+      ${state.campaign !== null ? `<p>${T('campaign')} · <span class="mono">${duration(state.campaign)}</span></p>` : ''}
+      ${state.complete !== null ? `<p>${T('completion')} · <span class="mono">${duration(state.complete)}</span></p>` : ''}`);
+    const info = loadIssue || writeIssue || (preferenceIssue ? 'storageError' : '') ||
+      ({loading:'initial',reader:waiting ? 'waiting' : 'reader',memory:'temporary',test:'testMode'}[mode] ?? '');
+    const noteAction = mode === 'reader' && !waiting ? button(T('takeOver'),'take') :
+      mode === 'writer' && ['invalidSave','futureSave'].includes(loadIssue) ? button(T('reset'),'reset-question') : '';
+    patch('notice',info ? `<div class="notice${mode === 'test' ? ' success' : ''}">${T(info)}${noteAction ? `<div class="actions">${noteAction}</div>` : ''}</div>` : '');
+    if (info && info !== noticeKey) announce(T(info));
+    noticeKey = info;
+    patch('return-note',returnNote ? `<div class="notice success"><h2>${T('returnSummary')}</h2><p>${T('returnDuration',duration(returnNote.ticks))}</p>
+      <p class="mono small">${returnNote.delta.map((value,i) => `${terms('materials')[i]} ${signedFormatter.format(value/1000)}`).join(' · ')}</p>
+      <div class="actions">${button(T('dismiss'),'dismiss')}</div></div>` : '');
+    draw(performance.now());
+  }
+
+  function settingsDialog() {
+    return `<h2 id="dialog-title">${T('preferences')}</h2><div class="settings"><label>${T('language')}
+      <select data-setting="lang" data-focus="lang"><option value="es"${lang === 'es' ? ' selected' : ''}>Español</option>
+      <option value="en"${lang === 'en' ? ' selected' : ''}>English</option><option value="pt"${lang === 'pt' ? ' selected' : ''}>Português (Brasil)</option></select></label></div>
+      <div class="actions">${button(T('help'),'help')}${button(T(muted ? 'unmute' : 'mute'),'mute')}
+      ${mode === 'writer' || mode === 'memory' || mode === 'test' ? button(T('reset'),'reset-question') : ''}${button(T('close'),'close',{primary:true})}</div>`;
+  }
+
+  function paintDialog() {
+    let html;
+    switch (overlay) {
+      case 'settings': html = settingsDialog(); break;
+      case 'help':
+        html = `<h2 id="dialog-title">${T('help')}</h2>${terms('helpText').map(line => `<p>${line}</p>`).join('')}
+          <div class="actions">${button(T('close'),'settings',{primary:true})}</div>`;
+        break;
+      case 'paused':
+        html = `<h2 id="dialog-title">${T('paused')}</h2><p>${T('pausedHint')}</p>
+          <div class="actions">${button(T('resume'),'pause',{primary:true})}</div>`;
+        break;
+      case 'reset':
+        html = `<h2 id="dialog-title">${T('reset')}</h2><p>${T('resetMessage')}</p>
+          <div class="actions">${button(T('cancel'),'cancel-reset',{primary:true})}${button(T('reset'),'reset-confirm')}</div>`;
+        break;
+      case 'arrival':
+        html = `<h2 id="dialog-title">${T('campaign')}</h2><canvas id="ending-canvas" aria-hidden="true"></canvas>
+          <p>${T('docking')}</p><div class="actions">${button(T('skip'),'skip',{primary:true})}</div>`;
+        break;
+      case 'ending':
+        html = `<h2 id="dialog-title">${T('campaign')}</h2><canvas id="ending-canvas" aria-hidden="true"></canvas>
+          <p>${T('debutMessage')}</p>${progress()}<div class="actions">${button(T('continue'),'close',{primary:true})}</div>`;
+        break;
+      default: return;
+    }
+    patch('dialog-content',html);
+    if (!dialog.open) dialog.showModal();
+    draw(performance.now());
+  }
+
+  function showOverlay(name) {
+    if (!dialog.open) previousFocus = document.activeElement;
+    overlay = name;
+    paintDialog();
+    dialog.querySelector(name === 'settings' ? 'select' : 'button')?.focus();
+  }
+
+  function closeOverlay() {
+    if (overlay === 'paused') { perform({type:'pause',value:false}); return; }
+    if (overlay === 'arrival') { finishArrival(); return; }
+    overlay = '';
+    dialog.close();
+    if (previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
+    else if (previousFocus?.dataset.focus) {
+      const sameKey = [...document.querySelectorAll('[data-focus]')].find(el => !dialog.contains(el) && el.dataset.focus === previousFocus.dataset.focus);
+      (sameKey ?? $('goal-heading'))?.focus({preventScroll:true});
+    }
+  }
+
+  function finishArrival() { arrival = null; showOverlay('ending'); }
+  function draw(now) {
+    if (!present || document.hidden) return;
+    const reduced = motion.matches || state.paused;
+    const light = G.network(state).eclipse;
+    const fraction = arrival === null ? null : Math.max(0,Math.min(1,(now-arrival)/2400));
+    const alpha = reduced || !flash ? 0 : Math.max(0,1-(now-flash.start)/900);
+    const effect = alpha ? {alpha,index:flash.index} : null;
+    StationArt.draw(art,state,reduced ? 0 : now/1000,light,fraction,effect);
+    if (overlay === 'arrival' || overlay === 'ending') {
+      const canvas = $('ending-canvas');
+      if (canvas) StationArt.draw(canvas,state,reduced ? 0 : now/1000,false,fraction,null);
+    }
+  }
+
+  let audio;
+  function audioGesture() {
+    if (!inFocus()) return;
+    try {
+      if (!audio) {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (Context) audio = new Context();
+      }
+      if (audio?.state === 'suspended' && !muted) audio.resume().catch(() => {});
+    } catch { /* The game stays playable without an audio device. */ }
+  }
+
+  function tone(notes) {
+    if (!audio || muted || !present) return;
+    try {
+      notes.forEach((frequency,i) => {
+        const t = audio.currentTime + i*.083;
+        const oscillator = audio.createOscillator(), volume = audio.createGain();
+        oscillator.type = 'sine'; oscillator.frequency.value = frequency;
+        volume.gain.setValueAtTime(.0001,t);
+        volume.gain.exponentialRampToValueAtTime(.075,t+.022);
+        volume.gain.exponentialRampToValueAtTime(.0001,t+.29);
+        oscillator.connect(volume).connect(audio.destination);
+        oscillator.start(t); oscillator.stop(t+.3);
+      });
+    } catch { /* Audio never blocks a game action. */ }
+  }
+
+  function storePreference(key,value) {
+    if (mode === 'test') return;
+    try { storage.setItem(key,value); preferenceIssue = false; }
+    catch { preferenceIssue = true; }
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    storePreference(MUTE_KEY,muted ? '1' : '0');
+    if (muted) audio?.suspend().catch(() => {});
+    else audioGesture();
+    render();
+    if (overlay) paintDialog();
+    announce(T(muted ? 'mute' : 'unmute'));
+  }
+
+  function sync(now = performance.now()) {
+    if (mono === null) return false;
+    const end = Math.max(mono,Math.floor(now));
+    const previous = state.ticks;
+    state = G.advance(state,Math.max(0,end-mono));
+    mono = end;
+    return state.ticks !== previous;
+  }
+
+  function reconcile(now) {
+    const result = G.away(state,now);
+    state = result.state;
+    if (result.ticks >= 60) {
+      returnNote = result;
+      announce(T('returnDuration',duration(result.ticks)));
+    }
+  }
+
+  function persist(now = Date.now()) {
+    nextSave = performance.now()+10000;
+    if (mode !== 'writer') {
+      if (mode === 'memory') state = {...state,stamp:Math.max(now,state.stamp)};
+      return;
+    }
+    if (loadIssue === 'storageError') {
+      const loaded = G.load(storage,now);
+      if (loaded.issue === 'storageError') return;
+      state = loaded.state;
+      loadIssue = loaded.issue;
+      if (!loadIssue) {
+        reconcile(now);
+        if (present) mono = Math.floor(performance.now());
+        if (state.paused) showOverlay('paused');
+      }
+    }
+    if (loadIssue) return;
+    const result = G.save(storage,state,now);
+    state = result.state;
+    writeIssue = result.issue;
+  }
+
+  function loop(now) {
+    frame = 0;
+    if (!present) return;
+    const ticked = sync(now);
+    if (ticked) {
+      const g = G.network(state);
+      const phase = g.remaining === 10 ? 'warning' : g.eclipse ? 'night' : 'day';
+      if (lastPhase && phase !== lastPhase && (g.remaining === 10 || g.remaining === 30 && g.eclipse || g.remaining === 90)) {
+        announce(T(phase));
+        if (phase !== 'warning') tone([phase === 'night' ? 240 : 440]);
+      }
+      lastPhase = phase;
+    }
+    if (mode === 'writer' && now >= nextSave) { persist(); render(); }
+    else if (ticked) render();
+    else draw(now);
+    if (arrival !== null && (motion.matches || now-arrival >= 2400)) finishArrival();
+    readGamepad(now);
+    if (present && !frame) frame = requestAnimationFrame(loop);
+  }
+
+  function updatePresence() {
+    const foreground = inFocus();
+    if (!foreground) {
+      if (present && mono !== null) { sync(); persist(); }
+      mono = null;
+      present = false;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      audio?.suspend().catch(() => {});
+      return;
+    }
+    present = true;
+    if (mono === null && !blocked() && (mode === 'writer' || mode === 'memory')) {
+      reconcile(Date.now());
+      persist();
+      mono = Math.floor(performance.now());
+    }
+    if (audio && !muted) audio.resume().catch(() => {});
+    if (!frame) frame = requestAnimationFrame(loop);
+    render();
+  }
+
+  function readSave() {
+    const loaded = G.load(storage,Date.now());
+    loadIssue = loaded.issue;
+    state = loaded.state;
+    mono = null;
+    if ((mode === 'writer' || mode === 'memory') && !inFocus()) {
+      if (!loadIssue) { reconcile(Date.now()); persist(); }
+    }
+    if (loadIssue) nextSave = performance.now()+10000;
+    if (state.paused && !blocked()) showOverlay('paused');
+    else if (overlay === 'paused') closePaused();
+    updatePresence();
+    render();
+  }
+
+  function stopLock() {
+    generation++;
+    lockRequest?.abort();
+    lockRequest = null;
+    releaseLock?.();
+    releaseLock = null;
+    waiting = false;
+  }
+
+  function requestLock(wait = false) {
+    const token = ++generation;
+    const useMemory = () => {
+      if (generation !== token) return;
+      waiting = false;
+      mode = 'memory';
+      readSave();
+    };
+    if (!navigator.locks?.request) { useMemory(); return; }
+    waiting = wait;
+    lockRequest = wait ? new AbortController() : null;
+    const options = wait ? {mode:'exclusive',signal:lockRequest.signal} : {mode:'exclusive',ifAvailable:true};
+    try {
+      navigator.locks.request(G.SAVE_KEY,options,async lock => {
+        if (generation !== token) return;
+        waiting = false;
+        if (!lock) { mode = 'reader'; readSave(); return; }
+        mode = 'writer';
+        const held = new Promise(resolve => { releaseLock = resolve; });
+        readSave();
+        await held;
+      }).catch(useMemory);
+    } catch { useMemory(); }
+    render();
+  }
+
+  function closePaused() {
+    overlay = '';
+    if (dialog.open) dialog.close();
+    (previousFocus?.isConnected ? previousFocus : $('toolbar').querySelector('[data-focus="pause"]'))?.focus({preventScroll:true});
+  }
+
+  function perform(a) {
+    if (blocked()) return {error:loadIssue || 'reader',state:G.copy(state)};
+    sync();
+    const old = state;
+    const result = G.act(state,a);
+    if (result.error) {
+      announce(T(result.error));
+      render();
+      return {error:result.error,state:G.copy(state)};
+    }
+    state = result.state;
+    persist();
+    if (a.type === 'repair') {
+      flash = {index:a.index,start:performance.now()};
+      const message = {0:'armMessage',2:'orbitMessage',5:'reopenMessage',8:'docking'}[a.index];
+      announce(`${T('repaired',terms('repairs')[a.index][0])}${message ? `. ${T(message)}` : ''}`);
+      tone([330,440,554]);
+      if (a.index === 8) {
+        if (motion.matches) finishArrival();
+        else { arrival = performance.now(); showOverlay('arrival'); }
+      }
+    } else if (a.type === 'upgrade') {
+      announce(T('upgradeNotice',terms('upgradeNames')[a.index][a.level-1])); tone([392,523]);
+    } else if (a.type === 'order') {
+      announce(T('dispatched',terms('orderNames')[a.index][0])); tone([349,466,587]);
+    } else if (a.type === 'collect') { announce(T('collected')); tone([280]); }
+    else if (a.type === 'pause') state.paused ? showOverlay('paused') : closePaused();
+    if (state.complete !== null && old.complete === null) announce(T('completion'));
+    render();
+    return {error:'',state:G.copy(state)};
+  }
+
+  function enterScenario(seed) {
+    if (mode === 'writer') { sync(); persist(); }
+    stopLock();
+    mode = 'test';
+    mono = null;
+    state = seed;
+    loadIssue = writeIssue = '';
+    returnNote = arrival = flash = null;
+    overlay = '';
+    if (dialog.open) dialog.close();
+    updatePresence();
+    if (state.paused) showOverlay('paused');
+    render();
+  }
+
+  function resetGame() {
+    if (mode === 'reader' || mode === 'loading') return;
+    const now = Date.now();
+    const fresh = G.fresh(now);
+    if (mode === 'writer') {
+      // Replace the single save atomically only after the explicit confirmation.
+      const result = G.save(storage,fresh,now);
+      if (result.issue) { writeIssue = result.issue; announce(T(result.issue)); render(); return; }
+      state = result.state;
+    } else state = fresh;
+    loadIssue = writeIssue = '';
+    returnNote = arrival = flash = null;
+    overlay = '';
+    dialog.close();
+    mono = null;
+    updatePresence();
+    render();
+    $('objective').querySelector('button')?.focus();
+  }
+
+  function clicked(event) {
+    const control = event.target.closest('button[data-command]');
+    if (!control || control.getAttribute('aria-disabled') === 'true') return;
+    const [type,index,level] = control.dataset.command.split(':');
+    if (event.detail > 1 && ['upgrade','repair','order'].includes(type)) return;
+    switch (type) {
+      case 'power': {
+        const value = [...state.power]; value[Number(index)] += Number(level); perform({type,value}); break;
+      }
+      case 'suggest': perform({type:'power',value:[2,1,1]}); break;
+      case 'collect': case 'upgrade': case 'repair': case 'order': case 'select':
+        perform({type,index:Number(index),level:Number(level)}); break;
+      case 'pause': perform({type:'pause',value:!state.paused}); break;
+      case 'mute': toggleMute(); break;
+      case 'settings': case 'help': showOverlay(type); break;
+      case 'close': closeOverlay(); break;
+      case 'skip': finishArrival(); break;
+      case 'dismiss': returnNote = null; render(); $('goal-heading').focus({preventScroll:true}); break;
+      case 'take': requestLock(true); break;
+      case 'reset-question': dialogReturn = overlay; showOverlay('reset'); break;
+      case 'cancel-reset': dialogReturn ? showOverlay(dialogReturn) : closeOverlay(); break;
+      case 'reset-confirm': resetGame(); break;
+    }
+  }
+
+  document.addEventListener('click',clicked);
+  document.addEventListener('change',({target}) => {
+    if (target.dataset.setting === 'reserve') perform({type:'reserve',value:target.checked});
+    if (target.dataset.setting === 'priority') perform({type:'priority',index:Number(target.value)});
+    if (target.dataset.setting === 'lang' && LANGS.includes(target.value)) {
+      lang = target.value;
+      storePreference(LANG_KEY,lang);
+      if (query.has('lang')) {
+        const url = new URL(location.href); url.searchParams.set('lang',lang); history.replaceState(null,'',url);
+      }
+      applyLanguage(); render(); paintDialog();
+    }
+  });
+  document.addEventListener('pointerdown',audioGesture,{passive:true});
+  document.addEventListener('keydown',event => {
+    audioGesture();
+    if (event.repeat && ['Enter',' '].includes(event.key) && event.target.closest('button')) event.preventDefault();
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    const key = event.key.toLowerCase();
+    if (key === 'escape' && event.target.matches('select')) return;
+    if (key !== 'escape' && event.target.matches('select, textarea, input:not([type=checkbox]), [contenteditable]')) return;
+    if (key === 'm') { event.preventDefault(); toggleMute(); }
+    if (key === 'p' || key === 'escape') {
+      event.preventDefault();
+      if (dialog.open) closeOverlay(); else perform({type:'pause',value:!state.paused});
+    }
+  });
+  dialog.addEventListener('cancel',event => { event.preventDefault(); closeOverlay(); });
+
+  const previousButtons = new Map();
+  let repeatAfter = 0;
+  function nextControl(step) {
+    const scope = dialog.open ? dialog : document;
+    const items = [...scope.querySelectorAll('button, a[href], select, input, summary')].filter(el =>
+      el.getClientRects().length && !el.disabled && el.getAttribute('aria-disabled') !== 'true');
+    const at = items.indexOf(document.activeElement);
+    if (items.length) items[at < 0 ? (step > 0 ? 0 : items.length-1) : (at+step+items.length)%items.length].focus();
+  }
+
+  function readGamepad(now) {
+    const pads = navigator.getGamepads?.();
+    if (!pads) return;
+    for (const pad of pads) {
+      if (!pad || pad.mapping !== 'standard') continue;
+      const down = index => Boolean(pad.buttons[index]?.pressed);
+      const before = previousButtons.get(pad.index) ?? 0;
+      const pressed = i => down(i) && !(before & (1 << i));
+      const direction = [12,13,14,15].find(down);
+      if (direction !== undefined && (pressed(direction) || now >= repeatAfter)) {
+        nextControl(direction === 12 || direction === 14 ? -1 : 1);
+        repeatAfter = now+(pressed(direction) ? 300 : 125);
+      }
+      if (pressed(0)) {
+        audioGesture();
+        const active = document.activeElement;
+        if (active.matches('select')) {
+          active.selectedIndex = (active.selectedIndex+1)%active.options.length;
+          active.dispatchEvent(new Event('change',{bubbles:true}));
+        } else active.click();
+      }
+      if (pressed(1) && dialog.open) closeOverlay();
+      if (pressed(9)) { if (dialog.open) closeOverlay(); else perform({type:'pause',value:!state.paused}); }
+      previousButtons.set(pad.index,[0,1,9,12,13,14,15].reduce((mask,i) => mask | (down(i) ? 1 << i : 0),0));
+    }
+  }
+
+  window.addEventListener('gamepaddisconnected',event => previousButtons.delete(event.gamepad.index));
+  window.addEventListener('focus',updatePresence);
+  window.addEventListener('blur',updatePresence);
+  document.addEventListener('visibilitychange',updatePresence);
+  window.addEventListener('resize',() => draw(performance.now()));
+  motion.addEventListener('change',() => { if (arrival !== null && motion.matches) finishArrival(); draw(performance.now()); });
+  window.addEventListener('storage',event => { if (event.key === G.SAVE_KEY && mode === 'reader') readSave(); });
+  window.addEventListener('pagehide',() => {
+    suspended = true;
+    if (mono === null && mode === 'writer' && writeIssue && !blocked()) persist(state.stamp);
+    updatePresence();
+    stopLock();
+  });
+  window.addEventListener('pageshow',event => {
+    suspended = false;
+    if (event.persisted && mode !== 'test') { mode = 'loading'; requestLock(); }
+    else updatePresence();
+  });
+
+  window.SS51 = Object.freeze({
+    get state() { return G.copy(state); },
+    get mode() { return mode; },
+    update(dt) {
+      if (mode !== 'test') enterScenario(G.copy(state));
+      state = G.advance(state,dt*1000);
+      render();
+      return G.copy(state);
+    },
+    render,
+    reset() { enterScenario(G.scenario('start')); return G.copy(state); },
+    action(a) { if (mode !== 'test') enterScenario(G.copy(state)); return perform(a); },
+    scenario(name) { enterScenario(G.scenario(name)); return G.copy(state); }
+  });
+  applyLanguage();
+  const scenario = query.get('scenario');
+  if (['start','act1','act2','battery','act3','epilogue','restored'].includes(scenario)) enterScenario(G.scenario(scenario));
+  else requestLock();
+})();
+</script>
+</body>
+</html>
