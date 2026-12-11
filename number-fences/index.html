@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#97c66a">
+<meta name="description" content="Number Fences: a free math logic puzzle. Fill the garden so every row and column has 1 to N once, and each fenced plot makes its sum, difference, product or quotient. Unique solutions, no guessing, a daily garden, pencil notes, undo and hints.">
+<link rel="canonical" href="https://brightorbitgames.com/number-fences/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Number Fences | Bright Orbit Games</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #97c66a; overflow: hidden; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
+  #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+<style>
+  .arcade-back {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff45;
+    border-radius: 8px;
+    background: #0a0d12;
+    color: #fff;
+    font: 700 24px/1 system-ui, sans-serif;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .arcade-back:hover { background: #252a33; }
+  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="arcade-back" id="arcadeBack" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<canvas id="c" tabindex="0" aria-label="Number Fences: math logic puzzle"></canvas>
+<div id="sa"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Number Fences / Cercas de Números — Bright Orbit Games
+   Puzle de cuentas con parcelas cercadas. Un solo archivo, sin dependencias.
+   El bloque CORE no toca el DOM: lo usan también las pruebas en Node
+   (number-fences/tools/), que lo extraen y lo ejecutan.
+   ===================================================================== */
+
+/*CORE-START*/
+/* ---------------------------------------------------------------------
+   Number Fences · bloque CORE (sin DOM). Lo usan el juego y las pruebas de Node
+   (tools/core.cjs lo extrae de index.html y lo ejecuta tal cual).
+   Huerta P = { n, cages: [{ cells: [i…], op: '+'|'-'|'x'|'/'|'=', t }], cageOf, sol }
+   Casilla i = fila * n + columna. Los números van del 1 al n.
+   --------------------------------------------------------------------- */
+const DIA_1 = '2026-12-11';            /* fecha de la huerta del día #1 (solo cambia el número que se muestra) */
+const COST = [0, 4, 10, 25, 45];       /* segundos por paso del jugador simulado: A, B, C, D */
+const TIERS = ['', 'A', 'B', 'C', 'D'];
+const OPSYM = { '+': '+', '-': '−', 'x': '×', '/': '÷', '=': '' };
+
+/* Curva del Camino (punto medio, con tope en 7 × 7).
+   w = peso de cada tamaño de parcela (índice = casillas); minOne/maxOne = parcelas de 1 casilla;
+   tier = técnica más difícil permitida (1 A … 4 D); win = segundos estimados que se buscan;
+   exactAfter / winAfter = intentos tras los que se acepta una huerta más fácil o fuera de la ventana. */
+const TRAMOS = [
+  { from: 1, to: 3, n: 3, ops: '+', w: [0, 3, 7], minOne: 2, maxOne: 9, tier: 1, win: [30, 120], exactAfter: 0, winAfter: 200 },
+  { from: 4, to: 10, n: 4, ops: '+-', w: [0, 2, 5, 3], minOne: 1, maxOne: 16, tier: 2, win: [90, 300], winLast: [120, 300], exactAfter: 80, winAfter: 400 },
+  { from: 11, to: 20, n: 4, ops: '+-x/', w: [0, 0.5, 5, 4], minOne: 0, maxOne: 1, tier: 2, win: [120, 420], winLast: [150, 420], exactAfter: 80, winAfter: 400 },
+  { from: 21, to: 35, n: 5, ops: '+-x/', w: [0, 1, 5, 4], minOne: 0, maxOne: 1, tier: 3, win: [300, 600], exactAfter: 80, winAfter: 200 },
+  { from: 36, to: 60, n: 6, ops: '+-x/', w: [0, 1, 5, 4, 2], minOne: 0, maxOne: 1, tier: 3, win: [480, 900], exactAfter: 80, winAfter: 200 },
+  { from: 61, to: 1e9, n: 0, ops: '+-x/', w: [0, 0, 4, 4, 2], minOne: 0, maxOne: 0, tier: 4, win: [720, 1500], exactAfter: 80, winAfter: 200 },
+];
+const DAILY = { from: 0, to: 0, n: 5, ops: '+-x/', w: [0, 1, 5, 4], minOne: 0, maxOne: 1, tier: 3, win: [240, 600], exactAfter: 80, winAfter: 200, day: true };
+/* Semillas buscadas con tools/seeds.cjs. LEVEL_SEED: niveles puntuales (el último de cada tramo de 4 × 4, el más largo).
+   GOOD: niveles 61 en adelante (6 × 6 y 7 × 7 con técnica D), que dan una huerta buena en el primer intento;
+   pasadas las 200 se repiten giradas o espejadas (8 simetrías). */
+const LEVEL_SEED = {/*LEVEL-SEED*/ 10: 2925569144, 20: 2520814118 };
+const GOOD = {/*GOOD-SEEDS*/
+  6: [3355254571,2546587248,2431842533,147963673,1566196379,4045066374,628058126,2209541364,1654929176,752307705,3347246032,1011950264,2236481233,2666194984,3980263063,3387246344,3440861109,2060872491,3232997399,1446095230,3964423855,326653091,1055264069,3626086956,3424075030,3641969571,3756577050,1449725028,368117330,2855029814,2927642840,3152512624,179047087,152974230,471578697,3026681946,2513260662,1373581362,1089979832,878837244,1011137531,1644746216,2356536810,3891340072,655776044,1092884021,3519781108,586709514,269199822,3146147535,1141104810,1427108588,487608432,3507556619,4098232198,2160470381,935529607,233533984,3183232962,1870439785,1516922324,1306032783,3837983633,705866446,2125227579,3324610648,676431289,2241779274,1530363316,431830134,766461489,4115870151,3948125100,2557795305,1905269850,2916646171,1354784415,845939806,2614053480,1582543797,3060106857,2316255083,1602171207,510161936,2590369836,763514843,3488858432,3863654872,3307239937,290817306,1751911099,3582983727,3185094760,3086288817,3229341428,3720769050,1609704632,554651298,1245757004,2761759835,1252184272,2834885580,105600010,3439049235,3855295319,1435169223,1881244862,4192188939,3842226028,3987226067,1704392412,3831729063,3242684166,620065950,317379222,3869093602,100231086,3441666214,71849047,4037564542,245578181,3042783395,2697575562,3937691172,2672073355,1913165334,1634708692,76390520,3685462820,2102235474,2534338473,2883141430,398926119,4157398251,3448166855,83746528,2824968370,2233611668,4258731485,4242531221,2466874076,1478533748,662914102,2952077565,2279863762,807263952,3753301333,359927591,996839295,1755672012,1773077538,4225398198,2860688907,580050869,1863161752,1315996266,2857082610,147979871,738313636,3503353883,4084072277,949543450,2364582299,2670822812,1354016969,1029977082,1961168554,1157484495,645308688,249917082,893141057,2727699530,3419806212,2846987335,848892292,3775107883,3855924266,3967064510,1674452504,1672825823,829004422,2607960352,3927345390,2831852921,1182126264,2216050354,524860396,237264658,3888349893,1686974679,608389598,2943694330,1754935606,3342180055,3444237117,35013672,688941421,2399087413,2104766902,3411089410],
+  7: [3900806150,3230228819,1644811672,3936318162,3570395343,3258336101,2970069885,1425482031,3159835067,875360507,3230870307,2255961992,2033340888,2158603198,21303924,865746279,1020539014,326455406,2390257695,3089009234,2468161580,632358107,3022801456,1282640993,1975946523,229309691,3581741185,1301695123,176069830,530478047,1138710764,1946698807,4283134385,3408695564,1290418962,3695139430,834296876,2384837425,2387788474,1695705937,3066215332,2625451782,1390557649,265516277,2586941267,1858763776,2250663817,2955214491,1436603558,704583339,2610561343,663365475,2208777654,2950307441,2446532508,2468968160,2392239537,800813768,2245530862,424437004,1225034797,1683659759,4248642955,3480863556,2360561258,4180117842,4082852853,2371539463,3967847118,390150554,591606934,3112746492,674281638,24818061,1059663003,3928824489,3704368677,1057994552,1856682736,1221964295,1848066862,3830850452,2209131084,2705935901,4090411923,2545182877,33905041,23644859,3185054435,3288718250,2605593669,1679156257,413614450,676268139,4175045968,454601181,1965142267,1461254662,910925743,1184486579,3877724082,4168318853,3637067172,1815361687,585463120,3645369671,2912960391,639578353,245402472,825183569,2884585890,1082190389,1625478098,4240100251,2620545332,1086460927,483160887,2043283900,3698036843,2352330493,1194478652,2170120626,3010951476,1295352890,2985448361,2482008510,703116204,1212502189,2506418331,3396216605,2951012211,1006404579,301698275,1057073848,1858634235,1550225661,4224994590,3657274058,725711954,4161221244,176299983,3080708543,3625314025,1515102260,556615162,1655029861,1795678571,3896611811,3516575941,1309094427,2895359792,3426691602,3715923639,127288701,1661899776,4229500234,410716778,1939135474,4113357800,3947571699,2994863172,4074987374,1954333882,1109700104,2342169430,1964196763,2794573069,3515840131,394718632,2816578896,359834786,929219811,1676355351,3219233950,2086297800,2856846883,4059312501,4088770836,3117653054,3432507163,2069466149,3936939557,3878192681,431276760,300606600,37512534,2607022200,2976305494,924556279,1314600353,4090240791,3944509420,1363090254,3459231688,2098516439,1299551362,3537667834,1809421869,1133081133,1516358612],
+};
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hash32(x) {
+  x = (x | 0) ^ 0x9E3779B9;
+  x = Math.imul(x ^ (x >>> 16), 0x85EBCA6B); x = Math.imul(x ^ (x >>> 13), 0xC2B2AE35);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+function shuffle(a, rng) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function pickW(w, rng) {
+  let s = 0; for (const x of w) s += x;
+  let r = rng() * s;
+  for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0 && w[i] > 0) return i; }
+  for (let i = w.length - 1; i >= 0; i--) if (w[i] > 0) return i;
+  return 0;
+}
+const POPC = new Uint8Array(256);
+for (let m = 1; m < 256; m++) POPC[m] = POPC[m >> 1] + (m & 1);
+const DIG = m => 32 - Math.clz32(m);
+
+/* ------------------------------------------------------------ niveles, semillas y días */
+function tramoIndex(level) { for (let k = 0; k < TRAMOS.length; k++) if (level >= TRAMOS[k].from && level <= TRAMOS[k].to) return k; return TRAMOS.length - 1; }
+function sizeFor(level) { const T = TRAMOS[tramoIndex(level)]; return T.n || (level % 2 ? 6 : 7); }
+function specFor(level) {
+  if (level === 'day') return Object.assign({}, DAILY);
+  const T = TRAMOS[tramoIndex(level)];
+  const s = Object.assign({}, T, { n: sizeFor(level), level });
+  if (level === T.to && T.winLast) s.win = T.winLast;
+  return s;
+}
+/* Semilla y simetría de un nivel del Camino. */
+function levelSeed(level) {
+  if (LEVEL_SEED[level] !== undefined) return { seed: LEVEL_SEED[level], sym: 0 };
+  if (level >= 61) {
+    const L = GOOD[sizeFor(level)], k = (level - 61) >> 1;
+    if (L && L.length) return { seed: L[k % L.length], sym: Math.floor(k / L.length) % 8 };
+  }
+  return { seed: hash32(level * 7919 + 1013), sym: 0 };
+}
+function parseYMD(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s)); return m ? [+m[1], +m[2] - 1, +m[3]] : null; }
+/* Día local: 'AAAA-MM-DD' o un Date. Cambia a la medianoche local. */
+function dayIndex(fecha) {
+  const p = typeof fecha === 'string' ? parseYMD(fecha) : (d => [d.getFullYear(), d.getMonth(), d.getDate()])(fecha || new Date());
+  return Math.round(Date.UTC(p[0], p[1], p[2]) / 86400000);
+}
+function dayNumber(fecha) { const b = parseYMD(DIA_1); return dayIndex(fecha) - Math.round(Date.UTC(b[0], b[1], b[2]) / 86400000) + 1; }
+function daySeed(fecha) { return hash32(dayIndex(fecha) * 104729 + 77); }
+
+/* ------------------------------------------------------------ geometría */
+const GEO = {};
+function geo(n) {
+  if (GEO[n]) return GEO[n];
+  const N = n * n, R = [], C = [], units = [], peers = [], nb = [];
+  for (let i = 0; i < N; i++) { R.push((i / n) | 0); C.push(i % n); }
+  for (let u = 0; u < 2 * n; u++) units.push([]);
+  for (let i = 0; i < N; i++) { units[R[i]].push(i); units[n + C[i]].push(i); }
+  for (let i = 0; i < N; i++) {
+    const p = [], q = [];
+    for (let j = 0; j < N; j++) if (j !== i && (R[j] === R[i] || C[j] === C[i])) p.push(j);
+    if (R[i] > 0) q.push(i - n); if (C[i] > 0) q.push(i - 1); if (C[i] < n - 1) q.push(i + 1); if (R[i] < n - 1) q.push(i + n);
+    peers.push(p); nb.push(q);
+  }
+  return (GEO[n] = { n, N, R, C, units, peers, nb, full: (1 << n) - 1, total: n * (n + 1) / 2 });
+}
+
+/* ------------------------------------------------------------ parcelas */
+function cageOk(op, t, v) {
+  if (op === '=') return v[0] === t;
+  if (op === '+') { let s = 0; for (const x of v) s += x; return s === t; }
+  if (op === 'x') { let s = 1; for (const x of v) s *= x; return s === t; }
+  if (v.length !== 2) return false;
+  const a = Math.max(v[0], v[1]), b = Math.min(v[0], v[1]);
+  if (op === '-') return a - b === t;
+  if (op === '/') return a % b === 0 && a / b === t;
+  return false;
+}
+function cageTarget(op, v) {
+  if (op === '=') return v[0];
+  if (op === '+') return v.reduce((a, b) => a + b, 0);
+  if (op === 'x') return v.reduce((a, b) => a * b, 1);
+  const a = Math.max(v[0], v[1]), b = Math.min(v[0], v[1]);
+  if (op === '-') return a - b;
+  if (op === '/') return a % b === 0 ? a / b : 0;
+  return 0;
+}
+function cageLabel(cg) { return cg.op === '=' ? String(cg.t) : cg.t + OPSYM[cg.op]; }
+function indexCages(P) {
+  P.cageOf = new Array(P.n * P.n).fill(-1);
+  P.cages.forEach((cg, k) => {
+    cg.cells.sort((a, b) => a - b);
+    for (const i of cg.cells) P.cageOf[i] = k;
+  });
+  P._t = [];
+  return P;
+}
+/* Todas las formas de llenar una parcela (en orden de sus casillas), sin repetir en la misma fila o columna. */
+function tuples(P, k) {
+  if (P._t && P._t[k]) return P._t[k];
+  const g = geo(P.n), cg = P.cages[k], cells = cg.cells, m = cells.length, n = P.n, op = cg.op, t = cg.t;
+  const conf = cells.map((ci, j) => { const a = []; for (let q = 0; q < j; q++) if (g.R[cells[q]] === g.R[ci] || g.C[cells[q]] === g.C[ci]) a.push(q); return a; });
+  const out = [], v = new Array(m);
+  (function rec(j, acc) {
+    if (j === m) { if (cageOk(op, t, v)) for (const x of v) out.push(x); return; }
+    for (let d = 1; d <= n; d++) {
+      let bad = false; for (const q of conf[j]) if (v[q] === d) { bad = true; break; }
+      if (bad) continue;
+      const left = m - j - 1;
+      let a2 = acc;
+      if (op === '+') { a2 = acc + d; if (a2 + left > t || a2 + left * n < t) continue; }
+      else if (op === 'x') { a2 = acc * d; if (t % a2) continue; }
+      else if (op === '=') { if (d !== t) continue; }
+      v[j] = d; rec(j + 1, a2);
+    }
+  })(0, op === 'x' ? 1 : 0);
+  const T = { m, d: Int8Array.from(out), count: out.length / m };
+  if (!P._t) P._t = [];
+  P._t[k] = T;
+  return T;
+}
+/* Combinaciones distintas (multiconjuntos ordenados) de una parcela, opcionalmente filtradas por candidatos. */
+function cageCombos(P, k, cand) {
+  const T = tuples(P, k), cells = P.cages[k].cells, seen = new Set(), out = [];
+  for (let off = 0; off < T.d.length; off += T.m) {
+    let ok = true;
+    if (cand) for (let j = 0; j < T.m; j++) if (!((cand[cells[j]] >> (T.d[off + j] - 1)) & 1)) { ok = false; break; }
+    if (!ok) continue;
+    const s = Array.from(T.d.subarray(off, off + T.m)).sort((a, b) => a - b), key = s.join(',');
+    if (!seen.has(key)) { seen.add(key); out.push(s); }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------ cuadrado latino al azar */
+function latinSquare(n, rng) {
+  const L = [];
+  for (let r = 0; r < n; r++) { L.push([]); for (let c = 0; c < n; c++) L[r].push((r + c) % n + 1); }
+  const rows = shuffle([...Array(n).keys()], rng), cols = shuffle([...Array(n).keys()], rng), sym = shuffle([...Array(n).keys()].map(x => x + 1), rng);
+  let M = rows.map(r => cols.map(c => sym[L[r][c] - 1]));
+  /* 20 cambios que lo mantienen latino: se intercambian dos filas (o columnas) a lo largo de un ciclo */
+  for (let k = 0; k < 20; k++) {
+    const T = k % 2 ? transpose(M) : M;
+    const r1 = Math.floor(rng() * n); let r2 = Math.floor(rng() * (n - 1)); if (r2 >= r1) r2++;
+    let col = Math.floor(rng() * n);
+    const start = T[r1][col];
+    for (let guard = 0; guard <= n; guard++) {
+      const a = T[r1][col], b = T[r2][col];
+      T[r1][col] = b; T[r2][col] = a;
+      if (b === start) break;
+      let nc = -1; for (let c = 0; c < n; c++) if (c !== col && T[r1][c] === b) { nc = c; break; }
+      col = nc;
+    }
+    M = k % 2 ? transpose(T) : T;
+  }
+  const sol = []; for (const row of M) for (const v of row) sol.push(v);
+  return sol;
+}
+function transpose(M) { return M[0].map((_, c) => M.map(row => row[c])); }
+function isLatin(sol, n) {
+  const g = geo(n);
+  for (const U of g.units) { let m = 0; for (const i of U) { const b = 1 << (sol[i] - 1); if (m & b || sol[i] < 1 || sol[i] > n) return false; m |= b; } }
+  return true;
+}
+
+/* ------------------------------------------------------------ parcelas al azar */
+function sizeRange(spec) { let lo = 99, hi = 0; spec.w.forEach((x, s) => { if (x > 0 && s > 0) { lo = Math.min(lo, s); hi = Math.max(hi, s); } }); return [lo, hi]; }
+function buildCages(n, spec, rng) {
+  const g = geo(n), [lo, hi] = sizeRange(spec);
+  for (let tries = 0; tries < 60; tries++) {
+    const owner = new Array(g.N).fill(-1), cages = [];
+    for (const start of shuffle([...Array(g.N).keys()], rng)) {
+      if (owner[start] >= 0) continue;
+      const size = pickW(spec.w, rng), cells = [start], k = cages.length;
+      owner[start] = k;
+      while (cells.length < size) {
+        const fr = [];
+        for (const c of cells) for (const q of g.nb[c]) if (owner[q] < 0 && !fr.includes(q)) fr.push(q);
+        if (!fr.length) break;
+        const q = fr[Math.floor(rng() * fr.length)]; owner[q] = k; cells.push(q);
+      }
+      cages.push(cells);
+    }
+    /* parcelas más chicas de lo permitido: se unen a una vecina que tenga lugar */
+    for (let k = 0; k < cages.length; k++) {
+      const cells = cages[k];
+      if (!cells.length || cells.length >= lo) continue;
+      if (cells.length === 1 && spec.maxOne > 0) continue;
+      const opts = [];
+      for (const c of cells) for (const q of g.nb[c]) { const o = owner[q]; if (o !== k && cages[o].length + cells.length <= hi && !opts.includes(o)) opts.push(o); }
+      if (!opts.length) continue;
+      const o = opts[Math.floor(rng() * opts.length)];
+      for (const c of cells) { owner[c] = o; cages[o].push(c); }
+      cages[k] = [];
+    }
+    let list = cages.filter(c => c.length);
+    /* demasiadas de 1: se unen a vecinas */
+    let ones = list.filter(c => c.length === 1).length;
+    if (ones > spec.maxOne) {
+      const own = new Array(g.N).fill(-1); list.forEach((c, k) => c.forEach(i => { own[i] = k; }));
+      for (let k = 0; k < list.length && ones > spec.maxOne; k++) {
+        if (list[k].length !== 1) continue;
+        const i = list[k][0], opts = [];
+        for (const q of g.nb[i]) { const o = own[q]; if (o !== k && list[o].length >= 1 && list[o].length < hi && !opts.includes(o)) opts.push(o); }
+        if (!opts.length) continue;
+        const o = opts[Math.floor(rng() * opts.length)];
+        if (list[o].length === 1) ones--;
+        list[o].push(i); own[i] = o; list[k] = []; ones--;
+      }
+      list = list.filter(c => c.length);
+    }
+    ones = list.filter(c => c.length === 1).length;
+    if (ones < spec.minOne || ones > spec.maxOne) continue;
+    if (list.some(c => c.length < lo || c.length > hi)) continue;
+    return list;
+  }
+  return null;
+}
+function opWeights(spec, m) {
+  if (m === 1) return { '=': 1 };
+  const w = {};
+  if (m === 2) { for (const o of spec.ops) w[o] = { '+': 3, '-': 3, 'x': 2, '/': 4 }[o]; }
+  else { if (spec.ops.includes('+')) w['+'] = 3; if (spec.ops.includes('x')) w['x'] = 2; }
+  return w;
+}
+/* Elige la operación de una parcela: válida con la solución y que no regale la parcela entera
+   (una sola forma de llenarla). En los tramos C y D se prefieren parcelas con más de una combinación. */
+function chooseOp(P, k, spec, rng, avoid) {
+  const cg = P.cages[k], v = cg.cells.map(i => P.sol[i]), m = v.length;
+  const w = opWeights(spec, m), opts = [];
+  for (const o in w) {
+    if (o === avoid) continue;
+    const t = cageTarget(o, v);
+    if (!t) continue;
+    opts.push([o, t, w[o]]);
+  }
+  shuffleW(opts, rng);
+  let fallback = null;
+  for (const [o, t] of opts) {
+    cg.op = o; cg.t = t; if (P._t) P._t[k] = null;
+    if (m === 1) return true;
+    const T = tuples(P, k);
+    if (T.count <= 1) { if (!fallback) fallback = [o, t]; continue; }
+    if (spec.tier >= 3 && cageCombos(P, k).length === 1 && rng() < 0.6) { if (!fallback) fallback = [o, t]; continue; }
+    return true;
+  }
+  if (fallback) { cg.op = fallback[0]; cg.t = fallback[1]; if (P._t) P._t[k] = null; return true; }
+  return false;
+}
+function shuffleW(opts, rng) {
+  /* orden al azar ponderado por peso (sin reposición) */
+  const out = [];
+  while (opts.length) {
+    let s = 0; for (const o of opts) s += o[2];
+    let r = rng() * s, j = 0;
+    for (; j < opts.length - 1; j++) { r -= opts[j][2]; if (r < 0) break; }
+    out.push(opts.splice(j, 1)[0]);
+  }
+  for (const o of out) opts.push(o);
+}
+function buildPuzzle(spec, rng) {
+  const n = spec.n, sol = latinSquare(n, rng), cells = buildCages(n, spec, rng);
+  if (!cells) return null;
+  const P = indexCages({ n, sol, cages: cells.map(c => ({ cells: c, op: '=', t: 0 })) });
+  for (let k = 0; k < P.cages.length; k++) if (!chooseOp(P, k, spec, rng)) return null;
+  return P;
+}
+
+/* ------------------------------------------------------------ vuelta atrás: cuenta soluciones (hasta limit) */
+function countSolutions(P, limit, found) {
+  limit = limit || 2;
+  const g = geo(P.n), K = P.cages.length, T = [];
+  for (let k = 0; k < K; k++) T.push(tuples(P, k));
+  const rm = new Int32Array(P.n), cm = new Int32Array(P.n), done = new Uint8Array(K), val = new Int8Array(g.N);
+  const R = g.R, C = g.C, cells = P.cages.map(c => c.cells);
+  let count = 0;
+  function valid(k, off) {
+    const cs = cells[k], d = T[k].d;
+    for (let j = 0; j < cs.length; j++) { const b = 1 << (d[off + j] - 1); if ((rm[R[cs[j]]] | cm[C[cs[j]]]) & b) return false; }
+    return true;
+  }
+  function rec(left) {
+    if (!left) { count++; if (found) found.push(Array.from(val)); return count >= limit; }
+    let best = -1, bc = 1e9;
+    for (let k = 0; k < K; k++) {
+      if (done[k]) continue;
+      const t = T[k], m = t.m; let cnt = 0;
+      for (let off = 0; off < t.d.length; off += m) if (valid(k, off)) { cnt++; if (cnt >= bc) break; }
+      if (!cnt) return false;
+      if (cnt < bc) { bc = cnt; best = k; if (cnt === 1) break; }
+    }
+    done[best] = 1;
+    const t = T[best], m = t.m, cs = cells[best];
+    for (let off = 0; off < t.d.length; off += m) {
+      if (!valid(best, off)) continue;
+      for (let j = 0; j < m; j++) { const b = 1 << (t.d[off + j] - 1); rm[R[cs[j]]] |= b; cm[C[cs[j]]] |= b; val[cs[j]] = t.d[off + j]; }
+      const stop = rec(left - 1);
+      for (let j = 0; j < m; j++) { const b = 1 << (t.d[off + j] - 1); rm[R[cs[j]]] ^= b; cm[C[cs[j]]] ^= b; val[cs[j]] = 0; }
+      if (stop) { done[best] = 0; return true; }
+    }
+    done[best] = 0;
+    return false;
+  }
+  rec(K);
+  return count;
+}
+
+/* ------------------------------------------------------------ resolvedor lógico
+   A: parcelas de 1 casilla, «único número que cabe» por fila y columna, última casilla de una parcela.
+   B: combinaciones de la parcela (cada casilla se queda con los números que pueden formar el resultado).
+   C: «este número solo puede ir aquí» en una fila o columna, y pares.
+   D: la suma de la fila o la columna (lo que sobra de las parcelas que se salen o quedan adentro).
+   Nunca prueba y error. Devuelve { solved, tier, steps, time, val, placed }. */
+function logicSolve(P, maxTier, start, stopAtPlace) {
+  maxTier = maxTier || 4;
+  const g = geo(P.n), n = P.n, N = g.N, cages = P.cages, cageOf = P.cageOf;
+  const val = new Int8Array(N), cand = new Int32Array(N).fill(g.full);
+  const steps = []; let tier = 0, time = 0, empty = N, bad = false;
+  function place(i, d) { val[i] = d; const b = 1 << (d - 1); cand[i] = b; for (const p of g.peers[i]) cand[p] &= ~b; empty--; }
+  if (start) for (let i = 0; i < N; i++) if (start[i]) { if (!(cand[i] & (1 << (start[i] - 1)))) bad = true; place(i, start[i]); }
+  const res = (solved, placed) => ({ solved, tier, steps, time, val, cand, placed: placed || null, bad });
+  if (bad) return res(false);
+  function elimList(list) { for (const [i, m] of list) cand[i] &= ~m; }
+
+  function stepA() {
+    for (let k = 0; k < cages.length; k++) {
+      const cg = cages[k];
+      if (cg.op === '=' && !val[cg.cells[0]]) {
+        const i = cg.cells[0];
+        if (!(cand[i] & (1 << (cg.t - 1)))) return null;
+        return { tier: 1, kind: 'one', i, d: cg.t, cage: k, place: true };
+      }
+    }
+    for (let i = 0; i < N; i++) if (!val[i] && POPC[cand[i]] === 1) return { tier: 1, kind: 'single', i, d: DIG(cand[i]), place: true };
+    for (let k = 0; k < cages.length; k++) {
+      const cs = cages[k].cells; if (cs.length < 2) continue;
+      let e = -1, ne = 0;
+      for (let j = 0; j < cs.length; j++) if (!val[cs[j]]) { e = j; ne++; }
+      if (ne !== 1) continue;
+      const T = tuples(P, k); let mask = 0;
+      for (let off = 0; off < T.d.length; off += T.m) {
+        let ok = true;
+        for (let j = 0; j < T.m; j++) if (j !== e && T.d[off + j] !== val[cs[j]]) { ok = false; break; }
+        if (ok) mask |= 1 << (T.d[off + e] - 1);
+      }
+      mask &= cand[cs[e]];
+      if (POPC[mask] === 1) return { tier: 1, kind: 'last', i: cs[e], d: DIG(mask), cage: k, place: true };
+    }
+    return null;
+  }
+  function stepB() {
+    for (let k = 0; k < cages.length; k++) {
+      const cs = cages[k].cells; if (cs.length < 2) continue;
+      let open = false; for (const i of cs) if (!val[i]) { open = true; break; }
+      if (!open) continue;
+      const T = tuples(P, k), m = T.m, uni = new Int32Array(m);
+      for (let off = 0; off < T.d.length; off += m) {
+        let ok = true;
+        for (let j = 0; j < m; j++) if (!((cand[cs[j]] >> (T.d[off + j] - 1)) & 1)) { ok = false; break; }
+        if (ok) for (let j = 0; j < m; j++) uni[j] |= 1 << (T.d[off + j] - 1);
+      }
+      const el = [];
+      for (let j = 0; j < m; j++) { const rm = cand[cs[j]] & ~uni[j]; if (rm) el.push([cs[j], rm]); }
+      if (el.length) { elimList(el); return { tier: 2, kind: 'cage', cage: k, el }; }
+    }
+    return null;
+  }
+  function stepC() {
+    for (let u = 0; u < g.units.length; u++) {
+      const U = g.units[u]; let have = 0;
+      for (const i of U) if (val[i]) have |= 1 << (val[i] - 1);
+      for (let d = 1; d <= n; d++) {
+        const b = 1 << (d - 1); if (have & b) continue;
+        let at = -1, cnt = 0;
+        for (const i of U) if (!val[i] && (cand[i] & b)) { at = i; cnt++; }
+        if (cnt === 1) return { tier: 3, kind: 'hidden', i: at, d, unit: u, place: true };
+      }
+    }
+    for (let u = 0; u < g.units.length; u++) {
+      const U = g.units[u];
+      for (let a = 0; a < U.length; a++) {
+        const i = U[a]; if (val[i] || POPC[cand[i]] !== 2) continue;
+        for (let b = a + 1; b < U.length; b++) {
+          const j = U[b]; if (val[j] || cand[j] !== cand[i]) continue;
+          const el = [];
+          for (const q of U) if (q !== i && q !== j && !val[q] && (cand[q] & cand[i])) el.push([q, cand[q] & cand[i]]);
+          if (el.length) { elimList(el); return { tier: 3, kind: 'pair', unit: u, cells: [i, j], mask: cand[i], el }; }
+        }
+      }
+    }
+    return null;
+  }
+  function inUnit(i, u) { return u < n ? g.R[i] === u : g.C[i] === u - n; }
+  function sumKnown(cg) {
+    if (cg.op === '+' || cg.op === '=') return cg.t;
+    let s = 0; for (const i of cg.cells) { if (!val[i]) return -1; s += val[i]; }
+    return s;
+  }
+  /* reduce candidatos de unas casillas que tienen que sumar «sum» (sin repetir donde comparten fila o columna) */
+  function virtualSum(cells, sum) {
+    const m = cells.length, v = new Array(m), uni = new Int32Array(m);
+    const conf = cells.map((ci, j) => { const a = []; for (let q = 0; q < j; q++) if (g.R[cells[q]] === g.R[ci] || g.C[cells[q]] === g.C[ci]) a.push(q); return a; });
+    (function rec(j, s) {
+      if (j === m) { if (s === sum) for (let q = 0; q < m; q++) uni[q] |= 1 << (v[q] - 1); return; }
+      const left = m - j - 1;
+      let c = cand[cells[j]];
+      while (c) {
+        const bit = c & -c; c ^= bit; const d = DIG(bit);
+        if (s + d + left > sum || s + d + left * n < sum) continue;
+        let bad = false; for (const q of conf[j]) if (v[q] === d) { bad = true; break; }
+        if (bad) continue;
+        v[j] = d; rec(j + 1, s + d);
+      }
+    })(0, 0);
+    const el = [];
+    for (let j = 0; j < m; j++) { const rm = cand[cells[j]] & ~uni[j]; if (rm) el.push([cells[j], rm]); }
+    return el;
+  }
+  function stepD() {
+    for (let u = 0; u < g.units.length; u++) {
+      const U = g.units[u], ks = [];
+      for (const i of U) { const k = cageOf[i]; if (!ks.includes(k)) ks.push(k); }
+      /* lo que queda adentro de la fila */
+      let known = 0; const rest = [];
+      for (const k of ks) {
+        const cg = cages[k], inside = cg.cells.every(c => inUnit(c, u)), s = inside ? sumKnown(cg) : -1;
+        if (s >= 0) { known += s; continue; }
+        for (const c of cg.cells) if (inUnit(c, u)) { if (val[c]) known += val[c]; else rest.push(c); }
+      }
+      if (rest.length >= 1 && rest.length <= 4) {
+        const el = virtualSum(rest, g.total - known);
+        if (el.length) { elimList(el); return { tier: 4, kind: 'sum', unit: u, cells: rest, sum: g.total - known, el }; }
+      }
+      /* lo que sobresale de la fila */
+      let all = 0, ok = true; const out = []; let outKnown = 0;
+      for (const k of ks) {
+        const s = sumKnown(cages[k]); if (s < 0) { ok = false; break; }
+        all += s;
+        for (const c of cages[k].cells) if (!inUnit(c, u)) { if (val[c]) outKnown += val[c]; else out.push(c); }
+      }
+      if (ok && out.length >= 1 && out.length <= 4) {
+        const sum = all - g.total - outKnown;
+        const el = virtualSum(out, sum);
+        if (el.length) { elimList(el); return { tier: 4, kind: 'out', unit: u, cells: out, sum, el }; }
+      }
+    }
+    return null;
+  }
+
+  for (;;) {
+    if (!empty) break;
+    for (let i = 0; i < N; i++) if (!val[i] && !cand[i]) return res(false);
+    let s = stepA();
+    if (!s && maxTier >= 2) s = stepB();
+    if (!s && maxTier >= 3) s = stepC();
+    if (!s && maxTier >= 4) s = stepD();
+    if (!s) return res(false);
+    steps.push(s); time += COST[s.tier]; if (s.tier > tier) tier = s.tier;
+    if (s.place) { place(s.i, s.d); if (stopAtPlace) return res(!empty, s); }
+  }
+  return res(check(P, val).solved);
+}
+function estTime(r) { return r.time; }
+
+/* ------------------------------------------------------------ reglas */
+/* check: casillas repetidas en fila o columna, parcelas completas que no dan, parcelas completas que sí dan. */
+function check(P, vals) {
+  const g = geo(P.n), dup = new Set(), bad = [], good = [];
+  for (const U of g.units) {
+    for (let a = 0; a < U.length; a++) {
+      const va = vals[U[a]]; if (!va) continue;
+      for (let b = a + 1; b < U.length; b++) if (vals[U[b]] === va) { dup.add(U[a]); dup.add(U[b]); }
+    }
+  }
+  let full = true;
+  for (let i = 0; i < g.N; i++) if (!vals[i]) { full = false; break; }
+  P.cages.forEach((cg, k) => {
+    const v = cg.cells.map(i => vals[i] | 0);
+    if (v.some(x => !x)) return;
+    if (cageOk(cg.op, cg.t, v)) good.push(k); else bad.push(k);
+  });
+  return { dup: [...dup].sort((a, b) => a - b), bad, good, full, solved: full && !dup.size && !bad.length };
+}
+
+/* ------------------------------------------------------------ generador */
+/* Busca las casillas o parcelas culpables y cambia una operación o parte una parcela. */
+function mutate(P, spec, rng, culprit) {
+  const g = geo(P.n), [lo] = sizeRange(spec);
+  const ks = [...new Set(culprit.map(i => P.cageOf[i]))].filter(k => P.cages[k].cells.length > 1);
+  if (!ks.length) return false;
+  const k = ks[Math.floor(rng() * ks.length)], cg = P.cages[k];
+  const ones = P.cages.filter(c => c.cells.length === 1).length;
+  const ps = lo <= 1 && ones < spec.maxOne ? 1 : Math.max(2, lo);
+  const canSplit = cg.cells.length - ps >= Math.max(2, lo);
+  const wantSplit = canSplit && rng() < 0.4;
+  if (!wantSplit) { const old = cg.op; if (chooseOp(P, k, spec, rng, old) && cg.op !== old) return true; }
+  if (!canSplit) return false;
+  /* partir: se saca una casilla del borde (o dos, si la mínima es 2) manteniendo todo conectado */
+  const cells = cg.cells.slice();
+  for (const first of shuffle(cells.slice(), rng)) {
+    const part = [first];
+    while (part.length < ps) {
+      const fr = []; for (const c of part) for (const q of g.nb[c]) if (cells.includes(q) && !part.includes(q) && !fr.includes(q)) fr.push(q);
+      if (!fr.length) break; part.push(fr[Math.floor(rng() * fr.length)]);
+    }
+    const rest = cells.filter(c => !part.includes(c));
+    if (part.length < ps || rest.length < 2 || !connected(rest, g) || !connected(part, g)) continue;
+    cg.cells = rest; P.cages.push({ cells: part, op: '=', t: 0 });
+    indexCages(P);
+    chooseOp(P, k, spec, rng); chooseOp(P, P.cages.length - 1, spec, rng);
+    return true;
+  }
+  return false;
+}
+function connected(cells, g) {
+  if (!cells.length) return false;
+  const seen = new Set([cells[0]]), st = [cells[0]];
+  while (st.length) { const c = st.pop(); for (const q of g.nb[c]) if (cells.includes(q) && !seen.has(q)) { seen.add(q); st.push(q); } }
+  return seen.size === cells.length;
+}
+/* Generador por pasos (para no trabar la pantalla): cada yield es un intento. out recibe { P, r, attempts }. */
+function* genSteps(spec, seed, out) {
+  const rng = mulberry32(seed >>> 0);
+  for (let attempt = 0; attempt < 5000; attempt++) {
+    const P = buildPuzzle(spec, rng);
+    if (P) {
+      for (let fix = 0; fix < 30; fix++) {
+        const found = [];
+        const cnt = countSolutions(P, 2, found);
+        if (cnt !== 1) {
+          const diff = []; if (found.length === 2) for (let i = 0; i < found[0].length; i++) if (found[0][i] !== found[1][i]) diff.push(i);
+          if (!cnt || !mutate(P, spec, rng, diff)) break;
+          continue;
+        }
+        const r = logicSolve(P, spec.tier);
+        if (!r.solved) {
+          const open = []; for (let i = 0; i < r.val.length; i++) if (!r.val[i]) open.push(i);
+          if (!mutate(P, spec, rng, open)) break;
+          continue;
+        }
+        const exactOk = r.tier === spec.tier || attempt >= spec.exactAfter;
+        const winOk = (r.time >= spec.win[0] && r.time <= spec.win[1]) || attempt >= spec.winAfter;
+        if (exactOk && winOk) { out.P = P; out.r = r; out.attempts = attempt + 1; return; }
+        break;
+      }
+    }
+    yield attempt;
+  }
+}
+/* generate(n, nivel, semilla): nivel = número del Camino o 'day'. n (opcional) fuerza el tamaño. */
+function generate(n, level, seed) {
+  const spec = specFor(level);
+  if (n) spec.n = n;
+  let sym = 0;
+  if (seed === undefined) { if (level === 'day') seed = daySeed(new Date()); else { const ls = levelSeed(level); seed = ls.seed; sym = ls.sym; } }
+  const out = {};
+  const it = genSteps(spec, seed, out);
+  while (!it.next().done) { /* sigue */ }
+  return finish(out, spec, sym);
+}
+function finish(out, spec, sym) {
+  if (!out.P) return null;
+  let P = out.P;
+  P.tier = out.r.tier; P.time = out.r.time; P.attempts = out.attempts; P.spec = spec.day ? 'day' : spec.level;
+  if (sym) P = transformPuzzle(P, sym);
+  P.tex = colorCages(P);
+  return P;
+}
+/* Giros y espejos (8 simetrías): conservan la solución única y la técnica necesaria. */
+function transformPuzzle(P, sym) {
+  const n = P.n, map = i => {
+    let r = (i / n) | 0, c = i % n;
+    if (sym & 1) { const t = r; r = c; c = t; }
+    if (sym & 2) r = n - 1 - r;
+    if (sym & 4) c = n - 1 - c;
+    return r * n + c;
+  };
+  const sol = new Array(n * n);
+  for (let i = 0; i < n * n; i++) sol[map(i)] = P.sol[i];
+  const Q = indexCages({ n, sol, cages: P.cages.map(cg => ({ cells: cg.cells.map(map), op: cg.op, t: cg.t })) });
+  Q.tier = P.tier; Q.time = P.time; Q.attempts = P.attempts; Q.spec = P.spec; Q.sym = sym;
+  return Q;
+}
+/* Texturas de tierra (4): dos parcelas vecinas nunca comparten textura. */
+function colorCages(P) {
+  const g = geo(P.n), K = P.cages.length, adj = [];
+  for (let k = 0; k < K; k++) adj.push(new Set());
+  for (let i = 0; i < g.N; i++) for (const q of g.nb[i]) { const a = P.cageOf[i], b = P.cageOf[q]; if (a !== b) { adj[a].add(b); adj[b].add(a); } }
+  const col = new Array(K).fill(-1), order = [...Array(K).keys()].sort((a, b) => adj[b].size - adj[a].size || a - b);
+  (function rec(x) {
+    if (x === K) return true;
+    const k = order[x];
+    for (let c = 0; c < 4; c++) {
+      let ok = true; for (const o of adj[k]) if (col[o] === c) { ok = false; break; }
+      if (!ok) continue;
+      col[k] = c; if (rec(x + 1)) return true; col[k] = -1;
+    }
+    return false;
+  })(0);
+  return col.map(c => (c < 0 ? 0 : c));
+}
+function encodePuzzle(P) { return { n: P.n, sol: P.sol.join(''), cages: P.cages.map(c => [c.cells, c.op, c.t]), tier: P.tier, time: P.time, spec: P.spec }; }
+function decodePuzzle(o) {
+  const P = indexCages({ n: o.n, sol: String(o.sol).split('').map(Number), cages: o.cages.map(c => ({ cells: c[0].slice(), op: c[1], t: c[2] })) });
+  P.tier = o.tier; P.time = o.time; P.spec = o.spec; P.tex = colorCages(P);
+  return P;
+}
+
+/* ------------------------------------------------------------ pista */
+/* La casilla que se deduce con lo que hay en pantalla (solo los números, no las notas).
+   Si hay un número que no va, primero se señala ese. */
+function nextHint(P, vals, prefer) {
+  const N = P.n * P.n;
+  if (prefer >= 0 && vals[prefer] && vals[prefer] !== P.sol[prefer]) return { kind: 'fix', i: prefer, d: vals[prefer], tier: 0 };
+  for (let i = 0; i < N; i++) if (vals[i] && vals[i] !== P.sol[i]) return { kind: 'fix', i, d: vals[i], tier: 0 };
+  const r = logicSolve(P, 4, vals, true), s = r.placed;
+  if (!s || s.d !== P.sol[s.i]) {
+    for (let i = 0; i < N; i++) if (!vals[i]) return { kind: 'sol', i, d: P.sol[i], tier: 0 };
+    return null;
+  }
+  const h = { kind: s.kind, i: s.i, d: s.d, tier: s.tier, cage: s.cage, unit: s.unit };
+  if (s.kind === 'single') {
+    /* ¿qué paso anterior le sacó candidatos a esta casilla? */
+    let why = null;
+    for (let k = r.steps.length - 2; k >= 0; k--) { const st = r.steps[k]; if (st.el && st.el.some(e => e[0] === s.i)) { why = st; break; } }
+    if (why) {
+      h.tier = Math.max(h.tier, why.tier);
+      if (why.kind === 'cage') { h.kind = 'cage'; h.cage = why.cage; h.combos = cageCombos(P, why.cage, r.cand); }
+      else if (why.kind === 'pair') { h.kind = 'pairS'; h.unit = why.unit; h.pair = [DIG(why.mask & -why.mask), DIG(why.mask)]; }
+      else { h.kind = 'sumS'; h.unit = why.unit; }
+    }
+  }
+  h.cage = h.cage === undefined ? P.cageOf[h.i] : h.cage;
+  return h;
+}
+
+/* ------------------------------------------------------------ textos */
+const STR = {
+  es: {
+    title: 'Cercas de Números', docTitle: 'Cercas de Números | Bright Orbit Games',
+    backAria: 'Volver a Bright Orbit Games', canvasAria: 'Cercas de Números: puzle de cuentas',
+    path: 'Seguir el camino', pathLv: 'Nivel {0}', day: 'Huerta del día', dayN: 'Huerta #{0}', dayDone: 'Hecha · {0}',
+    help: 'Ayuda', options: 'Opciones', stats: 'Estadísticas', lang: 'Idioma', langName: 'Español',
+    sound: 'Sonido', contrast: 'Alto contraste', errors: 'Avisar errores', on: 'sí', off: 'no',
+    back: 'Volver', menu: 'Menú', play: 'Jugar el nivel {0}', resume: 'Continuar', pause: 'Pausa', cont: 'Continuar',
+    level: 'Nivel {0}', size: '{0} × {0}',
+    tPencil: 'Lápiz', tErase: 'Borrar', tUndo: 'Deshacer', tHint: 'Pista',
+    pickCell: 'Elegí una casilla primero.',
+    done: '¡Huerta lista!', time: 'Tiempo', hints: 'Pistas', next: 'Siguiente nivel', again: 'Jugar otra vez',
+    streak: 'Racha', nextDay: 'Próxima huerta en {0}', share: 'Compartir', copied: 'Copiado', noCopy: 'No se pudo copiar',
+    newBest: '¡Mejor tiempo en {0}!', bestIs: 'Mejor tiempo en {0}: {1}', hintsNoBest: 'Con pistas no cuenta para el mejor tiempo',
+    generating: 'Preparando la huerta…', dayAlready: 'Ya terminaste la huerta de hoy.',
+    stLevel: 'Nivel alcanzado', stSolved: 'Huertas terminadas', stBest: 'Mejores tiempos (sin pistas)', stStreak: 'Racha de la huerta del día',
+    stStreakV: '{0} (mejor: {1})', stDays: 'Huertas del día terminadas', stHints: 'Pistas pedidas',
+    landmarks: ['Espantapájaros', 'Pozo', 'Invernadero', 'Molino'],
+    row: 'fila', col: 'columna', rowA: 'esta fila', colA: 'esta columna', and: ' y ', or: ', o ',
+    hOne: 'Esta parcela es de una sola casilla: va el {0}.',
+    hSingle: 'Aquí solo cabe el {0}: los demás números ya están en su fila o en su columna.',
+    hLast: 'Es la última casilla de su parcela: para llegar a {1} falta el {0}.',
+    hCage: 'En esta parcela, {1} con números del 1 al {2} solo puede ser {3}. Con su fila y su columna, aquí va el {0}.',
+    hCageMany: 'En esta parcela, solo el {0} permite llegar a {1} sin repetir en la fila ni en la columna.',
+    hHidden: 'En {1}, el {0} solo puede ir en esta casilla.',
+    hPair: 'En {1}, dos casillas solo pueden tener el {2} y el {3}. Por eso aquí solo queda el {0}.',
+    hSum: 'Cada {1} suma {2}. Restando las parcelas que ya se conocen, aquí solo queda el {0}.',
+    hFix: 'Ese {0} no va aquí: lo borré.', hSol: 'Aquí va el {0}.',
+    helpLines: [
+      'Completá la huerta: en cada fila y en cada columna van los números del 1 al N, sin repetir.',
+      'Los números de cada parcela tienen que dar el resultado de su cartel:',
+      '  7+ suman 7 · 2− el mayor menos el menor da 2 · 12× multiplicados dan 12 · 3÷ el mayor dividido el menor da 3.',
+      'Dentro de una parcela se pueden repetir números si no quedan en la misma fila ni columna.',
+      'Tocá una casilla y después un número. Lápiz: notas chiquitas. Pista: te dice dónde y por qué.',
+      'Teclado: flechas, números, N lápiz, Supr borrar, Z deshacer, H pista, P pausa, M sonido.',
+      'Mando: cruceta; mantené A y elegí el número en la rueda; X lápiz, B borrar, Y pista.',
+    ],
+    shareText: 'Cercas de Números #{0} · {1}',
+  },
+  en: {
+    title: 'Number Fences', docTitle: 'Number Fences | Bright Orbit Games',
+    backAria: 'Back to Bright Orbit Games', canvasAria: 'Number Fences: math logic puzzle',
+    path: 'Follow the path', pathLv: 'Level {0}', day: 'Daily garden', dayN: 'Garden #{0}', dayDone: 'Done · {0}',
+    help: 'Help', options: 'Options', stats: 'Statistics', lang: 'Language', langName: 'English',
+    sound: 'Sound', contrast: 'High contrast', errors: 'Show mistakes', on: 'on', off: 'off',
+    back: 'Back', menu: 'Menu', play: 'Play level {0}', resume: 'Resume', pause: 'Paused', cont: 'Continue',
+    level: 'Level {0}', size: '{0} × {0}',
+    tPencil: 'Pencil', tErase: 'Erase', tUndo: 'Undo', tHint: 'Hint',
+    pickCell: 'Pick a cell first.',
+    done: 'Garden complete!', time: 'Time', hints: 'Hints', next: 'Next level', again: 'Play again',
+    streak: 'Streak', nextDay: 'Next garden in {0}', share: 'Share', copied: 'Copied', noCopy: 'Could not copy',
+    newBest: 'Best time for {0}!', bestIs: 'Best time for {0}: {1}', hintsNoBest: 'Games with hints don’t count for the best time',
+    generating: 'Preparing the garden…', dayAlready: 'You already finished today’s garden.',
+    stLevel: 'Level reached', stSolved: 'Gardens completed', stBest: 'Best times (no hints)', stStreak: 'Daily garden streak',
+    stStreakV: '{0} (best: {1})', stDays: 'Daily gardens completed', stHints: 'Hints used',
+    landmarks: ['Scarecrow', 'Well', 'Greenhouse', 'Windmill'],
+    row: 'row', col: 'column', rowA: 'this row', colA: 'this column', and: ' and ', or: ', or ',
+    hOne: 'This plot has a single cell: it’s a {0}.',
+    hSingle: 'Only the {0} fits here: the other numbers are already in its row or column.',
+    hLast: 'This is the last cell of its plot: to reach {1} it needs a {0}.',
+    hCage: 'In this plot, {1} with numbers 1 to {2} can only be {3}. With its row and column, the {0} goes here.',
+    hCageMany: 'In this plot, only the {0} reaches {1} without repeating in the row or column.',
+    hHidden: 'In {1}, the {0} can only go in this cell.',
+    hPair: 'In {1}, two cells can only hold the {2} and the {3}. So only the {0} is left here.',
+    hSum: 'Every {1} adds up to {2}. Taking away the plots you already know, only the {0} is left here.',
+    hFix: 'That {0} doesn’t go here: I erased it.', hSol: 'The {0} goes here.',
+    helpLines: [
+      'Fill the garden: every row and every column holds the numbers 1 to N, with no repeats.',
+      'The numbers in each plot must make the result on its sign:',
+      '  7+ add up to 7 · 2− bigger minus smaller is 2 · 12× multiplied make 12 · 3÷ bigger divided by smaller is 3.',
+      'A plot may repeat a number as long as it isn’t in the same row or column.',
+      'Tap a cell, then a number. Pencil: small notes. Hint: shows where and why.',
+      'Keyboard: arrows, numbers, N pencil, Del erase, Z undo, H hint, P pause, M sound.',
+      'Gamepad: D-pad; hold A and pick the number on the wheel; X pencil, B erase, Y hint.',
+    ],
+    shareText: 'Number Fences #{0} · {1}',
+  },
+  pt: {
+    title: 'Cercas de Números', docTitle: 'Cercas de Números | Bright Orbit Games',
+    backAria: 'Voltar para Bright Orbit Games', canvasAria: 'Cercas de Números: quebra-cabeça de contas',
+    path: 'Seguir o caminho', pathLv: 'Nível {0}', day: 'Horta do dia', dayN: 'Horta #{0}', dayDone: 'Feita · {0}',
+    help: 'Ajuda', options: 'Opções', stats: 'Estatísticas', lang: 'Idioma', langName: 'Português',
+    sound: 'Som', contrast: 'Alto contraste', errors: 'Avisar erros', on: 'sim', off: 'não',
+    back: 'Voltar', menu: 'Menu', play: 'Jogar o nível {0}', resume: 'Continuar', pause: 'Pausa', cont: 'Continuar',
+    level: 'Nível {0}', size: '{0} × {0}',
+    tPencil: 'Lápis', tErase: 'Apagar', tUndo: 'Desfazer', tHint: 'Dica',
+    pickCell: 'Escolha uma casa primeiro.',
+    done: 'Horta pronta!', time: 'Tempo', hints: 'Dicas', next: 'Próximo nível', again: 'Jogar de novo',
+    streak: 'Sequência', nextDay: 'Próxima horta em {0}', share: 'Compartilhar', copied: 'Copiado', noCopy: 'Não deu para copiar',
+    newBest: 'Melhor tempo em {0}!', bestIs: 'Melhor tempo em {0}: {1}', hintsNoBest: 'Com dicas não conta para o melhor tempo',
+    generating: 'Preparando a horta…', dayAlready: 'Você já terminou a horta de hoje.',
+    stLevel: 'Nível alcançado', stSolved: 'Hortas terminadas', stBest: 'Melhores tempos (sem dicas)', stStreak: 'Sequência da horta do dia',
+    stStreakV: '{0} (melhor: {1})', stDays: 'Hortas do dia terminadas', stHints: 'Dicas pedidas',
+    landmarks: ['Espantalho', 'Poço', 'Estufa', 'Moinho'],
+    row: 'linha', col: 'coluna', rowA: 'esta linha', colA: 'esta coluna', and: ' e ', or: ', ou ',
+    hOne: 'Este canteiro tem uma casa só: vai o {0}.',
+    hSingle: 'Aqui só cabe o {0}: os outros números já estão na linha ou na coluna.',
+    hLast: 'É a última casa do canteiro: para chegar a {1} falta o {0}.',
+    hCage: 'Neste canteiro, {1} com números de 1 a {2} só pode ser {3}. Com a linha e a coluna, aqui vai o {0}.',
+    hCageMany: 'Neste canteiro, só o {0} chega a {1} sem repetir na linha nem na coluna.',
+    hHidden: 'Em {1}, o {0} só pode ir nesta casa.',
+    hPair: 'Em {1}, duas casas só podem ter o {2} e o {3}. Por isso aqui só sobra o {0}.',
+    hSum: 'Cada {1} soma {2}. Tirando os canteiros que já se conhecem, aqui só sobra o {0}.',
+    hFix: 'Esse {0} não vai aqui: apaguei.', hSol: 'Aqui vai o {0}.',
+    helpLines: [
+      'Complete a horta: em cada linha e em cada coluna vão os números de 1 a N, sem repetir.',
+      'Os números de cada canteiro têm que dar o resultado da plaquinha:',
+      '  7+ somam 7 · 2− o maior menos o menor dá 2 · 12× multiplicados dão 12 · 3÷ o maior dividido pelo menor dá 3.',
+      'Dentro de um canteiro pode repetir número, desde que não fique na mesma linha nem coluna.',
+      'Toque numa casa e depois num número. Lápis: notas pequenas. Dica: mostra onde e por quê.',
+      'Teclado: setas, números, N lápis, Del apagar, Z desfazer, H dica, P pausa, M som.',
+      'Controle: direcional; segure A e escolha o número na roda; X lápis, B apagar, Y dica.',
+    ],
+    shareText: 'Cercas de Números #{0} · {1}',
+  },
+};
+function fmt(s, a) { a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s; }
+function joinCombo(c, L) { return c.slice(0, -1).join(', ') + (c.length > 1 ? L.and : '') + c[c.length - 1]; }
+/* Frase de la pista en el idioma pedido. */
+function hintText(h, P, lang) {
+  const L = STR[lang] || STR.en, g = geo(P.n);
+  const unitA = u => (u < P.n ? L.rowA : L.colA), unitN = u => (u < P.n ? L.row : L.col);
+  const lab = k => '«' + cageLabel(P.cages[k]) + '»';
+  switch (h.kind) {
+    case 'fix': return fmt(L.hFix, [h.d]);
+    case 'one': return fmt(L.hOne, [h.d]);
+    case 'single': return fmt(L.hSingle, [h.d]);
+    case 'last': return fmt(L.hLast, [h.d, lab(h.cage)]);
+    case 'cage': {
+      const cs = h.combos || [];
+      if (cs.length >= 1 && cs.length <= 3) return fmt(L.hCage, [h.d, lab(h.cage), P.n, cs.map(c => joinCombo(c, L)).join(L.or)]);
+      return fmt(L.hCageMany, [h.d, lab(h.cage)]);
+    }
+    case 'hidden': return fmt(L.hHidden, [h.d, unitA(h.unit)]);
+    case 'pairS': return fmt(L.hPair, [h.d, unitA(h.unit), h.pair[0], h.pair[1]]);
+    case 'sumS': return fmt(L.hSum, [h.d, unitN(h.unit), g.total]);
+    default: return fmt(L.hSol, [h.d]);
+  }
+}
+/*CORE-END*/
+
+/* ===================================================================== juego (DOM) */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const TAU = Math.PI * 2;
+let W = 0, H = 0, dpr = 1;
+const SA = { t: 0, r: 0, b: 0, l: 0 };
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const nowMs = () => (window.performance && performance.now) ? performance.now() : Date.now();
+
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ }
+  return null;
+}
+function loadJSON(k, def) { try { const o = JSON.parse(store(k) || 'null'); return o && typeof o === 'object' ? o : def; } catch (e) { return def; } }
+
+/* ------------------------------------------------------------ idioma */
+const LANGS = ['es', 'en', 'pt'];
+/* El idioma se elige por la zona horaria (como en Blast Maze): países hispanohablantes → español,
+   Brasil/Portugal/PALOP → portugués, resto de América y países angloparlantes → inglés; si no,
+   el idioma del navegador si es uno de los tres, y si no, inglés. Se puede forzar con ?lang= y se recuerda. */
+const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+function detectLang() {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
+  const saved = store('numberfences-lang'); if (LANGS.includes(saved)) return saved;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
+  if (TZ_ES.test(tz)) return 'es';
+  if (TZ_PT.test(tz)) return 'pt';
+  if (TZ_EN.test(tz)) return 'en';
+  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
+  return 'en';
+}
+let LANG = detectLang();
+function tr(k, ...a) {
+  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
+  return typeof s === 'string' ? fmt(s, a) : s;
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = tr('docTitle');
+  const a = document.getElementById('arcadeBack');
+  a.setAttribute('aria-label', tr('backAria')); a.setAttribute('title', tr('backAria'));
+  canvas.setAttribute('aria-label', tr('canvasAria'));
+  BGK = '';
+}
+function fmtTime(s) {
+  s = Math.max(0, Math.floor(s));
+  const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, x = s % 60, p = n => (n < 10 ? '0' : '') + n;
+  return h ? h + ':' + p(m) + ':' + p(x) : p(m) + ':' + p(x);
+}
+
+/* ------------------------------------------------------------ opciones, progreso y estadísticas */
+const OPT = Object.assign({ contrast: false, errors: true }, loadJSON('numberfences-opts', {}));
+function saveOpts() { store('numberfences-opts', JSON.stringify(OPT)); }
+let REACHED = Math.max(1, (+store('numberfences-level')) || 1);
+/* Contadores para el gancho (álbum, ranking y desbloqueos) aunque en V1 no se muestren todos. */
+const STATS = Object.assign({ solved: 0, bySize: {}, best: {}, hints: 0, dayStreak: 0, dayMax: 0, dayLast: -99999, days: 0, noHint7: 0, noErr: 0, errMarks: 0, maxLevel: 1 }, loadJSON('numberfences-stats', {}));
+function saveStats() { store('numberfences-stats', JSON.stringify(STATS)); }
+let TODAY = null; /* fecha forzada para pruebas ('AAAA-MM-DD') */
+const todayN = () => dayNumber(TODAY || new Date());
+const todaySeed = () => daySeed(TODAY || new Date());
+function dayResult() { const o = loadJSON('numberfences-day', null); return o && o.n === todayN() && o.done ? o : null; }
+
+const PAL = {
+  normal: {
+    g1: '#bfe08f', g2: '#97c66a', ink: '#3a2a18', sub: '#5d4a33', panel: 'rgba(255,250,238,0.97)', shade: 'rgba(40,30,15,0.38)',
+    btn: '#fff7e6', btnHi: '#f5e3bb', btnLine: '#b48d5f', acc: '#c8641f', accInk: '#ffffff', focus: '#1f5fd0',
+    num: '#3b2210', note: '#6a625a', err: '#c62828', sel: 'rgba(255,238,140,0.72)', peer: 'rgba(255,255,255,0.28)', same: 'rgba(255,205,110,0.5)',
+    hint: 'rgba(110,200,120,0.42)', frame: '#8a5a33', frameD: '#5e3b1f', fence: '#6b4425', fenceL: '#b07c4c', thin: 'rgba(110,80,45,0.28)',
+    soil: ['#e7cda4', '#dcbb8d', '#ead3ae', '#cfdaa2'], tex: ['rgba(0,0,0,0)', 'rgba(140,95,50,0.35)', 'rgba(120,80,40,0.38)', 'rgba(80,120,40,0.55)'],
+    sign: '#fbefd3', signLine: '#8a5a33', stone: '#c9c2b3', stoneD: '#9c9483', path: '#d8c9a4',
+  },
+  contrast: {
+    g1: '#eef4e4', g2: '#e3ecd5', ink: '#120a03', sub: '#2c2116', panel: 'rgba(255,255,255,0.99)', shade: 'rgba(0,0,0,0.5)',
+    btn: '#ffffff', btnHi: '#ffe9a8', btnLine: '#20140a', acc: '#8a3a00', accInk: '#ffffff', focus: '#0038b8',
+    num: '#120a03', note: '#2a2a2a', err: '#b00000', sel: 'rgba(255,224,60,0.8)', peer: 'rgba(0,0,0,0.06)', same: 'rgba(255,190,60,0.55)',
+    hint: 'rgba(60,170,80,0.45)', frame: '#20140a', frameD: '#000000', fence: '#1d1208', fenceL: '#1d1208', thin: 'rgba(0,0,0,0.35)',
+    soil: ['#fffaf0', '#f6ead2', '#fcf1dc', '#ecf4d6'], tex: ['rgba(0,0,0,0)', 'rgba(90,60,30,0.45)', 'rgba(70,45,20,0.5)', 'rgba(50,90,20,0.6)'],
+    sign: '#ffffff', signLine: '#1d1208', stone: '#e4e0d6', stoneD: '#3a352c', path: '#efe6d0',
+  },
+};
+let C = PAL.normal;
+function applyPal() {
+  C = OPT.contrast ? PAL.contrast : PAL.normal; BGK = '';
+  document.body.style.background = C.g2; document.documentElement.style.background = C.g2;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', C.g2);
+}
+
+/* ------------------------------------------------------------ sonido (suave: senoidales y triangulares) */
+const sfx = {
+  ctx: null, out: null, muted: store('numberfences-mute') === '1', VOL: 0.25,
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : this.VOL; this.out.connect(this.ctx.destination); } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.VOL; store('numberfences-mute', m ? '1' : '0'); },
+  tone(f, d, type, v, f2, at) {
+    const c = this.ctx; if (!c || this.muted) return;
+    try {
+      const t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v || 0.15, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.05);
+    } catch (e) { /* sin audio */ }
+  },
+  click() { this.tone(720, 0.05, 'sine', 0.07); },
+  wood() { this.tone(330, 0.07, 'triangle', 0.16, 250); this.tone(990, 0.035, 'sine', 0.04); },
+  pencil() { this.tone(880, 0.04, 'triangle', 0.05, 760); },
+  erase() { this.tone(420, 0.09, 'triangle', 0.08, 330); },
+  cage(k) { const steps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; const f = 523.25 * Math.pow(2, steps[Math.min(k, steps.length - 1)] / 12); this.tone(f, 0.28, 'sine', 0.11); this.tone(f * 2, 0.18, 'sine', 0.03, null, 0.02); },
+  err() { this.tone(262, 0.16, 'sine', 0.1); this.tone(220, 0.22, 'sine', 0.1, null, 0.13); },
+  hint() { this.tone(660, 0.14, 'triangle', 0.08); this.tone(880, 0.2, 'sine', 0.07, null, 0.08); },
+  win() { [261.6, 329.6, 392, 523.3].forEach((f, i) => this.tone(f, 1.1, 'triangle', 0.08, null, i * 0.03)); [659.3, 784, 1046.5].forEach((f, i) => this.tone(f, 0.5, 'sine', 0.06, null, 0.35 + i * 0.12)); },
+};
+
+/* ------------------------------------------------------------ estado */
+const A = {
+  scr: 'menu', t: 0, btns: [], focus: 0, kb: false,
+  G: null, sel: -1, pencil: false, undo: [], chk: null,
+  msg: '', msgT: 0, hint: null, idle: 0, saveT: 0,
+  sprout: {}, winT: -1, gen: null, pathSel: 1, pathY: 0, pathYT: null, drag: null,
+  wheel: null, lastDigit: 1, newBest: false, toast: '', toastT: 0, frameNo: 0, genFrame: -1,
+};
+let CUR = loadJSON('numberfences-current', {});
+function saveCurrent() { store('numberfences-current', JSON.stringify(CUR)); }
+
+function gameKey(G) { return G.mode === 'day' ? 'day' : 'path'; }
+function saveGame() {
+  const G = A.G; if (!G || G.noSave) return;
+  if (G.won) { delete CUR[gameKey(G)]; saveCurrent(); return; }
+  CUR[gameKey(G)] = { v: 1, mode: G.mode, level: G.level, dayN: G.dayN, P: encodePuzzle(G.P), val: G.val, notes: G.notes, time: Math.floor(G.time), hints: G.hints, errs: G.errs, undo: A.undo.slice(-1000) };
+  saveCurrent();
+}
+function savedFor(mode, levelOrDay) {
+  const o = CUR[mode === 'day' ? 'day' : 'path'];
+  if (!o || o.v !== 1 || !o.P || !Array.isArray(o.val)) return null;
+  if (mode === 'day' ? o.dayN !== levelOrDay : o.level !== levelOrDay) return null;
+  return o;
+}
+
+/* ------------------------------------------------------------ partida */
+function startGame(mode, level, seed, noSave) {
+  const dayN = mode === 'day' ? todayN() : 0;
+  if (seed === undefined && !noSave) {
+    const sv = savedFor(mode, mode === 'day' ? dayN : level);
+    if (sv) { resumeSaved(sv); return; }
+  }
+  const spec = specFor(mode === 'day' ? 'day' : level);
+  let sym = 0, sd = seed;
+  if (sd === undefined) { if (mode === 'day') sd = todaySeed(); else { const ls = levelSeed(level); sd = ls.seed; sym = ls.sym; } }
+  const out = {};
+  A.gen = { mode, level, dayN, spec, sym, out, it: genSteps(spec, sd, out), noSave: !!noSave };
+  A.G = null; setScr('gen');
+}
+function genWork(ms) {
+  const g = A.gen; if (!g) return;
+  const t0 = nowMs();
+  for (;;) {
+    const r = g.it.next();
+    if (r.done) { const P = finish(g.out, g.spec, g.sym); A.gen = null; beginGame(g.mode, g.level, g.dayN, P, g.noSave); return; }
+    if (nowMs() - t0 > ms) return;
+  }
+}
+function beginGame(mode, level, dayN, P, noSave) {
+  const N = P.n * P.n;
+  A.G = { mode, level, dayN, P, val: new Array(N).fill(0), notes: new Array(N).fill(0), time: 0, hints: 0, errs: 0, won: false, noSave: !!noSave };
+  A.undo = []; afterLoad();
+  saveGame();
+}
+function resumeSaved(o) {
+  const P = decodePuzzle(o.P), N = P.n * P.n;
+  A.G = { mode: o.mode, level: o.level, dayN: o.dayN, P, val: o.val.slice(0, N).map(v => v | 0), notes: (o.notes || []).slice(0, N).map(v => v | 0), time: +o.time || 0, hints: o.hints | 0, errs: o.errs | 0, won: false, noSave: false };
+  while (A.G.notes.length < N) A.G.notes.push(0);
+  A.undo = Array.isArray(o.undo) ? o.undo : [];
+  afterLoad();
+}
+function afterLoad() {
+  A.sel = -1; A.pencil = false; A.hint = null; A.msg = ''; A.msgT = 0; A.idle = 0; A.winT = -1; A.wheel = null; A.newBest = false;
+  A.sprout = {}; A.chk = check(A.G.P, A.G.val);
+  for (const k of A.chk.good) if (cageClean(k)) A.sprout[k] = 1;
+  BGK = '';
+  setScr('play');
+}
+function setScr(s) { A.scr = s; A.focus = 0; }
+const N_ = () => A.G.P.n;
+
+function cageClean(k) { const d = A.chk.dup; return !A.G.P.cages[k].cells.some(i => d.includes(i)); }
+/* Cambios con deshacer: cada acción guarda [casilla, valor, notas] previos. */
+function commit(list) {
+  const G = A.G, rec = [];
+  for (const [i, v, n] of list) { rec.push([i, G.val[i], G.notes[i]]); G.val[i] = v; G.notes[i] = n; }
+  if (rec.length) A.undo.push(rec);
+}
+function canEdit(i) { return A.G && !A.G.won && i >= 0 && i < A.G.val.length; }
+function writeVal(i, d, fromHint) {
+  if (!canEdit(i) || d < 1 || d > N_()) return false;
+  const G = A.G, g = geo(G.P.n);
+  if (G.val[i] === d) return false;
+  const bit = 1 << (d - 1), ch = [[i, d, 0]];
+  for (const p of g.peers[i]) if (!G.val[p] && (G.notes[p] & bit)) ch.push([p, 0, G.notes[p] & ~bit]);
+  commit(ch);
+  A.lastDigit = d; A.idle = 0;
+  afterChange(i, fromHint);
+  return true;
+}
+function eraseCell(i) {
+  if (!canEdit(i)) return false;
+  const G = A.G;
+  if (!G.val[i] && !G.notes[i]) return false;
+  commit([[i, 0, 0]]);
+  sfx.erase(); afterChange(-1);
+  return true;
+}
+function toggleNote(i, d) {
+  if (!canEdit(i) || A.G.val[i] || d < 1 || d > N_()) return false;
+  commit([[i, 0, A.G.notes[i] ^ (1 << (d - 1))]]);
+  sfx.pencil(); saveGame();
+  return true;
+}
+function undo() {
+  const G = A.G; if (!G || G.won) return false;
+  const rec = A.undo.pop(); if (!rec) return false;
+  for (let k = rec.length - 1; k >= 0; k--) { const [i, v, n] = rec[k]; G.val[i] = v; G.notes[i] = n; }
+  A.sel = rec[0][0];
+  sfx.erase(); afterChange(-1);
+  return true;
+}
+/* Después de cada cambio: reglas, plantitas, sonidos y fin. */
+function afterChange(i, fromHint) {
+  const G = A.G, before = A.chk;
+  A.chk = check(G.P, G.val);
+  const newDup = i >= 0 && A.chk.dup.includes(i) && !before.dup.includes(i);
+  const k = i >= 0 ? G.P.cageOf[i] : -1;
+  const newBad = k >= 0 && A.chk.bad.includes(k);
+  let grew = false;
+  for (const q of Object.keys(A.sprout)) if (!A.chk.good.includes(+q) || !cageClean(+q)) delete A.sprout[q];
+  for (const q of A.chk.good) if (A.sprout[q] === undefined && cageClean(q)) { A.sprout[q] = 0; grew = true; }
+  if (i >= 0 && (newDup || newBad)) { G.errs++; }
+  if (A.chk.solved) { winGame(); return; }
+  if (i >= 0) {
+    if ((newDup || newBad) && OPT.errors) sfx.err();
+    else if (grew) sfx.cage(Object.keys(A.sprout).length - 1);
+    else if (!fromHint) sfx.wood();
+  }
+  saveGame();
+}
+function doHint() {
+  const G = A.G; if (!G || G.won) return null;
+  const h = nextHint(G.P, G.val, A.sel);
+  if (!h) return null;
+  G.hints++; STATS.hints++; saveStats();
+  A.idle = 0;
+  if (h.kind === 'fix') {
+    commit([[h.i, 0, 0]]); A.sel = h.i; afterChange(-1);
+  } else writeVal(h.i, h.d, true);
+  A.sel = h.i;
+  A.hint = { i: h.i, kind: h.kind, cage: h.cage, unit: h.unit, t: 5 };
+  say(hintText(h, G.P, LANG), 8);
+  sfx.hint();
+  return h;
+}
+function say(s, t) { A.msg = s; A.msgT = t || 4; }
+function winGame() {
+  const G = A.G; G.won = true; A.winT = 0; A.wheel = null; A.hint = null; A.msg = ''; A.newBest = false;
+  sfx.win();
+  if (G.noSave) return;
+  const n = G.P.n, t = Math.max(1, Math.floor(G.time));
+  STATS.solved++; STATS.bySize[n] = (STATS.bySize[n] || 0) + 1;
+  if (!G.hints) { if (!STATS.best[n] || t < STATS.best[n]) { STATS.best[n] = t; A.newBest = true; } if (n === 7) STATS.noHint7++; }
+  if (!G.errs) STATS.noErr++;
+  STATS.errMarks += G.errs;
+  if (G.mode === 'path') {
+    if (G.level >= REACHED) { REACHED = G.level + 1; store('numberfences-level', String(REACHED)); }
+    STATS.maxLevel = Math.max(STATS.maxLevel || 1, REACHED);
+  } else {
+    const prev = loadJSON('numberfences-day', null);
+    if (!prev || prev.n !== G.dayN || !prev.done) {
+      store('numberfences-day', JSON.stringify({ n: G.dayN, done: true, time: t, hints: G.hints }));
+      STATS.dayStreak = STATS.dayLast === G.dayN - 1 ? STATS.dayStreak + 1 : 1;
+      STATS.dayLast = G.dayN; STATS.dayMax = Math.max(STATS.dayMax, STATS.dayStreak); STATS.days++;
+    }
+  }
+  saveStats();
+  delete CUR[gameKey(G)]; saveCurrent();
+}
+
+/* Entrada de números. */
+function inputDigit(d) {
+  if (!A.G || A.G.won) return;
+  if (d < 1 || d > N_()) return;
+  if (A.sel < 0) { say(tr('pickCell'), 2.5); return; }
+  if (A.pencil) toggleNote(A.sel, d); else writeVal(A.sel, d);
+}
+function doTool(k) {
+  if (!A.G || A.G.won) return;
+  if (k === 'undo') undo();
+  else if (k === 'erase') { if (A.sel >= 0) eraseCell(A.sel); else say(tr('pickCell'), 2.5); }
+  else if (k === 'pencil') { A.pencil = !A.pencil; sfx.click(); }
+  else if (k === 'hint') doHint();
+}
+
+/* ------------------------------------------------------------ disposición */
+const Lay = { land: false, gx: 0, gy: 0, cs: 40, gs: 160, fr: 6, hud: null, msg: null, tools: null, pad: null, sign: 11 };
+function readSafe() {
+  try {
+    const cs = getComputedStyle(document.getElementById('sa'));
+    SA.t = parseFloat(cs.paddingTop) || 0; SA.r = parseFloat(cs.paddingRight) || 0;
+    SA.b = parseFloat(cs.paddingBottom) || 0; SA.l = parseFloat(cs.paddingLeft) || 0;
+  } catch (e) { /* nada */ }
+}
+function resize() {
+  readSafe();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  layout(); BGK = '';
+}
+function layout() {
+  const n = A.G ? A.G.P.n : A.gen ? A.gen.spec.n : 5;
+  const lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
+  Lay.land = lw > lh * 1.15 && lw >= 600;
+  const top = SA.t + 6, hudH = 44;
+  if (!Lay.land) {
+    const msgH = 46, toolH = 56, padH = 58, g = 8;
+    const rest = hudH + msgH + toolH + padH + g * 5;
+    let avail = Math.min(lw - 12, lh - rest, 600);
+    const fr = Math.max(5, Math.round(avail * 0.016));
+    const cs = Math.max(20, Math.floor((avail - 2 * fr) / n)), gs = cs * n;
+    const tot = gs + 2 * fr;
+    const extra = Math.max(0, lh - rest - tot);
+    const x0 = SA.l + Math.floor((lw - tot) / 2);
+    const colW = Math.max(tot, Math.min(lw - 12, 460)), cx0 = SA.l + Math.floor((lw - colW) / 2);
+    const hx = Math.max(cx0, SA.l + 56);
+    Lay.hud = { x: hx, y: top, w: cx0 + colW - hx, h: hudH };
+    let y = top + hudH + g + Math.floor(extra * 0.35);
+    Lay.fr = fr; Lay.gx = x0 + fr; Lay.gy = y + fr; Lay.cs = cs; Lay.gs = gs;
+    y += tot + g;
+    Lay.msg = { x: cx0, y, w: colW, h: msgH }; y += msgH + g;
+    Lay.tools = { x: cx0, y, w: colW, h: toolH }; y += toolH + g;
+    Lay.pad = { x: cx0, y, w: colW, h: padH, cols: n, rows: 1 };
+  } else {
+    const g = 12, pw = Math.min(380, Math.max(250, lw * 0.36));
+    const hudY = top;
+    let avail = Math.min(lh - hudH - 2 * g, lw - pw - 3 * g, 720);
+    const fr = Math.max(5, Math.round(avail * 0.016));
+    const cs = Math.max(20, Math.floor((avail - 2 * fr) / n)), gs = cs * n, tot = gs + 2 * fr;
+    const total = tot + g + pw;
+    const x0 = SA.l + Math.max(g, Math.floor((lw - total) / 2));
+    const hx = Math.max(x0, SA.l + 56);
+    Lay.hud = { x: hx, y: hudY, w: x0 + total - hx, h: hudH };
+    const gy0 = hudY + hudH + g + Math.max(0, Math.floor((lh - hudH - 2 * g - tot) / 2) - 4);
+    Lay.fr = fr; Lay.gx = x0 + fr; Lay.gy = gy0 + fr; Lay.cs = cs; Lay.gs = gs;
+    const px = x0 + tot + g;
+    let y = gy0;
+    const msgH = 70, toolH = 60;
+    Lay.msg = { x: px, y, w: pw, h: msgH }; y += msgH + g;
+    Lay.tools = { x: px, y, w: pw, h: toolH }; y += toolH + g;
+    const cols = n <= 4 ? n : Math.ceil(n / 2), rows = Math.ceil(n / cols);
+    const ph = Math.max(110, Math.min(gy0 + tot - y, rows * 76));
+    Lay.pad = { x: px, y, w: pw, h: ph, cols, rows };
+  }
+  Lay.sign = Math.max(11, Math.round(Lay.cs * 0.24));
+}
+function padRect(d) {
+  const P = Lay.pad, k = d - 1, gap = 6;
+  const cw = (P.w - gap * (P.cols - 1)) / P.cols, ch = (P.h - gap * (P.rows - 1)) / P.rows;
+  const c = k % P.cols, r = (k / P.cols) | 0;
+  return { x: P.x + c * (cw + gap), y: P.y + r * (ch + gap), w: cw, h: ch };
+}
+const TOOLS = ['pencil', 'erase', 'undo', 'hint'];
+function toolRect(k) { const T = Lay.tools, gap = 6, w = (T.w - gap * 3) / 4; return { x: T.x + k * (w + gap), y: T.y, w, h: T.h }; }
+function cellAt(x, y) {
+  const n = N_(), c = Math.floor((x - Lay.gx) / Lay.cs), r = Math.floor((y - Lay.gy) / Lay.cs);
+  return r < 0 || r >= n || c < 0 || c >= n ? -1 : r * n + c;
+}
+
+/* ------------------------------------------------------------ dibujo: utilidades */
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function text(s, x, y, size, col, align, weight) {
+  ctx.font = (weight || 600) + ' ' + size + 'px ' + FONT;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = col || C.ink; ctx.fillText(s, x, y);
+}
+function fitSize(s, maxW, size, weight) {
+  ctx.font = (weight || 600) + ' ' + size + 'px ' + FONT;
+  const w = ctx.measureText(s).width;
+  return w > maxW ? Math.max(9, Math.floor(size * maxW / w)) : size;
+}
+function wrap(s, maxW, size, weight) {
+  ctx.font = (weight || 500) + ' ' + size + 'px ' + FONT;
+  const words = s.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines;
+}
+/* Botones: se registran al dibujar para el ratón/táctil y para el foco de teclado y mando. */
+function button(x, y, w, h, label, act, opts) {
+  opts = opts || {};
+  A.btns.push({ x, y, w, h, act, nofocus: !!opts.nofocus });
+  const focused = A.kb && !opts.nofocus && A.focus === A.btns.filter(b => !b.nofocus).length - 1;
+  rr(x, y, w, h, Math.min(12, h / 3));
+  ctx.fillStyle = opts.primary ? C.acc : opts.on ? C.btnHi : C.btn; ctx.fill();
+  ctx.lineWidth = focused ? 3 : 1.2; ctx.strokeStyle = focused ? C.focus : C.btnLine; ctx.stroke();
+  const ink = opts.primary ? C.accInk : C.ink;
+  if (opts.sub) {
+    text(label, x + w / 2, y + h * 0.37, fitSize(label, w - 14, Math.min(18, h * 0.34), 700), ink, 'center', 700);
+    text(opts.sub, x + w / 2, y + h * 0.72, fitSize(opts.sub, w - 14, Math.min(14, h * 0.25), 500), opts.primary ? ink : C.sub, 'center', 500);
+  } else text(label, x + w / 2, y + h / 2 + 1, fitSize(label, w - 16, Math.min(18, h * 0.4), 600), ink);
+}
+function drawBg() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, C.g1); g.addColorStop(1, C.g2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+/* ------------------------------------------------------------ dibujos: Bruno, plantas y paisaje */
+function drawBruno(x, y, s, mood, t) {
+  /* Bruno, el caracol: x,y = base, s = alto aproximado. mood 1 = festeja. */
+  ctx.save();
+  let hop = 0;
+  if (mood && !reduceMotion) hop = Math.abs(Math.sin(t * 7)) * s * 0.18;
+  ctx.translate(x, y - hop);
+  const sk = s / 40;
+  ctx.scale(sk, sk);
+  /* cuerpo */
+  ctx.fillStyle = '#e9d27a'; ctx.strokeStyle = '#8f7a2e'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-22, 0); ctx.quadraticCurveTo(-20, -8, -6, -8); ctx.lineTo(14, -8);
+  ctx.quadraticCurveTo(20, -10, 21, -20); ctx.quadraticCurveTo(28, -22, 27, -10); ctx.quadraticCurveTo(26, 0, 18, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  /* antenas con ojos */
+  const wob = reduceMotion ? 0 : Math.sin(t * 2.2) * 1.5;
+  ctx.beginPath(); ctx.moveTo(22, -19); ctx.lineTo(19 + wob, -32); ctx.moveTo(25, -19); ctx.lineTo(28 + wob, -31); ctx.stroke();
+  for (const ex of [19 + wob, 28 + wob]) {
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ex > 24 ? -32 : -33, 3.2, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2b1d0e'; ctx.beginPath(); ctx.arc(ex + 0.8, ex > 24 ? -32 : -33, 1.5, 0, TAU); ctx.fill();
+  }
+  /* sonrisa */
+  ctx.strokeStyle = '#5c4a12'; ctx.lineWidth = 1.3; ctx.beginPath();
+  if (mood) ctx.arc(24, -15, 3, 0.1 * Math.PI, 0.9 * Math.PI); else ctx.arc(24, -14, 2.4, 0.2 * Math.PI, 0.8 * Math.PI);
+  ctx.stroke();
+  /* caparazón en espiral */
+  ctx.fillStyle = '#c98a4b'; ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(-4, -18, 14, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  for (let a = 0; a < 10.5; a += 0.2) { const r = 12 - a * 1.05; const px = -4 + Math.cos(a) * r, py = -18 + Math.sin(a) * r; if (!a) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+  ctx.stroke();
+  ctx.restore();
+}
+function drawPlant(type, x, y, s, k) {
+  /* x,y = base de la planta; s = tamaño; k = crecimiento 0..1 */
+  if (k <= 0) return;
+  ctx.save(); ctx.translate(x, y); const e = k < 1 ? k * (1.25 - 0.25 * k) : 1; ctx.scale(e * s / 20, e * s / 20);
+  ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+  if (type === 0) { /* zanahoria */
+    ctx.fillStyle = '#ee7d22'; ctx.strokeStyle = '#9b4a0e';
+    ctx.beginPath(); ctx.moveTo(-5, -2); ctx.lineTo(5, -2); ctx.lineTo(0, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#3f8f2c'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(-5, -14); ctx.moveTo(0, -2); ctx.lineTo(0, -16); ctx.moveTo(0, -2); ctx.lineTo(5, -13); ctx.stroke();
+  } else if (type === 1) { /* lechuga */
+    ctx.fillStyle = '#7cc04f'; ctx.strokeStyle = '#3c7a24';
+    for (const [ax, ay, r] of [[-6, -4, 6], [6, -4, 6], [0, -7, 7], [0, -2, 6]]) { ctx.beginPath(); ctx.arc(ax, ay, r, 0, TAU); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#b8e07a'; ctx.beginPath(); ctx.arc(0, -5, 3.5, 0, TAU); ctx.fill();
+  } else if (type === 2) { /* tomate */
+    ctx.strokeStyle = '#3f8f2c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -14); ctx.stroke();
+    ctx.fillStyle = '#e2412f'; ctx.strokeStyle = '#8e1f14'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(-4, -6, 4.5, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(4.5, -10, 4, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3f8f2c'; ctx.beginPath(); ctx.ellipse(-3, -15, 4, 2, -0.5, 0, TAU); ctx.fill();
+  } else { /* girasol */
+    ctx.strokeStyle = '#3f8f2c'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, -10); ctx.stroke();
+    ctx.fillStyle = '#5aa33a'; ctx.beginPath(); ctx.ellipse(-4, -4, 4, 2, 0.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f6c21b'; ctx.strokeStyle = '#b07f08'; ctx.lineWidth = 1;
+    for (let a = 0; a < 8; a++) { ctx.beginPath(); ctx.ellipse(Math.cos(a * TAU / 8) * 5.5, -14 + Math.sin(a * TAU / 8) * 5.5, 3.2, 2, a * TAU / 8, 0, TAU); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#6b3d14'; ctx.beginPath(); ctx.arc(0, -14, 3.6, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawLandmark(k, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 60, s / 60); ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = '#4a3320';
+  if (k === 0) { /* espantapájaros */
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(-2, -40, 4, 44); ctx.fillRect(-20, -28, 40, 4);
+    ctx.fillStyle = '#5b8fd0'; ctx.beginPath(); ctx.moveTo(-12, -26); ctx.lineTo(12, -26); ctx.lineTo(9, -4); ctx.lineTo(-9, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f1d9a0'; ctx.beginPath(); ctx.arc(0, -34, 8, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c9a04a'; ctx.beginPath(); ctx.moveTo(-14, -38); ctx.lineTo(14, -38); ctx.lineTo(6, -50); ctx.lineTo(-6, -50); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2b1d0e'; ctx.fillRect(-4, -36, 2, 2); ctx.fillRect(2, -36, 2, 2);
+  } else if (k === 1) { /* pozo */
+    ctx.fillStyle = '#a7a7a0'; ctx.beginPath(); ctx.ellipse(0, -6, 20, 8, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#9a9a92'; ctx.fillRect(-20, -14, 40, 10); ctx.strokeRect(-20, -14, 40, 10);
+    ctx.fillStyle = '#2f5d8a'; ctx.beginPath(); ctx.ellipse(0, -14, 16, 5, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(-18, -44, 4, 30); ctx.fillRect(14, -44, 4, 30);
+    ctx.fillStyle = '#b5532f'; ctx.beginPath(); ctx.moveTo(-26, -40); ctx.lineTo(0, -54); ctx.lineTo(26, -40); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (k === 2) { /* invernadero */
+    ctx.fillStyle = 'rgba(200,235,245,0.85)'; ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-26, -24); ctx.lineTo(0, -42); ctx.lineTo(26, -24); ctx.lineTo(26, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -42); ctx.lineTo(0, 0); ctx.moveTo(-26, -24); ctx.lineTo(26, -24); ctx.moveTo(-13, -33); ctx.lineTo(-13, 0); ctx.moveTo(13, -33); ctx.lineTo(13, 0); ctx.stroke();
+    ctx.fillStyle = '#5aa33a'; for (const px of [-19, -6, 7, 20]) { ctx.beginPath(); ctx.arc(px, -6, 4, 0, TAU); ctx.fill(); }
+  } else { /* molino */
+    ctx.fillStyle = '#e8dcc0'; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-8, -36); ctx.lineTo(8, -36); ctx.lineTo(12, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#b5532f'; ctx.beginPath(); ctx.moveTo(-11, -36); ctx.lineTo(0, -46); ctx.lineTo(11, -36); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(-3, -10, 6, 10);
+    ctx.save(); ctx.translate(0, -36); ctx.rotate(reduceMotion ? 0.4 : A.t * 0.6);
+    ctx.fillStyle = '#f5efe0';
+    for (let a = 0; a < 4; a++) { ctx.rotate(TAU / 4); ctx.beginPath(); ctx.rect(2, -4, 26, 8); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = '#4a3320'; ctx.beginPath(); ctx.arc(0, -36, 3, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------ dibujo de la huerta */
+/* Fondo fijo de la huerta (marco, tierra con texturas, cercas) en un lienzo aparte. */
+let BG = null, BGK = '';
+function soilTexture(c, tex, x, y, cs, seed) {
+  const col = C.tex[tex];
+  c.save(); c.beginPath(); c.rect(x, y, cs, cs); c.clip();
+  if (tex === 1) { /* surcos */
+    c.strokeStyle = col; c.lineWidth = Math.max(1, cs * 0.035);
+    for (let k = -cs; k < cs * 2; k += cs * 0.2) { c.beginPath(); c.moveTo(x + k, y); c.lineTo(x + k - cs * 0.35, y + cs); c.stroke(); }
+  } else if (tex === 2) { /* puntitos */
+    c.fillStyle = col;
+    const st = cs / 5;
+    for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { c.beginPath(); c.arc(x + (b + 0.5 + (a % 2) * 0.5) * st, y + (a + 0.5) * st, Math.max(1, cs * 0.028), 0, TAU); c.fill(); }
+  } else if (tex === 3) { /* pasto corto */
+    c.strokeStyle = col; c.lineWidth = Math.max(1, cs * 0.03);
+    let r = seed * 9301 + 49297;
+    for (let k = 0; k < 9; k++) {
+      r = (r * 9301 + 49297) % 233280; const px = x + (r / 233280) * cs;
+      r = (r * 9301 + 49297) % 233280; const py = y + cs * 0.15 + (r / 233280) * cs * 0.8;
+      const h = cs * 0.1;
+      c.beginPath(); c.moveTo(px - h * 0.4, py - h); c.lineTo(px, py); c.lineTo(px + h * 0.4, py - h); c.moveTo(px, py); c.lineTo(px, py - h * 1.2); c.stroke();
+    }
+  }
+  c.restore();
+}
+function buildBG() {
+  const G = A.G; if (!G) return;
+  const key = [G.P.sol.join(''), G.P.cages.length, Lay.cs, Lay.fr, dpr, OPT.contrast ? 1 : 0, G.P.tex.join('')].join('|');
+  if (key === BGK && BG) return;
+  BGK = key;
+  const { cs, fr } = Lay, n = G.P.n, gs = cs * n, tot = gs + 2 * fr, P = G.P;
+  if (!BG) BG = document.createElement('canvas');
+  BG.width = Math.ceil(tot * dpr); BG.height = Math.ceil(tot * dpr);
+  const c = BG.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  /* marco de madera */
+  c.fillStyle = C.frame; c.fillRect(0, 0, tot, tot);
+  c.fillStyle = C.frameD; c.fillRect(0, tot - fr * 0.4, tot, fr * 0.4);
+  for (let i = 0; i < n * n; i++) {
+    const r = (i / n) | 0, cc = i % n, x = fr + cc * cs, y = fr + r * cs, tex = P.tex[P.cageOf[i]];
+    c.fillStyle = C.soil[tex]; c.fillRect(x, y, cs, cs);
+    soilTexture(c, tex, x, y, cs, i + 1);
+  }
+  /* líneas finas entre casillas de la misma parcela */
+  c.strokeStyle = C.thin; c.lineWidth = 1; c.setLineDash([3, 3]);
+  for (let i = 0; i < n * n; i++) {
+    const r = (i / n) | 0, cc = i % n, x = fr + cc * cs, y = fr + r * cs;
+    if (cc < n - 1 && P.cageOf[i] === P.cageOf[i + 1]) { c.beginPath(); c.moveTo(x + cs + 0.5, y + 3); c.lineTo(x + cs + 0.5, y + cs - 3); c.stroke(); }
+    if (r < n - 1 && P.cageOf[i] === P.cageOf[i + n]) { c.beginPath(); c.moveTo(x + 3, y + cs + 0.5); c.lineTo(x + cs - 3, y + cs + 0.5); c.stroke(); }
+  }
+  c.setLineDash([]);
+  /* cercas de tablitas entre parcelas */
+  const fw = Math.max(3, Math.round(cs * (OPT.contrast ? 0.1 : 0.085)));
+  const plank = (x1, y1, x2, y2) => {
+    c.lineCap = 'round';
+    c.strokeStyle = C.fence; c.lineWidth = fw; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    if (!OPT.contrast) { c.strokeStyle = C.fenceL; c.lineWidth = Math.max(1, fw * 0.3); c.beginPath(); c.moveTo(x1 - (y2 !== y1 ? fw * 0.18 : 0), y1 - (x2 !== x1 ? fw * 0.18 : 0)); c.lineTo(x2 - (y2 !== y1 ? fw * 0.18 : 0), y2 - (x2 !== x1 ? fw * 0.18 : 0)); c.stroke(); }
+  };
+  for (let i = 0; i < n * n; i++) {
+    const r = (i / n) | 0, cc = i % n, x = fr + cc * cs, y = fr + r * cs;
+    if (cc < n - 1 && P.cageOf[i] !== P.cageOf[i + 1]) plank(x + cs, y, x + cs, y + cs);
+    if (r < n - 1 && P.cageOf[i] !== P.cageOf[i + n]) plank(x, y + cs, x + cs, y + cs);
+  }
+  /* postes en los cruces de cercas */
+  c.fillStyle = C.fence;
+  for (let r = 1; r < n; r++) for (let cc = 1; cc < n; cc++) {
+    const a = P.cageOf[(r - 1) * n + cc - 1], b = P.cageOf[(r - 1) * n + cc], d = P.cageOf[r * n + cc - 1], e = P.cageOf[r * n + cc];
+    if (a !== b || a !== d || a !== e) { const s = fw * 1.25; c.fillRect(fr + cc * cs - s / 2, fr + r * cs - s / 2, s, s); }
+  }
+  c.strokeStyle = C.frameD; c.lineWidth = 2; c.strokeRect(fr - 1, fr - 1, gs + 2, gs + 2);
+}
+function cellXY(i) { const n = N_(); return [Lay.gx + (i % n) * Lay.cs, Lay.gy + ((i / n) | 0) * Lay.cs]; }
+function plantCell(k) { const cs = A.G.P.cages[k].cells; return cs.length > 1 ? cs[cs.length - 1] : cs[0]; }
+function wavy(x1, x2, y, amp, col) {
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, amp * 0.6); ctx.beginPath();
+  for (let x = x1; x <= x2; x += 1) { const yy = y + Math.sin((x - x1) / amp * 1.6) * amp; if (x === x1) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); }
+  ctx.stroke();
+}
+function drawGarden() {
+  const G = A.G; if (!G) return;
+  buildBG();
+  const { gx, gy, cs, fr } = Lay, n = G.P.n, P = G.P, g = geo(n);
+  ctx.save(); ctx.shadowColor = 'rgba(40,30,10,0.25)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+  ctx.drawImage(BG, gx - fr, gy - fr, cs * n + 2 * fr, cs * n + 2 * fr);
+  ctx.restore();
+  if (A.scr === 'pause') {
+    ctx.fillStyle = C.soil[0]; ctx.fillRect(gx, gy, cs * n, cs * n);
+    return;
+  }
+  const sel = A.sel, selV = sel >= 0 ? G.val[sel] : 0, errOn = OPT.errors, chk = A.chk;
+  const hl = A.hint && A.hint.t > 0 ? A.hint : null;
+  for (let i = 0; i < n * n; i++) {
+    const [x, y] = cellXY(i);
+    let over = null;
+    if (sel >= 0 && (g.R[i] === g.R[sel] || g.C[i] === g.C[sel])) over = C.peer;
+    if (hl) {
+      const inZone = hl.kind === 'hidden' || hl.kind === 'pairS' || hl.kind === 'sumS' ? (hl.unit < n ? g.R[i] === hl.unit : g.C[i] === hl.unit - n)
+        : hl.kind === 'single' ? (g.R[i] === g.R[hl.i] || g.C[i] === g.C[hl.i]) : P.cageOf[i] === hl.cage;
+      if (inZone) over = C.hint;
+    }
+    if (selV && G.val[i] === selV) over = C.same;
+    if (i === sel) over = C.sel;
+    if (over) { ctx.fillStyle = over; ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2); }
+  }
+  /* plantitas */
+  const winK = A.winT >= 0 ? A.winT : -1;
+  P.cages.forEach((cg, k) => {
+    let grow = A.sprout[k];
+    if (winK >= 0) grow = reduceMotion ? 1 : Math.max(grow === undefined ? 0 : grow, Math.min(1, (winK - k * 0.06) / 0.35));
+    if (grow === undefined) return;
+    const [x, y] = cellXY(plantCell(k));
+    const big = winK >= 0 ? 1 + 0.25 * Math.min(1, Math.max(0, (winK - 0.4) / 0.5)) : 1;
+    drawPlant(P.tex[k], x + cs * 0.82, y + cs * 0.9, cs * 0.3 * big, Math.min(1, grow));
+  });
+  /* números y notas */
+  const nf = Math.max(9, Math.round(cs * 0.19)), ncols = Math.ceil(n / 2);
+  for (let i = 0; i < n * n; i++) {
+    const [x, y] = cellXY(i), v = G.val[i];
+    if (v) {
+      const err = errOn && chk.dup.includes(i);
+      const cx = x + cs * 0.5, cy = y + cs * 0.6;
+      text(String(v), cx, cy, Math.round(cs * 0.5), err ? C.err : C.num, 'center', 700);
+      if (err) wavy(cx - cs * 0.2, cx + cs * 0.2, y + cs * 0.9, Math.max(1.5, cs * 0.03), C.err);
+    } else if (G.notes[i]) {
+      const m = G.notes[i], x0 = x + cs * 0.12, y0 = y + cs * 0.44, w = cs * 0.8, h = cs * 0.48;
+      for (let d = 1; d <= n; d++) {
+        if (!(m & (1 << (d - 1)))) continue;
+        const k = d - 1, col = k % ncols, row = (k / ncols) | 0;
+        const hot = selV === d;
+        text(String(d), x0 + (col + 0.5) * w / ncols, y0 + (row + 0.5) * h / 2, nf, hot ? C.ink : C.note, 'center', hot ? 800 : 600);
+      }
+    }
+  }
+  /* cartelitos */
+  const fs = Lay.sign;
+  P.cages.forEach((cg, k) => {
+    const i = cg.cells[0], [x, y] = cellXY(i), lab = cageLabel(cg);
+    ctx.font = '800 ' + fs + 'px ' + FONT;
+    const tw = ctx.measureText(lab).width, sw = Math.min(cs - 4, tw + fs * 0.6), sh = fs + 4, sx = x + 3, sy = y + 3;
+    rr(sx, sy, sw, sh, 3); ctx.fillStyle = C.sign; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.signLine; ctx.stroke();
+    text(lab, sx + sw / 2, sy + sh / 2 + 0.5, fitSize(lab, sw - 3, fs, 800), C.num, 'center', 800);
+    if (errOn && chk.bad.includes(k)) {
+      ctx.strokeStyle = C.err; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy + sh); ctx.lineTo(sx + sw, sy); ctx.moveTo(sx, sy + sh / 2); ctx.lineTo(sx + sw, sy + sh / 2); ctx.stroke();
+    }
+  });
+  /* casilla de la pista y cursor */
+  if (hl) { const [x, y] = cellXY(hl.i); ctx.lineWidth = 3; ctx.strokeStyle = '#2e8b3e'; ctx.strokeRect(x + 2.5, y + 2.5, cs - 5, cs - 5); }
+  if (sel >= 0) { const [x, y] = cellXY(sel); ctx.lineWidth = A.kb ? 3 : 2; ctx.strokeStyle = A.kb ? C.focus : 'rgba(90,60,20,0.8)'; ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4); }
+}
+function drawHUD() {
+  const G = A.G, h = Lay.hud;
+  A.btns.push({ x: h.x + h.w - 44, y: h.y, w: 44, h: 44, act: 'pause', nofocus: true });
+  rr(h.x + h.w - 44, h.y, 44, 44, 8); ctx.fillStyle = C.btn; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.btnLine; ctx.stroke();
+  ctx.fillStyle = C.ink; ctx.fillRect(h.x + h.w - 28, h.y + 14, 5, 16); ctx.fillRect(h.x + h.w - 21, h.y + 14, 5, 16);
+  const n = G ? G.P.n : A.gen ? A.gen.spec.n : 0;
+  const mode = G ? G.mode : A.gen ? A.gen.mode : 'path', lv = G ? G.level : A.gen ? A.gen.level : 0, dn = G ? G.dayN : A.gen ? A.gen.dayN : 0;
+  const label = (mode === 'day' ? tr('dayN', dn) : tr('level', lv)) + (n ? ' · ' + tr('size', n) : '');
+  text(label, h.x + 4, h.y + 22, fitSize(label, h.w - 140, 18, 700), C.ink, 'left', 700);
+  if (G) text(fmtTime(G.time), h.x + h.w - 56, h.y + 22, 20, C.sub, 'right', 700);
+}
+function drawMsg() {
+  const m = Lay.msg, s = Math.min(m.h - 6, 40);
+  const happy = A.G && A.G.won;
+  drawBruno(m.x + s * 0.65, m.y + m.h / 2 + s * 0.45, s * 0.9, happy ? 1 : 0, A.t);
+  if (!A.msg || A.msgT <= 0) return;
+  ctx.globalAlpha = Math.min(1, A.msgT / 0.4);
+  const tx = m.x + s * 1.5, tw = m.w - s * 1.5 - 4, size = Lay.land ? 15 : 13;
+  let lines = wrap(A.msg, tw, size, 500), sz = size;
+  if (lines.length > 3) { sz = size - 2; lines = wrap(A.msg, tw, sz, 500); }
+  lines = lines.slice(0, 4);
+  const lh = sz * 1.22, y0 = m.y + m.h / 2 - (lines.length - 1) * lh / 2;
+  lines.forEach((l, k) => text(l, tx, y0 + k * lh, sz, C.ink, 'left', 500));
+  ctx.globalAlpha = 1;
+}
+function toolIcon(k, cx, cy, s, col) {
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.6, s * 0.11); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (k === 'undo') {
+    ctx.arc(cx + s * 0.05, cy + s * 0.08, s * 0.34, Math.PI * 1.05, Math.PI * 2.35, false); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.42, cy - s * 0.22); ctx.lineTo(cx - s * 0.3, cy + s * 0.12); ctx.lineTo(cx - s * 0.02, cy - s * 0.06); ctx.stroke();
+  } else if (k === 'erase') {
+    ctx.moveTo(cx - s * 0.28, cy - s * 0.28); ctx.lineTo(cx + s * 0.28, cy + s * 0.28);
+    ctx.moveTo(cx + s * 0.28, cy - s * 0.28); ctx.lineTo(cx - s * 0.28, cy + s * 0.28); ctx.stroke();
+  } else if (k === 'pencil') {
+    ctx.moveTo(cx - s * 0.32, cy + s * 0.32); ctx.lineTo(cx + s * 0.22, cy - s * 0.22); ctx.lineTo(cx + s * 0.32, cy - s * 0.12);
+    ctx.lineTo(cx - s * 0.22, cy + s * 0.42); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.32, cy + s * 0.32); ctx.lineTo(cx - s * 0.42, cy + s * 0.44); ctx.lineTo(cx - s * 0.22, cy + s * 0.42); ctx.fill();
+  } else if (k === 'hint') {
+    ctx.arc(cx, cy - s * 0.08, s * 0.26, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.13, cy + s * 0.22); ctx.lineTo(cx + s * 0.13, cy + s * 0.22);
+    ctx.moveTo(cx - s * 0.1, cy + s * 0.36); ctx.lineTo(cx + s * 0.1, cy + s * 0.36); ctx.stroke();
+  }
+}
+function drawTools() {
+  const labels = { undo: tr('tUndo'), erase: tr('tErase'), pencil: tr('tPencil'), hint: tr('tHint') };
+  TOOLS.forEach((k, idx) => {
+    const r = toolRect(idx);
+    A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'tool:' + k, nofocus: true });
+    const on = k === 'pencil' && A.pencil;
+    let pulse = 0;
+    if (k === 'hint' && A.idle > 60 && A.G && !A.G.won) pulse = reduceMotion ? 1 : 0.5 + 0.5 * Math.sin(A.t * 4);
+    rr(r.x, r.y, r.w, r.h, 10);
+    ctx.fillStyle = on ? C.acc : pulse ? 'rgba(255,214,90,' + (0.35 + 0.4 * pulse).toFixed(2) + ')' : C.btn; ctx.fill();
+    ctx.lineWidth = 1.2 + pulse * 2; ctx.strokeStyle = pulse ? C.acc : C.btnLine; ctx.stroke();
+    const ink = on ? C.accInk : C.ink, s = Math.min(24, r.h * 0.42);
+    toolIcon(k, r.x + r.w / 2, r.y + r.h * 0.36, s, ink);
+    const lab = labels[k];
+    text(lab, r.x + r.w / 2, r.y + r.h * 0.8, fitSize(lab, r.w - 6, Math.min(13, r.h * 0.22), 600), ink, 'center', 600);
+  });
+}
+function drawPad() {
+  const n = N_();
+  for (let d = 1; d <= n; d++) {
+    const r = padRect(d);
+    A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'd' + d, nofocus: true });
+    rr(r.x, r.y, r.w, r.h, 10); ctx.fillStyle = C.btn; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.btnLine; ctx.stroke();
+    const size = Math.round(Math.min(r.h * 0.58, r.w * 0.7, 38) * (A.pencil ? 0.7 : 1));
+    text(String(d), r.x + r.w / 2, r.y + r.h / 2 + 1, size, A.pencil ? C.note : C.num, 'center', A.pencil ? 600 : 700);
+  }
+}
+function drawWheel() {
+  const w = A.wheel; if (!w || A.sel < 0) return;
+  const n = N_(), { cs } = Lay, [x0, y0] = cellXY(A.sel);
+  const R = Math.max(66, cs * 1.6), r0 = Math.max(18, cs * 0.42);
+  let cx = x0 + cs / 2, cy = y0 + cs / 2;
+  cx = Math.max(R + r0 + 4, Math.min(W - R - r0 - 4, cx)); cy = Math.max(R + r0 + 4, Math.min(H - R - r0 - 4, cy));
+  ctx.fillStyle = C.shade; ctx.beginPath(); ctx.arc(cx, cy, R + r0 + 6, 0, TAU); ctx.fill();
+  for (let d = 1; d <= n; d++) {
+    const a = -Math.PI / 2 + (d - 1) / n * TAU, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, on = w.d === d;
+    ctx.beginPath(); ctx.arc(x, y, on ? r0 * 1.15 : r0, 0, TAU);
+    ctx.fillStyle = on ? C.acc : C.btn; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.btnLine; ctx.stroke();
+    text(String(d), x, y + 1, Math.round(r0 * 1.05), on ? C.accInk : C.num, 'center', 700);
+  }
+  if (A.pencil) text(tr('tPencil'), cx, cy, 14, '#fff', 'center', 700);
+}
+function card(w, h) {
+  const x = Math.round((W - w) / 2), y = Math.round(SA.t + Math.max(56, (H - SA.t - SA.b - h) / 2));
+  ctx.fillStyle = C.shade; ctx.fillRect(0, 0, W, H);
+  rr(x, y, w, h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.btnLine; ctx.stroke();
+  return { x, y };
+}
+
+/* ------------------------------------------------------------ pantallas */
+function drawMenu() {
+  const lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
+  const cw = Math.min(420, lw - 28), bh = 56, g = 10, sh = 46;
+  const totalH = 96 + (bh + g) * 2 + (sh + 8) * 2 + 10;
+  const x = Math.round(SA.l + (lw - cw) / 2);
+  let y = Math.round(SA.t + Math.max(56, (lh - totalH) / 2));
+  /* título con Bruno */
+  drawBruno(x + 30, y + 66, 52, 0, A.t);
+  const tsz = fitSize(tr('title'), cw - 92, 34, 800);
+  text(tr('title'), x + 86, y + 36, tsz, C.ink, 'left', 800);
+  /* tres plantitas bajo el título */
+  [0, 1, 2, 3].forEach(k => drawPlant(k, x + 98 + k * 26, y + 82, 20, 1));
+  y += 96;
+  const sv = savedFor('path', REACHED);
+  button(x, y, cw, bh, tr('path'), 'path', { primary: true, sub: tr('pathLv', REACHED) + (sv ? ' · ' + fmtTime(sv.time) : '') + ' · ' + tr('size', sizeFor(REACHED)) });
+  y += bh + g;
+  const dr = dayResult(), dn = todayN(), dsv = savedFor('day', dn);
+  let dsub = tr('dayN', dn);
+  if (dr) dsub += ' · ' + tr('dayDone', fmtTime(dr.time));
+  else if (dsv) dsub += ' · ' + fmtTime(dsv.time);
+  if (STATS.dayStreak && STATS.dayLast >= dn - 1) dsub += ' · ' + tr('streak') + ' ' + STATS.dayStreak;
+  button(x, y, cw, bh, tr('day'), 'day', { sub: dsub });
+  y += bh + g + 6;
+  const hw = (cw - 8) / 2;
+  button(x, y, hw, sh, tr('stats'), 'stats');
+  button(x + hw + 8, y, hw, sh, tr('options'), 'options');
+  y += sh + 8;
+  button(x, y, hw, sh, tr('help'), 'help');
+  button(x + hw + 8, y, hw, sh, tr('lang') + ': ' + tr('langName'), 'lang');
+}
+/* Camino: sendero de piedras con los niveles (el 1 arriba). Dibujo en cada cambio de tamaño. */
+const LANDMARK_AT = [4, 21, 36, 61];
+function pathGeom() {
+  const lw = W - SA.l - SA.r, top = SA.t + 60, bottom = H - SA.b - 84;
+  const sp = 78, cx = SA.l + lw / 2, amp = Math.min(110, lw * 0.26);
+  const maxShown = Math.max(REACHED + 6, 8);
+  return { top, bottom, sp, cx, amp, maxShown, lw };
+}
+function nodePos(L, pg) {
+  let extra = 0; for (const a of LANDMARK_AT) if (L >= a) extra += 70;
+  return [pg.cx + Math.sin(L * 0.85) * pg.amp, pg.top + 40 + (L - 1) * pg.sp + extra - A.pathY];
+}
+function pathScrollTo(L, instant) {
+  const pg = pathGeom();
+  let extra = 0; for (const a of LANDMARK_AT) if (L >= a) extra += 70;
+  const want = 40 + (L - 1) * pg.sp + extra - (pg.bottom - pg.top) / 2;
+  const maxY = pathMaxY(pg);
+  A.pathYT = Math.max(0, Math.min(maxY, want));
+  if (instant) A.pathY = A.pathYT;
+}
+function pathMaxY(pg) { let extra = 0; for (const a of LANDMARK_AT) if (pg.maxShown >= a) extra += 70; return Math.max(0, 80 + (pg.maxShown - 1) * pg.sp + extra - (pg.bottom - pg.top)); }
+function drawPath() {
+  const pg = pathGeom();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, pg.top, W, pg.bottom - pg.top); ctx.clip();
+  /* sendero */
+  ctx.strokeStyle = C.path; ctx.lineWidth = 30; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let L = 1; L <= pg.maxShown; L++) { const [x, y] = nodePos(L, pg); if (L === 1) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+  ctx.stroke();
+  /* dibujos en los cambios de tamaño */
+  LANDMARK_AT.forEach((L, k) => {
+    if (L > pg.maxShown) return;
+    const [x, y] = nodePos(L, pg); const [, yp] = nodePos(L - 1, pg);
+    const my = (y + yp) / 2, side = Math.sin(L * 0.85) > 0 ? -1 : 1, lx = pg.cx + side * Math.min(pg.lw * 0.34, 150);
+    if (my < pg.top - 80 || my > pg.bottom + 80) return;
+    drawLandmark(k, lx, my + 22, 58);
+    const sz = L >= 61 ? '6 × 6 · 7 × 7' : tr('size', sizeFor(L));
+    text(STR[LANG].landmarks[k], lx, my + 40, 13, C.ink, 'center', 700);
+    text(sz, lx, my + 56, 12, C.sub, 'center', 600);
+  });
+  /* piedras */
+  for (let L = 1; L <= pg.maxShown; L++) {
+    const [x, y] = nodePos(L, pg);
+    if (y < pg.top - 40 || y > pg.bottom + 40) continue;
+    const locked = L > REACHED, cur = L === REACHED, selected = L === A.pathSel;
+    const r = cur ? 27 : 23;
+    ctx.fillStyle = locked ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 4, r, r * 0.8, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = locked ? C.stone : cur ? '#f4d77a' : '#e9e1cf'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.82, 0, 0, TAU); ctx.fill();
+    ctx.lineWidth = selected && A.kb ? 3.5 : 1.6; ctx.strokeStyle = selected && A.kb ? C.focus : C.stoneD; ctx.stroke();
+    if (cur && !reduceMotion) { ctx.strokeStyle = 'rgba(200,100,31,' + (0.35 + 0.3 * Math.sin(A.t * 3)).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, r + 6, r * 0.82 + 6, 0, 0, TAU); ctx.stroke(); }
+    text(String(L), x, y + 1, 17, locked ? 'rgba(60,50,40,0.55)' : C.ink, 'center', 800);
+    if (L < REACHED) drawPlant(L % 4, x + r * 0.85, y + r * 0.4, 16, 1);
+    if (!locked) A.btns.push({ x: x - r, y: y - r, w: 2 * r, h: 2 * r, act: 'lv' + L, nofocus: true });
+  }
+  ctx.restore();
+  /* barra de arriba y botón de jugar */
+  const hx = SA.l + 56;
+  text(tr('path'), hx, SA.t + 28, fitSize(tr('path'), W - hx - 130, 22, 800), C.ink, 'left', 800);
+  button(W - SA.r - 112, SA.t + 6, 104, 44, tr('back'), 'menu', { nofocus: true });
+  const bw = Math.min(360, W - 32), by = H - SA.b - 72;
+  const sv = savedFor('path', A.pathSel);
+  button(Math.round((W - bw) / 2), by, bw, 58, tr('play', A.pathSel), 'playSel', { primary: true, nofocus: true, sub: tr('size', sizeFor(A.pathSel)) + (sv ? ' · ' + tr('cont') + ' ' + fmtTime(sv.time) : '') });
+}
+function drawHelp() {
+  const w = Math.min(660, W - SA.l - SA.r - 24);
+  const lines = []; let th = 0;
+  for (const l of STR[LANG].helpLines) { for (const s of wrap(l, w - 40, 15, 500)) { lines.push([s, th]); th += 19; } th += 6; }
+  const h = 62 + th + 58;
+  const p = card(w, h);
+  text(tr('help'), p.x + w / 2, p.y + 28, 22, C.ink, 'center', 800);
+  for (const [l, y] of lines) text(l, p.x + 20, p.y + 62 + y, 15, C.ink, 'left', 500);
+  button(p.x + w / 2 - 90, p.y + h - 54, 180, 44, tr('back'), 'menu', { primary: true });
+}
+function drawOptions() {
+  const w = Math.min(360, W - 32), h = 300, p = card(w, h);
+  text(tr('options'), p.x + w / 2, p.y + 30, 22, C.ink, 'center', 800);
+  const rows = [[tr('sound') + ': ' + (sfx.muted ? tr('off') : tr('on')), 'sound'], [tr('contrast') + ': ' + (OPT.contrast ? tr('on') : tr('off')), 'contrast'], [tr('errors') + ': ' + (OPT.errors ? tr('on') : tr('off')), 'errors']];
+  rows.forEach((r, k) => button(p.x + 20, p.y + 60 + k * 54, w - 40, 46, r[0], r[1]));
+  button(p.x + w / 2 - 80, p.y + h - 58, 160, 44, tr('back'), 'menu', { primary: true });
+}
+function drawStats() {
+  const w = Math.min(420, W - 32);
+  const sizes = [3, 4, 5, 6, 7].filter(n => STATS.best[n]);
+  const rows = [[tr('stLevel'), String(Math.max(REACHED, STATS.maxLevel || 1))], [tr('stSolved'), String(STATS.solved)], [tr('stStreak'), tr('stStreakV', STATS.dayLast >= todayN() - 1 ? STATS.dayStreak : 0, STATS.dayMax)], [tr('stDays'), String(STATS.days)], [tr('stHints'), String(STATS.hints)]];
+  const h = 70 + rows.length * 30 + 34 + Math.max(1, sizes.length) * 26 + 70, p = card(w, h);
+  text(tr('stats'), p.x + w / 2, p.y + 30, 22, C.ink, 'center', 800);
+  let y = p.y + 70;
+  for (const [a, b] of rows) { text(a, p.x + 22, y, 15, C.ink, 'left', 500); text(b, p.x + w - 22, y, 15, C.ink, 'right', 700); y += 30; }
+  text(tr('stBest'), p.x + 22, y + 4, 15, C.sub, 'left', 700); y += 34;
+  if (!sizes.length) { text('—', p.x + 40, y, 15, C.sub, 'left', 500); y += 26; }
+  for (const n of sizes) { text(tr('size', n), p.x + 40, y, 15, C.ink, 'left', 500); text(fmtTime(STATS.best[n]), p.x + w - 22, y, 15, C.ink, 'right', 700); y += 26; }
+  button(p.x + w / 2 - 80, p.y + h - 58, 160, 44, tr('back'), 'menu', { primary: true });
+}
+function drawPause() {
+  const w = Math.min(320, W - 32), h = 190, p = card(w, h);
+  text(tr('pause'), p.x + w / 2, p.y + 36, 24, C.ink, 'center', 800);
+  button(p.x + 20, p.y + 70, w - 40, 46, tr('resume'), 'resume', { primary: true });
+  button(p.x + 20, p.y + 126, w - 40, 46, tr('menu'), 'menu');
+}
+function untilMidnight() { const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); return Math.max(0, Math.round((mid - now) / 1000)); }
+function drawWin() {
+  const G = A.G, day = G.mode === 'day';
+  const w = Math.min(380, W - 32), h = day ? 330 : 290, p = card(w, h);
+  drawBruno(p.x + 40, p.y + 62, 40, 1, A.t);
+  text(tr('done'), p.x + w / 2 + 26, p.y + 40, fitSize(tr('done'), w - 120, 26, 800), C.ink, 'center', 800);
+  let y = p.y + 86;
+  text(tr('time') + ' ' + fmtTime(G.time) + ' · ' + tr('hints') + ' ' + G.hints, p.x + w / 2, y, 17, C.ink, 'center', 600); y += 28;
+  const n = G.P.n;
+  let line = G.noSave ? '' : G.hints ? tr('hintsNoBest') : A.newBest ? tr('newBest', tr('size', n)) : STATS.best[n] ? tr('bestIs', tr('size', n), fmtTime(STATS.best[n])) : '';
+  text(line, p.x + w / 2, y, fitSize(line, w - 30, 14, 600), A.newBest ? C.acc : C.sub, 'center', 600); y += 26;
+  if (day) {
+    text(tr('streak') + ': ' + STATS.dayStreak + ' · ' + tr('nextDay', fmtTime(untilMidnight())), p.x + w / 2, y, fitSize(tr('streak') + ': 00 · ' + tr('nextDay', '00:00:00'), w - 30, 15, 600), C.ink, 'center', 600); y += 22;
+    button(p.x + 20, y + 12, w - 40, 48, tr('share'), 'share', { primary: true }); y += 66;
+    button(p.x + 20, y + 4, w - 40, 46, tr('menu'), 'menu');
+  } else {
+    button(p.x + 20, y + 14, w - 40, 50, tr('next'), 'next', { primary: true, sub: tr('pathLv', G.level + 1) + ' · ' + tr('size', sizeFor(G.level + 1)) }); y += 74;
+    const hw = (w - 48) / 2;
+    button(p.x + 20, y + 4, hw, 46, tr('path'), 'path');
+    button(p.x + 28 + hw, y + 4, hw, 46, tr('menu'), 'menu');
+  }
+}
+function drawDayDone() {
+  const r = dayResult(), w = Math.min(380, W - 32), h = 270, p = card(w, h);
+  drawBruno(p.x + 46, p.y + 70, 40, 1, A.t);
+  text(tr('dayN', todayN()), p.x + w / 2 + 20, p.y + 36, 22, C.ink, 'center', 800);
+  const l1 = tr('dayAlready');
+  text(l1, p.x + w / 2 + 20, p.y + 68, fitSize(l1, w - 110, 15, 500), C.ink, 'center', 500);
+  text(tr('time') + ' ' + fmtTime(r ? r.time : 0) + ' · ' + tr('streak') + ' ' + STATS.dayStreak, p.x + w / 2, p.y + 104, 16, C.ink, 'center', 600);
+  text(tr('nextDay', fmtTime(untilMidnight())), p.x + w / 2, p.y + 130, 15, C.sub, 'center', 600);
+  button(p.x + 20, p.y + 154, w - 40, 48, tr('share'), 'share', { primary: true });
+  button(p.x + 20, p.y + 212, w - 40, 44, tr('menu'), 'menu');
+}
+function drawGen() { text(tr('generating'), W / 2, H / 2, 18, C.sub, 'center', 600); drawBruno(W / 2 - 20, H / 2 - 30, 40, 0, A.t); }
+function drawToast() {
+  if (A.toastT <= 0) return;
+  ctx.globalAlpha = Math.min(1, A.toastT / 0.3);
+  ctx.font = '600 15px ' + FONT; const w = ctx.measureText(A.toast).width + 30;
+  rr(W / 2 - w / 2, H - SA.b - 120, w, 36, 18); ctx.fillStyle = 'rgba(30,22,10,0.88)'; ctx.fill();
+  text(A.toast, W / 2, H - SA.b - 102, 15, '#fff', 'center', 600);
+  ctx.globalAlpha = 1;
+}
+function render() {
+  A.btns = [];
+  drawBg();
+  const s = A.scr;
+  if (s === 'menu') drawMenu();
+  else if (s === 'help') { drawMenu(); A.btns = []; drawHelp(); }
+  else if (s === 'options') { drawMenu(); A.btns = []; drawOptions(); }
+  else if (s === 'stats') { drawMenu(); A.btns = []; drawStats(); }
+  else if (s === 'daydone') { drawMenu(); A.btns = []; drawDayDone(); }
+  else if (s === 'path') drawPath();
+  else if (s === 'gen') { drawHUD(); drawGen(); }
+  else if (A.G) {
+    drawGarden(); drawHUD(); drawMsg(); drawTools(); drawPad();
+    if (s === 'play') drawWheel();
+    if (s === 'pause') drawPause();
+    else if (s === 'win') drawWin();
+  }
+  drawToast();
+  const fb = A.btns.filter(b => !b.nofocus).length;
+  if (A.focus >= fb) A.focus = Math.max(0, fb - 1);
+}
+
+/* ------------------------------------------------------------ acciones */
+async function share() {
+  const r = dayResult(), G = A.G;
+  const n = G && G.mode === 'day' ? G.dayN : todayN(), t = G && G.mode === 'day' && G.won ? G.time : r ? r.time : 0;
+  const txt = tr('shareText', n, fmtTime(t)) + '\nhttps://brightorbitgames.com/number-fences/';
+  try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text: txt }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(txt); toast(tr('copied')); }
+  catch (e) {
+    try { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); toast(tr(ok ? 'copied' : 'noCopy')); }
+    catch (e2) { toast(tr('noCopy')); }
+  }
+}
+function toast(s) { A.toast = s; A.toastT = 2.2; }
+function openPath() { A.pathSel = REACHED; setScr('path'); pathScrollTo(A.pathSel, true); }
+function doAction(a) {
+  sfx.unlock();
+  if (a.startsWith('tool:')) { if (A.scr === 'play') doTool(a.slice(5)); return; }
+  if (a[0] === 'd' && /^d\d$/.test(a)) { if (A.scr === 'play') inputDigit(+a[1]); return; }
+  sfx.click();
+  if (a.startsWith('lv')) { const L = +a.slice(2); if (L <= REACHED) { A.pathSel = L; startGame('path', L); } return; }
+  switch (a) {
+    case 'path': openPath(); break;
+    case 'playSel': startGame('path', A.pathSel); break;
+    case 'day': if (dayResult()) setScr('daydone'); else startGame('day'); break;
+    case 'help': case 'options': case 'stats': setScr(a); break;
+    case 'menu': if (A.G && !A.G.won) saveGame(); A.G = null; A.gen = null; CUR = loadJSON('numberfences-current', {}); setScr('menu'); break;
+    case 'pause': if (A.scr === 'play') { setScr('pause'); A.wheel = null; saveGame(); } break;
+    case 'resume': setScr('play'); break;
+    case 'next': { const L = A.G.level + 1, ns = A.G.noSave; A.pathSel = L; if (ns) startGame('path', L, undefined, true); else startGame('path', L); break; }
+    case 'share': share(); break;
+    case 'lang': LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; store('numberfences-lang', LANG); applyLang(); break;
+    case 'sound': sfx.setMuted(!sfx.muted); break;
+    case 'contrast': OPT.contrast = !OPT.contrast; saveOpts(); applyPal(); break;
+    case 'errors': OPT.errors = !OPT.errors; saveOpts(); break;
+  }
+}
+function backAction() {
+  switch (A.scr) {
+    case 'help': case 'options': case 'stats': case 'daydone': case 'path': doAction('menu'); break;
+    case 'pause': doAction('resume'); break;
+    case 'play': doAction('pause'); break;
+    case 'win': doAction('menu'); break;
+  }
+}
+
+/* ------------------------------------------------------------ entrada */
+function moveSel(k) {
+  const n = N_();
+  if (A.sel < 0) { A.sel = Math.floor(n / 2) * n + Math.floor(n / 2); return; }
+  let r = (A.sel / n) | 0, c = A.sel % n;
+  if (k === 'up') r = (r + n - 1) % n; else if (k === 'down') r = (r + 1) % n; else if (k === 'left') c = (c + n - 1) % n; else c = (c + 1) % n;
+  A.sel = r * n + c;
+}
+function keyAction(k) {
+  A.kb = true;
+  sfx.unlock();
+  if (k === 'mute') { sfx.setMuted(!sfx.muted); return; }
+  if (k === 'pause') { if (A.scr === 'play') doAction('pause'); else if (A.scr === 'pause') doAction('resume'); else backAction(); return; }
+  if (k === 'back') { backAction(); return; }
+  const dir = k === 'up' || k === 'down' || k === 'left' || k === 'right';
+  if (A.scr === 'play') {
+    if (!A.G || A.G.won) return;
+    if (dir) moveSel(k);
+    else if (k[0] === 'n') inputDigit(+k.slice(1));
+    else if (k === 'erase' || k === 'pencil' || k === 'undo' || k === 'hint') doTool(k);
+    return;
+  }
+  if (A.scr === 'gen') return;
+  if (A.scr === 'path') {
+    if (k === 'up' || k === 'left') A.pathSel = Math.max(1, A.pathSel - 1);
+    else if (k === 'down' || k === 'right') A.pathSel = Math.min(REACHED, A.pathSel + 1);
+    else if (k === 'ok') doAction('playSel');
+    else if (k === 'erase') backAction();
+    if (dir) { sfx.click(); pathScrollTo(A.pathSel); }
+    return;
+  }
+  const fb = A.btns.filter(b => !b.nofocus);
+  if (!fb.length) return;
+  if (dir) { const d = k === 'up' || k === 'left' ? -1 : 1; A.focus = (A.focus + d + fb.length) % fb.length; }
+  else if (k === 'ok') doAction(fb[Math.min(A.focus, fb.length - 1)].act);
+  else if (k === 'erase') backAction();
+}
+const KEYMAP = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+  Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'pause', KeyP: 'pause', KeyM: 'mute',
+  KeyN: 'pencil', KeyH: 'hint', KeyZ: 'undo', Backspace: 'erase', Delete: 'erase', Digit0: 'erase', Numpad0: 'erase',
+};
+for (let d = 1; d <= 9; d++) { KEYMAP['Digit' + d] = 'n' + d; KEYMAP['Numpad' + d] = 'n' + d; }
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.key === 'z' || e.key === 'Z')) { e.preventDefault(); keyAction('undo'); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = KEYMAP[e.code]; if (!k) return;
+  if (e.target && e.target.id === 'arcadeBack' && k === 'ok') return;
+  e.preventDefault();
+  if (e.repeat && (k === 'ok' || k === 'pause' || k === 'mute' || k === 'pencil' || k === 'hint' || k === 'undo')) return;
+  keyAction(k);
+});
+function ptr(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function hitBtn(x, y) {
+  for (let i = A.btns.length - 1; i >= 0; i--) { const b = A.btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b; }
+  return null;
+}
+canvas.addEventListener('pointerdown', e => {
+  sfx.unlock();
+  A.kb = false;
+  const [x, y] = ptr(e);
+  if (A.scr === 'path') { A.drag = { y0: y, py: A.pathY, moved: false, id: e.pointerId }; try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } return; }
+  const b = hitBtn(x, y);
+  if (b) { doAction(b.act); return; }
+  if (A.scr === 'help' || A.scr === 'stats') { doAction('menu'); return; }
+  if (A.scr !== 'play') return;
+  const p = cellAt(x, y);
+  if (p >= 0) { A.sel = p; A.idle = Math.min(A.idle, A.idle); sfx.click(); }
+});
+canvas.addEventListener('pointermove', e => {
+  if (A.scr !== 'path' || !A.drag) return;
+  const [, y] = ptr(e), dy = y - A.drag.y0;
+  if (Math.abs(dy) > 8) A.drag.moved = true;
+  if (A.drag.moved) { const pg = pathGeom(); A.pathY = A.pathYT = Math.max(0, Math.min(pathMaxY(pg), A.drag.py - dy)); }
+});
+function endDrag(e) {
+  if (A.scr !== 'path' || !A.drag) { A.drag = null; return; }
+  const d = A.drag; A.drag = null;
+  if (d.moved) return;
+  const [x, y] = ptr(e), b = hitBtn(x, y);
+  if (b) doAction(b.act);
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', () => { A.drag = null; });
+canvas.addEventListener('wheel', e => {
+  if (A.scr !== 'path') return;
+  e.preventDefault();
+  const pg = pathGeom(); A.pathY = A.pathYT = Math.max(0, Math.min(pathMaxY(pg), A.pathY + e.deltaY));
+}, { passive: false });
+
+/* mando: cruceta mueve; mantener A abre la rueda de números (cruceta o stick para elegir, soltar A escribe) */
+const padPrev = {}, padRep = {};
+function pollPad(dt) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of pads) {
+    if (!gp) continue;
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const wheelOpen = !!A.wheel;
+    const st = {
+      up: b(12) || (!wheelOpen && ay < -0.6), down: b(13) || (!wheelOpen && ay > 0.6),
+      left: b(14) || (!wheelOpen && ax < -0.6), right: b(15) || (!wheelOpen && ax > 0.6),
+      a: b(0), b: b(1), x: b(2), y: b(3), lb: b(4), start: b(9),
+    };
+    const press = k => st[k] && !padPrev[k];
+    if (A.scr === 'play' && A.G && !A.G.won) {
+      const n = N_();
+      if (press('a')) { A.kb = true; if (A.sel < 0) moveSel('up'); A.wheel = { d: A.G.val[A.sel] || Math.min(A.lastDigit, n) || 1, t: 0, moved: false }; }
+      if (A.wheel) {
+        A.wheel.t += dt;
+        for (const k of ['up', 'down', 'left', 'right']) if (press(k)) { const s = k === 'left' || k === 'up' ? -1 : 1; A.wheel.d = ((A.wheel.d - 1 + s + n) % n) + 1; A.wheel.moved = true; sfx.click(); }
+        if (Math.hypot(ax, ay) > 0.6) { let a = Math.atan2(ay, ax) + Math.PI / 2; if (a < 0) a += TAU; A.wheel.d = (Math.round(a / TAU * n) % n) + 1; A.wheel.moved = true; }
+        if (press('b')) A.wheel = null;
+        else if (!st.a) { const w = A.wheel; A.wheel = null; if (w.moved || w.t > 0.25) inputDigit(w.d); }
+      } else {
+        for (const k of ['up', 'down', 'left', 'right']) {
+          if (st[k]) {
+            if (!padPrev[k]) { keyAction(k); padRep[k] = 0.32; }
+            else { padRep[k] -= dt; if (padRep[k] <= 0) { keyAction(k); padRep[k] = 0.09; } }
+          }
+        }
+        if (press('b')) keyAction('erase');
+        if (press('x')) keyAction('pencil');
+        if (press('y')) keyAction('hint');
+        if (press('lb')) keyAction('undo');
+        if (press('start')) keyAction('pause');
+      }
+    } else {
+      for (const k of ['up', 'down', 'left', 'right']) if (press(k)) keyAction(k);
+      if (press('a')) keyAction('ok');
+      if (press('b')) keyAction('back');
+      if (press('start')) keyAction('pause');
+    }
+    for (const k in st) padPrev[k] = st[k];
+    return;
+  }
+}
+
+function autoPause() { if (A.scr === 'play' && A.G && !A.G.won) { setScr('pause'); A.wheel = null; saveGame(); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+window.addEventListener('blur', autoPause);
+window.addEventListener('resize', resize);
+
+/* ------------------------------------------------------------ bucle */
+let lastLayoutN = 0;
+function update(dt) {
+  A.t += dt;
+  pollPad(dt);
+  if (A.scr === 'gen' && A.genFrame !== A.frameNo) { A.genFrame = A.frameNo; genWork(12); }
+  const n = A.G ? A.G.P.n : 0;
+  if (n !== lastLayoutN) { lastLayoutN = n; layout(); }
+  const G = A.G;
+  if (A.scr === 'play' && G) {
+    if (!G.won) {
+      G.time += dt; A.idle += dt;
+      A.saveT += dt; if (A.saveT > 5) { A.saveT = 0; saveGame(); }
+    }
+  }
+  if (G && G.won && A.winT >= 0) { A.winT += dt; if (A.winT > 1.7 && A.scr === 'play') setScr('win'); }
+  if (A.scr !== 'pause') {
+    if (A.msgT > 0) A.msgT -= dt;
+    if (A.hint && A.hint.t > 0) A.hint.t -= dt;
+    for (const k in A.sprout) if (A.sprout[k] < 1) A.sprout[k] = reduceMotion ? 1 : Math.min(1, A.sprout[k] + dt / 0.45);
+  }
+  if (A.toastT > 0) A.toastT -= dt;
+  if (A.scr === 'path' && A.pathYT !== null && !A.drag) { A.pathY += (A.pathYT - A.pathY) * Math.min(1, dt * 10); if (Math.abs(A.pathYT - A.pathY) < 0.5) A.pathY = A.pathYT; }
+}
+let last = nowMs(), acc = 0;
+function frame(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.25) dt = 0.25;
+  if (dt < 0) dt = 0;
+  acc += dt;
+  requestAnimationFrame(frame);
+  A.frameNo++;
+  if (!W || !H) { resize(); if (!W || !H) return; }
+  while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  render();
+}
+
+/* ------------------------------------------------------------ gancho de pruebas */
+window.NF = {
+  get state() {
+    const G = A.G;
+    return {
+      scr: A.scr, mode: G ? G.mode : '', level: G ? G.level : 0, dayN: G ? G.dayN : 0, n: G ? G.P.n : 0,
+      sol: G ? G.P.sol.slice() : null, cages: G ? G.P.cages.map(c => ({ cells: c.cells.slice(), op: c.op, t: c.t, label: cageLabel(c) })) : null,
+      val: G ? G.val.slice() : null, notes: G ? G.notes.slice() : null, time: G ? G.time : 0, won: G ? G.won : false,
+      hints: G ? G.hints : 0, errs: G ? G.errs : 0, tier: G ? G.P.tier : 0, sel: A.sel, pencil: A.pencil, msg: A.msg, undo: A.undo.length,
+      check: G ? { dup: A.chk.dup.slice(), bad: A.chk.bad.slice(), good: A.chk.good.slice(), solved: A.chk.solved } : null,
+      reached: REACHED, stats: JSON.parse(JSON.stringify(STATS)), opt: Object.assign({}, OPT), lang: LANG, today: todayN(), noSave: G ? G.noSave : false,
+      layout: { land: Lay.land, cs: Lay.cs, sign: Lay.sign, gx: Lay.gx, gy: Lay.gy },
+    };
+  },
+  update(dt) { A.frameNo++; update(dt === undefined ? 1 / 60 : dt); },
+  render,
+  /* reset(modo, nivel, semilla): modo 'path' | 'day' | 'menu'. Con semilla, la partida no guarda progreso. */
+  reset(modo, nivel, semilla) {
+    A.G = null; A.gen = null;
+    if (modo === 'path' || modo === 'day') {
+      startGame(modo, modo === 'day' ? 0 : Math.max(1, nivel | 0 || 1), semilla, semilla !== undefined);
+      while (A.scr === 'gen') genWork(1e9);
+    } else setScr('menu');
+    return this.state;
+  },
+  select(col, fila) { if (!A.G) return false; const n = N_(); A.sel = fila * n + col; return true; },
+  put(numero) { if (!A.G || A.sel < 0) return false; return writeVal(A.sel, numero); },
+  note(numero) { if (!A.G || A.sel < 0) return false; return toggleNote(A.sel, numero); },
+  erase() { return A.G && A.sel >= 0 ? eraseCell(A.sel) : false; },
+  undo() { return undo(); },
+  hint() { return doHint(); },
+  generate(n, nivel, semilla) { return generate(n, nivel, semilla); },
+  setDate(s) { if (!parseYMD(s)) throw new Error('fecha AAAA-MM-DD'); TODAY = s; this.reset('day', 0, todaySeed()); return todayN(); },
+  tap(x, y) { canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, bubbles: true, pointerId: 1 })); canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y, bubbles: true, pointerId: 1 })); },
+  cellCenter(col, fila) { return [Lay.gx + (col + 0.5) * Lay.cs, Lay.gy + (fila + 0.5) * Lay.cs]; },
+  padCenter(d) { const r = padRect(d); return [r.x + r.w / 2, r.y + r.h / 2]; },
+  toolCenter(k) { const r = toolRect(TOOLS.indexOf(k)); return [r.x + r.w / 2, r.y + r.h / 2]; },
+  buttons() { return A.btns.map(b => ({ act: b.act, x: b.x + b.w / 2, y: b.y + b.h / 2 })); },
+  action(a) { doAction(a); },
+  key(k) { keyAction(k); },
+  core: { generate, countSolutions, logicSolve, check, nextHint, hintText, specFor, levelSeed, dayNumber },
+};
+
+/* ------------------------------------------------------------ inicio */
+applyLang();
+applyPal();
+resize();
+(function () {
+  const m = /^#(?:nivel|level)-(\d+)$/.exec(location.hash || '');
+  if (m) startGame('path', Math.max(1, +m[1]), undefined, true);
+})();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
