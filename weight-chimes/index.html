@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#172B2A">
+<meta name="description" content="Weight Chimes: a free daily algebra and balance mobile puzzle game. Deduce the weight of each geometric shape to balance every hanging brass beam, in English, Spanish and Portuguese.">
+<link rel="canonical" href="https://brightorbitgames.com/weight-chimes/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Weight Chimes | Bright Orbit Games</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #172B2A; overflow: hidden; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #F7F1E3; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  #safe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
+          padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #bar { position: fixed; z-index: 10; top: 0; right: 0; left: 0; box-sizing: border-box; height: calc(56px + env(safe-area-inset-top));
+         padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px calc(max(8px, env(safe-area-inset-left)) + 52px);
+         display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, rgba(16, 32, 31, .94), rgba(16, 32, 31, .52));
+         pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  #ttl { flex: 1; min-width: 0; text-align: center; line-height: 1.1; white-space: nowrap; overflow: hidden; }
+  #ttl b { display: block; font: 800 16px/1.15 system-ui, sans-serif; color: #E5B84B; overflow: hidden; text-overflow: ellipsis; }
+  #ttl small { display: block; font: 700 12px/1.15 system-ui, sans-serif; color: #B9CCC7; font-variant-numeric: tabular-nums; }
+  .tb { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 44px; min-width: 44px; padding: 0;
+        border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d12; color: #fff; cursor: pointer; touch-action: manipulation; }
+  .tb:hover { background: #252a33; }
+  .tb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .tb svg { width: 20px; height: 20px; }
+  #tray { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; max-width: 540px; margin: 0 auto;
+          padding: 6px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+          box-sizing: border-box; display: grid; gap: 6px; }
+  #tray[hidden] { display: none; }
+  #slots { display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .slot { display: flex; align-items: center; justify-content: center; gap: 7px; height: 48px; border-radius: 12px;
+          border: 2px solid #5D7B76; background: #1E3836; color: #F7F1E3; cursor: pointer; touch-action: manipulation;
+          font: 900 18px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .slot.sel { border-color: #E5B84B; box-shadow: 0 0 0 2px #E5B84B; background: #274845; }
+  .slot svg { width: 22px; height: 22px; flex: none; }
+  #pad { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  #pad button { height: 44px; border-radius: 10px; border: 1px solid #5D7B76; background: #223E3C; color: #F7F1E3;
+                font: 800 16px/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; padding: 0; }
+  #pad button:hover { background: #2E524F; }
+  #pad button:active { transform: translateY(1px); }
+  #pad button.act { background: #364B58; border-color: #82A6B8; font-size: 13px; }
+  #pad button.pri { background: #E5B84B; border-color: #FFD97D; color: #1E1808; font-size: 13px; }
+  #toast { position: fixed; z-index: 15; left: 50%; bottom: calc(174px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90vw;
+           background: #F7F1E3; color: #172B2A; font: 800 14px/1.35 system-ui, sans-serif; padding: 9px 15px; border-radius: 10px;
+           border: 2px solid #E5B84B; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); opacity: 0; transition: opacity .16s; pointer-events: none; text-align: center; }
+  #toast.on { opacity: 1; }
+  #ov { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(60px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+        box-sizing: border-box; overflow: auto; background: rgba(12, 24, 23, .72); touch-action: pan-y; }
+  #ov[hidden], #ov [hidden] { display: none !important; }
+  .panel { width: min(29rem, 100%); margin: auto; box-sizing: border-box; background: rgba(25, 46, 44, .97);
+           border: 2px solid #E5B84B; border-radius: 16px; padding: 1.25rem 1.25rem 1.15rem;
+           box-shadow: 0 24px 70px rgba(0, 0, 0, .6); text-align: center; touch-action: pan-y; }
+  .logo { font: 900 clamp(1.85rem, 8.5vw, 2.6rem)/1.05 "Trebuchet MS", system-ui, sans-serif; margin: .1rem 0 .4rem;
+          color: #E5B84B; text-shadow: 0 3px 0 #10201F; }
+  .tag { color: #CBE0DA; margin: 0 0 1rem; line-height: 1.4; }
+  h2 { margin: 0 0 .85rem; font: 900 1.38rem/1.15 "Trebuchet MS", system-ui, sans-serif; color: #E5B84B; }
+  .btns { display: grid; gap: .55rem; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+  .panel button { font: inherit; font-weight: 800; font-size: .96rem; cursor: pointer; min-height: 46px; padding: .65rem .9rem;
+                  border-radius: 11px; border: 2px solid #5D7B76; background: #223E3C; color: #F7F1E3; touch-action: manipulation; }
+  .panel button:hover { background: #2D514E; }
+  .panel button.pri { background: #E5B84B; border-color: #FFD97D; color: #1E1808; }
+  .panel button.pri:hover { background: #F0C65E; }
+  .panel button.ghost { background: transparent; }
+  .panel button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
+  .langs { display: flex; gap: .4rem; justify-content: center; margin: .9rem 0 0; flex-wrap: wrap; }
+  .langs button { padding: .35rem .75rem; font-size: .86rem; min-height: 40px; }
+  .langs button[aria-pressed="true"] { background: #E5B84B; border-color: #FFD97D; color: #1E1808; }
+  .foot { color: #8FA9A3; font-size: .78rem; margin: .8rem 0 0; }
+  .help { text-align: left; line-height: 1.5; color: #E4EFEA; font-size: .95rem; margin: 0 0 1rem; padding-left: 1.15rem; }
+  .help li { margin: .3rem 0; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .55rem; margin: 0 0 1rem; }
+  .stat { background: rgba(255, 255, 255, .06); border-radius: 10px; padding: .6rem .4rem; }
+  .stat b { display: block; font-size: 1.38rem; color: #F7F1E3; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: #B9CCC7; }
+  .opt { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 0 .65rem; text-align: left; font-weight: 700; }
+  .opt button { min-width: 7rem; }
+  .big { font: 900 2rem/1.1 "Trebuchet MS", system-ui, sans-serif; color: #E5B84B; margin: .2rem 0 .35rem; }
+  .lines { margin: 0 0 1rem; line-height: 1.65; color: #E4EFEA; }
+  .next { color: #B9CCC7; font-size: .9rem; margin: 0 0 .9rem; font-variant-numeric: tabular-nums; }
+  body.hc { background: #000; }
+  body.hc .panel { background: #000; border-color: #FFF; }
+  body.hc .panel button, body.hc #pad button, body.hc .slot { background: #000; border-color: #FFF; color: #FFF; }
+  body.hc .panel button.pri, body.hc #pad button.pri, body.hc .langs button[aria-pressed="true"] { background: #FFD000; color: #000; border-color: #FFF; }
+  @media (max-width: 420px) {
+    #tray { gap: 5px; padding: 5px 8px max(8px, env(safe-area-inset-bottom)); }
+    .slot { height: 44px; font-size: 16px; }
+    #pad { gap: 4px; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.18fr) minmax(0, 1.42fr); }
+    #pad button { height: 42px; font-size: 15px; padding: 0 2px; }
+    #pad button.act, #pad button.pri { font-size: 11px; }
+  }
+</style>
+<style>
+  .arcade-back {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff45;
+    border-radius: 8px;
+    background: #0a0d12;
+    color: #fff;
+    font: 700 24px/1 system-ui, sans-serif;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .arcade-back:hover { background: #252a33; }
+  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<div id="bar">
+  <div id="ttl"><b id="ttl-main">Weight Chimes</b><small id="ttl-sub"></small></div>
+  <button class="tb" id="b-help" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.4h.01"/></svg></button>
+  <button class="tb" id="b-stats" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+  <button class="tb" id="b-pause" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+</div>
+<canvas id="cv" tabindex="0" aria-label="Weight Chimes"></canvas>
+<div id="safe"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="tray" hidden>
+  <div id="slots"></div>
+  <div id="pad">
+    <button type="button" data-d="1">1</button>
+    <button type="button" data-d="2">2</button>
+    <button type="button" data-d="3">3</button>
+    <button type="button" data-d="4">4</button>
+    <button type="button" data-d="5">5</button>
+    <button type="button" class="act" id="p-back">&#9003;</button>
+    <button type="button" class="act" id="p-undo" data-t="undo"></button>
+    <button type="button" data-d="6">6</button>
+    <button type="button" data-d="7">7</button>
+    <button type="button" data-d="8">8</button>
+    <button type="button" data-d="9">9</button>
+    <button type="button" data-d="0">0</button>
+    <button type="button" class="act" id="p-clear" data-t="clear"></button>
+    <button type="button" class="pri" id="p-hint" data-t="hint"></button>
+  </div>
+</div>
+
+<div id="ov" hidden>
+  <section class="panel" id="s-menu" hidden>
+    <div class="logo" id="logo">Weight Chimes</div>
+    <p class="tag" data-t="tagline"></p>
+    <div class="btns">
+      <button class="pri" id="m-daily"></button>
+      <div class="row3">
+        <button id="m-soft" data-tier="soft" data-t="tier_soft"></button>
+        <button id="m-med" data-tier="medium" data-t="tier_medium"></button>
+        <button id="m-hard" data-tier="hard" data-t="tier_hard"></button>
+      </div>
+      <div class="row2">
+        <button data-go="help" data-t="how_to"></button>
+        <button data-go="stats" data-t="stats"></button>
+      </div>
+      <button class="ghost" data-go="opts" data-t="options"></button>
+    </div>
+    <div class="langs">
+      <button type="button" data-lang="es">Espa&#241;ol</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="pt">Portugu&#234;s</button>
+    </div>
+    <p class="foot">Bright Orbit Games</p>
+  </section>
+
+  <section class="panel" id="s-help" hidden>
+    <h2 data-t="how_to"></h2>
+    <ul class="help" id="help-list"></ul>
+    <div class="btns"><button class="pri" data-go="back" data-back data-t="back"></button></div>
+  </section>
+
+  <section class="panel" id="s-stats" hidden>
+    <h2 data-t="stats"></h2>
+    <div class="stats" id="stats-grid"></div>
+    <div class="btns"><button class="pri" data-go="back" data-back data-t="back"></button></div>
+  </section>
+
+  <section class="panel" id="s-opts" hidden>
+    <h2 data-t="options"></h2>
+    <div class="opt"><span data-t="sound"></span><button type="button" id="opt-snd"></button></div>
+    <div class="opt"><span data-t="contrast"></span><button type="button" id="opt-hc"></button></div>
+    <div class="langs">
+      <button type="button" data-lang="es">Espa&#241;ol</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="pt">Portugu&#234;s</button>
+    </div>
+    <div class="btns" style="margin-top:.9rem"><button class="pri" data-go="back" data-back data-t="back"></button></div>
+  </section>
+
+  <section class="panel" id="s-pause" hidden>
+    <h2 data-t="paused"></h2>
+    <div class="btns">
+      <button class="pri" id="pa-resume" data-t="resume"></button>
+      <button id="pa-daily" data-t="play_daily"></button>
+      <div class="row3">
+        <button class="p-tier" data-tier="soft" data-t="tier_soft"></button>
+        <button class="p-tier" data-tier="medium" data-t="tier_medium"></button>
+        <button class="p-tier" data-tier="hard" data-t="tier_hard"></button>
+      </div>
+      <button data-go="opts" data-t="options"></button>
+      <button class="ghost" id="pa-menu" data-t="menu"></button>
+    </div>
+  </section>
+
+  <section class="panel" id="s-win" hidden>
+    <h2 id="w-title"></h2>
+    <div class="big" id="w-time"></div>
+    <p class="lines" id="w-lines"></p>
+    <p class="next" id="w-next-day"></p>
+    <div class="btns">
+      <button class="pri" id="w-share" data-t="share"></button>
+      <button id="w-another" data-t="another"></button>
+      <button class="ghost" id="w-menu" data-t="menu"></button>
+    </div>
+  </section>
+</div>
+
+<script>
+'use strict';
+
+/*CORE-START*/
+const DIA_1 = '2026-12-11';
+const COST = { A: 5, B: 10, C: 20, D: 35 };
+const TIERS = ['A', 'B', 'C', 'D'];
+const SHAPES = [
+  { key: 'circle', sym: '●', color: '#E05A47' },
+  { key: 'tri', sym: '▲', color: '#4A90D9' },
+  { key: 'sq', sym: '■', color: '#E6B325' },
+  { key: 'dia', sym: '◆', color: '#48B886' },
+];
+const SPEC = {
+  soft: { numVars: 2, beams: 2, maxVal: 10, maxConst: 0, maxTier: 'B', minTier: 'A' },
+  medium: { numVars: 3, beams: 3, maxVal: 15, maxConst: 8, maxTier: 'C', minTier: 'A' },
+  hard: { numVars: 4, beams: 3, maxVal: 20, maxConst: 10, maxTier: 'D', minTier: 'C' },
+};
+
+// Semillas verificadas para Desafío (4 variables, técnica C/D) para carga instantánea
+const GOOD_HARD = [];
+
+function mulberry32(a) {
+  let t = a >>> 0;
+  return function () {
+    t = (t + 0x6D2B79F5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function parseYMD(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  if (!m) return null;
+  return { y: +m[1], m: +m[2], d: +m[3] };
+}
+
+function dayIndex(dateObj) {
+  let y, m, d;
+  if (typeof dateObj === 'string') {
+    const p = parseYMD(dateObj);
+    if (!p) return 0;
+    y = p.y; m = p.m; d = p.d;
+  } else {
+    const dt = dateObj || new Date();
+    y = dt.getFullYear(); m = dt.getMonth() + 1; d = dt.getDate();
+  }
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+}
+
+function dayNumber(dateObj) {
+  return dayIndex(dateObj) - dayIndex(DIA_1) + 1;
+}
+
+function daySeed(n) {
+  return ((Math.max(1, n | 0) * 2654435761) ^ 0x517CC1B7) >>> 0;
+}
+
+/* ============================================================ Aritmética racional exacta */
+function bigGcd(a, b) {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) { const t = x % y; x = y; y = t; }
+  return x || 1n;
+}
+function rat(n, d) {
+  if (d === undefined) return { n: BigInt(n), d: 1n };
+  let nn = BigInt(n), dd = BigInt(d);
+  if (dd < 0n) { nn = -nn; dd = -dd; }
+  if (nn === 0n) return { n: 0n, d: 1n };
+  const g = bigGcd(nn, dd);
+  return { n: nn / g, d: dd / g };
+}
+const rAdd = (a, b) => rat(a.n * b.d + b.n * a.d, a.d * b.d);
+const rSub = (a, b) => rat(a.n * b.d - b.n * a.d, a.d * b.d);
+const rMul = (a, b) => rat(a.n * b.n, a.d * b.d);
+const rDiv = (a, b) => rat(a.n * b.d, a.d * b.n);
+
+function extractNodeLinear(node, numVars) {
+  const c = new Array(numVars).fill(0);
+  let k = 0;
+  function walk(nd) {
+    if (nd.kind === 'pan') {
+      for (let i = 0; i < nd.items.length; i++) {
+        const it = nd.items[i];
+        if (it.kind === 'var') c[it.v]++;
+        else k += it.w;
+      }
+    } else {
+      walk(nd.left);
+      walk(nd.right);
+    }
+  }
+  walk(node);
+  return { coeffs: c, k };
+}
+
+function collectEquations(root, numVars) {
+  const eqs = [];
+  const tot = extractNodeLinear(root, numVars);
+  eqs.push({ coeffs: tot.coeffs.slice(), rhs: root.total - tot.k, kind: 'total', beamId: root.id });
+
+  function walkBeam(nd) {
+    if (nd.kind !== 'beam') return;
+    const L = extractNodeLinear(nd.left, numVars);
+    const R = extractNodeLinear(nd.right, numVars);
+    const coeffs = new Array(numVars);
+    for (let i = 0; i < numVars; i++) coeffs[i] = L.coeffs[i] - R.coeffs[i];
+    eqs.push({ coeffs, rhs: R.k - L.k, kind: 'beam', beamId: nd.id });
+    walkBeam(nd.left);
+    walkBeam(nd.right);
+  }
+  walkBeam(root);
+  return eqs;
+}
+
+function hasUniqueIntSolution(eqs, numVars, expected) {
+  const rows = eqs.map(e => e.coeffs.map(c => rat(c)).concat([rat(e.rhs)]));
+  const m = rows.length;
+  let r = 0;
+  for (let col = 0; col < numVars && r < m; col++) {
+    let piv = -1;
+    for (let i = r; i < m; i++) {
+      if (rows[i][col].n !== 0n) { piv = i; break; }
+    }
+    if (piv < 0) return false;
+    const tmp = rows[r]; rows[r] = rows[piv]; rows[piv] = tmp;
+    const div = rows[r][col];
+    for (let j = col; j <= numVars; j++) rows[r][j] = rDiv(rows[r][j], div);
+    for (let i = 0; i < m; i++) {
+      if (i === r || rows[i][col].n === 0n) continue;
+      const f = rows[i][col];
+      for (let j = col; j <= numVars; j++) rows[i][j] = rSub(rows[i][j], rMul(f, rows[r][j]));
+    }
+    r++;
+  }
+  if (r < numVars) return false;
+  for (let i = numVars; i < m; i++) {
+    if (rows[i][numVars].n !== 0n) return false;
+  }
+  for (let i = 0; i < numVars; i++) {
+    const v = rows[i][numVars];
+    if (v.d !== 1n || v.n <= 0n) return false;
+    if (expected && Number(v.n) !== expected[i]) return false;
+  }
+  return true;
+}
+
+/* ============================================================ Resolvedor deductivo humano A / B / C / D */
+function normalizeEq(coeffs, rhs) {
+  const out = coeffs.slice();
+  let g = Math.abs(rhs);
+  for (let i = 0; i < out.length; i++) {
+    const a = Math.abs(out[i]);
+    if (a > 0) {
+      let x = g, y = a;
+      while (y) { const t = x % y; x = y; y = t; }
+      g = x;
+    }
+  }
+  if (g > 1) {
+    for (let i = 0; i < out.length; i++) out[i] /= g;
+    rhs /= g;
+  }
+  return { coeffs: out, rhs };
+}
+
+function eqSignature(eq) {
+  return eq.coeffs.join(',') + '=' + eq.rhs;
+}
+
+function unknownList(coeffs) {
+  const out = [];
+  for (let i = 0; i < coeffs.length; i++) if (coeffs[i] !== 0) out.push(i);
+  return out;
+}
+
+function evalNodeKnown(nd, known) {
+  if (nd.kind === 'pan') {
+    let sum = 0;
+    for (let i = 0; i < nd.items.length; i++) {
+      const it = nd.items[i];
+      if (it.kind === 'const') sum += it.w;
+      else if (known[it.v] === null) return null;
+      else sum += known[it.v];
+    }
+    return sum;
+  }
+  const l = evalNodeKnown(nd.left, known);
+  const r = evalNodeKnown(nd.right, known);
+  if (l === null || r === null) return null;
+  return l + r;
+}
+
+function beamStates(root, userVals) {
+  const map = {};
+  function walk(nd) {
+    if (nd.kind !== 'beam') return 0;
+    const wl = evalNodeKnown(nd.left, userVals);
+    const wr = evalNodeKnown(nd.right, userVals);
+    map[nd.id] = { wl, wr, balanced: wl !== null && wr !== null && wl === wr && wl > 0, diff: (wl !== null && wr !== null) ? (wr - wl) : 0 };
+    walk(nd.left);
+    walk(nd.right);
+  }
+  walk(root);
+  return map;
+}
+
+function logicSolve(puzzle, maxTier, initialVals) {
+  const numVars = puzzle.numVars;
+  const maxIdx = TIERS.indexOf(maxTier || 'D');
+  const known = initialVals ? initialVals.slice() : new Array(numVars).fill(null);
+  const steps = [];
+  let hardest = 0;
+  let usedSub = false;
+
+  // Construir conjunto inicial de ecuaciones:
+  // 1) Ecuaciones de división por mitades cuando se conoce el peso de una viga (empezando por root.total)
+  // 2) Ecuaciones de equilibrio de cada viga
+  const eqs = [];
+  const seen = new Set();
+  function addEq(coeffs, rhs, meta) {
+    const n = normalizeEq(coeffs, rhs);
+    if (n.coeffs.every(c => c === 0)) return false;
+    const sig = eqSignature(n);
+    if (seen.has(sig)) return false;
+    seen.add(sig);
+    eqs.push({ coeffs: n.coeffs, rhs: n.rhs, meta: meta || 'eq' });
+    return true;
+  }
+
+  // Mitades conocidas propagadas desde la raíz mientras las vigas sean directamente alcanzables
+  function seedBeamHalves(nd, knownWeight) {
+    if (nd.kind !== 'beam') return;
+    if (knownWeight !== null && knownWeight % 2 === 0) {
+      const half = knownWeight / 2;
+      const lLin = extractNodeLinear(nd.left, numVars);
+      const rLin = extractNodeLinear(nd.right, numVars);
+      addEq(lLin.coeffs, half - lLin.k, { kind: 'half', beamId: nd.id, side: 'L', half });
+      addEq(rLin.coeffs, half - rLin.k, { kind: 'half', beamId: nd.id, side: 'R', half });
+      seedBeamHalves(nd.left, half);
+      seedBeamHalves(nd.right, half);
+    } else {
+      seedBeamHalves(nd.left, null);
+      seedBeamHalves(nd.right, null);
+    }
+    const L = extractNodeLinear(nd.left, numVars);
+    const R = extractNodeLinear(nd.right, numVars);
+    const diffC = new Array(numVars);
+    for (let i = 0; i < numVars; i++) diffC[i] = L.coeffs[i] - R.coeffs[i];
+    addEq(diffC, R.k - L.k, { kind: 'balance', beamId: nd.id });
+  }
+  seedBeamHalves(puzzle.root, puzzle.root.total);
+
+  function substituteKnown() {
+    for (let i = 0; i < eqs.length; i++) {
+      const e = eqs[i];
+      for (let v = 0; v < numVars; v++) {
+        if (known[v] !== null && e.coeffs[v] !== 0) {
+          e.rhs -= e.coeffs[v] * known[v];
+          e.coeffs[v] = 0;
+          e.substituted = true;
+        }
+      }
+    }
+  }
+  substituteKnown();
+
+  let guard = 0;
+  while (guard++ < 80) {
+    if (known.every(x => x !== null)) {
+      let sec = 0;
+      for (let i = 0; i < steps.length; i++) sec += COST[steps[i].tier];
+      return { solved: true, tier: TIERS[hardest], steps, scoreSec: sec, known };
+    }
+
+    // Tier A / B: ecuación activa con exactamente 1 incógnita
+    let solvedOne = false;
+    for (let i = 0; i < eqs.length; i++) {
+      const e = eqs[i];
+      const u = unknownList(e.coeffs);
+      if (u.length === 1) {
+        const v = u[0], k = e.coeffs[v];
+        if (e.rhs % k !== 0) return { solved: false, contradiction: true, steps, tier: TIERS[hardest], scoreSec: 0 };
+        const val = e.rhs / k;
+        if (val <= 0) return { solved: false, contradiction: true, steps, tier: TIERS[hardest], scoreSec: 0 };
+        const tier = e.substituted ? 'B' : 'A';
+        if (TIERS.indexOf(tier) > maxIdx) break;
+        if (TIERS.indexOf(tier) > hardest) hardest = TIERS.indexOf(tier);
+        known[v] = val;
+        usedSub = true;
+        steps.push({ tier, kind: tier === 'A' ? 'half' : 'subKnown', v, val, meta: e.meta, k, rhs: e.rhs });
+        substituteKnown();
+        solvedOne = true;
+        break;
+      } else if (u.length === 0 && e.rhs !== 0) {
+        return { solved: false, contradiction: true, steps, tier: TIERS[hardest], scoreSec: 0 };
+      }
+    }
+    if (solvedOne) continue;
+
+    // Tier C: sustitución simbólica de una ecuación de 2 incógnitas dentro de otra
+    if (maxIdx >= 2) {
+      let madeC = false;
+      for (let i = 0; i < eqs.length && !madeC; i++) {
+        const e1 = eqs[i];
+        const u1 = unknownList(e1.coeffs);
+        if (u1.length !== 2) continue;
+        for (let ui = 0; ui < 2 && !madeC; ui++) {
+          const piv = u1[ui], other = u1[1 - ui];
+          const a = e1.coeffs[piv];
+          for (let j = 0; j < eqs.length; j++) {
+            if (i === j) continue;
+            const e2 = eqs[j];
+            const b = e2.coeffs[piv];
+            if (b === 0) continue;
+            // b * e1 - a * e2 elimina piv
+            const nc = new Array(numVars);
+            for (let t = 0; t < numVars; t++) nc[t] = e2.coeffs[t] * a - e1.coeffs[t] * b;
+            const nr = e2.rhs * a - e1.rhs * b;
+            const nu = unknownList(nc);
+            if (nu.length === 1 || nu.length === 2) {
+              if (addEq(nc, nr, { kind: 'subPair', piv, other })) {
+                if (hardest < 2) hardest = 2;
+                steps.push({ tier: 'C', kind: 'subPair', piv, other });
+                madeC = true;
+                break;
+              }
+            }
+          }
+        }
+      }
+      if (madeC) { substituteKnown(); continue; }
+    }
+
+    // Tier D: combinación lineal de dos ecuaciones de 2-4 variables que reduce incógnitas
+    if (maxIdx >= 3) {
+      let madeD = false;
+      for (let i = 0; i < eqs.length && !madeD; i++) {
+        const e1 = eqs[i];
+        const u1 = unknownList(e1.coeffs);
+        if (u1.length < 2) continue;
+        for (let j = i + 1; j < eqs.length && !madeD; j++) {
+          const e2 = eqs[j];
+          const u2 = unknownList(e2.coeffs);
+          if (u2.length < 2) continue;
+          for (let piv = 0; piv < numVars; piv++) {
+            if (e1.coeffs[piv] === 0 || e2.coeffs[piv] === 0) continue;
+            const a = e1.coeffs[piv], b = e2.coeffs[piv];
+            const nc = new Array(numVars);
+            for (let t = 0; t < numVars; t++) nc[t] = e2.coeffs[t] * a - e1.coeffs[t] * b;
+            const nr = e2.rhs * a - e1.rhs * b;
+            const nu = unknownList(nc);
+            if (nu.length > 0 && nu.length < Math.min(u1.length, u2.length) + 1 && nu.length <= 2) {
+              if (addEq(nc, nr, { kind: 'elim', piv })) {
+                if (hardest < 3) hardest = 3;
+                steps.push({ tier: 'D', kind: 'elim', piv });
+                madeD = true;
+                break;
+              }
+            }
+          }
+        }
+      }
+      if (madeD) { substituteKnown(); continue; }
+    }
+
+    break;
+  }
+
+  return { solved: false, steps, tier: TIERS[hardest], scoreSec: 0 };
+}
+
+/* ============================================================ Generador de móviles */
+function makePanVariants(sol, maxItems) {
+  const numVars = sol.length;
+  const out = [];
+  function rec(start, cur, w) {
+    if (cur.length > 0) out.push({ items: cur.map(v => ({ kind: 'var', v })), w });
+    if (cur.length === maxItems) return;
+    for (let v = start; v < numVars; v++) {
+      cur.push(v);
+      rec(v, cur, w + sol[v]);
+      cur.pop();
+    }
+  }
+  rec(0, [], 0);
+  return out;
+}
+
+function permuteNode(nd, perm) {
+  if (nd.kind === 'pan') {
+    return {
+      kind: 'pan',
+      items: nd.items.map(it => it.kind === 'var' ? { kind: 'var', v: perm[it.v] } : { kind: 'const', w: it.w }),
+    };
+  }
+  return {
+    kind: 'beam',
+    id: nd.id,
+    total: nd.total,
+    left: permuteNode(nd.left, perm),
+    right: permuteNode(nd.right, perm),
+  };
+}
+
+function shuffledPerm(n, rng) {
+  const arr = [];
+  for (let i = 0; i < n; i++) arr.push(i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = (rng() * (i + 1)) | 0;
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+function makePan(vars, c) {
+  const items = vars.map(v => ({ kind: 'var', v }));
+  if (c > 0) items.push({ kind: 'const', w: c });
+  return { kind: 'pan', items };
+}
+
+function buildMobileCandidate(sp, rng, wantTier) {
+  const numVars = sp.numVars;
+  let root = null;
+  let rawSol = null;
+  let id = 1;
+  const swap = (a, b) => rng() < 0.5 ? [a, b] : [b, a];
+
+  if (numVars === 2) {
+    const pairs = [[1, 2], [2, 1], [1, 3], [3, 1], [2, 3], [3, 2]];
+    const [p, q] = pairs[(rng() * pairs.length) | 0];
+    const maxM = Math.max(1, Math.floor(sp.maxVal / Math.max(p, q)));
+    const m = 1 + ((rng() * maxM) | 0);
+    const x = q * m, y = p * m;
+    rawSol = [x, y];
+    const twoBeam = (p === 1 && q === 2) || (p === 2 && q === 1);
+    if (twoBeam && rng() < 0.65) {
+      const a0 = p === 2 ? 0 : 1, a1 = 1 - a0; // 2*rawSol[a0] === rawSol[a1]
+      const [l1, r1] = swap(makePan([a0, a0], 0), makePan([a1], 0));
+      const b1 = { kind: 'beam', id: id++, left: l1, right: r1, total: rawSol[a1] * 2 };
+      const pOther = rng() < 0.5 ? makePan([a1, a1], 0) : makePan([a0, a0, a1], 0);
+      const [rl, rr] = swap(b1, pOther);
+      root = { kind: 'beam', id: id++, left: rl, right: rr, total: b1.total * 2 };
+    } else {
+      const vL = new Array(p).fill(0), vR = new Array(q).fill(1);
+      const [rl, rr] = swap(makePan(vL, 0), makePan(vR, 0));
+      root = { kind: 'beam', id: id++, left: rl, right: rr, total: 2 * p * x };
+    }
+  } else if (numVars === 3) {
+    const pickC = wantTier === 'C' || (wantTier !== 'AB' && rng() < 0.20);
+    if (pickC) {
+      if (rng() < 0.3) {
+        // Variante sin pesas fijas: W = 5y, x = 4y, z = 3y
+        const y = 1 + ((rng() * 3) | 0);
+        const x = 4 * y, z = 3 * y, W = 5 * y;
+        rawSol = [x, y, z];
+        const [l1, r1] = swap(makePan([0, 1], 0), makePan([1, 1, 2], 0));
+        const b1 = { kind: 'beam', id: id++, left: l1, right: r1, total: 2 * W };
+        const [rl, rr] = swap(b1, makePan([0, 2, 2], 0));
+        root = { kind: 'beam', id: id++, left: rl, right: rr, total: 4 * W };
+      } else {
+        // x = 2y + 2c, z = 2y + c, W = 3y + 2c (1 pesa fija c)
+        const y = 1 + ((rng() * 4) | 0);
+        const maxC = Math.min(5, Math.floor((sp.maxVal - 2 * y) / 2));
+        if (maxC >= 1) {
+          const c = 1 + ((rng() * maxC) | 0);
+          const x = 2 * y + 2 * c, z = 2 * y + c, W = 3 * y + 2 * c;
+          if (x <= sp.maxVal && z <= sp.maxVal) {
+            rawSol = [x, y, z];
+            const [l1, r1] = swap(makePan([0, 1], 0), makePan([1, 2], c));
+            const b1 = { kind: 'beam', id: id++, left: l1, right: r1, total: 2 * W };
+            const [rl, rr] = swap(b1, makePan([0, 2, 2], 0));
+            root = { kind: 'beam', id: id++, left: rl, right: rr, total: 4 * W };
+          }
+        }
+      }
+    } else {
+      // M-AB: resoluble con A/B
+      const x = 2 + ((rng() * 6) | 0); // 2..7 -> W = 4..14
+      const W = 2 * x;
+      const y = 1 + ((rng() * (W - 1)) | 0);
+      const z = W - y;
+      if (y !== x && z !== x && y !== z && z <= sp.maxVal) {
+        const useZ = rng() < 0.5;
+        const c = useZ ? (2 * W - 2 * z) : (2 * W - 2 * y);
+        if (c >= 0 && c <= sp.maxConst) {
+          rawSol = [x, y, z];
+          const [l1, r1] = swap(makePan([0, 0], 0), makePan([1, 2], 0));
+          const b1 = { kind: 'beam', id: id++, left: l1, right: r1, total: 2 * W };
+          const p3 = makePan(useZ ? [2, 2] : [1, 1], c);
+          const [rl, rr] = swap(b1, p3);
+          root = { kind: 'beam', id: id++, left: rl, right: rr, total: 4 * W };
+        }
+      }
+    }
+  } else {
+    // Desafío (4 vars): plantillas H1, H2, H3 (100% C/D)
+    const kind = (rng() * 3) | 0;
+    let pans = null;
+    let W = 0;
+    if (kind === 0) {
+      // H1: x3 = (x1 + x2) / 2
+      const x1 = 2 + ((rng() * 12) | 0);
+      const x2 = 2 + ((rng() * 12) | 0);
+      const x0 = 2 + ((rng() * 12) | 0);
+      if (x1 !== x2 && ((x1 + x2) & 1) === 0) {
+        const x3 = (x1 + x2) >> 1;
+        if (x0 !== x1 && x0 !== x2 && x0 !== x3 && x3 !== x1 && x3 !== x2) {
+          W = x0 + x1 + x2;
+          const c2 = W - (x1 + x3), c3 = W - (x0 + x2);
+          if (c2 >= 1 && c2 <= sp.maxConst && c3 >= 1 && c3 <= sp.maxConst) {
+            rawSol = [x0, x1, x2, x3];
+            pans = [makePan([0, 1, 2], 0), makePan([0, 3, 3], 0), makePan([1, 3], c2), makePan([0, 2], c3)];
+          }
+        }
+      }
+    } else if (kind === 1) {
+      // H2: x3 = x1 + x2 - x0
+      const x0 = 3 + ((rng() * 11) | 0);
+      const x1 = 3 + ((rng() * 12) | 0);
+      const x2 = 3 + ((rng() * 12) | 0);
+      const x3 = x1 + x2 - x0;
+      if (x0 !== x1 && x0 !== x2 && x1 !== x2 && x3 >= 1 && x3 <= sp.maxVal && x3 !== x0 && x3 !== x1 && x3 !== x2) {
+        W = x0 + x1 + x2;
+        const c2 = 2 * x0 - x1, c3 = 2 * x0 - x2;
+        if (c2 >= 1 && c2 <= sp.maxConst && c3 >= 1 && c3 <= sp.maxConst) {
+          rawSol = [x0, x1, x2, x3];
+          pans = [makePan([0, 1, 2], 0), makePan([0, 0, 3], 0), makePan([1, 3], c2), makePan([2, 3], c3)];
+        }
+      }
+    } else {
+      // H3: ciclo de 4
+      const x0 = 2 + ((rng() * 9) | 0);
+      const x1 = 2 + ((rng() * 10) | 0);
+      const x2 = 2 + ((rng() * 10) | 0);
+      const x3 = 2 + ((rng() * 9) | 0);
+      if (new Set([x0, x1, x2, x3]).size === 4) {
+        W = 2 * x0 + x3;
+        const c0 = W - (x0 + x1), c1 = W - (x1 + x2), c2 = W - (x2 + x3);
+        const cntC = (c0 > 0 ? 1 : 0) + (c1 > 0 ? 1 : 0) + (c2 > 0 ? 1 : 0);
+        if (c0 >= 0 && c0 <= sp.maxConst && c1 >= 0 && c1 <= sp.maxConst && c2 >= 0 && c2 <= sp.maxConst && cntC <= 2) {
+          rawSol = [x0, x1, x2, x3];
+          pans = [makePan([0, 1], c0), makePan([1, 2], c1), makePan([2, 3], c2), makePan([0, 0, 3], 0)];
+        }
+      }
+    }
+    if (pans) {
+      // Barajar los 4 platillos en el árbol simétrico de 3 vigas
+      for (let i = 3; i > 0; i--) {
+        const j = (rng() * (i + 1)) | 0;
+        const t = pans[i]; pans[i] = pans[j]; pans[j] = t;
+      }
+      const b1 = { kind: 'beam', id: id++, left: pans[0], right: pans[1], total: 2 * W };
+      const b2 = { kind: 'beam', id: id++, left: pans[2], right: pans[3], total: 2 * W };
+      const [rl, rr] = swap(b1, b2);
+      root = { kind: 'beam', id: id++, left: rl, right: rr, total: 4 * W };
+    }
+  }
+
+  if (!root || !rawSol) return null;
+
+  // Permutar los índices de las variables (● ▲ ■ ◆) para variedad visual
+  const perm = shuffledPerm(numVars, rng);
+  const invPerm = new Array(numVars);
+  for (let i = 0; i < numVars; i++) invPerm[perm[i]] = i;
+  const sol = new Array(numVars);
+  for (let i = 0; i < numVars; i++) sol[i] = rawSol[invPerm[i]];
+  root = permuteNode(root, perm);
+
+  const eqs = collectEquations(root, numVars);
+  if (!hasUniqueIntSolution(eqs, numVars, sol)) return null;
+  const log = logicSolve({ numVars, root, sol }, sp.maxTier);
+  if (!log.solved) return null;
+  if (TIERS.indexOf(log.tier) < TIERS.indexOf(sp.minTier)) return null;
+  return { numVars, root, sol, tier: log.tier, scoreSec: log.scoreSec };
+}
+
+function generate(tierName, seed) {
+  const key = SPEC[tierName] ? tierName : 'medium';
+  const sp = SPEC[key];
+  const base = (seed === undefined ? 12345 : seed) >>> 0;
+
+  if (key === 'hard' && seed === undefined && GOOD_HARD.length) {
+    const s = GOOD_HARD[base % GOOD_HARD.length];
+    const p = buildMobileCandidate(sp, mulberry32(s));
+    if (p) return Object.assign(p, { tierName: key, seed: s });
+  }
+
+  for (let i = 0; i < 600; i++) {
+    const s = (base + i * 7919) >>> 0;
+    const p = buildMobileCandidate(sp, mulberry32(s));
+    if (p) return Object.assign(p, { tierName: key, seed: s });
+  }
+  return null;
+}
+
+function dailyPuzzle(n) {
+  const num = Math.max(1, n | 0);
+  // Mezcla semanal determinista: 5 días A/B y 2 días C (~71% torpe, 100% experto)
+  const slot = (num - 1) % 7;
+  const want = (slot === 2 || slot === 5) ? 'C' : 'AB';
+  const base = daySeed(num);
+  for (let i = 0; i < 700; i++) {
+    const s = (base + i * 7919) >>> 0;
+    const p = buildMobileCandidate(SPEC.medium, mulberry32(s), want);
+    if (!p) continue;
+    if (want === 'C' && p.tier !== 'C') continue;
+    if (want === 'AB' && p.tier === 'C') continue;
+    return Object.assign(p, { tierName: 'daily', dayN: num, seed: s });
+  }
+  return Object.assign(generate('medium', base), { tierName: 'daily', dayN: num });
+}
+
+function isSolved(puzzle, userVals) {
+  for (let i = 0; i < puzzle.numVars; i++) {
+    if (userVals[i] !== puzzle.sol[i]) return false;
+  }
+  return true;
+}
+
+function nextHint(puzzle, userVals, lang) {
+  const L = STR[lang] || STR.en;
+  // 1. Detectar si algún valor puesto por el jugador contradice el total o una viga completa
+  const bs = beamStates(puzzle.root, userVals);
+  for (const bid of Object.keys(bs)) {
+    const st = bs[bid];
+    if (st.wl !== null && st.wr !== null && st.wl !== st.wr) {
+      return { kind: 'fix', text: L.hint_unbal };
+    }
+  }
+  for (let v = 0; v < puzzle.numVars; v++) {
+    if (userVals[v] !== null && userVals[v] !== puzzle.sol[v]) {
+      return { kind: 'fix', v, text: L.hint_fix.replace('{s}', SHAPES[v].sym) };
+    }
+  }
+
+  const log = logicSolve(puzzle, 'D', userVals);
+  if (log.solved && log.steps.length) {
+    const st = log.steps.find(x => x.v !== undefined) || log.steps[0];
+    if (st.v !== undefined) {
+      const sym = SHAPES[st.v].sym;
+      if (st.kind === 'half') {
+        return { kind: 'deduce', v: st.v, val: st.val, text: L.hint_half.replace('{s}', sym).replace('{v}', st.val) };
+      }
+      return { kind: 'deduce', v: st.v, val: st.val, text: L.hint_deduce.replace('{s}', sym).replace('{v}', st.val) };
+    }
+  }
+  // Respaldo: revelar la primera variable faltante con su explicación directa
+  for (let v = 0; v < puzzle.numVars; v++) {
+    if (userVals[v] === null) {
+      return { kind: 'deduce', v, val: puzzle.sol[v], text: L.hint_deduce.replace('{s}', SHAPES[v].sym).replace('{v}', puzzle.sol[v]) };
+    }
+  }
+  return null;
+}
+
+const STR = {
+  es: {
+    title: 'Balanzas Colgantes',
+    tagline: 'Descubrí cuánto vale cada figura para equilibrar todas las vigas de latón.',
+    daily_btn: 'Balanza del Día #{n}',
+    daily_done: 'Balanza del Día #{n} · Lista',
+    play_daily: 'Balanza del Día',
+    tier_soft: 'Suave',
+    tier_medium: 'Medio',
+    tier_hard: 'Desafío',
+    how_to: 'Cómo se juega',
+    stats: 'Estadísticas',
+    options: 'Opciones',
+    back: 'Volver',
+    sound: 'Sonido',
+    contrast: 'Alto contraste',
+    on: 'Activado',
+    off: 'Apagado',
+    paused: 'Pausa',
+    resume: 'Seguir',
+    menu: 'Menú principal',
+    undo: 'Deshacer',
+    clear: 'Limpiar',
+    hint: 'Pista',
+    day_sub: 'Día #{n}',
+    win_daily: '¡Balanza del Día #{n} equilibrada!',
+    win_practice: '¡Equilibrio perfecto!',
+    win_lines: 'Tiempo: {t} · Pistas: {h}',
+    next_day: 'Próxima balanza del día en {c}',
+    share: 'Compartir',
+    copied: 'Resultado copiado',
+    another: 'Otra balanza',
+    back_site: 'Volver a Bright Orbit Games',
+    pause_aria: 'Pausa',
+    total_lbl: 'Total',
+    hint_unbal: 'Hay una viga inclinada: revisá los valores cargados',
+    hint_fix: 'El valor de {s} no cierra con las otras vigas',
+    hint_half: 'Dividiendo la viga equilibrada, {s} vale {v}',
+    hint_deduce: 'Al combinar las vigas se deduce que {s} = {v}',
+    st_daily: 'Días resueltos',
+    st_streak: 'Racha actual',
+    st_best: 'Mejor racha',
+    st_prac: 'Prácticas listas',
+    help_1: 'El número de arriba muestra el peso total del móvil; cada viga reparte el peso en partes iguales a izquierda y derecha.',
+    help_2: 'Tocá una figura abajo (● ▲ ■ ◆) y escribí su número entero positivo.',
+    help_3: 'Las vigas se inclinan en vivo hacia el lado más pesado y suenan al nivelarse (=).',
+    help_4: 'Teclado: ←/→ elige figura, dígitos escriben, Z deshace y H da pista.',
+  },
+  en: {
+    title: 'Weight Chimes',
+    tagline: 'Deduce the integer value of each shape so every brass beam hangs level.',
+    daily_btn: 'Daily Mobile #{n}',
+    daily_done: 'Daily Mobile #{n} · Done',
+    play_daily: 'Daily Mobile',
+    tier_soft: 'Soft',
+    tier_medium: 'Medium',
+    tier_hard: 'Challenge',
+    how_to: 'How to play',
+    stats: 'Stats',
+    options: 'Options',
+    back: 'Back',
+    sound: 'Sound',
+    contrast: 'High contrast',
+    on: 'On',
+    off: 'Off',
+    paused: 'Paused',
+    resume: 'Resume',
+    menu: 'Main menu',
+    undo: 'Undo',
+    clear: 'Clear',
+    hint: 'Hint',
+    day_sub: 'Day #{n}',
+    win_daily: 'Daily Mobile #{n} balanced!',
+    win_practice: 'Perfect balance!',
+    win_lines: 'Time: {t} · Hints: {h}',
+    next_day: 'Next daily mobile in {c}',
+    share: 'Share',
+    copied: 'Result copied',
+    another: 'Another mobile',
+    back_site: 'Back to Bright Orbit Games',
+    pause_aria: 'Pause',
+    total_lbl: 'Total',
+    hint_unbal: 'One beam is tilted — check the numbers you entered',
+    hint_fix: 'The current value of {s} conflicts with the beams',
+    hint_half: 'Splitting the balanced beam gives {s} = {v}',
+    hint_deduce: 'Combining the beams proves {s} = {v}',
+    st_daily: 'Daily solved',
+    st_streak: 'Current streak',
+    st_best: 'Best streak',
+    st_prac: 'Practice solved',
+    help_1: 'The top medallion shows the total weight; each beam balances equal weight on both arms.',
+    help_2: 'Select a shape below (● ▲ ■ ◆) and type its positive whole number.',
+    help_3: 'Beams tilt in real time toward the heavier side and chime when level (=).',
+    help_4: 'Keys: ←/→ selects shape, digits type, Z undoes, H gives a hint.',
+  },
+  pt: {
+    title: 'Balanças Suspensas',
+    tagline: 'Descubra o valor inteiro de cada forma para equilibrar todas as hastes de latão.',
+    daily_btn: 'Balança do Dia #{n}',
+    daily_done: 'Balança do Dia #{n} · Feita',
+    play_daily: 'Balança do Dia',
+    tier_soft: 'Suave',
+    tier_medium: 'Médio',
+    tier_hard: 'Desafio',
+    how_to: 'Como jogar',
+    stats: 'Estatísticas',
+    options: 'Opções',
+    back: 'Voltar',
+    sound: 'Som',
+    contrast: 'Alto contraste',
+    on: 'Ligado',
+    off: 'Desligado',
+    paused: 'Pausa',
+    resume: 'Continuar',
+    menu: 'Menu principal',
+    undo: 'Desfazer',
+    clear: 'Limpar',
+    hint: 'Dica',
+    day_sub: 'Dia #{n}',
+    win_daily: 'Balança do Dia #{n} equilibrada!',
+    win_practice: 'Equilíbrio perfeito!',
+    win_lines: 'Tempo: {t} · Dicas: {h}',
+    next_day: 'Próxima balança do dia em {c}',
+    share: 'Compartilhar',
+    copied: 'Resultado copiado',
+    another: 'Outra balança',
+    back_site: 'Voltar ao Bright Orbit Games',
+    pause_aria: 'Pausa',
+    total_lbl: 'Total',
+    hint_unbal: 'Há uma haste inclinada — revise os valores digitados',
+    hint_fix: 'O valor de {s} entra em conflito com as hastes',
+    hint_half: 'Dividindo a haste equilibrada, {s} vale {v}',
+    hint_deduce: 'Combinando as hastes, deduz-se que {s} = {v}',
+    st_daily: 'Dias feitos',
+    st_streak: 'Sequência atual',
+    st_best: 'Melhor sequência',
+    st_prac: 'Práticas feitas',
+    help_1: 'O número no topo mostra o peso total; cada haste divide o peso igualmente entre esquerda e direita.',
+    help_2: 'Escolha uma forma abaixo (● ▲ ■ ◆) e digite um número inteiro positivo.',
+    help_3: 'As hastes inclinam ao vivo para o lado mais pesado e soam quando nivelam (=).',
+    help_4: 'Teclado: ←/→ escolhe forma, dígitos escrevem, Z desfaz e H dá dica.',
+  },
+};
+/*CORE-END*/
+
+const LANGS = ['es', 'en', 'pt'];
+const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+
+function store(k, v) {
+  try {
+    if (v === undefined) return localStorage.getItem(k);
+    localStorage.setItem(k, v);
+  } catch (e) { /* sin almacenamiento */ }
+  return null;
+}
+function loadJSON(k, def) { try { const s = store(k); return s ? JSON.parse(s) : def; } catch (e) { return def; } }
+function saveJSON(k, o) { store(k, JSON.stringify(o)); }
+
+function detectLang() {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
+  const saved = store('weightchimes-lang'); if (LANGS.includes(saved)) return saved;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
+  if (TZ_ES.test(tz)) return 'es';
+  if (TZ_PT.test(tz)) return 'pt';
+  if (TZ_EN.test(tz)) return 'en';
+  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
+  return 'en';
+}
+
+let LANG = detectLang();
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const OPTS = Object.assign({ snd: 1, hc: 0 }, loadJSON('weightchimes-opts', {}));
+const STATS = Object.assign({ dailySolved: 0, streak: 0, bestStreak: 0, lastDay: 0, pracSolved: 0, noHint: 0 }, loadJSON('weightchimes-stats', {}));
+
+function tr(k, vars) {
+  let s = (STR[LANG] && STR[LANG][k]) || STR.en[k] || k;
+  if (vars) for (const p of Object.keys(vars)) s = s.split('{' + p + '}').join(vars[p]);
+  return s;
+}
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const SECTIONS = ['s-menu', 's-help', 's-stats', 's-opts', 's-pause', 's-win'];
+const UI = { screen: 'play', prev: 'menu', noSave: false, time: 0, toastT: 0, selVar: 0, fixedDate: null, angles: {}, avel: {}, pipoMood: 'idle' };
+let G = null;
+
+const sfx = {
+  ctx: null,
+  muted: !OPTS.snd,
+  unlock() {
+    if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  },
+  setMuted(m) { this.muted = !!m; OPTS.snd = this.muted ? 0 : 1; saveJSON('weightchimes-opts', OPTS); updateToggles(); },
+  tone(freq, dur, type, vol, delay) {
+    if (this.muted || !this.ctx) return;
+    const t0 = this.ctx.currentTime + (delay || 0);
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime((vol || 0.22) * 0.25, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  tap() { this.tone(440, 0.08, 'triangle', 0.35); },
+  chime(idx) { const sc = [523.25, 659.25, 783.99, 987.77]; this.tone(sc[idx % sc.length], 0.26, 'sine', 0.5); },
+  hint() { this.tone(587.33, 0.14, 'sine', 0.4); this.tone(783.99, 0.16, 'sine', 0.35, 0.06); },
+  win() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.3, 'sine', 0.55, i * 0.09)); },
+};
+
+const L = { w: 800, h: 600, dpr: 1, topY: 70, botY: 460, cx: 400 };
+function layout() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  const safe = getComputedStyle($('safe'));
+  const st = parseFloat(safe.paddingTop) || 0, sb = parseFloat(safe.paddingBottom) || 0;
+  const trayH = $('tray').hidden ? 166 : ($('tray').offsetHeight || 166);
+  L.w = w; L.h = h; L.dpr = dpr;
+  L.topY = 66 + st;
+  L.botY = h - Math.max(166, trayH + 8) - sb;
+  L.cx = w * 0.5;
+}
+
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function showToast(msg, dur) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('on'); UI.toastT = dur || 2.1;
+}
+
+function showPanel(name) {
+  UI.screen = name;
+  const inGame = name === 'play';
+  $('ov').hidden = inGame;
+  $('tray').hidden = !inGame;
+  for (const s of SECTIONS) $(s).hidden = (s !== 's-' + name);
+  layout();
+  if (name === 'stats') renderStats();
+  if (name === 'win') renderWin();
+  if (name === 'menu') renderMenuDaily();
+}
+
+function updateToggles() {
+  const s = tr(sfx.muted ? 'off' : 'on'), h = tr(OPTS.hc ? 'on' : 'off');
+  $('opt-snd').textContent = s; $('opt-hc').textContent = h;
+  document.body.classList.toggle('hc', !!OPTS.hc);
+}
+
+function shapeSVG(idx) {
+  const col = SHAPES[idx].color;
+  if (idx === 0) return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="${col}" stroke="#172B2A" stroke-width="2"/></svg>`;
+  if (idx === 1) return `<svg viewBox="0 0 24 24"><polygon points="12,3 21,20 3,20" fill="${col}" stroke="#172B2A" stroke-width="2"/></svg>`;
+  if (idx === 2) return `<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="${col}" stroke="#172B2A" stroke-width="2"/></svg>`;
+  return `<svg viewBox="0 0 24 24"><polygon points="12,2 22,12 12,22 2,12" fill="${col}" stroke="#172B2A" stroke-width="2"/></svg>`;
+}
+
+function renderSlots() {
+  if (!G) return;
+  const n = G.puzzle.numVars;
+  $('slots').style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const val = G.vals[i];
+    const sel = i === UI.selVar ? 'sel' : '';
+    html += `<button type="button" class="slot ${sel}" data-v="${i}">${shapeSVG(i)}<span>${val === null ? '?' : val}</span></button>`;
+  }
+  $('slots').innerHTML = html;
+  $('slots').querySelectorAll('button[data-v]').forEach(b => b.addEventListener('click', () => {
+    sfx.unlock(); UI.selVar = Number(b.dataset.v); renderSlots();
+  }));
+}
+
+function renderMenuDaily() {
+  const n = dayNumber(UI.fixedDate || new Date());
+  const d = loadJSON('weightchimes-day', null);
+  const done = d && d.n === n && d.done;
+  $('m-daily').textContent = tr(done ? 'daily_done' : 'daily_btn', { n });
+}
+
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  document.title = tr('title') + ' | Bright Orbit Games';
+  $('logo').textContent = tr('title');
+  $('ttl-main').textContent = tr('title');
+  $('back-link').setAttribute('aria-label', tr('back_site'));
+  $('back-link').setAttribute('title', tr('back_site'));
+  $('b-pause').setAttribute('aria-label', tr('pause_aria'));
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false'));
+  $('help-list').innerHTML = [1, 2, 3, 4].map(i => `<li>${tr('help_' + i)}</li>`).join('');
+  updateToggles();
+  updateTitleBar();
+  renderMenuDaily();
+}
+
+function updateTitleBar() {
+  if (!G) return;
+  const modeStr = G.mode === 'daily'
+    ? tr('day_sub', { n: G.puzzle.dayN })
+    : tr('tier_' + G.puzzle.tierName);
+  $('ttl-sub').textContent = `${modeStr} · ${fmtTime(G.elapsed)}`;
+}
+
+function renderStats() {
+  const rows = [
+    [tr('st_daily'), STATS.dailySolved],
+    [tr('st_streak'), STATS.streak],
+    [tr('st_best'), STATS.bestStreak],
+    [tr('st_prac'), STATS.pracSolved],
+  ];
+  $('stats-grid').innerHTML = rows.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+}
+
+function shareText() {
+  if (!G) return '';
+  const head = G.mode === 'daily' ? `${tr('title')} #${G.puzzle.dayN}` : tr('title');
+  const icons = Array.from({ length: G.puzzle.numVars }, (_, i) => SHAPES[i].sym).join(' ');
+  return `${head} · ${fmtTime(G.elapsed)}${G.hints ? ' 💡' : ''}\n⚖️ ${icons} ⚖️\nhttps://brightorbitgames.com/weight-chimes/`;
+}
+
+function renderWin() {
+  if (!G) return;
+  $('w-title').textContent = G.mode === 'daily' ? tr('win_daily', { n: G.puzzle.dayN }) : tr('win_practice');
+  $('w-time').textContent = fmtTime(G.elapsed);
+  $('w-lines').textContent = tr('win_lines', { t: fmtTime(G.elapsed), h: G.hints });
+  $('w-share').hidden = G.mode !== 'daily';
+  $('w-another').hidden = G.mode === 'daily';
+  updateCountdown();
+}
+
+function updateCountdown() {
+  if (!$('s-win') || $('s-win').hidden || !G || G.mode !== 'daily') { $('w-next-day').textContent = ''; return; }
+  const now = new Date();
+  const tom = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const rem = Math.max(0, Math.floor((tom - now) / 1000));
+  const hh = String(Math.floor(rem / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((rem % 3600) / 60)).padStart(2, '0');
+  const ss = String(rem % 60).padStart(2, '0');
+  $('w-next-day').textContent = tr('next_day', { c: `${hh}:${mm}:${ss}` });
+}
+
+function saveProgress() {
+  if (UI.noSave || !G) return;
+  if (G.mode === 'daily') {
+    saveJSON('weightchimes-day', { n: G.puzzle.dayN, vals: G.vals, elapsed: Math.round(G.elapsed), hints: G.hints, done: G.won });
+  } else if (!G.won) {
+    saveJSON('weightchimes-practice', { tier: G.puzzle.tierName, seed: G.puzzle.seed, vals: G.vals, elapsed: Math.round(G.elapsed), hints: G.hints });
+  }
+}
+
+function startRun(mode, tierOrDay, seed, restore) {
+  const puzzle = mode === 'daily'
+    ? dailyPuzzle(tierOrDay || dayNumber(UI.fixedDate || new Date()))
+    : generate(tierOrDay || 'medium', seed);
+  G = {
+    mode: mode === 'daily' ? 'daily' : 'practice',
+    puzzle,
+    vals: new Array(puzzle.numVars).fill(null),
+    undo: [],
+    elapsed: 0,
+    hints: 0,
+    won: false,
+  };
+  if (restore && Array.isArray(restore.vals) && restore.vals.length === puzzle.numVars) {
+    G.vals = restore.vals.slice();
+    G.elapsed = restore.elapsed || 0;
+    G.hints = restore.hints || 0;
+    G.won = !!restore.done;
+  }
+  UI.selVar = 0; UI.angles = {}; UI.avel = {}; UI.pipoMood = G.won ? 'win' : 'idle';
+  UI.toastT = 0; $('toast').classList.remove('on');
+  renderSlots();
+  updateTitleBar();
+  showPanel(G.won ? 'win' : 'play');
+}
+
+function setShapeValue(v, num) {
+  if (!G || G.won || v < 0 || v >= G.puzzle.numVars) return;
+  const val = num === null ? null : Math.max(1, Math.min(99, num | 0));
+  if (G.vals[v] === val) return;
+  const prevBal = beamStates(G.puzzle.root, G.vals);
+  G.undo.push(G.vals.slice());
+  G.vals[v] = val;
+  sfx.tap();
+  const nextBal = beamStates(G.puzzle.root, G.vals);
+  let chimeIdx = 0;
+  for (const bid of Object.keys(nextBal)) {
+    if (nextBal[bid].balanced && !(prevBal[bid] && prevBal[bid].balanced)) {
+      sfx.chime(chimeIdx++);
+    }
+  }
+  renderSlots();
+  if (isSolved(G.puzzle, G.vals)) {
+    G.won = true;
+    UI.pipoMood = 'win';
+    sfx.win();
+    if (!UI.noSave) {
+      if (G.mode === 'daily') {
+        STATS.dailySolved++;
+        if (STATS.lastDay === G.puzzle.dayN - 1) STATS.streak++;
+        else if (STATS.lastDay !== G.puzzle.dayN) STATS.streak = 1;
+        if (STATS.streak > STATS.bestStreak) STATS.bestStreak = STATS.streak;
+        STATS.lastDay = G.puzzle.dayN;
+      } else {
+        STATS.pracSolved++;
+        store('weightchimes-practice', '');
+      }
+      if (G.hints === 0) STATS.noHint++;
+      saveJSON('weightchimes-stats', STATS);
+      saveProgress();
+    }
+    showPanel('win');
+  } else {
+    saveProgress();
+  }
+}
+
+function typeDigit(d) {
+  if (!G || G.won) return;
+  const cur = G.vals[UI.selVar];
+  const next = cur === null ? (d === 0 ? 10 : d) : Number(String(cur) + String(d));
+  setShapeValue(UI.selVar, next <= 99 ? next : d || null);
+}
+
+function doBackspace() {
+  if (!G || G.won) return;
+  const cur = G.vals[UI.selVar];
+  if (cur === null) return;
+  const s = String(cur);
+  setShapeValue(UI.selVar, s.length <= 1 ? null : Number(s.slice(0, -1)));
+}
+
+function doUndo() {
+  if (!G || G.won || !G.undo.length) return;
+  G.vals = G.undo.pop();
+  sfx.tap();
+  renderSlots();
+  saveProgress();
+}
+
+function doClear() {
+  if (!G || G.won) return;
+  G.undo.push(G.vals.slice());
+  G.vals = new Array(G.puzzle.numVars).fill(null);
+  sfx.tap();
+  renderSlots();
+  saveProgress();
+}
+
+function doHint() {
+  if (!G || G.won) return;
+  const h = nextHint(G.puzzle, G.vals, LANG);
+  if (!h) return;
+  G.hints++;
+  sfx.hint();
+  if (h.v !== undefined) { UI.selVar = h.v; renderSlots(); }
+  showToast(h.text, 3.2);
+  saveProgress();
+}
+
+/* ============================================================ dibujo Canvas 2D + física de vigas */
+function drawShape(x, y, r, idx, label) {
+  const col = SHAPES[idx].color;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = col;
+  ctx.strokeStyle = OPTS.hc ? '#FFF' : '#101F1E';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  if (idx === 0) {
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+  } else if (idx === 1) {
+    ctx.moveTo(0, -r); ctx.lineTo(r * 0.95, r * 0.85); ctx.lineTo(-r * 0.95, r * 0.85); ctx.closePath();
+  } else if (idx === 2) {
+    ctx.roundRect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.7, 4);
+  } else {
+    ctx.moveTo(0, -r * 1.05); ctx.lineTo(r * 0.98, 0); ctx.lineTo(0, r * 1.05); ctx.lineTo(-r * 0.98, 0); ctx.closePath();
+  }
+  ctx.fill(); ctx.stroke();
+
+  if (label !== undefined && label !== null) {
+    ctx.fillStyle = idx === 2 ? '#1A1303' : '#FFFFFF';
+    ctx.font = `900 ${Math.round(r * 0.95)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(label), 0, idx === 1 ? 3 : 1);
+  }
+  ctx.restore();
+}
+
+function drawFixedWeight(x, y, r, w) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#B88332';
+  ctx.strokeStyle = '#F7F1E3'; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const px = Math.cos(a) * r, py = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#FFFDF5';
+  ctx.font = `900 ${Math.round(r * 0.95)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(w), 0, 1);
+  ctx.restore();
+}
+
+function drawPipo(x, y, tilt) {
+  ctx.save();
+  ctx.translate(x, y);
+  const bob = REDUCE ? 0 : Math.sin(UI.time * 2.5) * 1.5;
+  ctx.translate(0, bob);
+  ctx.rotate(Math.max(-0.18, Math.min(0.18, tilt * 0.6)));
+  // Púas erizo
+  ctx.fillStyle = '#6A4E3B';
+  ctx.beginPath(); ctx.arc(0, 2, 22, Math.PI, 0); ctx.fill();
+  // Carita
+  ctx.fillStyle = '#E8C79B';
+  ctx.beginPath(); ctx.ellipse(0, 6, 17, 13, 0, 0, Math.PI * 2); ctx.fill();
+  // Ojos + monóculo de latón
+  ctx.fillStyle = '#172B2A';
+  ctx.beginPath(); ctx.arc(-6, 4, 2.2, 0, Math.PI * 2); ctx.arc(6, 4, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#E5B84B'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(6, 4, 5.5, 0, Math.PI * 2); ctx.stroke();
+  // Nariz
+  ctx.fillStyle = '#2B1F17';
+  ctx.beginPath(); ctx.arc(0, 8, 2.6, 0, Math.PI * 2); ctx.fill();
+  if (UI.pipoMood === 'win') {
+    ctx.fillStyle = '#E5B84B';
+    ctx.beginPath(); ctx.arc(24, -6, 6, Math.PI, 0); ctx.lineTo(31, 3); ctx.lineTo(17, 3); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function mobileDepth(nd) {
+  if (!nd || nd.kind !== 'beam') return 0;
+  return 1 + Math.max(mobileDepth(nd.left), mobileDepth(nd.right));
+}
+
+function renderMobileNode(nd, x, y, span, levelH, bs, baseItemR) {
+  if (nd.kind === 'pan') {
+    // Hilo y platillo de nogal
+    ctx.strokeStyle = '#F7F1E3'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 18); ctx.stroke();
+    const count = nd.items.length;
+    const itemR = Math.min(baseItemR, Math.max(9.5, span / (count * 2.2)));
+    const gap = itemR * 2.1;
+    const pw = Math.max(36, count * gap + 10);
+    ctx.fillStyle = '#6C472B'; ctx.strokeStyle = '#E5B84B'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x - pw * 0.5, y + 18 + itemR * 2 + 2, pw, 8, 4); ctx.fill(); ctx.stroke();
+
+    const startX = x - ((count - 1) * gap) * 0.5;
+    const cy = y + 18 + itemR;
+    for (let i = 0; i < count; i++) {
+      const it = nd.items[i], ix = startX + i * gap;
+      if (it.kind === 'var') drawShape(ix, cy, itemR, it.v, G.vals[it.v]);
+      else drawFixedWeight(ix, cy, itemR, it.w);
+    }
+    return;
+  }
+
+  const st = bs[nd.id] || { balanced: false };
+  const ang = REDUCE ? 0 : (UI.angles[nd.id] || 0);
+  const arm = span * 0.46;
+  const dx = Math.cos(ang) * arm, dy = Math.sin(ang) * arm;
+  const lx = x - dx, ly = y - dy;
+  const rx = x + dx, ry = y + dy;
+
+  // Viga de latón
+  ctx.strokeStyle = st.balanced ? '#FFD97D' : '#E5B84B';
+  ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); ctx.stroke();
+
+  // Pivote central con '=' al nivelar
+  ctx.fillStyle = st.balanced ? '#48B886' : '#24423F';
+  ctx.strokeStyle = '#E5B84B'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (st.balanced) {
+    ctx.fillStyle = '#0D2419';
+    ctx.font = '900 12px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('=', x, y + 1);
+  }
+
+  // Hilos hacia los hijos
+  const drop = Math.min(44, levelH * 0.34);
+  ctx.strokeStyle = '#F7F1E3'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + drop); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx, ry + drop); ctx.stroke();
+
+  renderMobileNode(nd.left, lx, ly + drop, span * 0.46, levelH * 0.78, bs, baseItemR);
+  renderMobileNode(nd.right, rx, ry + drop, span * 0.46, levelH * 0.78, bs, baseItemR);
+}
+
+function render() {
+  const { w, h, dpr, topY, botY, cx } = L;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = OPTS.hc ? '#000000' : '#172B2A';
+  ctx.fillRect(0, 0, w, h);
+
+  if (!G) return;
+
+  const bs = beamStates(G.puzzle.root, G.vals);
+  const availH = Math.max(190, botY - topY - 34);
+  const depth = mobileDepth(G.puzzle.root);
+  const reach = depth <= 1 ? 0.46 : 0.672;
+  const baseItemR = w < 440 ? 10.5 : 16;
+  const panHalf = 3 * (baseItemR * 2.1) * 0.5 + 8;
+  const span = Math.min(460, Math.max(170, ((w - 16) * 0.5 - panHalf) / reach));
+
+  // Medallón de peso total arriba
+  const medY = topY + 24;
+  ctx.strokeStyle = '#E5B84B'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(cx, medY + 20); ctx.lineTo(cx, medY + 42); ctx.stroke();
+  ctx.fillStyle = '#24423F'; ctx.strokeStyle = '#E5B84B'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(cx - 52, medY - 18, 104, 38, 19); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#F7F1E3';
+  ctx.font = '900 17px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(`${tr('total_lbl')}: ${G.puzzle.root.total}`, cx, medY + 2);
+
+  renderMobileNode(G.puzzle.root, cx, medY + 44, span, availH - 76, bs, baseItemR);
+  drawPipo(cx, botY - 20, UI.angles[G.puzzle.root.id] || 0);
+}
+
+function tick(dt) {
+  UI.time += dt;
+  if (UI.toastT > 0) { UI.toastT -= dt; if (UI.toastT <= 0) $('toast').classList.remove('on'); }
+  if (G) {
+    if (UI.screen === 'play' && !G.won) {
+      const prev = Math.floor(G.elapsed);
+      G.elapsed += dt;
+      if (Math.floor(G.elapsed) !== prev) {
+        updateTitleBar();
+        if (Math.floor(G.elapsed) % 5 === 0) saveProgress();
+      }
+    }
+    const bs = beamStates(G.puzzle.root, G.vals);
+    for (const bid of Object.keys(bs)) {
+      const d = bs[bid].diff;
+      const target = d === 0 ? 0 : Math.max(-0.24, Math.min(0.24, Math.sign(d) * Math.min(0.24, 0.06 + Math.abs(d) * 0.02)));
+      if (REDUCE) {
+        UI.angles[bid] = target; UI.avel[bid] = 0;
+      } else {
+        const cur = UI.angles[bid] || 0, vel = UI.avel[bid] || 0;
+        const acc = (target - cur) * 65 - vel * 10;
+        UI.avel[bid] = vel + acc * dt;
+        UI.angles[bid] = cur + UI.avel[bid] * dt;
+      }
+    }
+  }
+  updateCountdown();
+}
+
+/* ============================================================ entrada */
+document.querySelectorAll('#pad button[data-d]').forEach(b => b.addEventListener('click', () => {
+  sfx.unlock(); typeDigit(Number(b.dataset.d));
+}));
+$('p-back').addEventListener('click', () => { sfx.unlock(); doBackspace(); });
+$('p-undo').addEventListener('click', () => { sfx.unlock(); doUndo(); });
+$('p-clear').addEventListener('click', () => { sfx.unlock(); doClear(); });
+$('p-hint').addEventListener('click', () => { sfx.unlock(); doHint(); });
+
+function togglePause() {
+  if (UI.screen === 'play') { saveProgress(); showPanel('pause'); }
+  else if (UI.screen === 'pause') showPanel('play');
+}
+
+addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'm' || k === 'M') { sfx.unlock(); sfx.setMuted(!sfx.muted); return; }
+  if (UI.screen === 'play' && G) {
+    if (k >= '0' && k <= '9') { e.preventDefault(); typeDigit(Number(k)); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); UI.selVar = (UI.selVar - 1 + G.puzzle.numVars) % G.puzzle.numVars; renderSlots(); }
+    else if (k === 'ArrowRight' || k === 'Tab') { e.preventDefault(); UI.selVar = (UI.selVar + 1) % G.puzzle.numVars; renderSlots(); }
+    else if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); doBackspace(); }
+    else if (k === 'z' || k === 'Z') { e.preventDefault(); doUndo(); }
+    else if (k === 'h' || k === 'H') { e.preventDefault(); doHint(); }
+    else if (k === 'p' || k === 'P' || k === 'Escape') { e.preventDefault(); togglePause(); }
+  } else if (k === 'p' || k === 'P' || k === 'Escape') {
+    if (UI.screen === 'pause') togglePause();
+    else { const bk = document.querySelector(`#s-${UI.screen} [data-back]`); if (bk) bk.click(); }
+  }
+});
+
+const PAD = { prev: [] };
+function pollPad() {
+  const ps = navigator.getGamepads ? navigator.getGamepads() : [];
+  let p = null; for (const q of ps || []) if (q && q.connected) { p = q; break; }
+  if (!p) return;
+  const b = i => !!(p.buttons[i] && p.buttons[i].pressed), edge = i => b(i) && !PAD.prev[i];
+  if (UI.screen === 'play' && G) {
+    if (edge(14)) { UI.selVar = (UI.selVar - 1 + G.puzzle.numVars) % G.puzzle.numVars; renderSlots(); }
+    if (edge(15)) { UI.selVar = (UI.selVar + 1) % G.puzzle.numVars; renderSlots(); }
+    if (edge(12)) { const cur = G.vals[UI.selVar] || 0; setShapeValue(UI.selVar, Math.min(99, cur + 1)); }
+    if (edge(13)) { const cur = G.vals[UI.selVar] || 1; setShapeValue(UI.selVar, cur <= 1 ? null : cur - 1); }
+    if (edge(3)) doHint();
+    if (edge(4)) doUndo();
+    if (edge(9)) togglePause();
+  } else {
+    if (edge(0) && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.click();
+    if (edge(1)) { const bk = document.querySelector(`#s-${UI.screen} [data-back]`); if (bk) bk.click(); else if (UI.screen === 'pause') togglePause(); }
+  }
+  PAD.prev = p.buttons.map(x => x.pressed);
+}
+
+/* ============================================================ botones de barra y paneles */
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+  LANG = b.dataset.lang; store('weightchimes-lang', LANG); applyI18n();
+}));
+$('opt-snd').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); });
+$('opt-hc').addEventListener('click', () => { OPTS.hc = !OPTS.hc; saveJSON('weightchimes-opts', OPTS); updateToggles(); });
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+  sfx.unlock();
+  const go = b.dataset.go;
+  if (go === 'back') showPanel(UI.prev || 'play');
+  else { UI.prev = UI.screen; showPanel(go); }
+}));
+$('b-help').addEventListener('click', () => { sfx.unlock(); UI.prev = UI.screen; showPanel('help'); });
+$('b-stats').addEventListener('click', () => { sfx.unlock(); UI.prev = UI.screen; showPanel('stats'); });
+$('b-pause').addEventListener('click', () => { sfx.unlock(); togglePause(); });
+$('pa-resume').addEventListener('click', togglePause);
+$('pa-menu').addEventListener('click', () => showPanel('menu'));
+$('pa-daily').addEventListener('click', () => startDaily());
+$('m-daily').addEventListener('click', () => startDaily());
+document.querySelectorAll('[data-tier]').forEach(b => b.addEventListener('click', () => {
+  sfx.unlock();
+  startRun('practice', b.dataset.tier, ((Date.now() ^ 0x9E3779B9) >>> 0));
+}));
+$('w-another').addEventListener('click', () => {
+  if (G) startRun('practice', G.puzzle.tierName, ((Date.now() ^ 0x9E3779B9) >>> 0));
+});
+$('w-menu').addEventListener('click', () => showPanel('menu'));
+$('w-share').addEventListener('click', () => {
+  const txt = shareText();
+  if (navigator.share && navigator.maxTouchPoints > 0) {
+    navigator.share({ text: txt }).catch(() => {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(tr('copied'))).catch(() => {});
+  } else {
+    showToast(tr('copied'));
+  }
+});
+
+function startDaily() {
+  const n = dayNumber(UI.fixedDate || new Date());
+  const saved = loadJSON('weightchimes-day', null);
+  startRun('daily', n, undefined, saved && saved.n === n ? saved : null);
+}
+
+function autoPause() { if (UI.screen === 'play') togglePause(); }
+addEventListener('blur', autoPause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+addEventListener('resize', layout);
+addEventListener('orientationchange', () => setTimeout(layout, 60));
+
+const STEP = 1 / 60;
+let acc = 0, last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.1) dt = 0.1; if (dt < 0) dt = 0;
+  pollPad();
+  acc += dt;
+  while (acc >= STEP) { tick(STEP); acc -= STEP; }
+  render();
+}
+
+window.WC = {
+  get state() { return G; },
+  get layout() { return L; },
+  update(dt) { let t = dt === undefined ? STEP : dt; while (t > 1e-9) { const s = Math.min(STEP, t); tick(s); t -= s; } },
+  render,
+  reset(mode, tier, seed) { UI.noSave = true; startRun(mode || 'practice', tier || 'medium', seed); return G; },
+  selectVar(idx) { if (G && idx >= 0 && idx < G.puzzle.numVars) { UI.selVar = idx; renderSlots(); } },
+  setVal(idx, n) { setShapeValue(idx, n); },
+  erase() { doBackspace(); },
+  undo() { doUndo(); },
+  clear() { doClear(); },
+  hint() { doHint(); },
+  generate,
+  dayNumber,
+  setDate(ymd) { UI.noSave = true; UI.fixedDate = parseYMD(ymd) ? ymd : null; startRun('daily', dayNumber(ymd)); },
+  setLang(l) { if (LANGS.includes(l)) { LANG = l; store('weightchimes-lang', l); applyI18n(); } },
+  shareText,
+  openPanel(id) { showPanel(id); },
+  closePanel() { showPanel(G ? 'play' : 'menu'); },
+  core: { DIA_1, COST, TIERS, SPEC, GOOD_HARD, dayNumber, daySeed, parseYMD, extractNodeLinear, collectEquations, hasUniqueIntSolution, beamStates, logicSolve, generate, dailyPuzzle, isSolved, nextHint, STR },
+};
+
+layout();
+applyI18n();
+(function boot() {
+  const mDay = /^#(?:dia|day)-(\d{1,4})$/.exec(location.hash || '');
+  const mTier = /^#(?:nivel|level)-([1-3])$/.exec(location.hash || '');
+  if (mDay) { UI.noSave = true; startRun('daily', Math.max(1, +mDay[1])); }
+  else if (mTier) { UI.noSave = true; startRun('practice', ['soft', 'medium', 'hard'][+mTier[1] - 1]); }
+  else startDaily();
+})();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F4EFE6">
+<meta name="description" content="Tile Span: a free online geometry and area math puzzle game. Partition the grid into rectangles matching each number clue's width times height area, in English, Spanish and Portuguese.">
+<link rel="canonical" href="https://brightorbitgames.com/tile-span/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Tile Span | Bright Orbit Games</title>
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; height: 100%; background: #F4EFE6; overflow: hidden; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #242933; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  #safe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
+          padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #bar { position: fixed; z-index: 10; top: 0; right: 0; left: 0; box-sizing: border-box; height: calc(56px + env(safe-area-inset-top));
+         padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px calc(max(8px, env(safe-area-inset-left)) + 52px);
+         display: flex; align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(244, 239, 230, .96), rgba(244, 239, 230, .65));
+         pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  #hud { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #hud-lvl { font: 900 16px/1.1 system-ui, sans-serif; color: #242933; white-space: nowrap; }
+  #hud-sub { font: 700 13px/1.1 system-ui, sans-serif; color: #5B6370; white-space: nowrap; }
+  #hud-time { font: 800 15px/1.1 system-ui, sans-serif; color: #2F5C8F; font-variant-numeric: tabular-nums; }
+  .tb { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 44px; min-width: 44px; padding: 0;
+        border: 1px solid #24293338; border-radius: 8px; background: #FFFDF8; color: #242933; cursor: pointer; touch-action: manipulation; }
+  .tb:hover { background: #EAE2D3; }
+  .tb:focus-visible { outline: 2px solid #242933; outline-offset: 2px; }
+  .tb svg { width: 20px; height: 20px; }
+  #dock { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px;
+          padding: 8px max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+          box-sizing: border-box; pointer-events: none; }
+  #dock[hidden] { display: none; }
+  #dock > button { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+                   height: 46px; min-width: 46px; padding: 0 14px; border-radius: 12px; border: 2px solid #2F3540;
+                   background: #FFFDF8; color: #242933; font: 800 14px/1 system-ui, sans-serif; cursor: pointer;
+                   touch-action: manipulation; box-shadow: 0 4px 0 rgba(47, 53, 64, .18); }
+  #dock > button:hover { background: #F0E8DA; }
+  #dock > button:active { transform: translateY(1px); }
+  #dock > button.pri { background: #2F5C8F; border-color: #1D3E63; color: #FFF; }
+  #dock > button svg { width: 18px; height: 18px; flex: none; }
+  #toast { position: fixed; z-index: 15; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: 88vw;
+           background: #242933; color: #FFFDF8; font: 800 14px/1.35 system-ui, sans-serif; padding: 9px 15px; border-radius: 10px;
+           box-shadow: 0 8px 24px rgba(0, 0, 0, .25); opacity: 0; transition: opacity .16s; pointer-events: none; text-align: center; }
+  #toast.on { opacity: 1; }
+  #ov { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(60px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+        box-sizing: border-box; overflow: auto; background: rgba(36, 41, 51, .45); touch-action: pan-y; }
+  #ov[hidden], #ov [hidden] { display: none !important; }
+  .panel { width: min(29rem, 100%); margin: auto; box-sizing: border-box; background: #FFFDF8;
+           border: 2px solid #2F3540; border-radius: 16px; padding: 1.3rem 1.3rem 1.2rem;
+           box-shadow: 0 24px 60px rgba(24, 30, 42, .25); text-align: center; touch-action: pan-y; }
+  .logo { font: 900 clamp(1.9rem, 9vw, 2.7rem)/1.05 "Trebuchet MS", system-ui, sans-serif; margin: .1rem 0 .45rem;
+          color: #2F5C8F; }
+  .tag { color: #505866; margin: 0 0 1.1rem; line-height: 1.4; }
+  h2 { margin: 0 0 .9rem; font: 900 1.4rem/1.15 "Trebuchet MS", system-ui, sans-serif; color: #242933; }
+  .btns { display: grid; gap: .6rem; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .panel button { font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; min-height: 46px; padding: .68rem 1rem;
+                  border-radius: 11px; border: 2px solid #2F3540; background: #F4EFE6; color: #242933; touch-action: manipulation; }
+  .panel button:hover { background: #E9E0D0; }
+  .panel button.pri { background: #2F5C8F; border-color: #1D3E63; color: #FFF; }
+  .panel button.pri:hover { background: #3A6EA6; }
+  .panel button.ghost { background: transparent; }
+  .panel button:focus-visible { outline: 3px solid #2F5C8F; outline-offset: 2px; }
+  .langs { display: flex; gap: .4rem; justify-content: center; margin: 1rem 0 0; flex-wrap: wrap; }
+  .langs button { padding: .35rem .75rem; font-size: .88rem; min-height: 40px; }
+  .langs button[aria-pressed="true"] { background: #2F5C8F; border-color: #1D3E63; color: #FFF; }
+  .foot { color: #6E7685; font-size: .78rem; margin: .85rem 0 0; }
+  .help { text-align: left; line-height: 1.5; color: #343B46; font-size: .95rem; margin: 0 0 1rem; padding-left: 1.15rem; }
+  .help li { margin: .3rem 0; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .55rem; margin: 0 0 1rem; }
+  .stat { background: #F4EFE6; border-radius: 10px; padding: .65rem .4rem; border: 1px solid #DCD4C4; }
+  .stat b { display: block; font-size: 1.4rem; color: #242933; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: #5B6370; }
+  .opt { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 0 .65rem; text-align: left; font-weight: 700; }
+  .opt button { min-width: 7rem; }
+  .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: .45rem; max-height: 46vh; overflow: auto; margin: 0 0 1rem; padding: 2px; }
+  .levels button { min-height: 44px; padding: .35rem; font-size: .95rem; font-variant-numeric: tabular-nums; }
+  .levels button.done { background: #D9EAD3; border-color: #4D7C46; }
+  .levels button.cur { background: #2F5C8F; border-color: #1D3E63; color: #FFF; }
+  .levels button:disabled { opacity: .4; cursor: default; }
+  .big { font: 900 2rem/1.1 "Trebuchet MS", system-ui, sans-serif; color: #2F5C8F; margin: .2rem 0 .4rem; }
+  .lines { margin: 0 0 1rem; line-height: 1.65; color: #343B46; }
+  body.hc { background: #FFF; }
+  body.hc .panel { background: #FFF; border-color: #000; }
+  body.hc .panel button { background: #FFF; border-color: #000; color: #000; }
+  body.hc .panel button.pri, body.hc .langs button[aria-pressed="true"] { background: #000; color: #FFF; }
+  @media (max-width: 420px) {
+    #dock { gap: 6px; padding: 6px 8px max(10px, env(safe-area-inset-bottom)); }
+    #dock > button { padding: 0 10px; font-size: 13px; height: 44px; }
+  }
+</style>
+<style>
+  .arcade-back {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff45;
+    border-radius: 8px;
+    background: #0a0d12;
+    color: #fff;
+    font: 700 24px/1 system-ui, sans-serif;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .arcade-back:hover { background: #252a33; }
+  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<div id="bar">
+  <div id="hud" hidden>
+    <span id="hud-lvl"></span>
+    <span id="hud-sub"></span>
+    <span id="hud-time">0:00</span>
+  </div>
+  <button class="tb" id="b-pause" type="button" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+</div>
+<canvas id="cv" tabindex="0" aria-label="Tile Span"></canvas>
+<div id="safe"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="dock" hidden>
+  <button id="d-undo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span data-t="undo"></span></button>
+  <button id="d-clear" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><span data-t="clear"></span></button>
+  <button id="d-hint" class="pri" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.6 1.2-2.1A6 6 0 0 0 12 3z"/></svg><span data-t="hint"></span></button>
+</div>
+
+<div id="ov">
+  <section class="panel" id="s-title">
+    <div class="logo" id="logo">Tile Span</div>
+    <p class="tag" data-t="tagline"></p>
+    <div class="btns">
+      <button class="pri" id="btn-play"></button>
+      <button id="btn-path" data-t="levels"></button>
+      <div class="row2">
+        <button data-go="help" data-t="how_to"></button>
+        <button data-go="stats" data-t="stats"></button>
+      </div>
+      <button class="ghost" data-go="opts" data-t="options"></button>
+    </div>
+    <div class="langs">
+      <button type="button" data-lang="es">Espa&#241;ol</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="pt">Portugu&#234;s</button>
+    </div>
+    <p class="foot">Bright Orbit Games</p>
+  </section>
+
+  <section class="panel" id="s-path" hidden>
+    <h2 data-t="levels"></h2>
+    <div class="levels" id="level-grid"></div>
+    <div class="btns"><button class="pri" data-go="title" data-back data-t="back"></button></div>
+  </section>
+
+  <section class="panel" id="s-help" hidden>
+    <h2 data-t="how_to"></h2>
+    <ul class="help" id="help-list"></ul>
+    <div class="btns"><button class="pri" data-go="back" data-back data-t="back"></button></div>
+  </section>
+
+  <section class="panel" id="s-stats" hidden>
+    <h2 data-t="stats"></h2>
+    <div class="stats" id="stats-grid"></div>
+    <div class="btns"><button class="pri" data-go="back" data-back data-t="back"></button></div>
+  </section>
+
+  <section class="panel" id="s-opts" hidden>
+    <h2 data-t="options"></h2>
+    <div class="opt"><span data-t="sound"></span><button type="button" id="opt-snd"></button></div>
+    <div class="opt"><span data-t="contrast"></span><button type="button" id="opt-hc"></button></div>
+    <div class="langs">
+      <button type="button" data-lang="es">Espa&#241;ol</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="pt">Portugu&#234;s</button>
+    </div>
+    <div class="btns" style="margin-top:.9rem"><button class="pri" data-go="back" data-back data-t="back"></button></div>
+  </section>
+
+  <section class="panel" id="s-pause" hidden>
+    <h2 data-t="paused"></h2>
+    <div class="btns">
+      <button class="pri" id="p-resume" data-t="resume"></button>
+      <button data-go="help" data-t="how_to"></button>
+      <button id="p-snd"></button>
+      <button class="ghost" id="p-menu" data-t="menu"></button>
+    </div>
+  </section>
+
+  <section class="panel" id="s-win" hidden>
+    <h2 id="w-title"></h2>
+    <div class="big" id="w-time"></div>
+    <p class="lines" id="w-lines"></p>
+    <div class="btns">
+      <button class="pri" id="w-next" data-t="next_level"></button>
+      <button class="ghost" id="w-menu" data-t="menu"></button>
+    </div>
+  </section>
+</div>
+
+<script>
+'use strict';
+
+/*CORE-START*/
+const COST = { A: 4, B: 8, C: 18, D: 30 };
+const TIERS = ['A', 'B', 'C', 'D'];
+const TRAMOS = [
+  { from: 1, to: 4, n: 5, minA: 2, maxA: 6, maxTier: 'A', minTier: 'A', minSec: 25, maxSec: 120 },
+  { from: 5, to: 8, n: 6, minA: 2, maxA: 9, maxTier: 'B', minTier: 'A', minSec: 45, maxSec: 180 },
+  { from: 9, to: 12, n: 6, minA: 2, maxA: 9, maxTier: 'C', minTier: 'C', minSec: 75, maxSec: 240 },
+  { from: 13, to: 24, n: 7, minA: 2, maxA: 12, maxTier: 'C', minTier: 'C', minSec: 120, maxSec: 330 },
+  { from: 25, to: 40, n: 8, minA: 2, maxA: 16, maxTier: 'D', minTier: 'C', minSec: 180, maxSec: 450 },
+  { from: 41, to: 999999, n: 9, minA: 2, maxA: 18, maxTier: 'D', minTier: 'C', minSec: 240, maxSec: 600 },
+];
+
+// Semillas verificadas para arranque instantáneo (combinables con 8 simetrías diédricas).
+const GOOD_SEEDS = {
+  6: [179, 378, 551, 953, 1145, 1416, 1502, 1902, 1983, 2233, 2383, 2525, 2834, 3280, 4150, 4292, 4360, 4385, 4534, 4957, 5071, 5694, 5797, 5820],
+  7: [252, 300, 336, 394, 684, 868, 869, 1214, 1280, 1287, 1814, 2608, 3201, 3379, 3607, 3806, 3833, 4062, 4187, 4271, 4275, 4502, 4551, 4606],
+  8: [296, 903, 1019, 1491, 1739, 1740, 1776, 1779, 1980, 1999, 2043, 2106, 2230, 2250, 2308, 2592, 2763, 2771, 2834, 2866, 2880, 2964, 3050, 3077],
+  9: [65, 74, 116, 125, 318, 385, 443, 447, 472, 483, 492, 514, 543, 546, 601, 659, 701, 719, 762, 774, 813, 816, 847, 867],
+};
+
+function mulberry32(a) {
+  let t = a >>> 0;
+  return function () {
+    t = (t + 0x6D2B79F5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function specFor(level) {
+  const lv = Math.max(1, level | 0);
+  for (let i = 0; i < TRAMOS.length; i++) {
+    if (lv >= TRAMOS[i].from && lv <= TRAMOS[i].to) return TRAMOS[i];
+  }
+  return TRAMOS[TRAMOS.length - 1];
+}
+
+function levelSeed(level) {
+  return ((Math.max(1, level | 0) * 2654435761) ^ 0xA53C9E17) >>> 0;
+}
+
+// Máscara de 90 bits en 3 enteros de 30 bits para hasta 9x9 = 81 celdas sin alocaciones pesadas.
+function makeMask(n, r1, c1, r2, c2) {
+  let m0 = 0, m1 = 0, m2 = 0;
+  for (let r = r1; r <= r2; r++) {
+    const base = r * n;
+    for (let c = c1; c <= c2; c++) {
+      const idx = base + c;
+      if (idx < 30) m0 |= (1 << idx);
+      else if (idx < 60) m1 |= (1 << (idx - 30));
+      else m2 |= (1 << (idx - 60));
+    }
+  }
+  return [m0, m1, m2];
+}
+
+function cellBit(idx) {
+  if (idx < 30) return [1 << idx, 0, 0];
+  if (idx < 60) return [0, 1 << (idx - 30), 0];
+  return [0, 0, 1 << (idx - 60)];
+}
+
+function overlaps(a, b) {
+  return ((a[0] & b[0]) | (a[1] & b[1]) | (a[2] & b[2])) !== 0;
+}
+
+function hasCell(m, idx) {
+  if (idx < 30) return (m[0] & (1 << idx)) !== 0;
+  if (idx < 60) return (m[1] & (1 << (idx - 30))) !== 0;
+  return (m[2] & (1 << (idx - 60))) !== 0;
+}
+
+function rectEqual(a, b) {
+  return a && b && a.r1 === b.r1 && a.c1 === b.c1 && a.r2 === b.r2 && a.c2 === b.c2;
+}
+
+function buildPartition(n, minA, maxA, rng) {
+  const rects = [{ r1: 0, c1: 0, r2: n - 1, c2: n - 1 }];
+  let guard = 0;
+  while (guard++ < 400) {
+    let idx = -1;
+    let bestA = 0;
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      const a = (r.r2 - r.r1 + 1) * (r.c2 - r.c1 + 1);
+      if (a > maxA && a > bestA) { bestA = a; idx = i; }
+    }
+    if (idx < 0) {
+      // Ocasionalmente partir un rectángulo mediano para evitar bloques enormes repetidos
+      const splittable = [];
+      for (let i = 0; i < rects.length; i++) {
+        const r = rects[i];
+        const a = (r.r2 - r.r1 + 1) * (r.c2 - r.c1 + 1);
+        if (a >= minA * 2 + 1) splittable.push(i);
+      }
+      if (!splittable.length || rng() < 0.42) break;
+      idx = splittable[(rng() * splittable.length) | 0];
+    }
+    const cur = rects[idx];
+    const h = cur.r2 - cur.r1 + 1, w = cur.c2 - cur.c1 + 1;
+    const splits = [];
+    for (let r = cur.r1; r < cur.r2; r++) {
+      const a1 = (r - cur.r1 + 1) * w, a2 = (cur.r2 - r) * w;
+      if (a1 >= minA && a2 >= minA) splits.push({ dir: 'h', k: r, diff: Math.abs(a1 - a2) });
+    }
+    for (let c = cur.c1; c < cur.c2; c++) {
+      const a1 = h * (c - cur.c1 + 1), a2 = h * (cur.c2 - c);
+      if (a1 >= minA && a2 >= minA) splits.push({ dir: 'v', k: c, diff: Math.abs(a1 - a2) });
+    }
+    if (!splits.length) break;
+    splits.sort((a, b) => a.diff - b.diff);
+    const pick = splits[(rng() * Math.min(splits.length, 3)) | 0];
+    rects.splice(idx, 1);
+    if (pick.dir === 'h') {
+      rects.push({ r1: cur.r1, c1: cur.c1, r2: pick.k, c2: cur.c2 });
+      rects.push({ r1: pick.k + 1, c1: cur.c1, r2: cur.r2, c2: cur.c2 });
+    } else {
+      rects.push({ r1: cur.r1, c1: cur.c1, r2: cur.r2, c2: pick.k });
+      rects.push({ r1: cur.r1, c1: pick.k + 1, r2: cur.r2, c2: cur.c2 });
+    }
+  }
+  return rects;
+}
+
+function buildCandidates(n, clues) {
+  const allClueMask = [0, 0, 0];
+  for (let i = 0; i < clues.length; i++) {
+    const b = cellBit(clues[i].r * n + clues[i].c);
+    allClueMask[0] |= b[0]; allClueMask[1] |= b[1]; allClueMask[2] |= b[2];
+  }
+  return clues.map((cl, idx) => {
+    const myBit = cellBit(cl.r * n + cl.c);
+    const otherMask = [allClueMask[0] ^ myBit[0], allClueMask[1] ^ myBit[1], allClueMask[2] ^ myBit[2]];
+    const out = [];
+    for (let h = 1; h <= n; h++) {
+      if (cl.a % h !== 0) continue;
+      const w = cl.a / h;
+      if (w < 1 || w > n) continue;
+      const rMin = Math.max(0, cl.r - h + 1), rMax = Math.min(n - h, cl.r);
+      const cMin = Math.max(0, cl.c - w + 1), cMax = Math.min(n - w, cl.c);
+      for (let r1 = rMin; r1 <= rMax; r1++) {
+        for (let c1 = cMin; c1 <= cMax; c1++) {
+          const r2 = r1 + h - 1, c2 = c1 + w - 1;
+          const m = makeMask(n, r1, c1, r2, c2);
+          if (!overlaps(m, otherMask)) {
+            out.push({ r1, c1, r2, c2, mask: m });
+          }
+        }
+      }
+    }
+    return out;
+  });
+}
+
+function countSolutions(n, clues, limit, preCands) {
+  const lim = limit || 2;
+  const K = clues.length;
+  const totalCells = n * n;
+  const full0 = totalCells >= 30 ? ((1 << 30) - 1) : ((1 << totalCells) - 1);
+  const full1 = totalCells >= 60 ? ((1 << 30) - 1) : (totalCells > 30 ? ((1 << (totalCells - 30)) - 1) : 0);
+  const full2 = totalCells > 60 ? ((1 << (totalCells - 60)) - 1) : 0;
+
+  const baseCands = preCands || buildCandidates(n, clues);
+  const cands = baseCands.map(a => a.slice());
+  const used = new Uint8Array(K);
+  let count = 0;
+
+  function dfs(m0, m1, m2, depth) {
+    if (count >= lim) return;
+    if (depth === K) {
+      if (m0 === full0 && m1 === full1 && m2 === full2) count++;
+      return;
+    }
+    // Elegir la pista con menos candidatos compatibles (MRV)
+    let bestI = -1, bestList = null;
+    for (let i = 0; i < K; i++) {
+      if (used[i]) continue;
+      const list = [];
+      const arr = cands[i];
+      for (let j = 0; j < arr.length; j++) {
+        const cm = arr[j].mask;
+        if (((cm[0] & m0) | (cm[1] & m1) | (cm[2] & m2)) === 0) list.push(arr[j]);
+      }
+      if (list.length === 0) return;
+      if (!bestList || list.length < bestList.length) {
+        bestList = list;
+        bestI = i;
+        if (list.length === 1) break;
+      }
+    }
+    if (bestI < 0) return;
+    // Poda rápida: asegurar que cada celda descubierta siga teniendo algún candidato
+    let cov0 = m0, cov1 = m1, cov2 = m2;
+    for (let i = 0; i < K; i++) {
+      if (used[i]) continue;
+      const arr = cands[i];
+      for (let j = 0; j < arr.length; j++) {
+        const cm = arr[j].mask;
+        if (((cm[0] & m0) | (cm[1] & m1) | (cm[2] & m2)) === 0) {
+          cov0 |= cm[0]; cov1 |= cm[1]; cov2 |= cm[2];
+        }
+      }
+    }
+    if (cov0 !== full0 || cov1 !== full1 || cov2 !== full2) return;
+
+    used[bestI] = 1;
+    for (let j = 0; j < bestList.length; j++) {
+      const cm = bestList[j].mask;
+      dfs(m0 | cm[0], m1 | cm[1], m2 | cm[2], depth + 1);
+      if (count >= lim) break;
+    }
+    used[bestI] = 0;
+  }
+
+  dfs(0, 0, 0, 0);
+  return count;
+}
+
+function logicSolve(n, clues, maxTier, initialUserRects, preCands) {
+  const K = clues.length;
+  const maxIdx = TIERS.indexOf(maxTier || 'D');
+  const baseCands = preCands || buildCandidates(n, clues);
+  const cands = baseCands.map(a => a.slice());
+  const fixed = new Array(K).fill(null);
+  const cov = [0, 0, 0];
+  let hardest = 0;
+  const steps = [];
+
+  function fixClue(i, rect) {
+    fixed[i] = rect;
+    cands[i] = [rect];
+    cov[0] |= rect.mask[0]; cov[1] |= rect.mask[1]; cov[2] |= rect.mask[2];
+    for (let j = 0; j < K; j++) {
+      if (j === i || fixed[j]) continue;
+      cands[j] = cands[j].filter(c => !overlaps(c.mask, rect.mask));
+    }
+  }
+
+  if (initialUserRects) {
+    for (let u = 0; u < initialUserRects.length; u++) {
+      const ur = initialUserRects[u];
+      const idx = ur.clueIdx;
+      if (idx >= 0 && idx < K && !fixed[idx]) {
+        const match = cands[idx].find(c => rectEqual(c, ur));
+        if (!match || overlaps(match.mask, cov)) return { solved: false, invalid: true, steps, hardest: 'A', tier: 'A', scoreSec: 0 };
+        fixClue(idx, match);
+      }
+    }
+  }
+
+  const totalCells = n * n;
+  let guard = 0;
+  while (guard++ < 250) {
+    let done = true;
+    for (let i = 0; i < K; i++) {
+      if (!fixed[i]) {
+        done = false;
+        if (cands[i].length === 0) return { solved: false, steps, hardest: TIERS[hardest], tier: TIERS[hardest], scoreSec: 0 };
+      }
+    }
+    if (done) {
+      let sec = 0;
+      for (let i = 0; i < steps.length; i++) sec += COST[steps[i].tier];
+      return { solved: true, tier: TIERS[hardest], steps, scoreSec: sec, fixed };
+    }
+
+    // Nivel A: pista con un solo candidato posible
+    let progress = false;
+    for (let i = 0; i < K; i++) {
+      if (!fixed[i] && cands[i].length === 1) {
+        const r = cands[i][0];
+        fixClue(i, r);
+        steps.push({ tier: 'A', kind: 'single', clueIdx: i, rect: r });
+        progress = true;
+        break;
+      }
+    }
+    if (progress) continue;
+
+    // Nivel B: celda sin cubrir que solo puede cubrir una única pista
+    if (maxIdx >= 1) {
+      for (let idx = 0; idx < totalCells; idx++) {
+        if (hasCell(cov, idx)) continue;
+        let owner = -1, multi = false;
+        for (let i = 0; i < K; i++) {
+          if (fixed[i]) continue;
+          const arr = cands[i];
+          let hits = false;
+          for (let j = 0; j < arr.length; j++) {
+            if (hasCell(arr[j].mask, idx)) { hits = true; break; }
+          }
+          if (hits) {
+            if (owner >= 0) { multi = true; break; }
+            owner = i;
+          }
+        }
+        if (!multi && owner >= 0) {
+          const kept = cands[owner].filter(c => hasCell(c.mask, idx));
+          if (kept.length < cands[owner].length) {
+            cands[owner] = kept;
+            if (hardest < 1) hardest = 1;
+            const r = kept.length === 1 ? kept[0] : null;
+            if (r) fixClue(owner, r);
+            steps.push({ tier: 'B', kind: 'cell', clueIdx: owner, cell: idx, rect: r });
+            progress = true;
+            break;
+          }
+        }
+      }
+      if (progress) continue;
+    }
+
+    // Nivel C: intersección obligatoria de todos los candidatos de una pista
+    if (maxIdx >= 2) {
+      for (let i = 0; i < K; i++) {
+        if (fixed[i]) continue;
+        const arr = cands[i];
+        let i0 = arr[0].mask[0], i1 = arr[0].mask[1], i2 = arr[0].mask[2];
+        for (let j = 1; j < arr.length; j++) {
+          i0 &= arr[j].mask[0]; i1 &= arr[j].mask[1]; i2 &= arr[j].mask[2];
+        }
+        const inter = [i0 & ~cov[0], i1 & ~cov[1], i2 & ~cov[2]];
+        if ((inter[0] | inter[1] | inter[2]) === 0) continue;
+        let pruned = 0;
+        for (let j = 0; j < K; j++) {
+          if (j === i || fixed[j]) continue;
+          const before = cands[j].length;
+          cands[j] = cands[j].filter(c => !overlaps(c.mask, inter));
+          pruned += before - cands[j].length;
+        }
+        if (pruned > 0) {
+          if (hardest < 2) hardest = 2;
+          steps.push({ tier: 'C', kind: 'inter', clueIdx: i, inter });
+          progress = true;
+          break;
+        }
+      }
+      if (progress) continue;
+    }
+
+    // Nivel D: exclusión a 1 paso (si elegir R deja otra pista o celda sin salida)
+    if (maxIdx >= 3) {
+      for (let i = 0; i < K && !progress; i++) {
+        if (fixed[i]) continue;
+        const arr = cands[i];
+        for (let ci = 0; ci < arr.length; ci++) {
+          const R = arr[ci];
+          const nm0 = cov[0] | R.mask[0], nm1 = cov[1] | R.mask[1], nm2 = cov[2] | R.mask[2];
+          let dead = false;
+          let reach0 = nm0, reach1 = nm1, reach2 = nm2;
+          for (let j = 0; j < K; j++) {
+            if (j === i || fixed[j]) continue;
+            const other = cands[j];
+            let cnt = 0;
+            for (let oj = 0; oj < other.length; oj++) {
+              const om = other[oj].mask;
+              if (((om[0] & R.mask[0]) | (om[1] & R.mask[1]) | (om[2] & R.mask[2])) === 0) {
+                cnt++;
+                reach0 |= om[0]; reach1 |= om[1]; reach2 |= om[2];
+              }
+            }
+            if (cnt === 0) { dead = true; break; }
+          }
+          if (!dead) {
+            for (let idx = 0; idx < totalCells; idx++) {
+              if (!hasCell([reach0, reach1, reach2], idx)) { dead = true; break; }
+            }
+          }
+          if (dead) {
+            cands[i] = arr.filter((_, k) => k !== ci);
+            if (hardest < 3) hardest = 3;
+            const only = cands[i].length === 1 ? cands[i][0] : null;
+            if (only) fixClue(i, only);
+            steps.push({ tier: 'D', kind: 'excl', clueIdx: i, rect: only });
+            progress = true;
+            break;
+          }
+        }
+      }
+      if (progress) continue;
+    }
+
+    break;
+  }
+
+  return { solved: false, steps, tier: TIERS[hardest], scoreSec: 0 };
+}
+
+function colorTiles(n, rects) {
+  const K = rects.length;
+  const grid = new Int16Array(n * n).fill(-1);
+  for (let i = 0; i < K; i++) {
+    const r = rects[i];
+    for (let rr = r.r1; rr <= r.r2; rr++) {
+      for (let cc = r.c1; cc <= r.c2; cc++) grid[rr * n + cc] = i;
+    }
+  }
+  const adj = Array.from({ length: K }, () => new Set());
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const a = grid[r * n + c];
+      if (r + 1 < n) { const b = grid[(r + 1) * n + c]; if (a !== b && a >= 0 && b >= 0) { adj[a].add(b); adj[b].add(a); } }
+      if (c + 1 < n) { const b = grid[r * n + c + 1]; if (a !== b && a >= 0 && b >= 0) { adj[a].add(b); adj[b].add(a); } }
+    }
+  }
+  const colors = new Int8Array(K).fill(-1);
+  const order = Array.from({ length: K }, (_, i) => i).sort((a, b) => adj[b].size - adj[a].size);
+  for (let oi = 0; oi < order.length; oi++) {
+    const i = order[oi];
+    const used = [false, false, false, false, false, false];
+    adj[i].forEach(nb => { if (colors[nb] >= 0) used[colors[nb]] = true; });
+    for (let k = 0; k < 6; k++) {
+      if (!used[k]) { colors[i] = k; break; }
+    }
+    if (colors[i] < 0) colors[i] = i % 6;
+  }
+  return Array.from(colors);
+}
+
+function symPt(n, r, c, sym) {
+  let nr = r, nc = c;
+  if (sym & 1) nc = n - 1 - nc;
+  const rot = (sym >> 1) & 3;
+  for (let k = 0; k < rot; k++) { const t = nr; nr = nc; nc = n - 1 - t; }
+  return [nr, nc];
+}
+
+function symRect(n, rect, sym) {
+  const p1 = symPt(n, rect.r1, rect.c1, sym);
+  const p2 = symPt(n, rect.r2, rect.c2, sym);
+  const r1 = Math.min(p1[0], p2[0]), r2 = Math.max(p1[0], p2[0]);
+  const c1 = Math.min(p1[1], p2[1]), c2 = Math.max(p1[1], p2[1]);
+  return { r1, c1, r2, c2, mask: makeMask(n, r1, c1, r2, c2) };
+}
+
+function transformPuzzle(puzzle, sym) {
+  const s = sym & 7;
+  if (s === 0) return puzzle;
+  const n = puzzle.n;
+  const clues = puzzle.clues.map(cl => {
+    const p = symPt(n, cl.r, cl.c, s);
+    return { r: p[0], c: p[1], a: cl.a };
+  });
+  const sol = puzzle.sol.map(rect => symRect(n, rect, s));
+  return { n, level: puzzle.level, seed: puzzle.seed, clues, sol, tier: puzzle.tier, scoreSec: puzzle.scoreSec, colors: colorTiles(n, sol) };
+}
+
+function tryBuildSeed(n, minA, maxA, maxTier, minTier, seed, level) {
+  const rng = mulberry32(seed);
+  const part = buildPartition(n, minA, maxA, rng);
+  const clues = part.map(rect => {
+    const h = rect.r2 - rect.r1 + 1, w = rect.c2 - rect.c1 + 1;
+    return { r: rect.r1 + ((rng() * h) | 0), c: rect.c1 + ((rng() * w) | 0), a: h * w };
+  });
+  const pre = buildCandidates(n, clues);
+  if (countSolutions(n, clues, 2, pre) !== 1) return null;
+  const log = logicSolve(n, clues, maxTier, null, pre);
+  if (!log.solved) return null;
+  if (TIERS.indexOf(log.tier) < TIERS.indexOf(minTier || 'A')) return null;
+  const sol = log.fixed;
+  return { n, level, seed, clues, sol, tier: log.tier, scoreSec: log.scoreSec, colors: colorTiles(n, sol) };
+}
+
+function generate(level, customSeed) {
+  const lv = Math.max(1, level | 0);
+  const sp = specFor(lv);
+  const baseSeed = customSeed === undefined ? levelSeed(lv) : (customSeed >>> 0);
+
+  if (customSeed === undefined && GOOD_SEEDS[sp.n] && GOOD_SEEDS[sp.n].length && (sp.n >= 7 || sp.minTier === 'C')) {
+    const list = GOOD_SEEDS[sp.n];
+    const idx = (lv * 7 + (baseSeed % list.length)) % list.length;
+    const sym = (lv + (baseSeed >>> 3)) & 7;
+    const puz = tryBuildSeed(sp.n, sp.minA, sp.maxA, sp.maxTier, sp.minTier, list[idx], lv);
+    if (puz) return transformPuzzle(puz, sym);
+  }
+
+  for (let i = 0; i < 600; i++) {
+    const s = (baseSeed + i * 7919) >>> 0;
+    const puz = tryBuildSeed(sp.n, sp.minA, sp.maxA, sp.maxTier, sp.minTier, s, lv);
+    if (puz) return puz;
+  }
+  // Respaldo: usar semilla verificada si la búsqueda en vivo no encontró minTier a tiempo
+  if (GOOD_SEEDS[sp.n] && GOOD_SEEDS[sp.n].length) {
+    const list = GOOD_SEEDS[sp.n];
+    const puz = tryBuildSeed(sp.n, sp.minA, sp.maxA, sp.maxTier, sp.minTier, list[baseSeed % list.length], lv);
+    if (puz) return transformPuzzle(puz, baseSeed & 7);
+  }
+  for (let i = 0; i < 400; i++) {
+    const s = (baseSeed + 900000 + i * 7919) >>> 0;
+    const puz = tryBuildSeed(sp.n, sp.minA, sp.maxA, sp.maxTier, 'A', s, lv);
+    if (puz) return puz;
+  }
+  return null;
+}
+
+function validateTilePlacement(puzzle, existing, r1, c1, r2, c2) {
+  const n = puzzle.n;
+  const a = Math.min(r1, r2), b = Math.max(r1, r2);
+  const c = Math.min(c1, c2), d = Math.max(c1, c2);
+  if (a < 0 || c < 0 || b >= n || d >= n) return { ok: false, reason: 'bounds' };
+  const area = (b - a + 1) * (d - c + 1);
+  const mask = makeMask(n, a, c, b, d);
+  for (let i = 0; i < existing.length; i++) {
+    if (overlaps(mask, existing[i].mask)) return { ok: false, reason: 'overlap' };
+  }
+  const inside = [];
+  for (let i = 0; i < puzzle.clues.length; i++) {
+    const cl = puzzle.clues[i];
+    if (cl.r >= a && cl.r <= b && cl.c >= c && cl.c <= d) inside.push(i);
+  }
+  if (inside.length === 0) return { ok: false, reason: 'noClue' };
+  if (inside.length > 1) return { ok: false, reason: 'multiClue' };
+  const clueIdx = inside[0];
+  const cl = puzzle.clues[clueIdx];
+  if (area !== cl.a) return { ok: false, reason: 'area', got: area, need: cl.a };
+  return { ok: true, rect: { r1: a, c1: c, r2: b, c2: d, mask, clueIdx } };
+}
+
+function isBoardSolved(puzzle, userRects) {
+  if (userRects.length !== puzzle.clues.length) return false;
+  let total = 0;
+  for (let i = 0; i < userRects.length; i++) {
+    const r = userRects[i];
+    total += (r.r2 - r.r1 + 1) * (r.c2 - r.c1 + 1);
+  }
+  return total === puzzle.n * puzzle.n;
+}
+
+function nextHint(puzzle, userRects, lang) {
+  const L = STR[lang] || STR.en;
+  // 1. Verificar si algún azulejo puesto por el jugador contradice la solución única
+  for (let i = 0; i < userRects.length; i++) {
+    const ur = userRects[i];
+    if (!rectEqual(ur, puzzle.sol[ur.clueIdx])) {
+      const cl = puzzle.clues[ur.clueIdx];
+      return {
+        kind: 'fix',
+        clueIdx: ur.clueIdx,
+        rect: ur,
+        text: L.hint_fix.replace('{a}', cl.a),
+      };
+    }
+  }
+  const log = logicSolve(puzzle.n, puzzle.clues, 'D', userRects);
+  if (log.solved && log.steps.length) {
+    // Tomar el primer paso que fije un rectángulo o muestre una deducción útil
+    const firstFix = log.steps.find(s => s.rect);
+    const st = log.steps[0];
+    const targetClue = puzzle.clues[st.clueIdx];
+    let text = '';
+    if (st.kind === 'single') {
+      const r = st.rect;
+      text = L.hint_single.replace('{a}', targetClue.a).replace('{w}', r.c2 - r.c1 + 1).replace('{h}', r.r2 - r.r1 + 1);
+    } else if (st.kind === 'cell') {
+      const rr = ((st.cell / puzzle.n) | 0) + 1, cc = (st.cell % puzzle.n) + 1;
+      text = L.hint_cell.replace('{r}', rr).replace('{c}', cc).replace('{a}', targetClue.a);
+    } else if (st.kind === 'inter') {
+      text = L.hint_inter.replace('{a}', targetClue.a);
+    } else {
+      text = L.hint_excl.replace('{a}', targetClue.a);
+    }
+    return {
+      kind: st.kind,
+      clueIdx: st.clueIdx,
+      rect: firstFix ? firstFix.rect : puzzle.sol[st.clueIdx],
+      text,
+    };
+  }
+  return null;
+}
+
+const STR = {
+  es: {
+    title: 'Azulejos de Área',
+    tagline: 'Dividí la grilla en azulejos rectangulares cuya área coincida con cada número.',
+    play: 'Jugar nivel {n}',
+    levels: 'Camino de niveles',
+    how_to: 'Cómo se juega',
+    stats: 'Estadísticas',
+    options: 'Opciones',
+    back: 'Volver',
+    sound: 'Sonido',
+    contrast: 'Alto contraste',
+    on: 'Activado',
+    off: 'Apagado',
+    paused: 'Pausa',
+    resume: 'Seguir',
+    menu: 'Menú principal',
+    undo: 'Deshacer',
+    clear: 'Limpiar',
+    hint: 'Pista',
+    level_lbl: 'Nivel {n}',
+    next_level: 'Siguiente nivel',
+    win_title: '¡Mural completo!',
+    win_lines: 'Nivel {n} ({sz}×{sz}) · Pistas: {h}',
+    back_site: 'Volver a Bright Orbit Games',
+    pause_aria: 'Pausa',
+    err_overlap: 'Los azulejos no pueden superponerse',
+    err_noclue: 'Cada azulejo debe encerrar un número',
+    err_multiclue: 'Solo puede haber un número por azulejo',
+    err_area: 'Área {g} ≠ {n}',
+    hint_fix: 'El azulejo del {a} bloquea otro número: tocalo para quitarlo',
+    hint_single: 'El {a} solo tiene una forma válida: {w} × {h}',
+    hint_cell: 'La casilla ({r},{c}) solo puede cubrirla el {a}',
+    hint_inter: 'Todos los rectángulos del {a} comparten casillas clave',
+    hint_excl: 'Por exclusión, el {a} tiene una sola ubicación sin bloquear vecinos',
+    st_solved: 'Murales listos',
+    st_level: 'Nivel alcanzado',
+    st_hints: 'Pistas usadas',
+    st_best5: 'Mejor 5×5',
+    help_1: 'Arrastrá sobre las casillas para formar un rectángulo alrededor de un único número.',
+    help_2: 'El área del rectángulo (ancho × alto) tiene que ser igual al número encerrado.',
+    help_3: 'No pueden quedar casillas vacías ni azulejos superpuestos. Tocá un azulejo para quitarlo.',
+    help_4: 'Teclado: flechas para mover, Espacio/Enter para fijar esquinas, Z deshacer y H pista.',
+  },
+  en: {
+    title: 'Tile Span',
+    tagline: 'Partition the board into rectangular tiles whose area equals each enclosed number.',
+    play: 'Play level {n}',
+    levels: 'Level path',
+    how_to: 'How to play',
+    stats: 'Stats',
+    options: 'Options',
+    back: 'Back',
+    sound: 'Sound',
+    contrast: 'High contrast',
+    on: 'On',
+    off: 'Off',
+    paused: 'Paused',
+    resume: 'Resume',
+    menu: 'Main menu',
+    undo: 'Undo',
+    clear: 'Clear',
+    hint: 'Hint',
+    level_lbl: 'Level {n}',
+    next_level: 'Next level',
+    win_title: 'Mural complete!',
+    win_lines: 'Level {n} ({sz}×{sz}) · Hints: {h}',
+    back_site: 'Back to Bright Orbit Games',
+    pause_aria: 'Pause',
+    err_overlap: 'Tiles cannot overlap',
+    err_noclue: 'Each tile must enclose a number',
+    err_multiclue: 'Only one number per tile',
+    err_area: 'Area {g} ≠ {n}',
+    hint_fix: 'The {a} tile blocks neighbors — tap it to remove',
+    hint_single: 'The {a} only fits one way: {w} × {h}',
+    hint_cell: 'Cell ({r},{c}) can only be covered by {a}',
+    hint_inter: 'Every valid box for {a} shares key cells',
+    hint_excl: 'By elimination, {a} can only sit in one place without blocking others',
+    st_solved: 'Murals solved',
+    st_level: 'Reached level',
+    st_hints: 'Hints used',
+    st_best5: 'Best 5×5',
+    help_1: 'Drag across cells to draw a rectangle around a single number clue.',
+    help_2: 'The rectangle area (width × height) must equal the enclosed number.',
+    help_3: 'Cover every cell with no overlaps. Tap any placed tile to lift it.',
+    help_4: 'Keys: Arrows to move, Space/Enter to anchor corners, Z to undo, H for hint.',
+  },
+  pt: {
+    title: 'Azulejos de Área',
+    tagline: 'Divida o tabuleiro em retângulos cuja área seja igual ao número dentro de cada um.',
+    play: 'Jogar nível {n}',
+    levels: 'Caminho de níveis',
+    how_to: 'Como jogar',
+    stats: 'Estatísticas',
+    options: 'Opções',
+    back: 'Voltar',
+    sound: 'Som',
+    contrast: 'Alto contraste',
+    on: 'Ligado',
+    off: 'Desligado',
+    paused: 'Pausa',
+    resume: 'Continuar',
+    menu: 'Menu principal',
+    undo: 'Desfazer',
+    clear: 'Limpar',
+    hint: 'Dica',
+    level_lbl: 'Nível {n}',
+    next_level: 'Próximo nível',
+    win_title: 'Mural completo!',
+    win_lines: 'Nível {n} ({sz}×{sz}) · Dicas: {h}',
+    back_site: 'Voltar ao Bright Orbit Games',
+    pause_aria: 'Pausa',
+    err_overlap: 'Os azulejos não podem se sobrepor',
+    err_noclue: 'Cada azulejo deve conter um número',
+    err_multiclue: 'Apenas um número por azulejo',
+    err_area: 'Área {g} ≠ {n}',
+    hint_fix: 'O azulejo do {a} bloqueia vizinhos — toque para remover',
+    hint_single: 'O {a} só tem um formato possível: {w} × {h}',
+    hint_cell: 'A casa ({r},{c}) só pode ser coberta pelo {a}',
+    hint_inter: 'Todos os retângulos do {a} compartilham casas-chave',
+    hint_excl: 'Por exclusão, o {a} só cabe em um lugar sem travar vizinhos',
+    st_solved: 'Murais prontos',
+    st_level: 'Nível alcançado',
+    st_hints: 'Dicas usadas',
+    st_best5: 'Melhor 5×5',
+    help_1: 'Arraste pelas casas para formar um retângulo em volta de um único número.',
+    help_2: 'A área do retângulo (largura × altura) deve ser igual ao número.',
+    help_3: 'Cubra todas as casas sem sobrepor. Toque num azulejo para removê-lo.',
+    help_4: 'Teclado: setas movem, Espaço/Enter marca os cantos, Z desfaz e H dá dica.',
+  },
+};
+/*CORE-END*/
+
+const LANGS = ['es', 'en', 'pt'];
+const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+
+function store(k, v) {
+  try {
+    if (v === undefined) return localStorage.getItem(k);
+    localStorage.setItem(k, v);
+  } catch (e) { /* sin almacenamiento */ }
+  return null;
+}
+function loadJSON(k, def) { try { const s = store(k); return s ? JSON.parse(s) : def; } catch (e) { return def; } }
+function saveJSON(k, o) { store(k, JSON.stringify(o)); }
+
+function detectLang() {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
+  const saved = store('tilespan-lang'); if (LANGS.includes(saved)) return saved;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
+  if (TZ_ES.test(tz)) return 'es';
+  if (TZ_PT.test(tz)) return 'pt';
+  if (TZ_EN.test(tz)) return 'en';
+  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
+  return 'en';
+}
+
+let LANG = detectLang();
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const OPTS = Object.assign({ snd: 1, hc: 0 }, loadJSON('tilespan-opts', {}));
+const STATS = Object.assign({ reached: 1, solved: 0, hints: 0, best5: 0, noHint: 0 }, loadJSON('tilespan-stats', {}));
+
+function tr(k, vars) {
+  let s = (STR[LANG] && STR[LANG][k]) || STR.en[k] || k;
+  if (vars) for (const p of Object.keys(vars)) s = s.split('{' + p + '}').join(vars[p]);
+  return s;
+}
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const SECTIONS = ['s-title', 's-path', 's-help', 's-stats', 's-opts', 's-pause', 's-win'];
+const UI = { screen: 'title', prev: 'title', noSave: false, time: 0, toastT: 0, curR: 0, curC: 0, anchor: null, drag: null, hintBox: null };
+let G = null;
+
+// 6 esmaltes cerámicos + forma/grabado único para accesibilidad
+const GLAZE = [
+  { fill: '#3B6EA8', dark: '#23456B', ink: '#FFFFFF' }, // 0: cobalto + flor 4 pétalos
+  { fill: '#C85D44', dark: '#8A3927', ink: '#FFFFFF' }, // 1: terracota + ondas
+  { fill: '#5C8245', dark: '#395529', ink: '#FFFFFF' }, // 2: verde oliva + rombos
+  { fill: '#D49A2A', dark: '#8E6212', ink: '#241802' }, // 3: ocre miel + puntitos
+  { fill: '#2B908F', dark: '#185A59', ink: '#FFFFFF' }, // 4: turquesa + espigas
+  { fill: '#8B5A8E', dark: '#59335B', ink: '#FFFFFF' }, // 5: ciruela suave + arcos
+];
+
+const sfx = {
+  ctx: null,
+  muted: !OPTS.snd,
+  unlock() {
+    if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  },
+  setMuted(m) { this.muted = !!m; OPTS.snd = this.muted ? 0 : 1; saveJSON('tilespan-opts', OPTS); updateToggles(); },
+  tone(freq, dur, type, vol, delay) {
+    if (this.muted || !this.ctx) return;
+    const t0 = this.ctx.currentTime + (delay || 0);
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime((vol || 0.22) * 0.25, t0 + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  place(n) { const sc = [392, 440, 493.88, 523.25, 587.33, 659.25]; this.tone(sc[n % sc.length], 0.14, 'triangle', 0.5); },
+  remove() { this.tone(293.66, 0.1, 'sine', 0.35); },
+  bad() { this.tone(185, 0.14, 'triangle', 0.45); },
+  hint() { this.tone(587.33, 0.12, 'sine', 0.4); this.tone(783.99, 0.16, 'sine', 0.35, 0.06); },
+  win() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.24, 'sine', 0.5, i * 0.08)); },
+};
+
+const L = { w: 800, h: 600, dpr: 1, bx: 100, by: 100, cell: 50, boardPx: 300 };
+function layout() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  const safe = getComputedStyle($('safe'));
+  const st = parseFloat(safe.paddingTop) || 0, sb = parseFloat(safe.paddingBottom) || 0;
+  const sl = parseFloat(safe.paddingLeft) || 0, sr = parseFloat(safe.paddingRight) || 0;
+  L.w = w; L.h = h; L.dpr = dpr;
+  const n = G ? G.puzzle.n : 5;
+  const topY = 66 + st + 44; // espacio para Oli posado sobre el marco
+  const botY = h - 72 - sb;
+  const availW = w - sl - sr - 24;
+  const availH = botY - topY;
+  const size = Math.max(180, Math.min(availW, availH, 540));
+  L.cell = Math.floor(size / n);
+  L.boardPx = L.cell * n;
+  L.bx = Math.round(sl + (w - sl - sr - L.boardPx) * 0.5);
+  L.by = Math.round(topY + Math.max(0, (availH - L.boardPx) * 0.45));
+}
+
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function showToast(msg, dur) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  UI.toastT = dur || 1.9;
+}
+
+function showPanel(name) {
+  UI.screen = name;
+  const inGame = name === 'play';
+  $('ov').hidden = inGame;
+  $('hud').hidden = name === 'title' || name === 'path';
+  $('b-pause').hidden = !inGame;
+  $('dock').hidden = !inGame;
+  for (const s of SECTIONS) $(s).hidden = (s !== 's-' + name);
+  if (name === 'path') renderPath();
+  if (name === 'stats') renderStats();
+  if (name === 'win') renderWin();
+}
+
+function updateToggles() {
+  const s = tr(sfx.muted ? 'off' : 'on'), h = tr(OPTS.hc ? 'on' : 'off');
+  $('opt-snd').textContent = s;
+  $('p-snd').textContent = tr('sound') + ': ' + s;
+  $('opt-hc').textContent = h;
+  document.body.classList.toggle('hc', !!OPTS.hc);
+}
+
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  document.title = tr('title') + ' | Bright Orbit Games';
+  $('logo').textContent = tr('title');
+  $('back-link').setAttribute('aria-label', tr('back_site'));
+  $('back-link').setAttribute('title', tr('back_site'));
+  $('b-pause').setAttribute('aria-label', tr('pause_aria'));
+  $('btn-play').textContent = tr('play', { n: STATS.reached });
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false'));
+  $('help-list').innerHTML = [1, 2, 3, 4].map(i => `<li>${tr('help_' + i)}</li>`).join('');
+  updateToggles();
+  updateHUD();
+}
+
+function updateHUD() {
+  if (!G) return;
+  $('hud-lvl').textContent = tr('level_lbl', { n: G.puzzle.level });
+  $('hud-sub').textContent = `${G.puzzle.n}×${G.puzzle.n}`;
+  $('hud-time').textContent = fmtTime(G.elapsed);
+}
+
+function renderPath() {
+  const maxShow = Math.max(50, STATS.reached + 5);
+  let html = '';
+  for (let lv = 1; lv <= maxShow; lv++) {
+    const cls = lv < STATS.reached ? 'done' : lv === STATS.reached ? 'cur' : '';
+    const dis = lv > STATS.reached ? 'disabled' : '';
+    html += `<button type="button" class="${cls}" data-lv="${lv}" ${dis}>${lv}</button>`;
+  }
+  $('level-grid').innerHTML = html;
+  $('level-grid').querySelectorAll('button[data-lv]').forEach(b => b.addEventListener('click', () => {
+    sfx.unlock();
+    startLevel(Number(b.dataset.lv));
+  }));
+}
+
+function renderStats() {
+  const rows = [
+    [tr('st_solved'), STATS.solved],
+    [tr('st_level'), STATS.reached],
+    [tr('st_hints'), STATS.hints],
+    [tr('st_best5'), STATS.best5 ? fmtTime(STATS.best5) : '—'],
+  ];
+  $('stats-grid').innerHTML = rows.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+}
+
+function renderWin() {
+  if (!G) return;
+  $('w-title').textContent = tr('win_title');
+  $('w-time').textContent = fmtTime(G.elapsed);
+  $('w-lines').textContent = tr('win_lines', { n: G.puzzle.level, sz: G.puzzle.n, h: G.hints });
+}
+
+function saveCurrent() {
+  if (UI.noSave || !G || G.won) return;
+  saveJSON('tilespan-current', {
+    level: G.puzzle.level,
+    elapsed: Math.round(G.elapsed),
+    hints: G.hints,
+    rects: G.rects.map(r => ({ r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2, clueIdx: r.clueIdx })),
+  });
+}
+
+function startLevel(level, seed, restore) {
+  const puzzle = generate(level, seed);
+  G = {
+    puzzle,
+    rects: [],
+    undo: [],
+    elapsed: 0,
+    hints: 0,
+    won: false,
+  };
+  UI.curR = 0; UI.curC = 0; UI.anchor = null; UI.drag = null; UI.hintBox = null;
+  if (restore && restore.level === level && Array.isArray(restore.rects)) {
+    G.elapsed = restore.elapsed || 0;
+    G.hints = restore.hints || 0;
+    for (const rr of restore.rects) {
+      const res = validateTilePlacement(puzzle, G.rects, rr.r1, rr.c1, rr.r2, rr.c2);
+      if (res.ok) G.rects.push(res.rect);
+    }
+  }
+  layout();
+  updateHUD();
+  showPanel('play');
+}
+
+function commitTile(r1, c1, r2, c2) {
+  if (!G || G.won) return false;
+  const res = validateTilePlacement(G.puzzle, G.rects, r1, c1, r2, c2);
+  if (!res.ok) {
+    sfx.bad();
+    if (res.reason === 'overlap') showToast(tr('err_overlap'));
+    else if (res.reason === 'noClue') showToast(tr('err_noclue'));
+    else if (res.reason === 'multiClue') showToast(tr('err_multiclue'));
+    else if (res.reason === 'area') showToast(tr('err_area', { g: res.got, n: res.need }));
+    return false;
+  }
+  G.undo.push(G.rects.slice());
+  G.rects.push(res.rect);
+  UI.hintBox = null;
+  sfx.place(res.rect.clueIdx);
+  if (isBoardSolved(G.puzzle, G.rects)) {
+    G.won = true;
+    sfx.win();
+    if (!UI.noSave) {
+      STATS.solved++;
+      if (G.hints === 0) STATS.noHint++;
+      if (G.puzzle.level >= STATS.reached) STATS.reached = G.puzzle.level + 1;
+      if (G.puzzle.n === 5 && (!STATS.best5 || G.elapsed < STATS.best5)) STATS.best5 = Math.round(G.elapsed);
+      saveJSON('tilespan-stats', STATS);
+      store('tilespan-current', '');
+      $('btn-play').textContent = tr('play', { n: STATS.reached });
+    }
+    showPanel('win');
+  } else {
+    saveCurrent();
+  }
+  return true;
+}
+
+function removeAt(r, c) {
+  if (!G || G.won) return false;
+  const idx = G.rects.findIndex(t => r >= t.r1 && r <= t.r2 && c >= t.c1 && c <= t.c2);
+  if (idx < 0) return false;
+  G.undo.push(G.rects.slice());
+  G.rects.splice(idx, 1);
+  UI.hintBox = null;
+  sfx.remove();
+  saveCurrent();
+  return true;
+}
+
+function doUndo() {
+  if (!G || G.won || !G.undo.length) return;
+  G.rects = G.undo.pop();
+  UI.hintBox = null;
+  sfx.remove();
+  saveCurrent();
+}
+
+function doClear() {
+  if (!G || G.won || !G.rects.length) return;
+  G.undo.push(G.rects.slice());
+  G.rects = [];
+  UI.hintBox = null;
+  sfx.remove();
+  saveCurrent();
+}
+
+function doHint() {
+  if (!G || G.won) return;
+  const h = nextHint(G.puzzle, G.rects, LANG);
+  if (!h) return;
+  G.hints++;
+  if (!UI.noSave) { STATS.hints++; saveJSON('tilespan-stats', STATS); }
+  UI.hintBox = h;
+  sfx.hint();
+  showToast(h.text, 3.0);
+}
+
+/* ============================================================ dibujo Canvas 2D */
+function drawPattern(x, y, w, h, colorIdx, ink) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x + 2, y + 2, w - 4, h - 4); ctx.clip();
+  ctx.strokeStyle = ink; ctx.fillStyle = ink;
+  ctx.globalAlpha = OPTS.hc ? 0.34 : 0.20;
+  ctx.lineWidth = 1.6;
+  const step = 22;
+  for (let py = y + 11; py < y + h; py += step) {
+    for (let px = x + 11; px < x + w; px += step) {
+      if (colorIdx === 0) {
+        ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.stroke();
+      } else if (colorIdx === 1) {
+        ctx.beginPath(); ctx.moveTo(px - 6, py); ctx.quadraticCurveTo(px, py - 5, px + 6, py); ctx.stroke();
+      } else if (colorIdx === 2) {
+        ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 5, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 5, py); ctx.closePath(); ctx.stroke();
+      } else if (colorIdx === 3) {
+        ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2); ctx.fill();
+      } else if (colorIdx === 4) {
+        ctx.beginPath(); ctx.moveTo(px - 5, py + 4); ctx.lineTo(px, py - 3); ctx.lineTo(px + 5, py + 4); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(px, py + 4, 5.5, Math.PI, 0); ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawOli(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  const bob = REDUCE ? 0 : Math.sin(UI.time * 2.4) * 1.5;
+  ctx.translate(0, bob);
+  // Cuerpo lechuza ceramista
+  ctx.fillStyle = '#7C624A';
+  ctx.beginPath(); ctx.ellipse(0, 2, 18, 16, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#EFE3CF';
+  ctx.beginPath(); ctx.ellipse(0, 6, 11, 10, 0, 0, Math.PI * 2); ctx.fill();
+  // Orejas
+  ctx.fillStyle = '#624C37';
+  ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(-9, -18); ctx.lineTo(-4, -10); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(14, -8); ctx.lineTo(9, -18); ctx.lineTo(4, -10); ctx.fill();
+  // Anteojos redondos
+  ctx.fillStyle = '#FFF';
+  ctx.beginPath(); ctx.arc(-6, -3, 5.5, 0, Math.PI * 2); ctx.arc(6, -3, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#2F3540'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(-6, -3, 5.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(6, -3, 5.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#242933';
+  ctx.beginPath(); ctx.arc(-5.5, -3, 2, 0, Math.PI * 2); ctx.arc(6.5, -3, 2, 0, Math.PI * 2); ctx.fill();
+  // Pico
+  ctx.fillStyle = '#E0922D';
+  ctx.beginPath(); ctx.moveTo(-3, 1); ctx.lineTo(3, 1); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function render() {
+  const { w, h, dpr, bx, by, cell, boardPx } = L;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = OPTS.hc ? '#FFFFFF' : '#F4EFE6';
+  ctx.fillRect(0, 0, w, h);
+
+  if (!G) {
+    // Escena suave de fondo en menú
+    drawOli(w * 0.5, 92);
+    return;
+  }
+
+  const n = G.puzzle.n;
+  drawOli(bx + boardPx - 34, by - 18);
+
+  // Marco de piedra caliza
+  ctx.fillStyle = OPTS.hc ? '#FFF' : '#E7DFD1';
+  ctx.strokeStyle = '#2F3540'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(bx - 6, by - 6, boardPx + 12, boardPx + 12, 10); ctx.fill(); ctx.stroke();
+
+  // Grilla base
+  ctx.strokeStyle = OPTS.hc ? '#333' : '#C6BDAE';
+  ctx.lineWidth = 1.2;
+  for (let i = 1; i < n; i++) {
+    ctx.beginPath(); ctx.moveTo(bx + i * cell, by); ctx.lineTo(bx + i * cell, by + boardPx); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx, by + i * cell); ctx.lineTo(bx + boardPx, by + i * cell); ctx.stroke();
+  }
+
+  // Azulejos colocados
+  for (let i = 0; i < G.rects.length; i++) {
+    const r = G.rects[i];
+    const cIdx = G.puzzle.colors[r.clueIdx] % 6;
+    const gl = GLAZE[cIdx];
+    const x = bx + r.c1 * cell + 2, y = by + r.r1 * cell + 2;
+    const rw = (r.c2 - r.c1 + 1) * cell - 4, rh = (r.r2 - r.r1 + 1) * cell - 4;
+    ctx.fillStyle = gl.fill;
+    ctx.beginPath(); ctx.roundRect(x, y, rw, rh, 6); ctx.fill();
+    drawPattern(x, y, rw, rh, cIdx, gl.ink);
+    ctx.strokeStyle = OPTS.hc ? '#000' : gl.dark; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(x, y, rw, rh, 6); ctx.stroke();
+  }
+
+  // Números pista
+  const fs = Math.max(15, Math.round(cell * 0.44));
+  ctx.font = `900 ${fs}px system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 0; i < G.puzzle.clues.length; i++) {
+    const cl = G.puzzle.clues[i];
+    const placed = G.rects.find(r => r.clueIdx === i);
+    const cx = bx + (cl.c + 0.5) * cell, cy = by + (cl.r + 0.5) * cell;
+    if (placed) {
+      const gl = GLAZE[G.puzzle.colors[i] % 6];
+      ctx.fillStyle = gl.ink;
+    } else {
+      ctx.fillStyle = '#FFFDF8';
+      ctx.beginPath(); ctx.arc(cx, cy, cell * 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2F3540'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = '#242933';
+    }
+    ctx.fillText(String(cl.a), cx, cy + 1);
+  }
+
+  // Pista resaltada
+  if (UI.hintBox && UI.hintBox.rect) {
+    const r = UI.hintBox.rect;
+    ctx.save();
+    ctx.strokeStyle = UI.hintBox.kind === 'fix' ? '#D63B2F' : '#FFD000';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([7, 5]);
+    ctx.strokeRect(bx + r.c1 * cell + 3, by + r.r1 * cell + 3, (r.c2 - r.c1 + 1) * cell - 6, (r.r2 - r.r1 + 1) * cell - 6);
+    ctx.restore();
+  }
+
+  // Arrastre en curso o ancla de teclado
+  const preview = UI.drag || (UI.anchor ? { r1: UI.anchor.r, c1: UI.anchor.c, r2: UI.curR, c2: UI.curC } : null);
+  if (preview) {
+    const a = Math.min(preview.r1, preview.r2), b = Math.max(preview.r1, preview.r2);
+    const c = Math.min(preview.c1, preview.c2), d = Math.max(preview.c1, preview.c2);
+    const valid = validateTilePlacement(G.puzzle, G.rects, a, c, b, d).ok;
+    const x = bx + c * cell + 2, y = by + a * cell + 2;
+    const rw = (d - c + 1) * cell - 4, rh = (b - a + 1) * cell - 4;
+    ctx.fillStyle = valid ? 'rgba(47, 92, 143, 0.28)' : 'rgba(200, 65, 50, 0.24)';
+    ctx.fillRect(x, y, rw, rh);
+    ctx.strokeStyle = valid ? '#2F5C8F' : '#C84132';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, rw, rh);
+
+    // Pastilla de cálculo en vivo W x H = Area
+    const ww = d - c + 1, hh = b - a + 1;
+    const lbl = `${ww}×${hh} = ${ww * hh}`;
+    ctx.font = '800 13px system-ui, sans-serif';
+    const tw = ctx.measureText(lbl).width + 16;
+    const px = Math.min(w - tw - 8, Math.max(8, x + rw * 0.5 - tw * 0.5));
+    const py = Math.max(60, y - 28);
+    ctx.fillStyle = valid ? '#2F5C8F' : '#9B2D22';
+    ctx.beginPath(); ctx.roundRect(px, py, tw, 22, 11); ctx.fill();
+    ctx.fillStyle = '#FFF';
+    ctx.fillText(lbl, px + tw * 0.5, py + 12);
+  }
+
+  // Cursor de teclado/mando
+  if (UI.screen === 'play') {
+    ctx.strokeStyle = '#2F5C8F'; ctx.lineWidth = 2.2;
+    ctx.strokeRect(bx + UI.curC * cell + 3, by + UI.curR * cell + 3, cell - 6, cell - 6);
+  }
+}
+
+function tick(dt) {
+  UI.time += dt;
+  if (UI.toastT > 0) { UI.toastT -= dt; if (UI.toastT <= 0) $('toast').classList.remove('on'); }
+  if (UI.screen === 'play' && G && !G.won) {
+    const prev = Math.floor(G.elapsed);
+    G.elapsed += dt;
+    if (Math.floor(G.elapsed) !== prev) {
+      updateHUD();
+      if (Math.floor(G.elapsed) % 5 === 0) saveCurrent();
+    }
+  }
+}
+
+/* ============================================================ entrada ratón/táctil/teclado/mando */
+function cellAt(px, py) {
+  if (!G) return null;
+  const c = Math.floor((px - L.bx) / L.cell);
+  const r = Math.floor((py - L.by) / L.cell);
+  if (r < 0 || c < 0 || r >= G.puzzle.n || c >= G.puzzle.n) return null;
+  return { r, c };
+}
+
+const PTR = { id: -1 };
+cv.addEventListener('pointerdown', e => {
+  sfx.unlock();
+  if (UI.screen !== 'play' || !G || G.won) return;
+  const cell = cellAt(e.clientX, e.clientY);
+  if (!cell) return;
+  e.preventDefault();
+  PTR.id = e.pointerId;
+  UI.curR = cell.r; UI.curC = cell.c;
+  UI.drag = { r1: cell.r, c1: cell.c, r2: cell.r, c2: cell.c };
+  try { cv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== PTR.id || !UI.drag || !G) return;
+  const c = Math.max(0, Math.min(G.puzzle.n - 1, Math.floor((e.clientX - L.bx) / L.cell)));
+  const r = Math.max(0, Math.min(G.puzzle.n - 1, Math.floor((e.clientY - L.by) / L.cell)));
+  UI.drag.r2 = r; UI.drag.c2 = c;
+});
+cv.addEventListener('pointerup', e => {
+  if (e.pointerId !== PTR.id) return;
+  PTR.id = -1;
+  if (!UI.drag || !G) return;
+  const d = UI.drag; UI.drag = null;
+  if (d.r1 === d.r2 && d.c1 === d.c2) {
+    removeAt(d.r1, d.c1);
+  } else {
+    commitTile(d.r1, d.c1, d.r2, d.c2);
+  }
+});
+cv.addEventListener('pointercancel', () => { PTR.id = -1; UI.drag = null; });
+
+function togglePause() {
+  if (UI.screen === 'play') { saveCurrent(); showPanel('pause'); }
+  else if (UI.screen === 'pause') showPanel('play');
+}
+
+function moveCursor(dr, dc) {
+  if (!G) return;
+  UI.curR = Math.max(0, Math.min(G.puzzle.n - 1, UI.curR + dr));
+  UI.curC = Math.max(0, Math.min(G.puzzle.n - 1, UI.curC + dc));
+}
+
+addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'm' || k === 'M') { sfx.unlock(); sfx.setMuted(!sfx.muted); return; }
+  if (UI.screen === 'play' && G) {
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); moveCursor(-1, 0); }
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); moveCursor(1, 0); }
+    else if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); moveCursor(0, -1); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); moveCursor(0, 1); }
+    else if (k === ' ' || k === 'Enter') {
+      e.preventDefault(); if (e.repeat) return;
+      if (!UI.anchor) UI.anchor = { r: UI.curR, c: UI.curC };
+      else { const a = UI.anchor; UI.anchor = null; commitTile(a.r, a.c, UI.curR, UI.curC); }
+    }
+    else if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); if (UI.anchor) UI.anchor = null; else removeAt(UI.curR, UI.curC); }
+    else if (k === 'z' || k === 'Z') { e.preventDefault(); doUndo(); }
+    else if (k === 'h' || k === 'H') { e.preventDefault(); doHint(); }
+    else if (k === 'p' || k === 'P' || k === 'Escape') { e.preventDefault(); if (UI.anchor) UI.anchor = null; else togglePause(); }
+  } else if (k === 'p' || k === 'P' || k === 'Escape') {
+    if (UI.screen === 'pause') togglePause();
+    else { const bk = document.querySelector(`#s-${UI.screen} [data-back]`); if (bk) bk.click(); }
+  }
+});
+
+const PAD = { prev: [], dir: -1, rep: 0 };
+function pollPad(dt) {
+  const ps = navigator.getGamepads ? navigator.getGamepads() : [];
+  let p = null; for (const q of ps || []) if (q && q.connected) { p = q; break; }
+  if (!p) return;
+  const b = i => !!(p.buttons[i] && p.buttons[i].pressed), edge = i => b(i) && !PAD.prev[i];
+  let dir = b(12) ? 0 : b(14) ? 1 : b(13) ? 2 : b(15) ? 3 : -1;
+  if (dir < 0) { const ax = p.axes[0] || 0, ay = p.axes[1] || 0; if (Math.max(Math.abs(ax), Math.abs(ay)) > 0.5) dir = Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 3 : 1) : (ay > 0 ? 2 : 0); }
+  let fire = false;
+  if (dir !== PAD.dir) { PAD.dir = dir; PAD.rep = 0.28; fire = dir >= 0; }
+  else if (dir >= 0) { PAD.rep -= dt; if (PAD.rep <= 0) { PAD.rep = 0.14; fire = true; } }
+  if (UI.screen === 'play' && G) {
+    if (fire) { const dr = dir === 0 ? -1 : dir === 2 ? 1 : 0, dc = dir === 1 ? -1 : dir === 3 ? 1 : 0; moveCursor(dr, dc); }
+    if (edge(0)) { if (!UI.anchor) UI.anchor = { r: UI.curR, c: UI.curC }; else { const a = UI.anchor; UI.anchor = null; commitTile(a.r, a.c, UI.curR, UI.curC); } }
+    if (edge(1)) { if (UI.anchor) UI.anchor = null; else removeAt(UI.curR, UI.curC); }
+    if (edge(4)) doUndo();
+    if (edge(3)) doHint();
+    if (edge(9)) togglePause();
+  } else {
+    if (edge(0) && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.click();
+    if (edge(1)) { const bk = document.querySelector(`#s-${UI.screen} [data-back]`); if (bk) bk.click(); else if (UI.screen === 'pause') togglePause(); }
+  }
+  PAD.prev = p.buttons.map(x => x.pressed);
+}
+
+/* ============================================================ botones */
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+  LANG = b.dataset.lang; store('tilespan-lang', LANG); applyI18n();
+}));
+$('opt-snd').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); });
+$('p-snd').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); });
+$('opt-hc').addEventListener('click', () => { OPTS.hc = !OPTS.hc; saveJSON('tilespan-opts', OPTS); updateToggles(); });
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+  sfx.unlock();
+  const go = b.dataset.go;
+  if (go === 'back') showPanel(UI.prev || 'title');
+  else { UI.prev = UI.screen; showPanel(go); }
+}));
+$('btn-play').addEventListener('click', () => {
+  sfx.unlock();
+  const cur = loadJSON('tilespan-current', null);
+  startLevel(cur && cur.level ? cur.level : STATS.reached, undefined, cur);
+});
+$('btn-path').addEventListener('click', () => { sfx.unlock(); showPanel('path'); });
+$('b-pause').addEventListener('click', () => { sfx.unlock(); togglePause(); });
+$('p-resume').addEventListener('click', togglePause);
+$('p-menu').addEventListener('click', () => { saveCurrent(); G = null; showPanel('title'); });
+$('w-next').addEventListener('click', () => { if (G) startLevel(G.puzzle.level + 1); });
+$('w-menu').addEventListener('click', () => { G = null; showPanel('title'); });
+$('d-undo').addEventListener('click', () => { sfx.unlock(); doUndo(); });
+$('d-clear').addEventListener('click', () => { sfx.unlock(); doClear(); });
+$('d-hint').addEventListener('click', () => { sfx.unlock(); doHint(); });
+
+function autoPause() { if (UI.screen === 'play') togglePause(); }
+addEventListener('blur', autoPause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+addEventListener('resize', layout);
+addEventListener('orientationchange', () => setTimeout(layout, 60));
+
+const STEP = 1 / 60;
+let acc = 0, last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.1) dt = 0.1; if (dt < 0) dt = 0;
+  pollPad(dt);
+  acc += dt;
+  while (acc >= STEP) { tick(STEP); acc -= STEP; }
+  render();
+}
+
+window.TS = {
+  get state() { return G; },
+  get layout() { return L; },
+  update(dt) { let t = dt === undefined ? STEP : dt; while (t > 1e-9) { const s = Math.min(STEP, t); tick(s); t -= s; } },
+  render,
+  reset(level, seed) { UI.noSave = true; startLevel(level || 1, seed); return G; },
+  place(r1, c1, r2, c2) { return commitTile(r1, c1, r2, c2); },
+  removeAt(r, c) { return removeAt(r, c); },
+  undo() { doUndo(); },
+  clear() { doClear(); },
+  hint() { doHint(); return UI.hintBox; },
+  generate,
+  setLang(l) { if (LANGS.includes(l)) { LANG = l; store('tilespan-lang', l); applyI18n(); } },
+  cellCenter(r, c) { return { x: L.bx + (c + 0.5) * L.cell, y: L.by + (r + 0.5) * L.cell }; },
+  openPanel(id) { showPanel(id); },
+  closePanel() { showPanel(G ? 'play' : 'title'); },
+  core: { TRAMOS, COST, TIERS, GOOD_SEEDS, specFor, buildPartition, buildCandidates, countSolutions, logicSolve, colorTiles, transformPuzzle, generate, validateTilePlacement, isBoardSolved, nextHint, STR },
+};
+
+layout();
+applyI18n();
+(function boot() {
+  const m = /^#(?:nivel|level)-(\d{1,3})$/.exec(location.hash || '');
+  if (m) { UI.noSave = true; startLevel(Math.max(1, +m[1])); }
+  else showPanel('title');
+})();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
