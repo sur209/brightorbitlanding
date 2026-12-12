@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  if (location.origin !== 'https://brightorbitgames.com') return;
+  if (location.origin !== 'https://brightorbitgames.com' || window.self !== window.top) return;
 
   const measurementId = 'G-NGCGMHH5L3';
   const consentKey = 'bright-orbit-analytics';

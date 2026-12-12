@@ -1,1072 +1,169 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bog-wrapper="1">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#24306A">
+<title>Sky Bounce — Play Free Online | Bright Orbit Games</title>
 <meta name="description" content="Sky Bounce: help Lumo the jelly drop bounce from platform to platform, from the morning meadow up to the stars. An endless jumping game by Bright Orbit Games.">
 <link rel="canonical" href="https://brightorbitgames.com/sky-bounce/">
-<link rel="icon" href="/favicon.svg?v=2">
-<title>Sky Bounce | Bright Orbit Games</title>
-<style>
-  :root { color-scheme: dark; }
-  html, body { margin: 0; height: 100%; background: #24306A; overflow: hidden; }
-  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #FFF8EE; }
-  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
-  #sa { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
-        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: auto; z-index: 5;
-        background: rgba(16, 20, 48, .55); }
-  #ov.clear { background: transparent; padding: 0; }
-  #ov[hidden], #ov [hidden] { display: none !important; }
-  .panel { width: min(26rem, 100%); margin: auto; box-sizing: border-box; background: rgba(28, 34, 78, .95);
-           border: 3px solid #4C5BA8; border-radius: 18px; padding: 1.4rem 1.5rem;
-           box-shadow: 0 6px 0 #0D1030, 0 24px 60px rgba(0, 0, 0, .45); text-align: center; touch-action: auto; }
-  .logo { font: 900 clamp(2.3rem, 11vw, 3.8rem)/.95 Impact, "Arial Black", system-ui, sans-serif; letter-spacing: .02em; margin: 0; text-transform: uppercase;
-          color: #FFE36B; text-shadow: 0 3px 0 #F08A3C, 0 6px 0 #8C3A1A, 0 10px 18px rgba(0, 0, 0, .4); }
-  .logo span { display: block; }
-  .logo span + span { color: #FF8CC6; text-shadow: 0 3px 0 #C2407F, 0 6px 0 #6A1C45, 0 10px 18px rgba(0, 0, 0, .4); }
-  .tag { color: #FFFFFF; margin: .7rem 0 0; line-height: 1.4; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); font-weight: 700; }
-  h2 { margin: 0 0 1rem; font: 900 1.5rem/1.1 Impact, "Arial Black", system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #FFE36B; }
-  .btns { display: grid; gap: .6rem; }
-  .row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
-  button { font: inherit; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: .92rem; cursor: pointer;
-           padding: .78rem 1.2rem; border-radius: 12px; border: 2px solid #5A68B8; background: #2D3780; color: #FFF8EE; box-shadow: 0 4px 0 #10143A; }
-  button:hover { background: #3A4596; }
-  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #10143A; }
-  button.pri { background: #FFD23F; border-color: #FFF0A8; color: #3A2200; }
-  button.pri:hover { background: #FFDF6E; }
-  button.big { font-size: 1.3rem; padding: 1rem 1.6rem; }
-  button.ghost { background: rgba(24, 30, 72, .78); }
-  button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: .8rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .4rem .7rem; font-size: .78rem; }
-  .langs button[data-lang][aria-pressed="true"] { background: #FFD23F; color: #3A2200; border-color: #FFF0A8; }
-  #s-title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;
-             padding: max(62px, calc(env(safe-area-inset-top) + 56px)) 16px max(18px, env(safe-area-inset-bottom)); box-sizing: border-box; }
-  #s-title .tap { flex: 1; width: 100%; cursor: pointer; }
-  #s-title .bottom { width: min(26rem, 100%); }
-  .meta { color: #FFF2B8; font-weight: 800; margin: .7rem 0 0; min-height: 1.2em; text-shadow: 0 2px 4px rgba(0, 0, 0, .8); }
-  .help { text-align: left; line-height: 1.5; color: #E8ECFF; font-size: .95rem; }
-  .help h3 { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: #FFD23F; margin: 1rem 0 .25rem; }
-  .help h3:first-child { margin-top: 0; }
-  .help p { margin: 0; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .4rem 0 .6rem; }
-  .stat { background: rgba(255, 255, 255, .07); border-radius: 10px; padding: .6rem .3rem; }
-  .stat b { display: block; font-size: 1.5rem; color: #FFF8EE; }
-  .stat span { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: #B9C2F0; }
-  .rec { color: #FFD23F; font-weight: 800; min-height: 1.2em; margin: .5rem 0; }
-  .corner { position: fixed; top: max(6px, env(safe-area-inset-top)); z-index: 6; display: grid; place-items: center; box-sizing: border-box;
-            width: 44px; height: 44px; border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d12; color: #fff;
-            font: 700 18px/1 system-ui, sans-serif; text-decoration: none; touch-action: manipulation; padding: 0; box-shadow: none; letter-spacing: 0; }
-  .corner[hidden] { display: none; }
-  .corner:hover { background: #252a33; }
-  .corner:active { transform: none; }
-  #pause-btn { right: max(6px, env(safe-area-inset-right)); }
-</style>
-<style>
-  .arcade-back {
-    position: fixed;
-    top: max(6px, env(safe-area-inset-top));
-    left: max(6px, env(safe-area-inset-left));
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #ffffff45;
-    border-radius: 8px;
-    background: #0a0d12;
-    color: #fff;
-    font: 700 24px/1 system-ui, sans-serif;
-    text-decoration: none;
-    touch-action: manipulation;
-  }
-  .arcade-back:hover { background: #252a33; }
-  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-</style>
-
+<link rel="alternate" hreflang="en" href="https://brightorbitgames.com/sky-bounce/">
+<link rel="alternate" hreflang="es" href="https://brightorbitgames.com/es/salto-al-cielo/">
+<link rel="alternate" hreflang="pt" href="https://brightorbitgames.com/pt/salto-ao-ceu/">
+<link rel="alternate" hreflang="x-default" href="https://brightorbitgames.com/sky-bounce/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bright Orbit Games">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Sky Bounce — Play Free Online | Bright Orbit Games">
+<meta property="og:description" content="Sky Bounce: help Lumo the jelly drop bounce from platform to platform, from the morning meadow up to the stars. An endless jumping game by Bright Orbit Games.">
+<meta property="og:url" content="https://brightorbitgames.com/sky-bounce/">
+<meta property="og:image" content="https://brightorbitgames.com/og/sky-bounce.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sky Bounce — Play Free Online | Bright Orbit Games">
+<meta name="twitter:description" content="Sky Bounce: help Lumo the jelly drop bounce from platform to platform, from the morning meadow up to the stars. An endless jumping game by Bright Orbit Games.">
+<meta name="twitter:image" content="https://brightorbitgames.com/og/sky-bounce.png">
+<link rel="stylesheet" href="/assets/game-shell.css">
 <link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/assets/game-shell.js"></script>
 <script defer src="/privacy-choices.js"></script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Sky Bounce","alternateName":["Salto al Cielo","Salto ao Céu"],"description":"Sky Bounce: help Lumo the jelly drop bounce from platform to platform, from the morning meadow up to the stars. An endless jumping game by Bright Orbit Games.","url":"https://brightorbitgames.com/sky-bounce/","image":"https://brightorbitgames.com/og/sky-bounce.png","inLanguage":["en","es","pt"],"genre":["Arcade Games"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"publisher":{"@type":"Organization","name":"Bright Orbit Games","url":"https://brightorbitgames.com"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://brightorbitgames.com/"},{"@type":"ListItem","position":2,"name":"Arcade Games","item":"https://brightorbitgames.com/arcade-games/"},{"@type":"ListItem","position":3,"name":"Sky Bounce","item":"https://brightorbitgames.com/sky-bounce/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I play Sky Bounce for free on mobile and desktop?","acceptedAnswer":{"@type":"Answer","text":"Yes. Sky Bounce runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required."}},{"@type":"Question","name":"Does Sky Bounce save my progress?","acceptedAnswer":{"@type":"Answer","text":"Yes, Sky Bounce automatically saves your best scores, unlocked stages, and language preference locally in your browser."}}]}]</script>
 </head>
 <body>
-<a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
-<button class="corner" id="pause-btn" type="button" hidden aria-label="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button>
-<div id="sa"></div>
-<canvas id="c" tabindex="0"></canvas>
-<div id="ov">
-  <section id="s-title">
+<header class="game-topbar">
+  <div class="topbar-left">
+    <a class="back-btn" href="/" aria-label="Arcade"><span aria-hidden="true">←</span><span class="back-label"> Arcade</span></a>
+    <a class="topbar-cat" href="/arcade-games/">Arcade</a>
+    <span class="topbar-title">Sky Bounce</span>
+  </div>
+  <div class="topbar-right">
+    <nav class="lang-switch" aria-label="Language"><span class="lang-pill is-active" aria-current="true">EN</span><a class="lang-pill" href="/es/salto-al-cielo/" hreflang="es" data-set-lang="es">ES</a><a class="lang-pill" href="/pt/salto-ao-ceu/" hreflang="pt" data-set-lang="pt">PT</a></nav>
+    <button class="fs-btn" id="fs-btn" type="button" aria-pressed="false" aria-label="Fullscreen">
+      <span aria-hidden="true">⛶</span><span class="fs-label">Fullscreen</span>
+    </button>
+  </div>
+</header>
+
+<section class="stage-wrap" aria-label="Sky Bounce">
+  <div class="stage-frame-box" id="stage-box">
+    <button class="exit-fs-float" id="exit-fs-btn" type="button">✕ Exit Fullscreen</button>
+    <iframe class="game-iframe" id="game-frame" src="/sky-bounce/play.html?lang=en" title="Sky Bounce" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+  </div>
+  <div class="stage-bar">
+    <span class="stage-bar-name">Sky Bounce · Free</span>
+    <div class="stage-bar-actions">
+      <button class="bar-btn" id="share-btn" type="button" data-copied="Link copied!">↗ Share</button>
+      <a class="bar-link" href="#how-to-play">How to Play &amp; More Games ↓</a>
+    </div>
+  </div>
+</section>
+
+<main class="info-wrap" id="how-to-play">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-hidden="true">›</span>
+    <a href="/arcade-games/">Arcade Games</a>
+    <span aria-hidden="true">›</span>
+    <span>Sky Bounce</span>
+  </nav>
+
+  <div class="game-header">
     <div>
-      <div class="logo"><span data-t="title_a"></span><span data-t="title_b"></span></div>
-      <p class="tag" data-t="tagline"></p>
-    </div>
-    <div class="tap" id="title-tap" aria-hidden="true"></div>
-    <div class="bottom">
-      <button class="pri big" id="go-play" data-t="tap_to_play"></button>
-      <div class="row"><button class="ghost" data-go="s-help" data-t="how_to_play"></button><button class="ghost" id="tilt-btn" hidden></button></div>
-      <div class="langs">
-        <button type="button" class="ghost" data-lang="es">Español</button>
-        <button type="button" class="ghost" data-lang="en">English</button>
-        <button type="button" class="ghost" data-lang="pt">Português</button>
-        <button type="button" class="ghost" id="snd-btn"></button>
+      <h1>Sky Bounce</h1>
+      <div class="meta-pills">
+        <a class="meta-pill is-cat" href="/arcade-games/">Arcade Games</a>
+        <span class="meta-pill">Players: 1</span>
+        <span class="meta-pill">Free · Instant Browser Play</span>
+        
+        
       </div>
-      <p class="meta" id="title-meta"></p>
+    </div>
+  </div>
+
+  <p class="lead">Bounce Lumo the jelly drop higher and higher from the morning meadow all the way to space.</p>
+
+  <div class="info-grid">
+    <section class="info-card">
+      <h2>How to Play</h2>
+      <ul><li>Steer Lumo onto sturdy and moving platforms as you bounce automatically upward.</li><li>Hit spring pads and jet boosts to skyrocket past clouds into the stratosphere.</li><li>Wrap around the left and right edges of the screen to reach tricky ledges.</li></ul>
+    </section>
+    <section class="info-card">
+      <h2>Controls</h2>
+      <p>Left/Right arrows, A/D, or touch left/right side of the screen to steer Lumo mid-air.</p>
+    </section>
+  </div>
+
+  <section class="faq-section">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h3>Can I play Sky Bounce for free on mobile and desktop?</h3><p>Yes. Sky Bounce runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required.</p></div><div class="faq-item"><h3>Does Sky Bounce save my progress?</h3><p>Yes, Sky Bounce automatically saves your best scores, unlocked stages, and language preference locally in your browser.</p></div>
     </div>
   </section>
 
-  <section class="panel" id="s-help" hidden>
-    <h2 data-t="how_to_play"></h2>
-    <div class="help" id="help-body"></div>
-    <div class="row"><button class="pri" data-go="s-title" data-t="back"></button></div>
+  <section class="related-section" aria-labelledby="related-heading">
+    <h2 id="related-heading">More Games Like This</h2>
+    <div class="hall"><a class="cab" href="/steel-bastion/" data-search="steel bastion steel bastion break through walls and defend the reactor. roll out solo or team up online. arcade 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/steel-bastion.svg" alt="Steel Bastion" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-online">Online Multiplayer</span></div>
+    <div class="marquee"><h2>Steel Bastion</h2></div>
+  </div>
+  <div class="panel"><p>Break through walls and defend the reactor. Roll out solo or team up online.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/crater/" data-search="crater crater turn-based artillery tank battles across destructible hills, solo, pass-and-play, or online. arcade 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/crater.svg" alt="Crater" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-online">Online Multiplayer</span></div>
+    <div class="marquee"><h2>Crater</h2></div>
+  </div>
+  <div class="panel"><p>Turn-based artillery tank battles across destructible hills, solo, pass-and-play, or online.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/swarm/" data-search="swarm swarm twin-stick neon arena survival against alien waves, solo or 4-player online co-op. arcade 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/swarm.svg" alt="Swarm" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-online">Online Multiplayer</span></div>
+    <div class="marquee"><h2>Swarm</h2></div>
+  </div>
+  <div class="panel"><p>Twin-stick neon arena survival against alien waves, solo or 4-player online co-op.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/blast-maze/" data-search="blast maze blast maze drop bombs, blast through brick walls, clear 50 adventure stages or battle 4 players online. arcade 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/blast-maze.svg" alt="Blast Maze" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-online">Online Multiplayer</span></div>
+    <div class="marquee"><h2>Blast Maze</h2></div>
+  </div>
+  <div class="panel"><p>Drop bombs, blast through brick walls, clear 50 adventure stages or battle 4 players online.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/block-drop/" data-search="block drop block drop fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle. puzzle arcade">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/block-drop.svg" alt="Block Drop" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Block Drop</h2></div>
+  </div>
+  <div class="panel"><p>Fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/scribble-fist/" style="--lamp:#f3ecd8;--shell:#55555e;--ink:#1c1c21" data-search="scribble fist scribble fist ink stick-figure brawler on sketchbook platforms: punch for strength, kick for agility and beat 6 worlds. arcade">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/scribble-fist.svg" alt="Scribble Fist" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Scribble Fist</h2></div>
+  </div>
+  <div class="panel"><p>Ink stick-figure brawler on sketchbook platforms: punch for Strength, kick for Agility and beat 6 worlds.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a></div>
   </section>
+</main>
 
-  <section class="panel" id="s-pause" hidden>
-    <h2 data-t="pause"></h2>
-    <div class="btns">
-      <button class="pri" id="pause-resume" data-t="resume"></button>
-      <button id="pause-quit" data-t="quit"></button>
+<footer class="site-footer">
+  <div class="footer-cats"><a href="/puzzle-games/">Puzzle Games</a><a href="/card-games/">Card Games</a><a href="/board-games/">Board Games</a><a href="/math-games/">Math Games</a><a href="/arcade-games/">Arcade Games</a><a href="/sports-games/">Sports &amp; Racing</a><a href="/2-player-games/">2 Player Games</a><a href="/daily-games/">Daily Games</a></div>
+  <div class="footer-legal">
+    <span>© 2026 Bright Orbit Games</span>
+    <div class="footer-links">
+      <a href="/website-privacy.html">Privacy policy</a>
+      <button type="button" data-analytics-preferences hidden>Privacy choices</button>
     </div>
-  </section>
-
-  <section class="panel" id="s-over" hidden>
-    <h2 id="over-title"></h2>
-    <div class="stats">
-      <div class="stat"><b id="ov-h">0</b><span data-t="height"></span></div>
-      <div class="stat"><b id="ov-pts">0</b><span data-t="points"></span></div>
-      <div class="stat"><b id="ov-best">0</b><span data-t="best_lbl"></span></div>
-    </div>
-    <p class="rec" id="ov-rec"></p>
-    <div class="btns"><button class="pri big" id="over-again" data-t="again"></button><button id="over-menu" data-t="menu"></button></div>
-  </section>
-</div>
-<script>
-'use strict';
-/* =====================================================================
-   Sky Bounce · Salto al Cielo · Salto ao Céu — Bright Orbit Games
-   Saltos verticales sin fin. Un solo archivo, sin dependencias.
-   El bloque CORE (entre CORE-START y CORE-END) no usa el DOM: tools/bot.cjs lo ejecuta en Node.
-   ===================================================================== */
-
-/*CORE-START*/
-/* Pantalla lógica de 400 × 700. El eje y del mundo crece hacia arriba (px lógicos); 1 m = 10 px. */
-const LW = 400, LH = 700, BLOCK = 400;
-const GRAV = 900, JUMP_H = 220, SPRING_H = 600;
-const JUMP_V = Math.sqrt(2 * GRAV * JUMP_H), SPRING_V = Math.sqrt(2 * GRAV * SPRING_H);
-const MAXV = 300, ACC = 1400, BRAKE = 3600;          // horizontal: aceleración suave, freno rápido
-const ROCKET_T = 3, ROCKET_V = 300;                    // 3 s × 300 px/s ≈ 900 px
-const MAX_GAP = 170;
-const P_R = 14, LAND_TOL = 14, E_R = 22;               // radio del jugador, tolerancia al aterrizar, radio del nubarrón
-const FULL = 4000, ENEMY_FROM = 1200, ENEMY_EVERY = 400;   // metros
-const LANE_BELOW = 240, LANE_ABOVE = 60;               // ventana vertical alrededor de un nubarrón (px)
-
-function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function wrapX(x) { return ((x % LW) + LW) % LW; }
-/* Distancia horizontal con signo de a hacia b, por el lado más corto (los bordes dan la vuelta). */
-function wdx(a, b) { let d = b - a; d -= Math.round(d / LW) * LW; return d; }
-
-/* ---- Curva de dificultad (h en metros). Todas tienen tope. */
-function ramp(h, from, to) { return clamp01((h - from) / (to - from)); }
-function lateAt(h) { return ramp(h, 2500, FULL); }                                // 0 hasta 2500 m → 1 desde 4000 m
-function gapAt(h) { return 55 + 95 * ramp(h, 1200, FULL); }                       // paso del camino seguro: 55 → 150 px
-function widthAt(h) { return 150 - 90 * ramp(h, 1800, FULL); }                    // ancho: 150 → 60 px
-function movingAt(h) { return h < 500 ? 0 : 0.10 + 0.10 * ramp(h, 500, FULL) + 0.30 * lateAt(h); }
-function movingSpeedAt(h) { return 40 + 50 * ramp(h, 500, FULL); }                // tope de la tirada: 40 → 90 px/s
-function fragileAt(h) { return h < 1000 ? 0 : 0.30 * ramp(h, 1000, FULL); }       // 0 % → 30 %
-function cloudAt(h) { return h < 1500 ? 0 : 0.10 + 0.20 * ramp(h, 1500, FULL); }  // solo entre las extra
-function extrasAt(h) { return 3 - 1.7 * lateAt(h); }                              // plataformas extra por bloque
-function maxDxAt(h) { return 60 + 120 * lateAt(h); }                              // paso lateral máximo del camino seguro
-function camOffAt(h) { return 440 - 220 * lateAt(h); }                            // altura de Lumo sobre el borde inferior: más margen para caer al principio
-
-const G = {
-  seed: 1, rng: Math.random, plats: [], free: [], enemies: [], pid: 0,
-  p: null, camY: 0, maxY: 0, kills: 0, input: 0, time: 0,
-  nextBlock: 0, path: { x: 200, y: 0 }, lane: null, nextEnemyY: 0, nextItemY: 0,
-  combo: 0, lastBounceY: 0, over: false, deathT: 0, cause: '', god: false, keep: false,
-  fx() { /* sonido y partículas: lo pone la parte del navegador */ },
-};
-function rf(a, b) { return a + (b - a) * G.rng(); }
-
-function makePlat(type, x, y, w) {
-  const q = G.free.pop() || {};
-  q.type = type; q.x0 = x; q.x = x; q.y = y; q.w = w; q.solid = true; q.path = false;
-  q.off = 0; q.dir = 1; q.spd = 0; q.amp = 0; q.spring = false; q.springOff = 0; q.springT = 0;
-  q.item = null; q.taken = false; q.fade = -1; q.brk = -1; q.id = ++G.pid;
-  G.plats.push(q); return q;
-}
-function setMoving(q, h) {
-  q.amp = rf(50, 110); q.spd = rf(40, movingSpeedAt(h)); q.dir = G.rng() < 0.5 ? 1 : -1;
-  q.off = rf(-q.amp, q.amp); q.x = wrapX(q.x0 + q.off);
-}
-function spawnEnemy(x, y, amp, spd) {
-  const e = { x0: x, x, y, amp, spd, off: 0, dir: 1, alive: true, dying: -1, t: 0 };
-  G.enemies.push(e); return e;
-}
-
-/* Camino seguro: una cadena de plataformas permanentes (normales o móviles) con paso ≤ 170 px. Se genera por delante de los bloques. */
-function pathNode() {
-  const P = G.path, h = P.y / 10;
-  const gap = Math.min(MAX_GAP, Math.max(40, gapAt(h) * rf(0.85, 1.1)));
-  const y = P.y + gap, hy = y / 10;
-  if (!G.lane && hy >= ENEMY_FROM && y >= G.nextEnemyY - LANE_BELOW) {
-    /* Nubarrón: el camino sigue por un «carril» y el nubarrón queda a un costado, a 165–200 px. */
-    const ey = y + LANE_BELOW, moving = G.rng() < 0.5;
-    const span = widthAt(hy) / 2 + LAND_TOL + (moving ? 30 : 0) + E_R + P_R;   // alcance de choque
-    const side = rf(Math.max(165, span + 12), 200);
-    G.lane = { x: P.x, ey, j: Math.min(40, side - span - 2) };                  // j: cuánto puede zigzaguear el carril
-    spawnEnemy(wrapX(P.x + (G.rng() < 0.5 ? -1 : 1) * side), ey, moving ? 30 : 0, moving ? 20 : 0);
-  }
-  const inLane = !!G.lane && y <= G.lane.ey + LANE_ABOVE;
-  let x, type = 'normal';
-  if (inLane) x = wrapX(G.lane.x + rf(-1, 1) * G.lane.j);
-  else {
-    if (G.lane) { G.nextEnemyY = G.lane.ey + ENEMY_EVERY * 10 * rf(0.6, 1.4); G.lane = null; }
-    x = wrapX(P.x + rf(-1, 1) * maxDxAt(hy));
-    if (G.rng() < movingAt(hy)) type = 'moving';        // nada que se gaste (frágiles, nubes) en el camino seguro
-  }
-  const q = makePlat(type, x, y, widthAt(hy)); q.path = true;
-  if (type === 'moving') setMoving(q, hy);
-  if (type === 'normal' && !inLane) {
-    if (hy >= 20 && y < G.nextEnemyY - 700 && G.rng() < 0.05) { q.spring = true; q.springOff = rf(-1, 1) * (q.w / 2 - 14); }
-    else if (y >= G.nextItemY) { q.item = hy < ENEMY_FROM - 100 ? 'rocket' : (G.rng() < 0.55 ? 'bubble' : 'rocket'); G.nextItemY = y + rf(1800, 3200); }
-  }
-  P.x = x; P.y = y;
-}
-/* ¿Choca con otra plataforma cercana? (solo mira las últimas creadas) */
-function overlaps(x, y, w, type) {
-  const a = G.plats;
-  for (let i = a.length - 1, n = 0; i >= 0 && n < 80; i--, n++) {
-    const q = a[i];
-    if (Math.abs(q.y - y) >= 28) continue;
-    if (q.type === 'moving' || type === 'moving' || q.type === 'ground') return true;
-    if (Math.abs(wdx(q.x, x)) < (q.w + w) / 2 + 12) return true;
-  }
-  return false;
-}
-/* ¿Pondría una plataforma en el pasillo de un nubarrón? Tiene que quedar a distancia de choque más margen. */
-function enemyBlocks(x, y, w, amp) {
-  const a = G.enemies;
-  for (let i = a.length - 1, n = 0; i >= 0 && n < 4; i--, n++) {
-    const e = a[i];
-    if (y < e.y - LANE_BELOW - 10 || y > e.y + LANE_ABOVE + 10) continue;
-    if (Math.abs(wdx(x, e.x)) < amp + w / 2 + LAND_TOL + e.amp + E_R + P_R + 10) return true;
-  }
-  return false;
-}
-function genBlock(b) {
-  const by = b * BLOCK, h = by / 10;
-  while (G.path.y < by + BLOCK + 300) pathNode();
-  const ne = extrasAt(h);
-  const n = Math.floor(ne) + (G.rng() < ne % 1 ? 1 : 0);
-  let pfx = 0;
-  const share = fragileAt(h);
-  if (share > 0) pfx = Math.min(0.6, share * (BLOCK / gapAt(h) + ne) / ne);  // para que el total de frágiles sea `share`
-  for (let i = 0; i < n; i++) {
-    for (let t = 0; t < 6; t++) {
-      const y = by + rf(8, BLOCK - 8); if (y < 40) continue;
-      const hy = y / 10, w = widthAt(hy), x = rf(0, LW);
-      const pm = movingAt(hy), r = G.rng();
-      let type = 'normal';
-      if (r < pfx) type = 'fragile'; else if (r < pfx + cloudAt(hy)) type = 'cloud'; else if (r < pfx + cloudAt(hy) + pm) type = 'moving';
-      if (overlaps(x, y, w, type)) continue;
-      if (enemyBlocks(x, y, w, type === 'moving' ? 110 : 0)) continue;
-      const q = makePlat(type, x, y, w);
-      if (type === 'moving') setMoving(q, hy);
-      break;
-    }
-  }
-}
-function genUpTo(y) { while (G.nextBlock * BLOCK < y) genBlock(G.nextBlock++); }
-
-function newWorld(seed, startM) {
-  G.seed = (seed === undefined || seed === null) ? (Math.random() * 4294967296) >>> 0 : seed >>> 0;
-  G.rng = mulberry32(G.seed);
-  while (G.plats.length) G.free.push(G.plats.pop());
-  G.enemies.length = 0;
-  G.path = { x: 200, y: 0 }; G.lane = null; G.nextBlock = 0;
-  G.nextEnemyY = ENEMY_FROM * 10 + rf(0, 1500); G.nextItemY = 600;
-  const g = makePlat('ground', 200, 0, LW); g.path = true;
-  G.p = { x: 200, y: 0, vx: 0, vy: JUMP_V, prevY: 0, face: 1, rocket: 0, bubble: false, invul: 0, squash: 0, dead: false, spin: 0 };
-  G.camY = -60; G.maxY = 0; G.kills = 0; G.time = 0; G.combo = 0; G.lastBounceY = 0;
-  G.over = false; G.deathT = 0; G.cause = ''; G.input = 0;
-  genUpTo(G.camY + 1900);
-  if (startM > 0) {
-    genUpTo(startM * 10 + 1900);
-    let best = null;
-    for (const q of G.plats) if (q.path && q.type === 'normal' && q.y >= startM * 10 && (!best || q.y < best.y)) best = q;
-    if (best) {
-      G.p.x = best.x; G.p.y = best.y; G.p.prevY = best.y; G.lastBounceY = best.y;
-      G.camY = best.y - 200; G.maxY = best.y; cleanup();
-    }
-  }
-}
-function heightM() { return Math.floor(G.maxY / 10); }
-function score() { return heightM() + 50 * G.kills; }
-
-function cleanup() {
-  if (G.keep) return;
-  const lim = G.camY - 260;
-  for (let i = G.plats.length - 1; i >= 0; i--) { const q = G.plats[i]; if (q.y < lim) { G.plats.splice(i, 1); G.free.push(q); } }
-  for (let i = G.enemies.length - 1; i >= 0; i--) if (G.enemies[i].y < lim) G.enemies.splice(i, 1);
-}
-function updateWorld(dt) {
-  for (const q of G.plats) {
-    if (q.type === 'moving') {
-      q.off += q.dir * q.spd * dt;
-      if (q.off > q.amp) { q.off = q.amp; q.dir = -1; } else if (q.off < -q.amp) { q.off = -q.amp; q.dir = 1; }
-      q.x = wrapX(q.x0 + q.off);
-    }
-    if (q.fade > 0) { q.fade -= dt; if (q.fade <= 0) { q.fade = 0; q.solid = false; } }
-    if (q.brk >= 0) q.brk += dt;
-    if (q.springT > 0) q.springT -= dt;
-  }
-  for (const e of G.enemies) {
-    e.t += dt;
-    if (e.dying >= 0) e.dying += dt;
-    if (e.amp > 0) {
-      e.off += e.dir * e.spd * dt;
-      if (e.off > e.amp) { e.off = e.amp; e.dir = -1; } else if (e.off < -e.amp) { e.off = -e.amp; e.dir = 1; }
-      e.x = wrapX(e.x0 + e.off);
-    }
-  }
-}
-function land(q) {
-  const p = G.p;
-  p.y = q.y; p.squash = 0.18;
-  let kind = 'bounce';
-  if (q.spring && Math.abs(wdx(wrapX(q.x + q.springOff), p.x)) <= 20) { p.vy = SPRING_V; kind = 'spring'; q.springT = 0.3; }
-  else p.vy = JUMP_V;
-  if (q.y > G.lastBounceY + 1) G.combo = Math.min(G.combo + 1, 16); else G.combo = 0;
-  G.lastBounceY = q.y;
-  G.fx(kind, q);
-  if (q.type === 'fragile') { q.solid = false; q.brk = 0; G.fx('break', q); }
-  else if (q.type === 'cloud' && q.fade < 0) q.fade = 1.0;
-}
-function killEnemy(e, pts) {
-  e.alive = false; e.dying = 0;
-  if (pts) G.kills++;
-  G.fx('stomp', e, pts);
-}
-function die(cause) {
-  const p = G.p; if (p.dead) return;
-  p.dead = true; G.cause = cause; G.deathT = 0; p.rocket = 0;
-  if (cause === 'enemy') p.vy = 250;
-  G.fx(cause === 'enemy' ? 'hit' : 'fall');
-}
-function step(dt) {
-  G.time += dt;
-  updateWorld(dt);
-  const p = G.p;
-  if (p.dead) {
-    p.vy -= GRAV * dt; p.y += p.vy * dt; p.spin += dt * 7; G.deathT += dt;
-    if (G.deathT > 0.9 && !G.over) G.over = true;
-    return;
-  }
-  /* horizontal: acelera suave hasta 300 px/s y frena rápido al soltar */
-  const inp = G.input < -1 ? -1 : G.input > 1 ? 1 : G.input;
-  const target = inp * MAXV;
-  const rate = (Math.abs(target) > Math.abs(p.vx) && (p.vx === 0 || Math.sign(target) === Math.sign(p.vx))) ? ACC : BRAKE;
-  if (p.vx < target) p.vx = Math.min(target, p.vx + rate * dt); else p.vx = Math.max(target, p.vx - rate * dt);
-  p.x = wrapX(p.x + p.vx * dt);
-  if (Math.abs(p.vx) > 20) p.face = Math.sign(p.vx);
-  p.prevY = p.y;
-  if (p.rocket > 0) {
-    p.rocket -= dt;
-    p.vy += (ROCKET_V - p.vy) * Math.min(1, dt * 6);
-    if (p.rocket <= 0) { p.rocket = 0; p.vy = Math.max(p.vy, 620); p.invul = 0.7; }
-  } else p.vy -= GRAV * dt;
-  p.y += p.vy * dt;
-  if (p.invul > 0) p.invul -= dt;
-  if (p.squash > 0) p.squash = Math.max(0, p.squash - dt);
-  /* aterrizar: solo cayendo y desde arriba (desde abajo se atraviesan) */
-  if (p.rocket <= 0 && p.vy < 0) {
-    let best = null;
-    for (const q of G.plats) {
-      if (!q.solid) continue;
-      if (p.prevY >= q.y && p.y <= q.y && Math.abs(wdx(q.x, p.x)) <= q.w / 2 + LAND_TOL && (!best || q.y > best.y)) best = q;
-    }
-    if (best) land(best);
-  }
-  /* mejoras */
-  for (const q of G.plats) {
-    if (!q.item || q.taken) continue;
-    const dx = wdx(q.x, p.x), dy = (p.y + 16) - (q.y + 20);
-    if (dx * dx + dy * dy < 30 * 30) {
-      q.taken = true;
-      if (q.item === 'rocket') { p.rocket = ROCKET_T; G.fx('rocket', q); }
-      else { p.bubble = true; G.fx('bubble', q); }
-    }
-  }
-  /* nubarrones */
-  for (const e of G.enemies) {
-    if (!e.alive) continue;
-    const dx = wdx(e.x, p.x), dy = (p.y + 16) - e.y, rr = E_R + P_R;
-    if (dx * dx + dy * dy >= rr * rr) continue;
-    if (p.rocket > 0) { killEnemy(e, true); continue; }
-    if (p.vy < 0 && (p.prevY + 16) - e.y > 4) { killEnemy(e, true); p.vy = JUMP_V; p.squash = 0.18; G.lastBounceY = p.y; continue; }
-    if (p.invul > 0) continue;
-    if (p.bubble) { p.bubble = false; p.invul = 1; killEnemy(e, false); G.fx('pop', e); continue; }
-    if (G.god) continue;
-    die('enemy'); return;
-  }
-  G.camY = Math.max(G.camY, p.y - camOffAt(heightM()));
-  if (p.y > G.maxY) G.maxY = p.y;
-  if (p.y < G.camY - 60) {
-    if (G.god) { p.y = G.camY - 60; p.vy = SPRING_V * 0.8; G.fx('spring', null); }
-    else die('fall');
-  }
-  genUpTo(G.camY + 1900);
-  cleanup();
-}
-/*CORE-END*/
-
-const $ = id => document.getElementById(id);
-function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
-const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-let TOUCH = false;
-try { TOUCH = matchMedia('(pointer: coarse)').matches; } catch (e) { /* nada */ }
-
-/* ============================================================ textos */
-const LANGS = ['es', 'en', 'pt'];
-const STR = {
-  es: {
-    doc_title: 'Salto al Cielo', title_a: 'Salto', title_b: 'al Cielo',
-    tagline: 'Rebota con Lumo desde la pradera hasta las estrellas.',
-    tap_to_play: 'Tocar para jugar', how_to_play: 'Cómo se juega', back: 'Volver',
-    sound_on: '🔊 Sonido', sound_off: '🔇 Sin sonido', tilt_on: 'Inclinar: sí', tilt_off: 'Inclinar: no',
-    back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Seguir', quit: 'Salir al menú', again: 'Otra vez', menu: 'Menú',
-    height: 'Altura', points: 'Puntos', best_lbl: 'Récord', meta: 'Récord: {0} puntos · {1} m',
-    hud_best: 'Récord {0} m', your_best: 'tu récord', new_record: '¡Nuevo récord!', test_game: 'Partida de prueba: no guarda récord',
-    over_fall: '¡Caíste!', over_enemy: '¡Un nubarrón!', pu_rocket: '¡Cohete!', pu_bubble: '¡Burbuja!',
-    h_goal: 'Objetivo', help_goal: 'Lumo rebota solo: llévalo lo más alto que puedas sin caer por debajo de la pantalla. Los bordes dan la vuelta. Salta encima de los nubarrones para eliminarlos; no los toques de costado ni desde abajo.',
-    h_items: 'Mejoras', help_items: 'Cohete: te sube sin peligro. Burbuja: te protege de un nubarrón.',
-    h_touch: 'Pantalla táctil y ratón', help_touch: 'Mantén apretada la mitad izquierda o derecha de la pantalla. En el menú puedes activar «Inclinar» para moverlo inclinando el teléfono.',
-    h_kb: 'Teclado', help_kb: '← → o A D · P pausa · M sonido',
-    h_pad: 'Mando', help_pad: 'Stick o cruceta · Start pausa',
-  },
-  en: {
-    doc_title: 'Sky Bounce', title_a: 'Sky', title_b: 'Bounce',
-    tagline: 'Bounce with Lumo from the meadow up to the stars.',
-    tap_to_play: 'Tap to play', how_to_play: 'How to play', back: 'Back',
-    sound_on: '🔊 Sound', sound_off: '🔇 Muted', tilt_on: 'Tilt: on', tilt_off: 'Tilt: off',
-    back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause',
-    pause: 'Paused', resume: 'Resume', quit: 'Quit to menu', again: 'Again', menu: 'Menu',
-    height: 'Height', points: 'Points', best_lbl: 'Best', meta: 'Best: {0} points · {1} m',
-    hud_best: 'Best {0} m', your_best: 'your best', new_record: 'New best!', test_game: 'Test game: score not saved',
-    over_fall: 'You fell!', over_enemy: 'A storm cloud!', pu_rocket: 'Rocket!', pu_bubble: 'Bubble!',
-    h_goal: 'Goal', help_goal: 'Lumo bounces on its own: take it as high as you can without falling off the bottom of the screen. The sides wrap around. Land on storm clouds to clear them; don’t touch them from the side or from below.',
-    h_items: 'Power-ups', help_items: 'Rocket: lifts you up safely. Bubble: protects you from one storm cloud.',
-    h_touch: 'Touch and mouse', help_touch: 'Hold the left or right half of the screen. In the menu you can turn on “Tilt” to steer by tilting your phone.',
-    h_kb: 'Keyboard', help_kb: '← → or A D · P pause · M sound',
-    h_pad: 'Gamepad', help_pad: 'Stick or D-pad · Start pauses',
-  },
-  pt: {
-    doc_title: 'Salto ao Céu', title_a: 'Salto', title_b: 'ao Céu',
-    tagline: 'Quique com Lumo do campo até as estrelas.',
-    tap_to_play: 'Toque para jogar', how_to_play: 'Como jogar', back: 'Voltar',
-    sound_on: '🔊 Som', sound_off: '🔇 Sem som', tilt_on: 'Inclinar: sim', tilt_off: 'Inclinar: não',
-    back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Continuar', quit: 'Sair para o menu', again: 'De novo', menu: 'Menu',
-    height: 'Altura', points: 'Pontos', best_lbl: 'Recorde', meta: 'Recorde: {0} pontos · {1} m',
-    hud_best: 'Recorde {0} m', your_best: 'seu recorde', new_record: 'Novo recorde!', test_game: 'Partida de teste: não salva recorde',
-    over_fall: 'Você caiu!', over_enemy: 'Uma nuvem de tempestade!', pu_rocket: 'Foguete!', pu_bubble: 'Bolha!',
-    h_goal: 'Objetivo', help_goal: 'Lumo quica sozinho: leve-o o mais alto que puder sem cair pela parte de baixo da tela. As laterais dão a volta. Pule em cima das nuvens de tempestade para eliminá-las; não encoste nelas de lado nem por baixo.',
-    h_items: 'Itens', help_items: 'Foguete: sobe você sem perigo. Bolha: protege você de uma nuvem de tempestade.',
-    h_touch: 'Tela de toque e mouse', help_touch: 'Mantenha pressionada a metade esquerda ou direita da tela. No menu dá para ativar «Inclinar» e mover inclinando o celular.',
-    h_kb: 'Teclado', help_kb: '← → ou A D · P pausa · M som',
-    h_pad: 'Controle', help_pad: 'Analógico ou direcional · Start pausa',
-  },
-};
-/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
-   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
-   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
-   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
-const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
-const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
-const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
-function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('skybounce-lang'); if (LANGS.includes(saved)) return saved;
-  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-  if (TZ_ES.test(tz)) return 'es';
-  if (TZ_PT.test(tz)) return 'pt';
-  if (TZ_EN.test(tz)) return 'en';
-  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
-  return 'en';
-}
-let LANG = detectLang();
-function tr(k, ...a) {
-  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
-  a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
-  return s;
-}
-const fmt = n => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : 'es-ES');
-
-const PROG = {
-  best: Math.max(0, parseInt(store('skybounce-best'), 10) || 0),
-  bestH: Math.max(0, parseInt(store('skybounce-besth'), 10) || 0),
-};
-function saveProg() { store('skybounce-best', String(PROG.best)); store('skybounce-besth', String(PROG.bestH)); }
-
-/* ============================================================ sonido (suave: senoidales y triangulares, volumen ~0,25) */
-const VOL = 0.25;
-const sfx = {
-  ctx: null, out: null, muted: store('skybounce-mute') === '1',
-  unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try {
-      this.ctx = new AC();
-      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : VOL; this.out.connect(this.ctx.destination);
-    } catch (e) { this.ctx = null; }
-  },
-  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('skybounce-mute', m ? '1' : '0'); updateSoundBtn(); },
-  tone(f, d, type, v, at, f2) {
-    const c = this.ctx; if (!c || this.muted) return;
-    try {
-      const t = c.currentTime + (at || 0);
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + Math.min(0.015, d * 0.3));
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.03);
-    } catch (e) { /* sin audio */ }
-  },
-  bounce(combo) { const f = 330 * Math.pow(2, Math.min(combo, 12) / 24); this.tone(f, 0.09, 'sine', 0.08, 0, f * 1.45); },
-  play(n) {
-    if (!this.ctx || this.muted) return;
-    switch (n) {
-      case 'spring': this.tone(280, 0.3, 'triangle', 0.07, 0, 1100); this.tone(560, 0.22, 'sine', 0.04, 0.05, 1500); break;
-      case 'break': this.tone(260, 0.12, 'triangle', 0.06, 0, 140); this.tone(190, 0.14, 'sine', 0.06, 0.05, 110); break;
-      case 'rocket': this.tone(200, 0.55, 'triangle', 0.06, 0, 700); this.tone(400, 0.6, 'sine', 0.04, 0.1, 900); break;
-      case 'stomp': this.tone(520, 0.08, 'sine', 0.08, 0, 300); this.tone(780, 0.14, 'sine', 0.06, 0.06, 1170); break;
-      case 'bubble': this.tone(880, 0.1, 'sine', 0.05, 0, 1320); this.tone(1320, 0.12, 'sine', 0.04, 0.07, 1760); break;
-      case 'pop': this.tone(1200, 0.07, 'sine', 0.06, 0, 500); break;
-      case 'fall': this.tone(620, 0.9, 'sine', 0.08, 0, 140); break;
-      case 'hit': this.tone(300, 0.2, 'triangle', 0.07, 0, 120); this.tone(520, 0.9, 'sine', 0.06, 0.15, 130); break;
-      case 'record': [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.06, i * 0.09)); break;
-      case 'click': this.tone(700, 0.04, 'sine', 0.04); break;
-    }
-  },
-};
-
-/* ============================================================ partículas y textos flotantes (reservas fijas) */
-const PARTS = []; for (let i = 0; i < 90; i++) PARTS.push({ life: 0, x: 0, y: 0, vx: 0, vy: 0, max: 1, col: '#fff', r: 2 });
-let partI = 0;
-function part(x, y, vx, vy, life, col, r) {
-  const q = PARTS[partI]; partI = (partI + 1) % PARTS.length;
-  q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.life = q.max = life; q.col = col; q.r = r;
-}
-function burst(x, y, col, n, sp) { n = REDUCED ? Math.ceil(n / 3) : n; for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = sp * (0.4 + Math.random() * 0.6); part(x, y, Math.cos(a) * s, Math.sin(a) * s * 0.6 + 40, 0.35 + Math.random() * 0.25, col, 2 + Math.random() * 1.5); } }
-function updateParts(dt) { for (const q of PARTS) { if (q.life <= 0) continue; q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy -= 500 * dt; } }
-const POPS = []; for (let i = 0; i < 4; i++) POPS.push({ life: 0, x: 0, y: 0, txt: '' });
-let popI = 0;
-function popup(txt, x, y) { const q = POPS[popI]; popI = (popI + 1) % POPS.length; q.txt = txt; q.x = x; q.y = y; q.life = 1.1; }
-function updatePops(dt) { for (const q of POPS) if (q.life > 0) { q.life -= dt; q.y += 40 * dt; } }
-
-const PCOL = { normal: '#58C35A', moving: '#3F96F0', fragile: '#B0773F', cloud: '#FFFFFF', ground: '#6FCB5A' };
-G.fx = (n, a, b) => {
-  switch (n) {
-    case 'bounce': sfx.bounce(G.combo); if (a) burst(G.p.x, a.y, PCOL[a.type] || '#fff', 5, 90); break;
-    case 'spring': sfx.play('spring'); burst(G.p.x, G.p.y, '#FFD23F', 8, 140); break;
-    case 'break': sfx.play('break'); break;
-    case 'rocket': sfx.play('rocket'); popup(tr('pu_rocket'), G.p.x, G.p.y + 50); break;
-    case 'bubble': sfx.play('bubble'); popup(tr('pu_bubble'), G.p.x, G.p.y + 50); break;
-    case 'pop': sfx.play('pop'); burst(G.p.x, G.p.y + 16, '#BFF3FF', 10, 160); break;
-    case 'stomp': sfx.play('stomp'); burst(a.x, a.y, '#8C84A8', 10, 150); if (b) popup('+50', a.x, a.y + 24); break;
-    case 'fall': sfx.play('fall'); break;
-    case 'hit': sfx.play('hit'); break;
-  }
-};
-
-/* ============================================================ entrada */
-const KEYS = { left: false, right: false };
-const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-const PTRS = new Map(); let ptrOrder = 0;
-const tilt = { on: store('skybounce-tilt') === '1', v: 0 };
-let padX = 0, steerOverride = null;
-function readInput() {
-  if (steerOverride !== null) return steerOverride;
-  let v = 0, newest = -1;
-  for (const s of PTRS.values()) if (s.o > newest) { newest = s.o; v = s.side; }
-  if (newest >= 0) return v;
-  v = (KEYS.right ? 1 : 0) - (KEYS.left ? 1 : 0);
-  if (v) return v;
-  if (padX) return padX;
-  return tilt.on ? tilt.v : 0;
-}
-addEventListener('keydown', e => {
-  sfx.unlock();
-  if (e.code === 'KeyM') { sfx.setMuted(!sfx.muted); return; }
-  if ((e.code === 'KeyP' || e.code === 'Escape') && G.screen === 'play' && !G.p.dead) { e.preventDefault(); togglePause(); return; }
-  const d = KEYMAP[e.code];
-  if (!d) return;
-  if (G.screen === 'title' && !$('s-title').hidden && !$('ov').hidden) { e.preventDefault(); KEYS[d] = true; startGame(); return; }
-  if (G.screen === 'play') { e.preventDefault(); KEYS[d] = true; }
-});
-addEventListener('keyup', e => { const d = KEYMAP[e.code]; if (d) KEYS[d] = false; });
-addEventListener('blur', () => { KEYS.left = KEYS.right = false; PTRS.clear(); autoPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-function autoPause() { if (G.screen === 'play' && G.p && !G.p.dead && !G.paused) togglePause(); }
-
-const cv = $('c');
-const ctx = cv.getContext('2d');
-cv.addEventListener('pointerdown', e => {
-  sfx.unlock();
-  if (G.screen !== 'play' || G.paused || !$('ov').hidden) return;
-  e.preventDefault();
-  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
-  PTRS.set(e.pointerId, { side: e.clientX < W / 2 ? -1 : 1, o: ptrOrder++ });
-});
-cv.addEventListener('pointermove', e => { const s = PTRS.get(e.pointerId); if (s) s.side = e.clientX < W / 2 ? -1 : 1; });
-for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(ev, e => PTRS.delete(e.pointerId));
-cv.addEventListener('contextmenu', e => e.preventDefault());
-
-addEventListener('deviceorientation', e => {
-  if (!tilt.on) return;
-  let a = e.gamma || 0;
-  const ang = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
-  if (ang === 90) a = e.beta || 0; else if (ang === -90 || ang === 270) a = -(e.beta || 0);
-  tilt.v = Math.abs(a) < 3 ? 0 : Math.max(-1, Math.min(1, (a - Math.sign(a) * 3) / 17));
-});
-function setTilt(on) { tilt.on = on; tilt.v = 0; store('skybounce-tilt', on ? '1' : '0'); updateTiltBtn(); }
-$('tilt-btn').addEventListener('click', () => {
-  sfx.unlock(); sfx.play('click');
-  if (tilt.on) { setTilt(false); return; }
-  const DOE = window.DeviceOrientationEvent;
-  if (DOE && typeof DOE.requestPermission === 'function') {
-    DOE.requestPermission().then(r => { if (r === 'granted') setTilt(true); }).catch(() => { /* sin permiso */ });
-  } else setTilt(true);
-});
-
-/* mando: stick o cruceta para moverse; en los menús, cruceta + A / B */
-let padPrev = {};
-function pollPads() {
-  const list = navigator.getGamepads ? Array.from(navigator.getGamepads() || []).filter(p => p && p.connected) : [];
-  padX = 0;
-  if (!list.length) { padPrev = {}; return; }
-  const now = {};
-  for (const pd of list) {
-    const b = i => pd.buttons[i] && pd.buttons[i].pressed;
-    const ax = pd.axes[0] || 0, ay = pd.axes[1] || 0;
-    if (b(14)) padX = -1; else if (b(15)) padX = 1; else if (Math.abs(ax) > 0.25) padX = Math.max(-1, Math.min(1, (ax - Math.sign(ax) * 0.25) / 0.6));
-    if (b(12) || ay < -0.55) now.up = 1; if (b(13) || ay > 0.55) now.down = 1;
-    if (b(14) || ax < -0.55) now.left = 1; if (b(15) || ax > 0.55) now.right = 1;
-    if (b(0)) now.a = 1; if (b(1)) now.b = 1; if (b(9)) now.start = 1;
-  }
-  const edge = k => now[k] && !padPrev[k];
-  if (edge('start') && G.screen === 'play' && !G.p.dead) togglePause();
-  if (!$('ov').hidden) {
-    const sec = Array.from($('ov').querySelectorAll('section')).find(s => !s.hidden);
-    if (sec) {
-      const items = Array.from(sec.querySelectorAll('button')).filter(el => !el.disabled && el.offsetParent !== null);
-      const i = items.indexOf(document.activeElement);
-      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
-      if (edge('a')) { sfx.unlock(); if (items.includes(document.activeElement)) document.activeElement.click(); else if (sec.id === 's-title') startGame(); }
-      if (edge('b')) { const back = sec.querySelector('[data-go="s-title"], #pause-resume, #over-menu'); if (back) back.click(); }
-    }
-  }
-  padPrev = now;
-}
-
-/* ============================================================ vista */
-const V = { s: 1, ox: 0, by: 0, sa: { t: 0, r: 0, b: 0, l: 0 } };
-let dpr = 1, W = 0, H = 0;
-function layout() {
-  dpr = Math.min(2, window.devicePixelRatio || 1);
-  W = innerWidth; H = innerHeight;
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  const cs = getComputedStyle($('sa'));
-  V.sa = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
-  V.s = Math.min((W - V.sa.l - V.sa.r) / LW, (H - V.sa.t - V.sa.b) / LH);
-  V.ox = V.sa.l + (W - V.sa.l - V.sa.r - LW * V.s) / 2;
-  V.by = H - V.sa.b;
-}
-addEventListener('resize', layout);
-
-/* ============================================================ dibujo */
-/* Cielo según la altura: amanecer en la pradera → día → atardecer → estratósfera → espacio (cada 1000 m). */
-const SKY = [
-  [0, [126, 196, 240], [255, 211, 165]],
-  [1000, [72, 160, 238], [196, 232, 255]],
-  [2000, [92, 76, 158], [255, 154, 107]],
-  [3000, [27, 31, 94], [90, 76, 154]],
-  [4000, [5, 6, 15], [20, 26, 58]],
-];
-function mix(a, b, t) { return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * t) + ',' + Math.round(a[1] + (b[1] - a[1]) * t) + ',' + Math.round(a[2] + (b[2] - a[2]) * t) + ')'; }
-function skyAt(m) {
-  let i = 0; while (i < SKY.length - 2 && m >= SKY[i + 1][0]) i++;
-  const a = SKY[i], b = SKY[i + 1], t = clamp01((m - a[0]) / (b[0] - a[0]));
-  return [mix(a[1], b[1], t), mix(a[2], b[2], t)];
-}
-const DECO = []; for (let i = 0; i < 8; i++) DECO.push({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 0.8, f: 0.12 + Math.random() * 0.2 });
-const STARS = []; for (let i = 0; i < 90; i++) STARS.push({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.4, p: Math.random() * 6 });
-let titleT = 0;
-function puff(x, y, s) {
-  ctx.beginPath();
-  ctx.arc(x - 22 * s, y, 14 * s, 0, 6.283); ctx.arc(x, y - 8 * s, 20 * s, 0, 6.283); ctx.arc(x + 22 * s, y, 15 * s, 0, 6.283);
-  ctx.rect(x - 22 * s, y, 44 * s, 14 * s);
-  ctx.fill();
-}
-function drawSky(camY) {
-  const m = camY / 10, c = skyAt(m);
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const sa = clamp01((m - 2400) / 1400);
-  if (sa > 0) {
-    ctx.fillStyle = '#FFFFFF';
-    for (const s of STARS) {
-      const y = ((s.y * H + camY * V.s * 0.04) % H + H) % H;
-      ctx.globalAlpha = sa * (REDUCED ? 0.8 : 0.55 + 0.45 * Math.sin(titleT * 2 + s.p));
-      ctx.fillRect(s.x * W, y, s.r, s.r);
-    }
-    ctx.globalAlpha = 1;
-  }
-  const ca = 1 - clamp01((m - 2600) / 900);
-  if (ca > 0) {
-    const cyc = H * 1.6;
-    ctx.fillStyle = '#FFFFFF';
-    for (const d of DECO) {
-      const y = ((d.y * cyc + camY * V.s * d.f) % cyc + cyc) % cyc - H * 0.3;
-      ctx.globalAlpha = ca * 0.35; puff(d.x * W, y, d.s * V.s * 1.3);
-    }
-    ctx.globalAlpha = 1;
-  }
-}
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-const SY = y => -(y - G.camY);
-/* Dibuja algo en x y, si toca un borde, también en su copia del otro lado. */
-function wrapDraw(x, half, fn, a) { fn(x, a); if (x - half < 0) fn(x + LW, a); if (x + half > LW) fn(x - LW, a); }
-const PLT = {
-  normal: ['#58C35A', '#2F8A3C', '#B4F5A8'], moving: ['#3F96F0', '#1F5FB0', '#B4DBFF'], fragile: ['#B0773F', '#6E4420', '#E6B985'],
-};
-function drawPlat(x, q) {
-  const y = SY(q.y), w = q.w, x0 = x - w / 2;
-  if (q.type === 'cloud') {
-    ctx.globalAlpha = q.fade >= 0 ? Math.max(0, Math.min(1, q.fade / 0.6)) : 1;
-    ctx.fillStyle = '#C9D6EA'; rr(x0, y + 4, w, 12, 6); ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    const n = Math.max(3, Math.round(w / 24)), st = w / n;
-    ctx.beginPath(); for (let i = 0; i < n; i++) ctx.arc(x0 + st * (i + 0.5), y + 4, st * 0.62, 0, 6.283); ctx.fill();
-    rr(x0, y + 2, w, 11, 5); ctx.fill();
-    ctx.globalAlpha = 1; return;
-  }
-  if (q.type === 'fragile' && q.brk >= 0) {
-    const t = q.brk; if (t > 0.6) return;
-    ctx.globalAlpha = 1 - t / 0.6; ctx.fillStyle = PLT.fragile[0];
-    for (const s of [-1, 1]) {
-      ctx.save(); ctx.translate(x + s * w / 4 + s * t * 40, y + 7 + t * t * 500); ctx.rotate(s * t * 1.5);
-      rr(-w / 4, -7, w / 2 - 2, 14, 5); ctx.fill(); ctx.restore();
-    }
-    ctx.globalAlpha = 1; return;
-  }
-  const c = PLT[q.type] || PLT.normal;
-  ctx.fillStyle = c[1]; rr(x0, y + 2, w, 13, 7); ctx.fill();
-  ctx.fillStyle = c[0]; rr(x0, y, w, 11, 6); ctx.fill();
-  ctx.fillStyle = c[2]; ctx.globalAlpha = 0.85; rr(x0 + 6, y + 2, w - 12, 3, 1.5); ctx.fill(); ctx.globalAlpha = 1;
-  if (q.type === 'moving') {
-    ctx.fillStyle = '#FFFFFF';
-    for (const s of [-1, 1]) { const ax = x + s * (w / 2 - 9); ctx.beginPath(); ctx.moveTo(ax + s * 4, y + 6); ctx.lineTo(ax - s * 2, y + 2.5); ctx.lineTo(ax - s * 2, y + 9.5); ctx.closePath(); ctx.fill(); }
-  } else if (q.type === 'fragile') {
-    ctx.strokeStyle = c[1]; ctx.lineWidth = 1.6; ctx.beginPath();
-    for (const f of [-0.22, 0.2]) { const cx = x + f * w; ctx.moveTo(cx - 3, y + 1); ctx.lineTo(cx + 2, y + 5); ctx.lineTo(cx - 2, y + 8); ctx.lineTo(cx + 3, y + 12); }
-    ctx.stroke();
-  }
-  if (q.spring) {
-    const sx = x + q.springOff, ext = q.springT > 0 ? 10 : 0;
-    ctx.strokeStyle = '#9AA3B5'; ctx.lineWidth = 2.2; ctx.beginPath();
-    const top = y - 10 - ext;
-    for (let i = 0; i <= 4; i++) { const yy = y - i * (10 + ext) / 4; ctx.lineTo(sx + (i % 2 ? 6 : -6), yy); }
-    ctx.stroke();
-    ctx.fillStyle = '#FF5A6E'; rr(sx - 10, top - 4, 20, 5, 2.5); ctx.fill();
-  }
-  if (q.item && !q.taken) drawItem(x, y - 20 - (REDUCED ? 0 : Math.sin(titleT * 4 + q.id) * 2.5), q.item);
-}
-function drawItem(x, y, kind) {
-  if (kind === 'rocket') {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.25);
-    ctx.fillStyle = '#FF8A3D'; ctx.beginPath(); ctx.moveTo(-5, 10); ctx.lineTo(0, 18); ctx.lineTo(5, 10); ctx.fill();
-    ctx.fillStyle = '#F2F4FA'; rr(-6, -10, 12, 21, 6); ctx.fill();
-    ctx.fillStyle = '#FF4F6A'; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.quadraticCurveTo(0, -18, 6, -4); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-6, 4); ctx.lineTo(-11, 12); ctx.lineTo(-6, 10); ctx.fill(); ctx.beginPath(); ctx.moveTo(6, 4); ctx.lineTo(11, 12); ctx.lineTo(6, 10); ctx.fill();
-    ctx.fillStyle = '#4BB8F0'; ctx.beginPath(); ctx.arc(0, 1, 3, 0, 6.283); ctx.fill();
-    ctx.restore();
-  } else {
-    ctx.fillStyle = 'rgba(150, 230, 255, 0.35)'; ctx.strokeStyle = '#CFF6FF'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x, y, 12, 0, 6.283); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x - 4, y - 4, 3, 0, 6.283); ctx.fill();
-  }
-}
-function drawEnemy(x, e) {
-  const y = SY(e.y);
-  let a = 1, s = 1;
-  if (e.dying >= 0) { a = Math.max(0, 1 - e.dying / 0.4); s = 1 + e.dying; if (a <= 0) return; }
-  const bob = REDUCED ? 0 : Math.sin(e.t * 3) * 2;
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y + bob); ctx.scale(s, s);
-  ctx.fillStyle = '#FFD84A'; ctx.beginPath(); ctx.moveTo(-2, 10); ctx.lineTo(-8, 24); ctx.lineTo(-2, 22); ctx.lineTo(-6, 33); ctx.lineTo(4, 18); ctx.lineTo(-1, 19); ctx.lineTo(3, 10); ctx.fill();
-  ctx.fillStyle = '#463F5E'; rr(-28, -2, 56, 16, 8); ctx.fill();
-  ctx.fillStyle = '#6B6385';
-  ctx.beginPath(); ctx.arc(-15, 0, 13, 0, 6.283); ctx.arc(2, -8, 17, 0, 6.283); ctx.arc(17, 1, 12, 0, 6.283); ctx.fill();
-  rr(-27, -2, 54, 12, 6); ctx.fill();
-  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.ellipse(-7, -3, 5, 6, 0, 0, 6.283); ctx.ellipse(8, -3, 5, 6, 0, 0, 6.283); ctx.fill();
-  ctx.fillStyle = '#1B1530'; ctx.beginPath(); ctx.arc(-6, -2, 2.6, 0, 6.283); ctx.arc(7, -2, 2.6, 0, 6.283); ctx.fill();
-  ctx.strokeStyle = '#1B1530'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-12, -11); ctx.lineTo(-3, -8); ctx.moveTo(13, -11); ctx.lineTo(4, -8); ctx.stroke();
-  ctx.restore();
-}
-/* Lumo: gotita de gelatina con dos antenas. (x, y) = pies en pantalla lógica. */
-function drawLumo(x, y, vy, squash, face, dead, spin, alpha) {
-  let sx = 1, sy = 1;
-  if (squash > 0) { const k = squash / 0.18; sy = 1 - 0.3 * k; sx = 1 + 0.25 * k; }
-  else if (!dead) { const k = Math.min(1, Math.abs(vy) / JUMP_V); sy = 1 + 0.13 * k; sx = 1 - 0.09 * k; }
-  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
-  if (dead) { ctx.translate(0, -16); ctx.rotate(spin); ctx.translate(0, 16); }
-  ctx.scale(sx, sy);
-  const wob = REDUCED ? 0 : Math.max(-4, Math.min(4, -vy / 150));
-  ctx.strokeStyle = '#B23A78'; ctx.lineWidth = 2; ctx.beginPath();
-  ctx.moveTo(-5, -30); ctx.quadraticCurveTo(-8, -38, -10 - wob * 0.5, -44 + wob);
-  ctx.moveTo(5, -30); ctx.quadraticCurveTo(8, -38, 10 + wob * 0.5, -44 + wob); ctx.stroke();
-  ctx.fillStyle = '#FFE36B'; ctx.beginPath(); ctx.arc(-10 - wob * 0.5, -44 + wob, 3.4, 0, 6.283); ctx.arc(10 + wob * 0.5, -44 + wob, 3.4, 0, 6.283); ctx.fill();
-  ctx.fillStyle = '#FF6FB0'; ctx.strokeStyle = '#B23A78'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, -34);
-  ctx.bezierCurveTo(10, -34, 17, -20, 17, -10);
-  ctx.bezierCurveTo(17, -2, 10, 0, 0, 0);
-  ctx.bezierCurveTo(-10, 0, -17, -2, -17, -10);
-  ctx.bezierCurveTo(-17, -20, -10, -34, 0, -34);
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(-7, -22, 3.5, 6, 0.4, 0, 6.283); ctx.fill();
-  const ex = face * 2;
-  if (dead) {
-    ctx.strokeStyle = '#3A1230'; ctx.lineWidth = 2; ctx.beginPath();
-    for (const cx of [-6, 6]) { ctx.moveTo(cx - 3, -17); ctx.lineTo(cx + 3, -11); ctx.moveTo(cx + 3, -17); ctx.lineTo(cx - 3, -11); }
-    ctx.stroke();
-  } else {
-    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.ellipse(-6 + ex, -14, 4, 5, 0, 0, 6.283); ctx.ellipse(6 + ex, -14, 4, 5, 0, 0, 6.283); ctx.fill();
-    ctx.fillStyle = '#2A1030'; ctx.beginPath(); ctx.arc(-5.5 + ex * 1.4, -13.5, 2.2, 0, 6.283); ctx.arc(6.5 + ex * 1.4, -13.5, 2.2, 0, 6.283); ctx.fill();
-    ctx.fillStyle = 'rgba(255,150,190,0.9)'; ctx.beginPath(); ctx.arc(-11 + ex, -7, 2.4, 0, 6.283); ctx.arc(11 + ex, -7, 2.4, 0, 6.283); ctx.fill();
-  }
-  ctx.restore();
-}
-function drawPlayer(x) {
-  const p = G.p, y = SY(p.y);
-  if (p.rocket > 0) {
-    ctx.fillStyle = '#FF8A3D';
-    const fl = 12 + (REDUCED ? 0 : Math.random() * 8);
-    ctx.beginPath(); ctx.moveTo(x - 7, y + 2); ctx.lineTo(x, y + 2 + fl); ctx.lineTo(x + 7, y + 2); ctx.fill();
-    ctx.fillStyle = '#FFE36B'; ctx.beginPath(); ctx.moveTo(x - 4, y + 2); ctx.lineTo(x, y + 2 + fl * 0.6); ctx.lineTo(x + 4, y + 2); ctx.fill();
-  }
-  const blink = p.invul > 0 && !p.rocket && !REDUCED && Math.floor(G.time * 12) % 2 === 0;
-  drawLumo(x, y, p.vy, p.squash, p.face, p.dead, p.spin, blink ? 0.5 : 1);
-  if (p.rocket > 0) {
-    ctx.fillStyle = '#F2F4FA'; rr(x - 22, y - 26, 8, 20, 4); ctx.fill(); rr(x + 14, y - 26, 8, 20, 4); ctx.fill();
-    ctx.fillStyle = '#FF4F6A'; rr(x - 22, y - 28, 8, 6, 3); ctx.fill(); rr(x + 14, y - 28, 8, 6, 3); ctx.fill();
-  }
-  if (p.bubble) {
-    ctx.strokeStyle = 'rgba(207, 246, 255, 0.9)'; ctx.fillStyle = 'rgba(150, 230, 255, 0.18)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x, y - 18, 28, 0, 6.283); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(x - 12, y - 32, 4, 0, 6.283); ctx.fill();
-  }
-}
-function drawGround() {
-  const y = SY(0); if (y > V.by / V.s + 10) return;
-  ctx.fillStyle = '#8FD97A'; ctx.beginPath(); ctx.moveTo(-10, y + 400);
-  for (let x = -10; x <= LW + 10; x += 20) ctx.lineTo(x, y - 6 + Math.sin(x * 0.03) * 5);
-  ctx.lineTo(LW + 10, y + 400); ctx.fill();
-  ctx.fillStyle = '#5DB84E'; ctx.fillRect(-10, y + 8, LW + 20, 400);
-  const fl = ['#FFE36B', '#FF8CC6', '#FFFFFF'];
-  for (let i = 0; i < 12; i++) { ctx.fillStyle = fl[i % 3]; ctx.beginPath(); ctx.arc(18 + i * 33, y + 18 + (i % 3) * 9, 3, 0, 6.283); ctx.fill(); }
-}
-function drawBestMark() {
-  if (G.noRecord || PROG.bestH <= 0 || G.maxY > PROG.bestH * 10 + 40) return;
-  const y = SY(PROG.bestH * 10);
-  if (y < -V.by / V.s - 20 || y > 20) return;
-  ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
-  ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LW, y); ctx.stroke(); ctx.setLineDash([]);
-  ctx.font = '800 14px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.strokeText(tr('your_best'), LW - 8, y - 4);
-  ctx.fillStyle = '#FFE36B'; ctx.fillText(tr('your_best'), LW - 8, y - 4);
-}
-function render() {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const title = G.screen === 'title';
-  drawSky(title ? 0 : G.camY);
-  const s = V.s, cw = LW * s;
-  if (W - cw > 4) {
-    ctx.fillStyle = 'rgba(10, 14, 40, 0.18)'; ctx.fillRect(0, 0, V.ox, H); ctx.fillRect(V.ox + cw, 0, W - V.ox - cw, H);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'; ctx.fillRect(V.ox - 1, 0, 2, H); ctx.fillRect(V.ox + cw - 1, 0, 2, H);
-  }
-  ctx.save();
-  ctx.beginPath(); ctx.rect(V.ox, 0, cw, H); ctx.clip();
-  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * V.ox, dpr * V.by);
-  if (title) {
-    const cam = G.camY; G.camY = -60;
-    drawGround();
-    const per = 2 * JUMP_V / GRAV * 0.62, t = titleT % per, v0 = JUMP_V * 0.62;
-    const base = -60 + V.by / V.s * 0.45;                // en el hueco entre el logo y los botones
-    const py = base + v0 * t - GRAV * t * t / 2, vy = v0 - GRAV * t;
-    drawPlat(200, { type: 'normal', w: 110, y: base, spring: false, item: null });
-    drawLumo(200, SY(py), vy, t < 0.12 ? 0.18 - t * 1.5 : 0, 1, false, 0, 1);
-    G.camY = cam;
-  } else {
-    drawGround();
-    for (const q of G.plats) if (q.type !== 'ground' && (q.solid || q.brk >= 0)) wrapDraw(q.x, q.w / 2 + 12, drawPlat, q);
-    for (const e of G.enemies) wrapDraw(e.x, 32, drawEnemy, e);
-    drawBestMark();
-    if (G.p) wrapDraw(G.p.x, 30, drawPlayer, null);
-    for (const q of PARTS) if (q.life > 0) { ctx.globalAlpha = Math.min(1, q.life / q.max * 1.5); ctx.fillStyle = q.col; ctx.fillRect(q.x - q.r / 2, SY(q.y) - q.r / 2, q.r, q.r); }
-    ctx.globalAlpha = 1;
-    ctx.font = '900 18px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4;
-    for (const q of POPS) if (q.life > 0) {
-      ctx.globalAlpha = Math.min(1, q.life * 2); ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.strokeText(q.txt, Math.max(50, Math.min(LW - 50, q.x)), SY(q.y));
-      ctx.fillStyle = '#FFF4B0'; ctx.fillText(q.txt, Math.max(50, Math.min(LW - 50, q.x)), SY(q.y));
-    }
-    ctx.globalAlpha = 1;
-  }
-  ctx.restore();
-  if (!title) drawHud();
-}
-function drawHud() {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const cx = W / 2, top = V.sa.t + 8;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
-  const big = Math.round(Math.max(22, Math.min(34, 30 * V.s)));
-  ctx.font = '900 ' + big + 'px system-ui, sans-serif';
-  const txt = fmt(heightM()) + ' m';
-  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(10, 12, 40, 0.6)'; ctx.strokeText(txt, cx, top);
-  ctx.fillStyle = '#FFFFFF'; ctx.fillText(txt, cx, top);
-  if (PROG.bestH > 0 && !G.noRecord) {
-    ctx.font = '800 14px system-ui, sans-serif';
-    const t2 = tr('hud_best', fmt(PROG.bestH));
-    ctx.lineWidth = 4; ctx.strokeText(t2, cx, top + big + 4);
-    ctx.fillStyle = '#FFE36B'; ctx.fillText(t2, cx, top + big + 4);
-  }
-}
-
-/* ============================================================ pantallas */
-G.screen = 'title'; G.paused = false; G.noRecord = false; G.passedBest = false;
-function show(id) {
-  const ov = $('ov'); ov.hidden = !id;
-  for (const s of ov.querySelectorAll('section')) s.hidden = s.id !== id;
-  ov.classList.toggle('clear', id === 's-title');
-  $('pause-btn').hidden = !(G.screen === 'play' && !id && G.p && !G.p.dead);
-  if (id) setTimeout(() => { const b = $(id).querySelector('button.pri:not([hidden]), button:not([hidden])'); if (b && !TOUCH) b.focus({ preventScroll: true }); }, 0);
-  else cv.focus({ preventScroll: true });
-}
-function applyI18n() {
-  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
-  document.title = tr('doc_title') + ' | Bright Orbit Games';
-  for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
-  $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
-  $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
-  cv.setAttribute('aria-label', tr('doc_title'));
-  updateSoundBtn(); updateTiltBtn(); renderTitle(); renderHelp();
-}
-function updateSoundBtn() { const b = $('snd-btn'); b.textContent = sfx.muted ? tr('sound_off') : tr('sound_on'); b.setAttribute('aria-pressed', String(!sfx.muted)); }
-function updateTiltBtn() {
-  const b = $('tilt-btn');
-  b.hidden = !(TOUCH && 'DeviceOrientationEvent' in window);
-  b.textContent = tilt.on ? tr('tilt_on') : tr('tilt_off'); b.setAttribute('aria-pressed', String(tilt.on));
-}
-function renderTitle() { $('title-meta').textContent = PROG.best > 0 ? tr('meta', fmt(PROG.best), fmt(PROG.bestH)) : ''; }
-function renderHelp() {
-  const h = $('help-body'); h.textContent = '';
-  for (const [k, v] of [['h_goal', 'help_goal'], ['h_items', 'help_items'], ['h_touch', 'help_touch'], ['h_kb', 'help_kb'], ['h_pad', 'help_pad']]) {
-    const t = document.createElement('h3'); t.textContent = tr(k); const p = document.createElement('p'); p.textContent = tr(v); h.append(t, p);
-  }
-}
-const HASH = (() => { const m = /^#(?:altura|height|m)-(\d+)$/.exec(location.hash || ''); return m ? Math.min(20000, parseInt(m[1], 10)) : 0; })();
-function startGame(seed, startM) {
-  sfx.unlock();
-  const sm = startM !== undefined ? startM : HASH;
-  newWorld(seed, sm);
-  G.noRecord = G.god || sm > 0 || seed !== undefined;
-  G.passedBest = false; G.screen = 'play'; G.paused = false; G.overShown = false;
-  for (const q of PARTS) q.life = 0; for (const q of POPS) q.life = 0;
-  show(null);
-}
-function toTitle() { G.screen = 'title'; G.paused = false; PTRS.clear(); show('s-title'); renderTitle(); }
-function togglePause() {
-  if (G.screen !== 'play' || G.p.dead) return;
-  if (G.paused) { resume(); return; }
-  G.paused = true; PTRS.clear(); show('s-pause');
-}
-function resume() { G.paused = false; show(null); }
-function showOver() {
-  G.overShown = true; G.screen = 'over';
-  const sc = score(), hm = heightM();
-  let rec = false;
-  if (!G.noRecord) {
-    if (sc > PROG.best) { PROG.best = sc; rec = true; }
-    if (hm > PROG.bestH) PROG.bestH = hm;
-    saveProg();
-  }
-  $('over-title').textContent = tr(G.cause === 'enemy' ? 'over_enemy' : 'over_fall');
-  $('ov-h').textContent = fmt(hm) + ' m'; $('ov-pts').textContent = fmt(sc); $('ov-best').textContent = fmt(PROG.best);
-  $('ov-rec').textContent = G.noRecord ? tr('test_game') : rec ? tr('new_record') : '';
-  if (rec) sfx.play('record');
-  renderTitle();
-  show('s-over');
-}
-document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); show(b.dataset.go); }));
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('skybounce-lang', LANG); applyI18n(); }));
-$('snd-btn').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
-$('go-play').addEventListener('click', () => startGame());
-$('title-tap').addEventListener('click', () => startGame());
-$('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
-$('pause-resume').addEventListener('click', resume);
-$('pause-quit').addEventListener('click', toTitle);
-$('over-again').addEventListener('click', () => startGame());
-$('over-menu').addEventListener('click', toTitle);
-
-/* Un paso de simulación de 1/60 s con la entrada actual (lo usan el bucle y el gancho). */
-function tick(dt) {
-  G.input = readInput();
-  step(dt);
-  updateParts(dt); updatePops(dt);
-  if (!G.noRecord && PROG.bestH > 0 && !G.passedBest && heightM() > PROG.bestH) {
-    G.passedBest = true; sfx.play('record'); popup(tr('new_record'), G.p.x, G.p.y + 60);
-  }
-  if (G.over && !G.overShown) showOver();
-}
-
-/* ============================================================ gancho de pruebas */
-let simAcc = 0;
-window.SB = {
-  get state() { return G; },
-  update(dt) { titleT += dt; if (G.screen !== 'play' || G.paused) return; simAcc += dt; while (simAcc >= 1 / 60 - 1e-9) { tick(1 / 60); simAcc -= 1 / 60; if (G.screen !== 'play') { simAcc = 0; break; } } },
-  render() { render(); },
-  reset() { startGame(); },
-  seed(n, startM) { startGame(n, startM || 0); },
-  godMode(on) { G.god = !!on; if (on) G.noRecord = true; },
-  steer(v) { steerOverride = (v === null || v === undefined) ? null : Math.max(-1, Math.min(1, +v)); },
-  height: heightM, score, wdx, wrapX,
-  C: { GRAV, JUMP_V, MAXV, LW },
-};
-
-/* ============================================================ bucle */
-let last = performance.now(), acc = 0;
-const DT = 1 / 60;
-function frame(now) {
-  requestAnimationFrame(frame);
-  let d = (now - last) / 1000; last = now; if (d > 0.25) d = 0.25;
-  pollPads();
-  titleT += d;
-  if (G.screen === 'play' && !G.paused) {
-    acc += d; let n = 0;
-    while (acc >= DT && n < 8 && G.screen === 'play') { tick(DT); acc -= DT; n++; }
-    if (n >= 8) acc = 0;
-  } else acc = 0;
-  render();
-}
-layout(); newWorld(); applyI18n(); show('s-title');
-requestAnimationFrame(frame);
-</script>
+  </div>
+</footer>
 </body>
 </html>

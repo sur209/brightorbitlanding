@@ -1,816 +1,169 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bog-wrapper="1">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1626">
+<title>Pebble End — Play Free Online | Bright Orbit Games</title>
 <meta name="description" content="Pebble End: pocket curling. Slide your stones to the center of the house, guard your best one or knock out your rival's. Play the CPU or a friend on the same device. By Bright Orbit Games.">
 <link rel="canonical" href="https://brightorbitgames.com/pebble-end/">
-<link rel="icon" href="/favicon.svg?v=2">
-<title>Pebble End | Bright Orbit Games</title>
-<style>
-  :root { --gd: #ffc83d; --rd: #ff5a6a; --ice: #9fe3ff; --line: rgba(170, 210, 255, .28); --ink: #0b1626; }
-  html, body { margin: 0; height: 100%; background: #0b1626; overflow: hidden; color: #f1f7ff;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  [hidden] { display: none !important; }
-  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
-  #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-
-  /* ---- marcador */
-  #hud { position: fixed; z-index: 10; top: max(6px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); pointer-events: none; }
-  #pauseBtn, #skipBtn { pointer-events: auto; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: rgba(10, 22, 40, .86); }
-  #pauseBtn { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
-  #pauseBtn i { display: block; width: 14px; height: 17px; border: solid #fff; border-width: 0 5px; box-sizing: border-box; }
-  #skipBtn { position: absolute; top: 0; right: 50px; height: 44px; padding: 0 12px; font-weight: 700; font-size: 15px; }
-  #board { display: flex; gap: 6px; justify-content: center; align-items: center; margin: 0 50px; height: 44px; }
-  .chip { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 10px; height: 40px; border-radius: 14px; background: rgba(10, 22, 40, .8); border: 1px solid var(--line); font-size: 15px; font-weight: 700; white-space: nowrap; transition: box-shadow .2s, background .2s; }
-  .chip.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); background: rgba(34, 58, 96, .95); }
-  .chip .cl { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
-  .chip span.nm { overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1; }
-  .chip b { font-variant-numeric: tabular-nums; font-size: 20px; }
-  .em { flex: none; display: inline-block; width: 14px; height: 14px; border: 2px solid #1a2333; box-sizing: border-box; }
-  .em.e0 { border-radius: 50%; background: var(--gd); }
-  .em.e1 { background: var(--rd); transform: rotate(45deg) scale(.9); border-radius: 2px; }
-  .pips { display: flex; gap: 3px; height: 7px; } .pips i { display: block; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .8); }
-  #endLbl { flex: none; font-size: 14px; font-weight: 700; color: #cfe2f7; padding: 0 2px; white-space: nowrap; text-align: center; }
-  @media (max-width: 430px) { #board { gap: 4px; } .chip { padding: 0 8px; gap: 5px; font-size: 14px; } .chip b { font-size: 18px; } #endLbl { font-size: 12px; white-space: normal; max-width: 64px; line-height: 1.15; } }
-  #hud.side #board { position: absolute; top: 52px; left: 0; margin: 0; flex-direction: column; align-items: flex-start; height: auto; gap: 8px; }
-  #hint { position: fixed; z-index: 8; left: 50%; bottom: max(6px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100vw - 20px); box-sizing: border-box; width: max-content; padding: 6px 14px; border-radius: 14px; background: rgba(10, 22, 40, .84); border: 1px solid var(--line); font-size: 14px; line-height: 1.3; font-weight: 600; text-align: center; pointer-events: none; transition: opacity .2s; }
-  #hint:empty { display: none; }
-  #banner { position: fixed; z-index: 11; left: 50%; transform: translateX(-50%); bottom: calc(max(6px, env(safe-area-inset-bottom)) + 44px); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 18px; background: rgba(10, 22, 40, .94); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); white-space: nowrap; max-width: calc(100vw - 20px); box-sizing: border-box; }
-  #banTxt { font-weight: 800; font-size: 17px; overflow: hidden; text-overflow: ellipsis; }
-  #banner .btn { min-height: 44px; font-size: 16px; padding: 4px 16px; }
-
-  /* ---- pantallas */
-  #ov { position: fixed; inset: 0; z-index: 20; overflow: auto; touch-action: pan-y; display: flex; background: radial-gradient(90% 80% at 50% 45%, rgba(8, 18, 34, .74), rgba(6, 14, 28, .4)); padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); box-sizing: border-box; }
-  #ov.dim { background: rgba(6, 14, 28, .74); }
-  .scr { margin: auto; width: 100%; max-width: 400px; }
-  .card { background: rgba(12, 26, 46, .95); border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-sizing: border-box; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); display: flex; flex-direction: column; gap: 10px; }
-  h1 { margin: 0; text-align: center; font-size: clamp(30px, 9vw, 44px); line-height: 1.05; font-weight: 900; background: linear-gradient(#fff, #d8f3ff 50%, #8fd8ff); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(10, 30, 70, .9)); }
-  h2 { margin: 0; text-align: center; font-size: 27px; font-weight: 900; }
-  .sub { text-align: center; color: #d2e4f6; font-weight: 600; font-size: 15px; line-height: 1.35; margin-bottom: 4px; }
-  .btn { box-sizing: border-box; min-height: 50px; padding: 8px 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(34, 62, 104, .96); font-weight: 800; font-size: 18px; }
-  .btn.pri { border-color: #ffe39a; color: #2a1a02; background: linear-gradient(#ffe9a6, #ffc83d 60%, #f0a524); }
-  .btn:hover, .seg button:hover { filter: brightness(1.12); }
-  .btn:focus-visible, .seg button:focus-visible, #pauseBtn:focus-visible, #skipBtn:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
-  .two { display: flex; gap: 10px; } .two > * { flex: 1 1 0; min-width: 0; }
-  .seg { display: flex; gap: 6px; } .seg button { flex: 1 1 0; min-width: 0; min-height: 40px; border-radius: 12px; border: 1px solid transparent; background: rgba(255, 255, 255, .07); font-weight: 700; font-size: 15px; padding: 4px 6px; }
-  .seg button[aria-pressed="true"] { background: rgba(159, 227, 255, .2); border-color: var(--ice); color: #fff; }
-  .stat { text-align: center; color: #a9c4de; font-size: 14px; font-weight: 600; min-height: 18px; }
-  #helpList { margin: 0; padding: 0 0 0 18px; font-size: 15px; line-height: 1.42; font-weight: 500; } #helpList li { margin-bottom: 6px; }
-  .big { text-align: center; font-size: 22px; font-weight: 800; }
-  .list { text-align: center; font-size: 15px; font-weight: 600; color: #cfe2f7; line-height: 1.5; }
-  @media (max-height: 560px) and (min-width: 600px) { .card { padding: 12px 16px; gap: 7px; } .btn { min-height: 42px; font-size: 16px; } h1 { font-size: 32px; } }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-</style>
-<style>
-  .arcade-back {
-    position: fixed;
-    top: max(6px, env(safe-area-inset-top));
-    left: max(6px, env(safe-area-inset-left));
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #ffffff45;
-    border-radius: 8px;
-    background: #0a0d12;
-    color: #fff;
-    font: 700 24px/1 system-ui, sans-serif;
-    text-decoration: none;
-    touch-action: manipulation;
-  }
-  .arcade-back:hover { background: #252a33; }
-  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-</style>
-
+<link rel="alternate" hreflang="en" href="https://brightorbitgames.com/pebble-end/">
+<link rel="alternate" hreflang="es" href="https://brightorbitgames.com/es/curling-de-bolsillo/">
+<link rel="alternate" hreflang="pt" href="https://brightorbitgames.com/pt/curling-de-bolso/">
+<link rel="alternate" hreflang="x-default" href="https://brightorbitgames.com/pebble-end/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bright Orbit Games">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Pebble End — Play Free Online | Bright Orbit Games">
+<meta property="og:description" content="Pebble End: pocket curling. Slide your stones to the center of the house, guard your best one or knock out your rival's. Play the CPU or a friend on the same device. By Bright Orbit Games.">
+<meta property="og:url" content="https://brightorbitgames.com/pebble-end/">
+<meta property="og:image" content="https://brightorbitgames.com/og/pebble-end.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pebble End — Play Free Online | Bright Orbit Games">
+<meta name="twitter:description" content="Pebble End: pocket curling. Slide your stones to the center of the house, guard your best one or knock out your rival's. Play the CPU or a friend on the same device. By Bright Orbit Games.">
+<meta name="twitter:image" content="https://brightorbitgames.com/og/pebble-end.png">
+<link rel="stylesheet" href="/assets/game-shell.css">
 <link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/assets/game-shell.js"></script>
 <script defer src="/privacy-choices.js"></script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Pebble End","alternateName":["Curling de Bolsillo","Curling de Bolso"],"description":"Pebble End: pocket curling. Slide your stones to the center of the house, guard your best one or knock out your rival's. Play the CPU or a friend on the same device. By Bright Orbit Games.","url":"https://brightorbitgames.com/pebble-end/","image":"https://brightorbitgames.com/og/pebble-end.png","inLanguage":["en","es","pt"],"genre":["Sports & Racing","2 Player Games"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","operatingSystem":"Any","playMode":["SinglePlayer","MultiPlayer"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"publisher":{"@type":"Organization","name":"Bright Orbit Games","url":"https://brightorbitgames.com"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://brightorbitgames.com/"},{"@type":"ListItem","position":2,"name":"Sports & Racing","item":"https://brightorbitgames.com/sports-games/"},{"@type":"ListItem","position":3,"name":"Pebble End","item":"https://brightorbitgames.com/pebble-end/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I play Pebble End for free on mobile and desktop?","acceptedAnswer":{"@type":"Answer","text":"Yes. Pebble End runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required."}},{"@type":"Question","name":"Does Pebble End have a 2-player mode?","acceptedAnswer":{"@type":"Answer","text":"Yes! You can play Pebble End solo against the computer or challenge a friend on the same device."}}]}]</script>
 </head>
 <body>
-<a class="arcade-back" id="arcadeBack" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
-<div id="sa"></div>
-<canvas id="c" tabindex="0" aria-label="Pebble End"></canvas>
-<div id="hud" hidden>
-  <div id="board">
-    <div class="chip" id="chip0"><i class="em e0"></i><span class="cl"><span class="nm" id="nm0"></span><span class="pips" id="pp0"></span></span><b id="sc0">0</b></div>
-    <div id="endLbl"></div>
-    <div class="chip" id="chip1"><i class="em e1"></i><span class="cl"><span class="nm" id="nm1"></span><span class="pips" id="pp1"></span></span><b id="sc1">0</b></div>
+<header class="game-topbar">
+  <div class="topbar-left">
+    <a class="back-btn" href="/" aria-label="Arcade"><span aria-hidden="true">←</span><span class="back-label"> Arcade</span></a>
+    <a class="topbar-cat" href="/sports-games/">Sports</a>
+    <span class="topbar-title">Pebble End</span>
   </div>
-  <button id="skipBtn" data-t="skip" hidden></button>
-  <button id="pauseBtn" aria-label="Pause"><i></i></button>
-</div>
-<div id="hint"></div>
-<div id="banner" hidden><span id="banTxt"></span><button class="btn pri" id="banBtn" data-t="next"></button></div>
-<div id="ov">
-  <section id="s-menu" class="scr"><div class="card">
-    <h1 data-t="title"></h1>
-    <div class="sub" data-t="goal"></div>
-    <button class="btn pri" data-act="cpu" data-t="playCpu"></button>
-    <button class="btn" data-act="pvp" data-t="play2"></button>
-    <div class="two"><button class="btn" data-act="practice" data-t="practice"></button><button class="btn" data-act="help" data-t="howTo"></button></div>
-    <div class="seg" id="langSeg"><button data-lang="es">Español</button><button data-lang="en">English</button><button data-lang="pt">Português</button></div>
-    <button class="btn" id="muteBtn" data-act="mute"></button>
-    <div class="stat" id="stat"></div>
-  </div></section>
-  <section id="s-help" class="scr" hidden><div class="card">
-    <h2 data-t="howTo"></h2>
-    <ul id="helpList"></ul>
-    <button class="btn pri" data-act="menu" data-t="back"></button>
-  </div></section>
-  <section id="s-pause" class="scr" hidden><div class="card">
-    <h2 data-t="pause"></h2>
-    <button class="btn pri" data-act="resume" data-t="resume"></button>
-    <button class="btn" data-act="menu" data-t="menu"></button>
-  </div></section>
-  <section id="s-over" class="scr" hidden><div class="card">
-    <h2 id="overTitle"></h2>
-    <div class="big" id="overScore"></div>
-    <div class="list" id="overEnds"></div>
-    <div class="two"><button class="btn pri" data-act="again" data-t="again"></button><button class="btn" data-act="menu" data-t="menu"></button></div>
-  </div></section>
-  <section id="s-pdone" class="scr" hidden><div class="card">
-    <h2 data-t="pdone"></h2>
-    <div class="list" id="pdList"></div>
-    <div class="sub" data-t="pdSub"></div>
-    <button class="btn pri" data-act="cpuNow" data-t="playMatch"></button>
-    <div class="two"><button class="btn" data-act="practice" data-t="pAgain"></button><button class="btn" data-act="menu" data-t="menu"></button></div>
-  </div></section>
-</div>
-<script>
-'use strict';
-/*CORE-START*/
-/* Física, reglas y CPU (sin DOM). Unidades: la pista mide 240 de ancho; la piedra sale de (0, 0) y el centro del blanco está en (0, 420). */
-const R = 14;                                 // radio de la piedra
-const SHEET_HW = 120;                         // media anchura de la pista (tocar la banda = fuera)
-const TEE_Y = 420, HOUSE_R = 72, RINGS = [72, 48, 24, 8];
-const HOG_Y = 250;                            // la piedra lanzada tiene que cruzar esta línea
-const BACK_Y = TEE_Y + HOUSE_R + 6;           // línea de fondo: fuera si la piedra entera la pasa
-const DEC = 124;                              // frenado por fricción (unidades/s²)
-const DMAX = 600;                             // recorrido libre con potencia 1
-const E_REST = 0.88;                          // restitución entre piedras
-const SUB = 8, HZ = 60 * SUB, H = 1 / HZ;     // 60 Hz × 8 subpasos
-const DEG = Math.PI / 180, ANG_MAX = 14 * DEG;
-const P_TEE = TEE_Y / DMAX;                   // potencia sugerida: llega justo al centro
-const ENDS = 3, PER_SIDE = 2, THROWS = 2 * PER_SIDE;
-const CPU = { easy: { ea: 4.5 * DEG, ep: 0.25, think: 0.2 } };   // error máximo (triangular) de ángulo y potencia; «think» = parte de los tiros en que usa el mejor tiro evaluado
-const BOT = { ea: 1.5 * DEG, ep: 0.10 };             // bot «jugador nuevo» que solo apunta al centro
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const tri = r => r() + r() - 1;
-const speedFor = p => Math.sqrt(2 * DEC * DMAX * clamp(p, 0, 1));
-const teeDist = s => Math.hypot(s.x, s.y - TEE_Y);
-const inHouse = s => !s.out && teeDist(s) <= HOUSE_R + R;
-function mkStone(id, side, x, y) { return { id, side, x, y, vx: 0, vy: 0, out: 0 }; }
-function cloneStones(a) { return a.map(s => Object.assign({}, s)); }
-function launch(st, id, side, ang, pow) {
-  const a = clamp(ang, -ANG_MAX, ANG_MAX), v = speedFor(pow), s = mkStone(id, side, 0, 0);
-  s.vx = Math.sin(a) * v; s.vy = Math.cos(a) * v; st.push(s); return s;
-}
-/* Un subpaso: avance con frenado exacto, choques entre discos y salidas. Devuelve si algo se mueve. */
-function substep(st, ev) {
-  for (const s of st) {
-    if (s.out || (!s.vx && !s.vy)) continue;
-    const sp = Math.hypot(s.vx, s.vy), ns = sp - DEC * H;
-    const d = ns <= 0 ? sp * sp / (2 * DEC) : (sp + ns) * 0.5 * H;
-    s.x += s.vx / sp * d; s.y += s.vy / sp * d;
-    if (ns <= 0) { s.vx = 0; s.vy = 0; } else { s.vx *= ns / sp; s.vy *= ns / sp; }
-  }
-  const n = st.length;
-  for (let i = 0; i < n; i++) {
-    const a = st[i]; if (a.out) continue;
-    for (let j = i + 1; j < n; j++) {
-      const b = st[j]; if (b.out) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
-      if (d2 >= 4 * R * R) continue;
-      const d = Math.sqrt(d2); let nx = 0, ny = 1; if (d > 1e-9) { nx = dx / d; ny = dy / d; }
-      const vr = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-      if (vr < 0) {
-        const J = -(1 + E_REST) * vr / 2;
-        a.vx -= J * nx; a.vy -= J * ny; b.vx += J * nx; b.vy += J * ny;
-        if (ev) ev.push({ v: -vr, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-      }
-      const o = (2 * R - d) / 2; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o;
-    }
-  }
-  let moving = false;
-  for (const s of st) {
-    if (s.out) continue;
-    if (Math.abs(s.x) + R >= SHEET_HW) { s.out = 1; s.vx = s.vy = 0; continue; }   // toca la banda
-    if (s.y - R > BACK_Y) { s.out = 3; s.vx = s.vy = 0; continue; }               // pasó la línea de fondo
-    if (s.y < -60) { s.out = 1; s.vx = s.vy = 0; continue; }
-    if (s.vx || s.vy) moving = true;
-  }
-  return moving;
-}
-function runToRest(st, maxSteps) { const lim = maxSteps || HZ * 20; let k = 0; while (substep(st, null) && ++k < lim); return k; }
-/* La piedra lanzada que no cruza la línea roja se retira. */
-function settleThrown(st, id) { const s = st.find(o => o.id === id); if (s && !s.out && s.y < HOG_Y) { s.out = 2; return true; } return false; }
-function simulateShot(stones, side, ang, pow, id) {
-  const st = cloneStones(stones), tid = id === undefined ? 999 : id;
-  launch(st, tid, side, ang, pow); const steps = runToRest(st); settleThrown(st, tid);
-  return { stones: st.filter(s => !s.out), all: st, steps };
-}
-/* Puntuación de una manga: cuentan las piedras que tocan el blanco. */
-function scoreEnd(stones) {
-  const ins = [];
-  for (const s of stones) if (inHouse(s)) ins.push({ s, d: teeDist(s) });
-  if (!ins.length) return { side: -1, pts: 0, counting: [], blank: true };
-  const best = [Infinity, Infinity];
-  for (const o of ins) if (o.d < best[o.s.side]) best[o.s.side] = o.d;
-  if (Math.abs(best[0] - best[1]) < 1e-9) return { side: -1, pts: 0, counting: [], tie: true };
-  const w = best[0] < best[1] ? 0 : 1;
-  const counting = ins.filter(o => o.s.side === w && o.d < best[1 - w]).sort((p, q) => p.d - q.d).map(o => o.s.id);
-  return { side: w, pts: counting.length, counting };
-}
-/* Partido: 3 mangas, 2 piedras por lado. Quien puntúa lanza primero en la siguiente; en una manga vacía se mantiene el orden. */
-function newMatch(starter) { return { end: 0, score: [0, 0], first: starter, thrown: 0, stones: [], hist: [], over: false, nextId: 1 }; }
-function thrower(M) { return M.thrown % 2 === 0 ? M.first : 1 - M.first; }
-function leftFor(M, side) { let n = 0; for (let k = M.thrown; k < THROWS; k++) if ((k % 2 === 0 ? M.first : 1 - M.first) === side) n++; return n; }
-function closeEnd(M) {
-  const r = scoreEnd(M.stones);
-  if (r.side >= 0) { M.score[r.side] += r.pts; M.first = r.side; }
-  M.hist.push({ side: r.side, pts: r.pts, tie: !!r.tie, blank: !!r.blank });
-  M.end++; M.stones = []; M.thrown = 0; if (M.end >= ENDS) M.over = true;
-  return r;
-}
-function winner(M) { return M.score[0] > M.score[1] ? 0 : M.score[1] > M.score[0] ? 1 : -1; }
-/* CPU: prueba tiros directos (arrimes al blanco y sacadas de piedras rivales), simula cada uno y se queda con el mejor; después suma su error.
-   La fácil solo lo hace en una parte de los tiros; en el resto tira directo al centro. */
-function shotTo(x, y) { return { ang: Math.atan2(x, y), pow: Math.hypot(x, y) / DMAX }; }
-function evalPos(st, side) {
-  const r = scoreEnd(st); let v = r.side === side ? r.pts : r.side === 1 - side ? -r.pts : 0;
-  let md = Infinity; for (const s of st) if (s.side === side) md = Math.min(md, teeDist(s));
-  if (md < HOUSE_R + R) v += 0.3 * (1 - md / (HOUSE_R + R));
-  return v;
-}
-function cpuCands(stones, side) {
-  const c = [];
-  for (const dy of [0, -32, 28]) for (const dx of [0, -20, 20, -40, 40]) c.push(Object.assign(shotTo(dx, TEE_Y + dy), { kind: 'draw' }));
-  for (const s of stones) if (s.side !== side && s.y > 0) { const a = Math.atan2(s.x, s.y); c.push({ ang: a, pow: 0.97, kind: 'take' }, { ang: a, pow: 1, kind: 'take' }); }
-  return c.filter(o => Math.abs(o.ang) <= ANG_MAX);
-}
-function cpuPlan(stones, side) {
-  let best = null, bv = -Infinity;
-  for (const c of cpuCands(stones, side)) { const v = evalPos(simulateShot(stones, side, c.ang, c.pow).stones, side); if (v > bv + 1e-9) { bv = v; best = c; } }
-  return best;
-}
-function withError(shot, r, e) { return { ang: clamp(shot.ang + tri(r) * e.ea, -ANG_MAX, ANG_MAX), pow: clamp(shot.pow * (1 + tri(r) * e.ep), 0.05, 1), kind: shot.kind }; }
-function cpuShot(stones, side, r, lvl) {
-  const L = CPU[lvl || 'easy'];
-  const plan = r() < L.think ? cpuPlan(stones, side) : Object.assign(shotTo(0, TEE_Y), { kind: 'draw' });   // la fácil casi siempre tira directo al centro
-  return withError(plan, r, L);
-}
-function botShot(stones, side, r, e) { return withError({ ang: 0, pow: P_TEE, kind: 'draw' }, r, e || BOT); }
-function playMatch(pA, pB, seed, starter) {
-  const r = rng(seed), M = newMatch(starter);
-  while (!M.over) {
-    const side = thrower(M), sh = (side ? pB : pA)(M.stones, side, r, M);
-    M.stones = simulateShot(M.stones, side, sh.ang, sh.pow, M.nextId++).stones; M.thrown++;
-    if (M.thrown >= THROWS) closeEnd(M);
-  }
-  return M;
-}
-/*CORE-END*/
+  <div class="topbar-right">
+    <nav class="lang-switch" aria-label="Language"><span class="lang-pill is-active" aria-current="true">EN</span><a class="lang-pill" href="/es/curling-de-bolsillo/" hreflang="es" data-set-lang="es">ES</a><a class="lang-pill" href="/pt/curling-de-bolso/" hreflang="pt" data-set-lang="pt">PT</a></nav>
+    <button class="fs-btn" id="fs-btn" type="button" aria-pressed="false" aria-label="Fullscreen">
+      <span aria-hidden="true">⛶</span><span class="fs-label">Fullscreen</span>
+    </button>
+  </div>
+</header>
 
-/* ------------------------------------------------------------ guardado e idioma */
-const KEY = 'pebbleend-';
-function store(k) { try { return localStorage.getItem(KEY + k); } catch (e) { return null; } }
-function save(k, v) { try { localStorage.setItem(KEY + k, String(v)); } catch (e) { /* nada */ } }
-const LANGS = ['es', 'en', 'pt'];
-const STR = {
-  es: {
-    title: 'Curling de Bolsillo', goal: 'Desliza tus piedras hacia el centro del blanco. Puntúa quien quede más cerca.',
-    playCpu: 'Jugar contra la CPU', play2: '2 jugadores', practice: 'Práctica', howTo: 'Cómo jugar', soundOn: 'Sonido: sí', soundOff: 'Sonido: no',
-    stat: 'Victorias contra la CPU: {0} de {1}',
-    help: ['Desliza tus piedras hacia el centro del blanco.', 'Al final de cada manga puntúa el lado con la piedra más cercana: 1 punto por cada piedra suya más cerca que la mejor rival.', 'Puedes tapar tu mejor piedra o sacar la del rival. Gana quien sume más en 3 mangas.', 'Táctil o ratón: arrastra hacia atrás y suelta. Cuanto más arrastras, más fuerza.', 'Teclado: ← → apuntar, ↑ ↓ fuerza, Espacio lanzar · P pausa · M sonido.'],
-    back: 'Volver', pause: 'Pausa', resume: 'Continuar', menu: 'Menú', you: 'Tú', cpu: 'CPU', p1: 'J1', p2: 'J2', skip: 'Saltar',
-    endLbl: 'Manga {0}/{1}', pracLbl: 'Práctica {0}/{1}',
-    dragHint: 'Arrastra hacia atrás y suelta', ptrHint: 'Arrastra hacia atrás y suelta · o ← → ↑ ↓ y Espacio', kbHint: '← → apuntar · ↑ ↓ fuerza · Espacio lanzar', padHint: 'Cruceta: apuntar y fuerza · A lanzar',
-    pGoal: 'Lleva la piedra al centro', turnOf: 'Turno de {0}', cpuTurn: 'La CPU apunta…', hogMsg: 'Muy corta: tiene que cruzar la línea roja',
-    pPerfect: '¡Al centro! Perfecto', pIn: '¡Dentro del blanco!', pShort: 'Corta: un poco más de fuerza', pLong: 'Larga: un poco menos de fuerza', pWide: 'Desviada: apunta más al centro', pHog: 'Muy corta: no cruzó la línea roja',
-    endPts: 'Manga {0}: {1} +{2}', endBlank: 'Manga {0}: sin puntos', endTie: 'Manga {0}: empate, sin puntos', next: 'Seguir',
-    win: '¡Ganaste!', lose: 'Ganó la CPU', tie: '¡Empate!', winP: '¡Gana {0}!', tieSub: 'Victoria compartida', again: 'Otra vez', ends: 'Mangas',
-    pdone: '¡Práctica lista!', pdSub: 'Ahora, un partido corto: 3 mangas, 2 piedras cada uno.', playMatch: 'Jugar el partido', pAgain: 'Repetir práctica',
-    backAria: 'Volver a Bright Orbit Games', pauseAria: 'Pausa', power: 'Fuerza'
-  },
-  en: {
-    title: 'Pebble End', goal: 'Slide your stones toward the center of the house. Closest side scores.',
-    playCpu: 'Play the CPU', play2: '2 players', practice: 'Practice', howTo: 'How to play', soundOn: 'Sound: on', soundOff: 'Sound: off',
-    stat: 'Wins against the CPU: {0} of {1}',
-    help: ['Slide your stones toward the center of the house.', 'After each end, the side with the closest stone scores 1 point for every stone closer than the rival\'s best.', 'Guard your best stone or knock out your rival\'s. Most points after 3 ends wins.', 'Touch or mouse: drag back and release. The longer the drag, the harder the throw.', 'Keyboard: ← → aim, ↑ ↓ power, Space throw · P pause · M sound.'],
-    back: 'Back', pause: 'Paused', resume: 'Resume', menu: 'Menu', you: 'You', cpu: 'CPU', p1: 'P1', p2: 'P2', skip: 'Skip',
-    endLbl: 'End {0}/{1}', pracLbl: 'Practice {0}/{1}',
-    dragHint: 'Drag back and release', ptrHint: 'Drag back and release · or ← → ↑ ↓ and Space', kbHint: '← → aim · ↑ ↓ power · Space throw', padHint: 'D-pad: aim and power · A throw',
-    pGoal: 'Get the stone to the center', turnOf: '{0}\'s turn', cpuTurn: 'The CPU is aiming…', hogMsg: 'Too short: it must cross the red line',
-    pPerfect: 'Dead center! Perfect', pIn: 'In the house!', pShort: 'Short: a bit more power', pLong: 'Long: a bit less power', pWide: 'Wide: aim closer to the center', pHog: 'Too short: it didn\'t cross the red line',
-    endPts: 'End {0}: {1} +{2}', endBlank: 'End {0}: no score', endTie: 'End {0}: tie, no score', next: 'Next',
-    win: 'You win!', lose: 'The CPU wins', tie: 'It\'s a tie!', winP: '{0} wins!', tieSub: 'Shared victory', again: 'Play again', ends: 'Ends',
-    pdone: 'Practice done!', pdSub: 'Now a short match: 3 ends, 2 stones each.', playMatch: 'Play the match', pAgain: 'Practice again',
-    backAria: 'Back to Bright Orbit Games', pauseAria: 'Pause', power: 'Power'
-  },
-  pt: {
-    title: 'Curling de Bolso', goal: 'Deslize suas pedras até o centro do alvo. Pontua quem ficar mais perto.',
-    playCpu: 'Jogar contra a CPU', play2: '2 jogadores', practice: 'Treino', howTo: 'Como jogar', soundOn: 'Som: sim', soundOff: 'Som: não',
-    stat: 'Vitórias contra a CPU: {0} de {1}',
-    help: ['Deslize suas pedras até o centro do alvo.', 'No fim de cada rodada pontua o lado com a pedra mais perto: 1 ponto por pedra sua mais perto que a melhor rival.', 'Proteja sua melhor pedra ou tire a do rival. Vence quem somar mais em 3 rodadas.', 'Toque ou mouse: arraste para trás e solte. Quanto mais arrasta, mais força.', 'Teclado: ← → mirar, ↑ ↓ força, Espaço lançar · P pausa · M som.'],
-    back: 'Voltar', pause: 'Pausa', resume: 'Continuar', menu: 'Menu', you: 'Você', cpu: 'CPU', p1: 'J1', p2: 'J2', skip: 'Pular',
-    endLbl: 'Rodada {0}/{1}', pracLbl: 'Treino {0}/{1}',
-    dragHint: 'Arraste para trás e solte', ptrHint: 'Arraste para trás e solte · ou ← → ↑ ↓ e Espaço', kbHint: '← → mirar · ↑ ↓ força · Espaço lançar', padHint: 'Direcional: mirar e força · A lançar',
-    pGoal: 'Leve a pedra ao centro', turnOf: 'Vez de {0}', cpuTurn: 'A CPU está mirando…', hogMsg: 'Curta demais: precisa cruzar a linha vermelha',
-    pPerfect: 'No centro! Perfeito', pIn: 'Dentro do alvo!', pShort: 'Curta: um pouco mais de força', pLong: 'Longa: um pouco menos de força', pWide: 'Desviada: mire mais no centro', pHog: 'Curta demais: não cruzou a linha vermelha',
-    endPts: 'Rodada {0}: {1} +{2}', endBlank: 'Rodada {0}: sem pontos', endTie: 'Rodada {0}: empate, sem pontos', next: 'Seguir',
-    win: 'Você venceu!', lose: 'A CPU venceu', tie: 'Empate!', winP: '{0} vence!', tieSub: 'Vitória dividida', again: 'De novo', ends: 'Rodadas',
-    pdone: 'Treino concluído!', pdSub: 'Agora uma partida curta: 3 rodadas, 2 pedras cada.', playMatch: 'Jogar a partida', pAgain: 'Repetir treino',
-    backAria: 'Voltar para Bright Orbit Games', pauseAria: 'Pausa', power: 'Força'
-  }
-};
-/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
-   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
-   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
-   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
-const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
-const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
-const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
-function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('lang'); if (LANGS.includes(saved)) return saved;
-  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-  if (TZ_ES.test(tz)) return 'es';
-  if (TZ_PT.test(tz)) return 'pt';
-  if (TZ_EN.test(tz)) return 'en';
-  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
-  return 'en';
-}
-let LANG = detectLang();
-function tr(k, ...a) {
-  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
-  if (typeof s === 'string') a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
-  return s;
-}
+<section class="stage-wrap" aria-label="Pebble End">
+  <div class="stage-frame-box" id="stage-box">
+    <button class="exit-fs-float" id="exit-fs-btn" type="button">✕ Exit Fullscreen</button>
+    <iframe class="game-iframe" id="game-frame" src="/pebble-end/play.html?lang=en" title="Pebble End" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+  </div>
+  <div class="stage-bar">
+    <span class="stage-bar-name">Pebble End · Free</span>
+    <div class="stage-bar-actions">
+      <button class="bar-btn" id="share-btn" type="button" data-copied="Link copied!">↗ Share</button>
+      <a class="bar-link" href="#how-to-play">How to Play &amp; More Games ↓</a>
+    </div>
+  </div>
+</section>
 
-/* ------------------------------------------------------------ sonido (suave: senoidal y triangular, volumen 0,25) */
-const sfx = (() => {
-  let ac = null, mg = null, muted = store('mute') === '1';
-  function unlock() {
-    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); mg = ac.createGain(); mg.gain.value = muted ? 0 : 0.25; mg.connect(ac.destination); } catch (e) { ac = null; } }
-    if (ac && ac.state === 'suspended') ac.resume();
-  }
-  function tone(f, t0, dur, type, vol, f2) {
-    if (!ac || muted) return;
-    const t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain();
-    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(mg); o.start(t); o.stop(t + dur + 0.05);
-  }
-  return {
-    unlock, get muted() { return muted; },
-    setMuted(m) { muted = m; if (mg) mg.gain.value = m ? 0 : 0.25; save('mute', m ? '1' : '0'); },
-    slide() { tone(200, 0, 0.55, 'triangle', 0.3, 130); },
-    hit(v) { const k = clamp(v / 260, 0.15, 1); tone(520, 0, 0.2, 'sine', 0.45 * k); tone(780, 0.01, 0.14, 'sine', 0.2 * k); },
-    out() { tone(380, 0, 0.32, 'sine', 0.22, 230); },
-    point() { tone(660, 0, 0.25, 'sine', 0.3); tone(880, 0.13, 0.32, 'sine', 0.3); },
-    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.4, 'triangle', 0.28)); },
-    lose() { tone(440, 0, 0.32, 'sine', 0.26); tone(349, 0.2, 0.5, 'sine', 0.26); },
-    ui() { tone(620, 0, 0.08, 'sine', 0.18); }
-  };
-})();
+<main class="info-wrap" id="how-to-play">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-hidden="true">›</span>
+    <a href="/sports-games/">Sports &amp; Racing</a>
+    <span aria-hidden="true">›</span>
+    <span>Pebble End</span>
+  </nav>
 
-/* ------------------------------------------------------------ estado */
-const $ = id => document.getElementById(id);
-const canvas = $('c'), ctx = canvas.getContext('2d');
-const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-const COL = ['#ffc83d', '#ff5a6a'];
-const A = {
-  scr: 'menu', mode: 'cpu', phase: 'idle', M: null, rnd: null, seed: 0, starter: { cpu: 1, pvp: 0 }, side: 0,   // contra la CPU, el jugador tiene la última piedra en el primer partido; a dos, empieza J1
-  aim: [{ ang: 0, pow: P_TEE }, { ang: 0, pow: P_TEE }], drag: null, input: 'ptr', fade: [], parts: [],
-  cpu: null, endRes: null, endT: 0, prac: null, pT: 0, msg: '', msgT: 0, thrownId: 0, count: null, t: 0, record: true
-};
-let COARSE = false; try { COARSE = matchMedia('(pointer: coarse)').matches; if (COARSE) A.input = 'touch'; } catch (e) { /* nada */ }
-for (let i = 0; i < 40; i++) A.parts.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, t: 0 });
-const L = { W: 0, H: 0, dpr: 1, s: 1, cx: 0, top: 0, side: false, dragFull: 200 };
-const WT = BACK_Y + 34, WB = -40;               // límites visibles de la pista
-const X = x => L.cx + x * L.s, Y = y => L.top + (WT - y) * L.s;
-let sheetCv = document.createElement('canvas');
+  <div class="game-header">
+    <div>
+      <h1>Pebble End</h1>
+      <div class="meta-pills">
+        <a class="meta-pill is-cat" href="/sports-games/">Sports &amp; Racing</a><a class="meta-pill is-cat" href="/2-player-games/">2 Player Games</a>
+        <span class="meta-pill">Players: 1-2 (Local)</span>
+        <span class="meta-pill">Free · Instant Browser Play</span>
+        
+        
+      </div>
+    </div>
+  </div>
 
-function names() { return A.mode === 'pvp' ? [tr('p1'), tr('p2')] : [tr('you'), tr('cpu')]; }
-function isHuman(side) { return A.mode !== 'cpu' || side === 0; }
-function curAim() { return A.aim[A.side]; }
+  <p class="lead">Pocket curling: slide stones to the center button, set guards or knock out rival stones.</p>
 
-/* ------------------------------------------------------------ partido */
-function startMatch(mode) {
-  A.mode = mode; A.seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0; A.rnd = rng(A.seed);
-  A.M = newMatch(A.starter[mode]); A.starter[mode] = 1 - A.starter[mode]; A.fade.length = 0; A.endRes = null; A.prac = null; A.record = true;
-  A.aim = [{ ang: 0, pow: P_TEE }, { ang: 0, pow: P_TEE }];
-  setScr('play'); startTurn();
-}
-function startPractice() {
-  A.mode = 'practice'; A.M = newMatch(0); A.prac = { n: 0, res: [] }; A.fade.length = 0; A.endRes = null;
-  setScr('play'); startTurn();
-}
-function startTurn() {
-  const M = A.M; A.count = scoreEnd(M.stones); A.drag = null;
-  if (A.mode === 'practice') { M.stones = []; A.count = null; A.side = 0; A.aim[0] = { ang: 0, pow: P_TEE }; A.phase = 'aim'; updateHud(); return; }
-  A.side = thrower(M);
-  if (!isHuman(A.side)) { A.phase = 'cpu'; A.cpu = { shot: cpuShot(M.stones, A.side, A.rnd), t: 0 }; A.aim[A.side] = { ang: 0, pow: 0 }; }
-  else A.phase = 'aim';
-  updateHud();
-}
-function throwNow(ang, pow) {
-  const M = A.M, s = launch(M.stones, M.nextId++, A.side, ang, pow);
-  A.thrownId = s.id; A.phase = 'roll'; A.drag = null; A.count = null; sfx.slide(); updateHud();
-}
-function prune() {
-  const M = A.M;
-  for (let i = M.stones.length - 1; i >= 0; i--) {
-    const s = M.stones[i];
-    if (s.out) { A.fade.push({ x: s.x, y: s.y, side: s.side, t: 0.45 }); M.stones.splice(i, 1); if (A.scr === 'play') sfx.out(); }
-  }
-}
-function onRest() {
-  const M = A.M, id = A.thrownId;
-  let th = M.stones.find(s => s.id === id), why = '';
-  const gone = A.lastOut[id];
-  if (th && th.y < HOG_Y) { th.out = 2; why = 'hog'; prune(); th = null; }
-  else if (!th) why = gone === 3 ? 'long' : 'wide';
-  if (A.mode === 'practice') {
-    let k;
-    if (why === 'hog') k = 'pHog'; else if (why === 'long') k = 'pLong'; else if (why === 'wide') k = 'pWide';
-    else { const d = teeDist(th); k = d <= 14 ? 'pPerfect' : inHouse(th) ? 'pIn' : th.y < TEE_Y - HOUSE_R ? 'pShort' : th.y > TEE_Y + HOUSE_R ? 'pLong' : 'pWide'; }
-    A.prac.res.push(k); A.prac.n++; flash(tr(k), 1.8); if (k === 'pPerfect' || k === 'pIn') sfx.point();
-    A.phase = 'pmsg'; A.pT = 1.8; updateHud(); return;
-  }
-  if (why === 'hog') flash(tr('hogMsg'), 2.4);
-  M.thrown++;
-  if (M.thrown >= THROWS) {
-    A.endRes = scoreEnd(M.stones); A.count = A.endRes; A.phase = 'endshow'; A.endT = 5;
-    const n = M.end + 1, nm = names();
-    $('banTxt').textContent = A.endRes.side >= 0 ? tr('endPts', n, nm[A.endRes.side], A.endRes.pts) : tr(A.endRes.tie ? 'endTie' : 'endBlank', n);
-    $('banner').hidden = false; if (A.endRes.side >= 0) sfx.point();
-    updateHud(); return;
-  }
-  startTurn();
-}
-function continueEnd() {
-  if (A.phase !== 'endshow') return;
-  $('banner').hidden = true; closeEnd(A.M); A.fade.length = 0; A.endRes = null;
-  if (A.M.over) finishMatch(); else startTurn();
-}
-function finishMatch() {
-  const M = A.M, w = winner(M), nm = names(); A.phase = 'over';
-  let title;
-  if (w < 0) title = tr('tie'); else if (A.mode === 'cpu') title = w === 0 ? tr('win') : tr('lose'); else title = tr('winP', nm[w]);
-  $('overTitle').textContent = title;
-  $('overScore').textContent = nm[0] + ' ' + M.score[0] + ' – ' + M.score[1] + ' ' + nm[1] + (w < 0 ? ' · ' + tr('tieSub') : '');
-  $('overEnds').textContent = tr('ends') + ': ' + M.hist.map(h => h.side >= 0 ? nm[h.side] + ' +' + h.pts : '0').join(' · ');
-  if (A.mode === 'cpu' && A.record) { save('games', (+store('games') || 0) + 1); if (w === 0) save('wins', (+store('wins') || 0) + 1); }
-  if (w === 0 || A.mode === 'pvp') sfx.win(); else if (w === 1) sfx.lose(); else sfx.point();
-  setScr('over');
-}
-function practiceNext() {
-  if (A.prac.n >= 3) {
-    save('practiced', '1');
-    $('pdList').innerHTML = A.prac.res.map((k, i) => (i + 1) + '. ' + tr(k)).join('<br>');
-    A.phase = 'done'; setScr('pdone'); return;
-  }
-  A.fade.length = 0; startTurn();
-}
-function flash(t, s) { A.msg = t; A.msgT = s; updateHint(); }
+  <div class="info-grid">
+    <section class="info-card">
+      <h2>How to Play</h2>
+      <ul><li>Slide your stones smoothly down the sheet toward the center of the target house.</li><li>Guard your closest stone or smash your opponent’s best stone out of scoring range.</li><li>Play against the CPU or challenge a friend on the same device.</li></ul>
+    </section>
+    <section class="info-card">
+      <h2>Controls</h2>
+      <p>Drag backward to aim and set throwing weight, release to slide, and tap to sweep the ice.</p>
+    </section>
+  </div>
 
-/* ------------------------------------------------------------ simulación a paso fijo */
-A.lastOut = {};
-const EV = [];
-function update(dt) {
-  A.t += dt;
-  for (const f of A.fade) f.t -= dt;
-  while (A.fade.length && A.fade[0].t <= 0) A.fade.shift();
-  for (const p of A.parts) if (p.on) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t <= 0) p.on = false; }
-  if (A.msgT > 0) { A.msgT -= dt; if (A.msgT <= 0) { A.msg = ''; updateHint(); } }
-  if (A.scr !== 'play' || !A.M) return;
-  const M = A.M;
-  if (A.phase === 'cpu') {
-    const c = A.cpu; c.t += dt; const k = clamp(c.t / 0.7, 0, 1), e = k * k * (3 - 2 * k);
-    A.aim[A.side] = { ang: c.shot.ang * e, pow: c.shot.pow * e };
-    if (c.t >= 1.05) throwNow(c.shot.ang, c.shot.pow);
-  } else if (A.phase === 'roll') {
-    let hits = 0;
-    for (let i = 0; i < SUB; i++) {
-      EV.length = 0;
-      const mv = substep(M.stones, EV);
-      for (const e of EV) { if (e.v > 8 && hits < 3) { sfx.hit(e.v); hits++; } if (e.v > 30) spark(e.x, e.y); }
-      for (const s of M.stones) if (s.out) A.lastOut[s.id] = s.out;
-      prune();
-      if (!mv) { onRest(); break; }
-    }
-  } else if (A.phase === 'pmsg') {
-    A.pT -= dt; if (A.pT <= 0) practiceNext();
-  } else if (A.phase === 'endshow') {
-    A.endT -= dt; if (A.endT <= 0) continueEnd();
-  }
-}
-function spark(x, y) {
-  if (reduceMotion) return;
-  let n = 0;
-  for (const p of A.parts) { if (p.on) continue; const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 50; p.on = true; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.t = 0.35; if (++n >= 6) break; }
-}
+  <section class="faq-section">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h3>Can I play Pebble End for free on mobile and desktop?</h3><p>Yes. Pebble End runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required.</p></div><div class="faq-item"><h3>Does Pebble End have a 2-player mode?</h3><p>Yes! You can play Pebble End solo against the computer or challenge a friend on the same device.</p></div>
+    </div>
+  </section>
 
-/* ------------------------------------------------------------ dibujo */
-function layout() {
-  L.W = innerWidth; L.H = innerHeight; L.dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(L.W * L.dpr); canvas.height = Math.round(L.H * L.dpr);
-  const cs = getComputedStyle($('sa')), sa = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
-  const ww = 2 * SHEET_HW + 12, wh = WT - WB, bot = 42 + sa.b;
-  let top = 8 + sa.t, s = Math.min((L.W - 12 - sa.l - sa.r) / ww, (L.H - top - bot) / wh);
-  L.side = (L.W - ww * s) / 2 >= 175;
-  if (!L.side) { top = 56 + sa.t; s = Math.min((L.W - 12 - sa.l - sa.r) / ww, (L.H - top - bot) / wh); }
-  L.s = s; L.cx = L.W / 2 + (sa.l - sa.r) / 2; L.top = top + Math.max(0, (L.H - top - bot - wh * s) / 2);
-  L.dragFull = clamp(Math.min(L.W, L.H) * 0.42, 140, 300);
-  $('hud').classList.toggle('side', L.side);
-  buildSheet();
-}
-function buildSheet() {
-  sheetCv.width = canvas.width; sheetCv.height = canvas.height;
-  const g = sheetCv.getContext('2d'), s = L.s; g.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
-  const bg = g.createLinearGradient(0, 0, 0, L.H); bg.addColorStop(0, '#10223a'); bg.addColorStop(1, '#070f1d'); g.fillStyle = bg; g.fillRect(0, 0, L.W, L.H);
-  const x0 = X(-SHEET_HW), x1 = X(SHEET_HW), y0 = Y(WT), y1 = Y(WB);
-  g.fillStyle = '#26354d'; g.fillRect(x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12);
-  const ice = g.createLinearGradient(0, y0, 0, y1); ice.addColorStop(0, '#e4f0f8'); ice.addColorStop(1, '#f2f8fc'); g.fillStyle = ice; g.fillRect(x0, y0, x1 - x0, y1 - y0);
-  const r = rng(7), nd = Math.min(2600, Math.round((x1 - x0) * (y1 - y0) / 70));       // gotitas de hielo («pebble»)
-  g.fillStyle = 'rgba(120,160,195,.16)';
-  for (let i = 0; i < nd; i++) { g.beginPath(); g.arc(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), 0.6 + r() * 0.9, 0, 7); g.fill(); }
-  const ln = (ya, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, Y(ya)); g.lineTo(x1, Y(ya)); g.stroke(); };
-  g.strokeStyle = 'rgba(90,120,150,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), Y(WB + 12)); g.lineTo(X(0), Y(BACK_Y)); g.stroke();
-  const ringCol = ['#3b82d6', '#f4f9fc', '#d9485c', '#f4f9fc'];
-  RINGS.forEach((rr, i) => { g.fillStyle = ringCol[i]; g.beginPath(); g.arc(X(0), Y(TEE_Y), rr * s, 0, 7); g.fill(); });
-  g.strokeStyle = 'rgba(20,40,70,.25)'; g.lineWidth = 1; RINGS.forEach(rr => { g.beginPath(); g.arc(X(0), Y(TEE_Y), rr * s, 0, 7); g.stroke(); });
-  ln(TEE_Y, 'rgba(40,60,90,.35)', 1); ln(BACK_Y, 'rgba(40,60,90,.55)', Math.max(1.5, 2 * s)); ln(HOG_Y, '#d9485c', Math.max(2.5, 4 * s));
-  g.fillStyle = '#3a4a62'; g.fillRect(X(-16), Y(-22), 10 * s, 7 * s); g.fillRect(X(6), Y(-22), 10 * s, 7 * s);   // apoyos de salida
-  g.strokeStyle = '#41577a'; g.lineWidth = 2; g.strokeRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
-}
-function drawStone(x, y, side, alpha) {
-  const r = R * L.s, sx = X(x), sy = Y(y);
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = 'rgba(10,25,45,.22)'; ctx.beginPath(); ctx.ellipse(sx + r * 0.12, sy + r * 0.2, r, r * 0.95, 0, 0, 7); ctx.fill();
-  const gr = ctx.createRadialGradient(sx - r * 0.35, sy - r * 0.4, r * 0.1, sx, sy, r);
-  gr.addColorStop(0, '#eef1f5'); gr.addColorStop(0.6, '#a9b2bd'); gr.addColorStop(1, '#6b7480');
-  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
-  ctx.strokeStyle = COL[side]; ctx.lineWidth = Math.max(2, r * 0.22); ctx.beginPath(); ctx.arc(sx, sy, r * 0.8, 0, 7); ctx.stroke();
-  ctx.strokeStyle = '#1b2433'; ctx.lineWidth = Math.max(1, r * 0.08);
-  ctx.fillStyle = COL[side]; ctx.beginPath();
-  if (side === 0) ctx.arc(sx, sy, r * 0.34, 0, 7);
-  else { const q = r * 0.42; ctx.moveTo(sx, sy - q); ctx.lineTo(sx + q, sy); ctx.lineTo(sx, sy + q); ctx.lineTo(sx - q, sy); ctx.closePath(); }
-  ctx.fill(); ctx.stroke();
-  ctx.globalAlpha = 1;
-}
-function aimEnd(ang) {   // punto final de la línea de puntería (hasta el fondo del blanco o la banda)
-  const sn = Math.sin(ang), cs = Math.cos(ang); let t = (TEE_Y + HOUSE_R) / cs;
-  if (Math.abs(sn) > 1e-6) t = Math.min(t, (SHEET_HW - R) / Math.abs(sn));
-  return { x: sn * t, y: cs * t };
-}
-function render() {
-  const s = L.s; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sheetCv, 0, 0); ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
-  const M = A.M;
-  if (A.scr === 'menu' || A.scr === 'help' || !M) {      // decorado del menú
-    drawStone(-30, TEE_Y + 12, 0, 1); drawStone(26, TEE_Y - 34, 1, 1); drawStone(6, TEE_Y - 110, 0, 1); drawStone(0, 0, 1, 1);
-    return;
-  }
-  for (const f of A.fade) drawStone(f.x, f.y, f.side, clamp(f.t / 0.45, 0, 1) * 0.8);
-  const cnt = A.count, rest = A.phase !== 'roll';
-  for (const st of M.stones) drawStone(st.x, st.y, st.side, A.phase === 'endshow' && cnt && !cnt.counting.includes(st.id) ? 0.55 : 1);
-  if (rest && cnt && cnt.counting.length) {      // piedras que puntúan ahora
-    const pulse = A.phase === 'endshow' && !reduceMotion ? 1 + 0.12 * Math.sin(A.t * 6) : 1;
-    cnt.counting.forEach((id, i) => {
-      const st = M.stones.find(o => o.id === id); if (!st) return;
-      const sx = X(st.x), sy = Y(st.y), r = R * s;
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r * 1.25 * pulse, 0, 7); ctx.stroke();
-      const bx = sx + r * 0.95, by = sy - r * 0.95, br = Math.max(8, r * 0.55);
-      ctx.fillStyle = COL[st.side]; ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.fill(); ctx.strokeStyle = '#1b2433'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#1b2433'; ctx.font = '800 ' + Math.round(br * 1.3) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), bx, by + 1);
-    });
-  }
-  if (A.phase === 'aim' || A.phase === 'cpu') {
-    const a = curAim(), e = aimEnd(a.ang);
-    ctx.strokeStyle = A.side === 0 ? 'rgba(200,140,0,.9)' : 'rgba(210,50,70,.9)'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 8]);
-    ctx.lineDashOffset = reduceMotion ? 0 : -A.t * 20;
-    ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(e.x), Y(e.y)); ctx.stroke(); ctx.setLineDash([]);
-    if (A.mode === 'practice') {   // dónde se detendría la piedra con la pista vacía
-      const d = a.pow * DMAX, gx = Math.sin(a.ang) * d, gy = Math.cos(a.ang) * d;
-      ctx.strokeStyle = 'rgba(30,60,100,.75)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(X(gx), Y(gy), R * s, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-    }
-    drawStone(0, 0, A.side, 1);
-    drawPower(a.pow);
-  }
-  if (A.drag) {
-    const d = A.drag; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(d.x0, d.y0); ctx.lineTo(d.x, d.y); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(d.x0, d.y0, 7, 0, 7); ctx.fill();
-  }
-  ctx.fillStyle = 'rgba(220,240,255,.9)';
-  for (const p of A.parts) if (p.on) { ctx.globalAlpha = p.t / 0.35; ctx.fillRect(X(p.x) - 1.5, Y(p.y) - 1.5, 3, 3); }
-  ctx.globalAlpha = 1;
-}
-function drawPower(p) {
-  const outside = L.W - X(SHEET_HW) > 44, bx = outside ? X(SHEET_HW) + 18 : X(SHEET_HW) - 20, w = 12;
-  const yb = Y(8), yt = Y(230), h = yb - yt, py = q => yb - q * h;
-  ctx.fillStyle = 'rgba(10,22,40,.85)'; ctx.fillRect(bx - 3, yt - 3, w + 6, h + 6); ctx.fillStyle = 'rgba(170,210,245,.22)'; ctx.fillRect(bx, yt, w, h);
-  const gr = ctx.createLinearGradient(0, yb, 0, yt); gr.addColorStop(0, '#9fe3ff'); gr.addColorStop(1, '#ffc83d');
-  ctx.fillStyle = gr; ctx.fillRect(bx, py(p), w, yb - py(p));
-  const z0 = (TEE_Y - HOUSE_R) / DMAX, z1 = (TEE_Y + HOUSE_R) / DMAX;      // tramo que deja la piedra en el blanco
-  ctx.fillStyle = '#3b82d6'; ctx.fillRect(bx - 7, py(z1), 4, py(z0) - py(z1));
-  ctx.strokeStyle = 'rgba(59,130,214,.9)'; ctx.lineWidth = 1.5; ctx.strokeRect(bx - 0.5, py(z1), w + 1, py(z0) - py(z1));
-  const ty = py(P_TEE); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - 5, ty); ctx.lineTo(bx + w + 5, ty); ctx.stroke();
-  ctx.fillStyle = '#d9485c'; ctx.beginPath(); ctx.arc(bx + w / 2, ty, 3, 0, 7); ctx.fill();
-  ctx.fillStyle = '#e8f3ff'; ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(tr('power'), bx + w / 2, yt - 6);
-}
+  <section class="related-section" aria-labelledby="related-heading">
+    <h2 id="related-heading">More Games Like This</h2>
+    <div class="hall"><a class="cab" href="/pool-hall/" data-search="pool hall pool hall 8-ball pool on a smooth late-night table against three cpu levels, a friend, or free practice. sports 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/pool-hall.svg" alt="Pool Hall" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-2p">2P</span></div>
+    <div class="marquee"><h2>Pool Hall</h2></div>
+  </div>
+  <div class="panel"><p>8-ball pool on a smooth late-night table against three CPU levels, a friend, or free practice.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/air-puck/" data-search="air puck air puck fast neon air hockey against three cpu levels or a friend on the same device. first to 7 wins. sports 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/air-puck.svg" alt="Air Puck" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-2p">2P</span></div>
+    <div class="marquee"><h2>Air Puck</h2></div>
+  </div>
+  <div class="panel"><p>Fast neon air hockey against three CPU levels or a friend on the same device. First to 7 wins.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/critter-hoops/" style="--lamp:#ffcf5a;--shell:#5b3a8f;--ink:#1f1433" data-search="critter hoops critter hoops 1v1 and 2v2 arcade basketball with animal ballers: dunk, pass, alley-oop and win tournaments solo or 2-player. sports 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/critter-hoops.svg" alt="Critter Hoops" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-2p">2P</span></div>
+    <div class="marquee"><h2>Critter Hoops</h2></div>
+  </div>
+  <div class="panel"><p>1v1 and 2v2 arcade basketball with animal ballers: dunk, pass, alley-oop and win tournaments solo or 2-player.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/pocket-riders/" style="--lamp:#ffd36b;--shell:#b8423c;--ink:#2b1d14" data-search="pocket riders pocket riders race coin-sized motorbikes across a giant house, leap off books and spoons, win cups or battle online. sports 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/pocket-riders.svg" alt="Pocket Riders" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-online">Online Multiplayer</span></div>
+    <div class="marquee"><h2>Pocket Riders</h2></div>
+  </div>
+  <div class="panel"><p>Race coin-sized motorbikes across a giant house, leap off books and spoons, win cups or battle online.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/putt-planet/" data-search="putt planet putt planet mini golf on tiny floating planets with two 9-hole courses for solo play or up to 4 friends. sports 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/putt-planet.svg" alt="Putt Planet" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-2p">2P</span></div>
+    <div class="marquee"><h2>Putt Planet</h2></div>
+  </div>
+  <div class="panel"><p>Mini golf on tiny floating planets with two 9-hole courses for solo play or up to 4 friends.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/turbo-track/" data-search="turbo track turbo track top-down toy car racing across 8 tiny themed tracks—solo vs cpu or up to 4 players. sports 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/turbo-track.svg" alt="Turbo Track" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-2p">2P</span></div>
+    <div class="marquee"><h2>Turbo Track</h2></div>
+  </div>
+  <div class="panel"><p>Top-down toy car racing across 8 tiny themed tracks—solo vs CPU or up to 4 players.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a></div>
+  </section>
+</main>
 
-/* ------------------------------------------------------------ marcador y textos */
-function updateHud() {
-  const M = A.M; if (!M) return;
-  const prac = A.mode === 'practice', nm = names();
-  for (const k of [0, 1]) {
-    $('chip' + k).hidden = prac; $('nm' + k).textContent = nm[k]; $('sc' + k).textContent = M.score[k];
-    const n = prac ? 0 : leftFor(M, k); $('pp' + k).innerHTML = '<i></i>'.repeat(n);
-    $('chip' + k).classList.toggle('on', !prac && (A.phase === 'aim' || A.phase === 'cpu' || A.phase === 'roll') && A.side === k);
-  }
-  $('endLbl').textContent = prac ? tr('pracLbl', Math.min(3, A.prac.n + (A.phase === 'pmsg' ? 0 : 1)), 3) : tr('endLbl', Math.min(ENDS, M.end + 1), ENDS);
-  $('skipBtn').hidden = !prac || A.scr !== 'play';
-  updateHint();
-}
-function ctlHint() { return A.input === 'kb' ? tr('kbHint') : A.input === 'pad' ? tr('padHint') : A.input === 'touch' ? tr('dragHint') : tr('ptrHint'); }
-function updateHint() {
-  let t = '';
-  if (A.scr === 'play') {
-    if (A.msg) t = A.msg;
-    else if (A.phase === 'aim') t = A.mode === 'practice' ? tr('pGoal') + ' · ' + ctlHint() : A.mode === 'pvp' ? tr('turnOf', names()[A.side]) + ' · ' + ctlHint() : ctlHint();
-    else if (A.phase === 'cpu') t = tr('cpuTurn');
-  }
-  const h = $('hint'); if (h.textContent !== t) h.textContent = t;
-}
-function applyLang() {
-  document.documentElement.lang = LANG; document.title = tr('title') + ' | Bright Orbit Games';
-  canvas.setAttribute('aria-label', tr('title'));
-  const a = $('arcadeBack'); a.setAttribute('aria-label', tr('backAria')); a.title = tr('backAria');
-  $('pauseBtn').setAttribute('aria-label', tr('pauseAria'));
-  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
-  $('helpList').innerHTML = ''; for (const l of tr('help')) { const li = document.createElement('li'); li.textContent = l; $('helpList').appendChild(li); }
-  document.querySelectorAll('#langSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false'));
-  $('muteBtn').textContent = sfx.muted ? tr('soundOff') : tr('soundOn');
-  const g = +store('games') || 0; $('stat').textContent = g ? tr('stat', +store('wins') || 0, g) : '';
-  updateHud(); updateHint();
-}
-
-/* ------------------------------------------------------------ pantallas */
-const SECS = ['menu', 'help', 'pause', 'over', 'pdone'];
-function setScr(s) {
-  A.scr = s; A.drag = null;
-  const ov = s !== 'play'; $('ov').hidden = !ov; $('ov').classList.toggle('dim', s !== 'menu');
-  for (const k of SECS) $('s-' + k).hidden = k !== s;
-  $('hud').hidden = s === 'menu' || s === 'help';
-  $('pauseBtn').style.visibility = s === 'play' ? '' : 'hidden';
-  if (s !== 'play') $('banner').hidden = true; else if (A.phase === 'endshow') $('banner').hidden = false;
-  if (s === 'menu') { A.M = null; A.phase = 'idle'; A.msg = ''; A.msgT = 0; applyLang(); }
-  if (ov) { const f = $('s-' + s).querySelector('.pri') || $('s-' + s).querySelector('button'); if (f) setTimeout(() => { try { if (A.scr === s) f.focus({ preventScroll: true }); } catch (e) { /* nada */ } }, 20); }
-  else try { canvas.focus({ preventScroll: true }); } catch (e) { /* nada */ }
-  updateHud(); updateHint();
-}
-function moveFocus(d) {
-  const sec = $('s-' + A.scr); if (!sec) return;
-  const B = Array.from(sec.querySelectorAll('button')).filter(x => x.offsetParent !== null); if (!B.length) return;
-  const i = B.indexOf(document.activeElement); B[i < 0 ? 0 : (i + d + B.length) % B.length].focus();
-}
-function doAction(a) {
-  sfx.unlock();
-  switch (a) {
-    case 'cpu': if (store('practiced') !== '1') { startPractice(); } else startMatch('cpu'); break;
-    case 'cpuNow': startMatch('cpu'); break;
-    case 'pvp': startMatch('pvp'); break;
-    case 'practice': startPractice(); break;
-    case 'help': setScr('help'); break;
-    case 'menu': setScr('menu'); break;
-    case 'pause': if (A.scr === 'play') setScr('pause'); break;
-    case 'resume': if (A.scr === 'pause') setScr('play'); break;
-    case 'again': startMatch(A.mode === 'pvp' ? 'pvp' : 'cpu'); break;
-    case 'mute': sfx.setMuted(!sfx.muted); applyLang(); break;
-  }
-  if (a !== 'mute') sfx.ui();
-}
-function backAction() {
-  if (A.scr === 'play') doAction('pause');
-  else if (A.scr === 'pause') doAction('resume');
-  else if (A.scr === 'help' || A.scr === 'over' || A.scr === 'pdone') doAction('menu');
-}
-document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => doAction(b.dataset.act)));
-document.querySelectorAll('#langSeg button').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; save('lang', LANG); sfx.unlock(); sfx.ui(); applyLang(); }));
-$('pauseBtn').addEventListener('click', () => doAction('pause'));
-$('skipBtn').addEventListener('click', () => { save('practiced', '1'); startMatch('cpu'); });
-$('banBtn').addEventListener('click', () => { sfx.unlock(); continueEnd(); });
-
-/* ------------------------------------------------------------ entrada */
-function canAim() { return A.scr === 'play' && A.phase === 'aim' && isHuman(A.side); }
-function dragAim() {
-  const d = A.drag, dx = d.x - d.x0, dy = d.y - d.y0, len = Math.hypot(dx, dy);
-  let vx = -dx, vy = -dy; if (vy > 0) { vx = dx; vy = dy; }           // tirar hacia atrás o empujar hacia delante
-  const a = curAim(); a.pow = clamp(len / L.dragFull, 0, 1);
-  if (len >= 12) a.ang = clamp(Math.atan2(vx, -vy) * 0.5, -ANG_MAX, ANG_MAX);
-}
-canvas.addEventListener('pointerdown', e => {
-  sfx.unlock();
-  if (A.scr !== 'play') return;
-  if (A.phase === 'endshow') { continueEnd(); return; }
-  if (!canAim() || A.drag) return;
-  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
-  A.input = e.pointerType === 'touch' || COARSE ? 'touch' : 'ptr';
-  const a = curAim(); A.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, prev: { ang: a.ang, pow: a.pow } };
-  a.pow = 0; updateHint();
-});
-canvas.addEventListener('pointermove', e => { const d = A.drag; if (!d || d.id !== e.pointerId) return; d.x = e.clientX; d.y = e.clientY; dragAim(); });
-function endDrag(e, cancel) {
-  const d = A.drag; if (!d || d.id !== e.pointerId) return; A.drag = null;
-  const a = curAim(), len = Math.hypot(d.x - d.x0, d.y - d.y0);
-  if (!cancel && canAim() && a.pow >= 0.06 && len >= 14) throwNow(a.ang, a.pow);
-  else { a.ang = d.prev.ang; a.pow = d.prev.pow; }
-}
-canvas.addEventListener('pointerup', e => endDrag(e, false));
-canvas.addEventListener('pointercancel', e => endDrag(e, true));
-const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'go', Enter: 'go', NumpadEnter: 'go' };
-window.addEventListener('keydown', e => {
-  sfx.unlock();
-  if (e.code === 'KeyM') { sfx.setMuted(!sfx.muted); applyLang(); return; }
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) backAction(); e.preventDefault(); return; }
-  const k = KEYMAP[e.code]; if (!k) return;
-  if (A.scr !== 'play') {
-    if (k === 'up' || k === 'left') { moveFocus(-1); e.preventDefault(); } else if (k === 'down' || k === 'right') { moveFocus(1); e.preventDefault(); }
-    return;
-  }
-  if (e.target && e.target.tagName === 'BUTTON' && k === 'go') return;   // Enter sobre un botón lo pulsa
-  e.preventDefault();
-  if (A.phase === 'endshow') { if (k === 'go' && !e.repeat) continueEnd(); return; }
-  if (!canAim() || A.drag) return;
-  if (A.input !== 'kb') { A.input = 'kb'; updateHint(); }
-  const a = curAim();
-  if (k === 'left') a.ang = clamp(a.ang - 0.25 * DEG, -ANG_MAX, ANG_MAX);
-  if (k === 'right') a.ang = clamp(a.ang + 0.25 * DEG, -ANG_MAX, ANG_MAX);
-  if (k === 'up') a.pow = clamp(Math.round(a.pow * 100 + 1) / 100, 0.05, 1);
-  if (k === 'down') a.pow = clamp(Math.round(a.pow * 100 - 1) / 100, 0.05, 1);
-  if (k === 'go' && !e.repeat) throwNow(a.ang, a.pow);
-});
-const PADP = {};
-function pollPad(dt) {
-  const ps = navigator.getGamepads ? navigator.getGamepads() : [];
-  let gp = null; for (const p of ps) if (p && p.connected) { gp = p; break; }
-  if (!gp) return;
-  const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = i => { const q = gp.axes[i] || 0; return Math.abs(q) < 0.2 ? 0 : q; };
-  const st = { up: b(12) || ax(1) < -0.6, down: b(13) || ax(1) > 0.6, left: b(14) || ax(0) < -0.6, right: b(15) || ax(0) > 0.6, a: b(0), b: b(1), start: b(9) };
-  const edge = k => st[k] && !PADP[k];
-  if (edge('a') || edge('start')) sfx.unlock();
-  if (A.scr === 'play') {
-    const mx = ax(0) || ((b(15) ? 1 : 0) - (b(14) ? 1 : 0)), my = ax(1) || ((b(13) ? 1 : 0) - (b(12) ? 1 : 0));
-    if (canAim() && !A.drag) {
-      if (mx || my || st.a) { if (A.input !== 'pad') { A.input = 'pad'; updateHint(); } }
-      const a = curAim(); a.ang = clamp(a.ang + mx * 5 * DEG * dt, -ANG_MAX, ANG_MAX); a.pow = clamp(a.pow - my * 0.3 * dt, 0.05, 1);
-      if (edge('a')) throwNow(a.ang, a.pow);
-    } else if (A.phase === 'endshow' && edge('a')) continueEnd();
-    if (edge('start')) doAction('pause');
-  } else {
-    if (edge('up') || edge('left')) moveFocus(-1);
-    if (edge('down') || edge('right')) moveFocus(1);
-    if (edge('a') && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.click();
-    if (edge('b')) backAction();
-    if (edge('start') && A.scr === 'pause') doAction('resume');
-  }
-  for (const k in st) PADP[k] = st[k];
-}
-function autoPause() { if (A.scr === 'play') setScr('pause'); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
-window.addEventListener('resize', layout);
-
-/* ------------------------------------------------------------ bucle */
-let last = performance.now(), acc = 0;
-function frame(now) {
-  let dt = (now - last) / 1000; last = now; if (dt > 0.25) dt = 0.25;
-  pollPad(dt);
-  acc += dt; while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
-  render(); requestAnimationFrame(frame);
-}
-layout(); applyLang(); setScr('menu'); requestAnimationFrame(frame);
-
-/* ------------------------------------------------------------ gancho de pruebas */
-window.PE = {
-  get state() { return A; }, get match() { return A.M; }, update, render, layout,
-  reset() { A.starter = { cpu: 1, pvp: 0 }; setScr('menu'); },
-  newMatch(o) { o = o || {}; if (o.starter !== undefined) A.starter[o.mode === 'pvp' ? 'pvp' : 'cpu'] = o.starter; if (o.mode === 'practice') startPractice(); else startMatch(o.mode || 'cpu'); A.record = !!o.record; if (o.seed !== undefined) { A.seed = o.seed; A.rnd = rng(o.seed); if (A.phase === 'cpu') startTurn(); } return A.M; },
-  throwStone(ang, pow) { if (canAim()) { throwNow(ang, pow); return true; } return false; },
-  setStones(list) { A.M.stones = list.map((s, i) => mkStone(100 + i, s.side, s.x, s.y)); A.count = scoreEnd(A.M.stones); },
-  settle(maxSec) { const n = Math.round((maxSec || 20) * 60); for (let i = 0; i < n && A.phase === 'roll'; i++) update(1 / 60); return A.phase; },
-  continueEnd, scoreEnd, simulateShot, cpuPlan, cpuShot, botShot, playMatch, rng, P_TEE, TEE_Y, DEG, ANG_MAX
-};
-</script>
+<footer class="site-footer">
+  <div class="footer-cats"><a href="/puzzle-games/">Puzzle Games</a><a href="/card-games/">Card Games</a><a href="/board-games/">Board Games</a><a href="/math-games/">Math Games</a><a href="/arcade-games/">Arcade Games</a><a href="/sports-games/">Sports &amp; Racing</a><a href="/2-player-games/">2 Player Games</a><a href="/daily-games/">Daily Games</a></div>
+  <div class="footer-legal">
+    <span>© 2026 Bright Orbit Games</span>
+    <div class="footer-links">
+      <a href="/website-privacy.html">Privacy policy</a>
+      <button type="button" data-analytics-preferences hidden>Privacy choices</button>
+    </div>
+  </div>
+</footer>
 </body>
 </html>

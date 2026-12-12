@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, follow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f4ecdc">
+<meta name="description" content="Sudoku: fill the 9x9 grid with the numbers 1 to 9. Four levels with unique solutions, pencil notes, unlimited undo and hints that explain why. A free puzzle by Bright Orbit Games.">
+<link rel="canonical" href="https://brightorbitgames.com/sudoku/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Sudoku | Bright Orbit Games</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f4ecdc; overflow: hidden; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
+  #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+<style>
+  .arcade-back {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff45;
+    border-radius: 8px;
+    background: #0a0d12;
+    color: #fff;
+    font: 700 24px/1 system-ui, sans-serif;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .arcade-back:hover { background: #252a33; }
+  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+
+<link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/privacy-choices.js"></script>
+</head>
+<body>
+<a class="arcade-back" id="arcadeBack" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<canvas id="c" tabindex="0" aria-label="Sudoku: number puzzle"></canvas>
+<div id="sa"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Sudoku — Bright Orbit Games
+   Rejilla de 9x9. Un solo archivo, sin dependencias.
+   El bloque CORE no toca el DOM: lo usan también las pruebas en Node
+   (sudoku/tools/sudoku.cjs), que lo extraen y lo ejecutan.
+   ===================================================================== */
+
+/*CORE-START*/
+/* Niveles: pistas dadas [min, max] y nivel de técnica que el resolvedor lógico necesita.
+   tier 1 = singles («único lugar» y «único número»), 2 = + pares e intersecciones caja-línea,
+   3 = + tríos y X-wing. Nunca prueba y error.
+   budget = ms para generar antes de usar la lista; rounds = vueltas de búsqueda local (ver makePuzzle).
+   En Difícil solo ~0,5 % de los tableros mínimos piden tríos o X-wing con 24-29 pistas (≈ 0,8 s por tablero en un
+   PC), así que se intenta 350 ms y si no sale se usa la lista: la espera media en un móvil queda bajo 400 ms. */
+const LEVELS = [
+  { min: 40, max: 45, tier: 1, budget: 1000, rounds: 0 },
+  { min: 34, max: 39, tier: 1, budget: 1000, rounds: 0 },
+  { min: 28, max: 33, tier: 2, budget: 1000, rounds: 60 },
+  { min: 24, max: 29, tier: 3, budget: 350, rounds: 0 },
+];
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function shuffle(a, rng) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+
+/* Geometría: unidades 0-8 filas, 9-17 columnas, 18-26 cajas. */
+const ROW = new Uint8Array(81), COL = new Uint8Array(81), BOX = new Uint8Array(81);
+const UNITS = [], PEERS = [];
+(function () {
+  for (let i = 0; i < 81; i++) { ROW[i] = (i / 9) | 0; COL[i] = i % 9; BOX[i] = ((ROW[i] / 3) | 0) * 3 + ((COL[i] / 3) | 0); }
+  for (let u = 0; u < 27; u++) UNITS.push([]);
+  for (let i = 0; i < 81; i++) { UNITS[ROW[i]].push(i); UNITS[9 + COL[i]].push(i); UNITS[18 + BOX[i]].push(i); }
+  for (let i = 0; i < 81; i++) {
+    const s = [];
+    for (let j = 0; j < 81; j++) if (j !== i && (ROW[j] === ROW[i] || COL[j] === COL[i] || BOX[j] === BOX[i])) s.push(j);
+    PEERS.push(s);
+  }
+})();
+const POPC = new Uint8Array(512);
+for (let m = 1; m < 512; m++) POPC[m] = POPC[m >> 1] + (m & 1);
+const DIG = m => 32 - Math.clz32(m); // máscara de un bit -> dígito 1..9
+
+function toGrid(x) {
+  if (typeof x === 'string') return Array.from(x.slice(0, 81), ch => (ch >= '1' && ch <= '9') ? +ch : 0);
+  return Array.from(x, v => v | 0);
+}
+function gridStr(g) { let s = ''; for (let i = 0; i < 81; i++) s += g[i] ? g[i] : '.'; return s; }
+function validGrid(g) {
+  for (const U of UNITS) {
+    let m = 0;
+    for (const i of U) { const d = g[i]; if (!d) continue; if (d < 1 || d > 9) return false; const b = 1 << (d - 1); if (m & b) return false; m |= b; }
+  }
+  return true;
+}
+
+/* ------------------------------------------------------------ backtracking: unicidad y solución completa */
+function countSol(g, limit, out) {
+  const v = Array.from(g, x => x | 0), rm = new Int32Array(9), cm = new Int32Array(9), bm = new Int32Array(9);
+  const emp = [];
+  for (let i = 0; i < 81; i++) {
+    const d = v[i];
+    if (d) {
+      const b = 1 << (d - 1);
+      if ((rm[ROW[i]] | cm[COL[i]] | bm[BOX[i]]) & b) return 0;
+      rm[ROW[i]] |= b; cm[COL[i]] |= b; bm[BOX[i]] |= b;
+    } else emp.push(i);
+  }
+  const E = emp.length; let n = 0;
+  function rec(k) {
+    if (k === E) { n++; if (out && n === 1) for (let i = 0; i < 81; i++) out[i] = v[i]; return n >= limit; }
+    let bj = k, bc = 10, bmask = 0;
+    for (let j = k; j < E; j++) {
+      const i = emp[j], m = 511 & ~(rm[ROW[i]] | cm[COL[i]] | bm[BOX[i]]), c = POPC[m];
+      if (c < bc) { bc = c; bj = j; bmask = m; if (c < 2) break; }
+    }
+    if (!bc) return false;
+    const i = emp[bj]; emp[bj] = emp[k]; emp[k] = i;
+    const r = ROW[i], c = COL[i], b = BOX[i];
+    let m = bmask;
+    while (m) {
+      const bit = m & -m; m ^= bit;
+      rm[r] |= bit; cm[c] |= bit; bm[b] |= bit; v[i] = DIG(bit);
+      const stop = rec(k + 1);
+      rm[r] ^= bit; cm[c] ^= bit; bm[b] ^= bit; v[i] = 0;
+      if (stop) return true;
+    }
+    return false;
+  }
+  rec(0);
+  return n;
+}
+/* Solución completa al azar: backtracking con orden aleatorio de dígitos. */
+function genSolution(rng) {
+  const v = new Array(81).fill(0), rm = new Int32Array(9), cm = new Int32Array(9), bm = new Int32Array(9);
+  const emp = []; for (let i = 0; i < 81; i++) emp.push(i);
+  shuffle(emp, rng);
+  function rec(k) {
+    if (k === 81) return true;
+    let bj = k, bc = 10, bmask = 0;
+    for (let j = k; j < 81; j++) {
+      const i = emp[j], m = 511 & ~(rm[ROW[i]] | cm[COL[i]] | bm[BOX[i]]), c = POPC[m];
+      if (c < bc) { bc = c; bj = j; bmask = m; if (c < 2) break; }
+    }
+    if (!bc) return false;
+    const i = emp[bj]; emp[bj] = emp[k]; emp[k] = i;
+    const ds = []; let m = bmask; while (m) { const bit = m & -m; m ^= bit; ds.push(bit); }
+    shuffle(ds, rng);
+    const r = ROW[i], c = COL[i], b = BOX[i];
+    for (const bit of ds) {
+      rm[r] |= bit; cm[c] |= bit; bm[b] |= bit; v[i] = DIG(bit);
+      if (rec(k + 1)) return true;
+      rm[r] ^= bit; cm[c] ^= bit; bm[b] ^= bit; v[i] = 0;
+    }
+    return false;
+  }
+  rec(0);
+  return v;
+}
+
+/* ------------------------------------------------------------ resolvedor lógico
+   Candidatos como máscaras de 9 bits. Técnicas en orden de dificultad; tras cada una se vuelve a los singles. */
+function cands(g) {
+  const c = new Uint16Array(81);
+  for (let i = 0; i < 81; i++) if (!g[i]) {
+    let m = 511; const P = PEERS[i];
+    for (let k = 0; k < 20; k++) { const d = g[P[k]]; if (d) m &= ~(1 << (d - 1)); }
+    c[i] = m;
+  }
+  return c;
+}
+function placeD(g, c, i, d) {
+  g[i] = d; c[i] = 0;
+  const b = ~(1 << (d - 1)), P = PEERS[i];
+  for (let k = 0; k < 20; k++) c[P[k]] &= b;
+}
+/* Singles: primero «único lugar» (caja, fila, columna) y después «único número» en la casilla. */
+const SINGLE_ORDER = [18, 0, 9];
+function findSingle(g, c) {
+  for (const base of SINGLE_ORDER) for (let u = base; u < base + 9; u++) {
+    const U = UNITS[u];
+    let once = 0, twice = 0;
+    for (let k = 0; k < 9; k++) { const i = U[k]; if (!g[i]) { const m = c[i]; twice |= once & m; once |= m; } }
+    const only = once & ~twice;
+    if (!only) continue;
+    const bit = only & -only;
+    for (let k = 0; k < 9; k++) { const i = U[k]; if (!g[i] && (c[i] & bit)) return { i, d: DIG(bit), kind: base === 18 ? 'box' : base === 0 ? 'row' : 'col', u }; }
+  }
+  for (let i = 0; i < 81; i++) if (!g[i] && POPC[c[i]] === 1) return { i, d: DIG(c[i]), kind: 'cell', u: -1 };
+  return null;
+}
+function elim(c, i, mask) { if (c[i] & mask) { c[i] &= ~mask; return true; } return false; }
+/* Intersecciones caja-línea: «apuntar» (caja -> fila/columna) y «reclamar» (fila/columna -> caja). */
+function lockedCands(g, c) {
+  for (let b = 0; b < 9; b++) {
+    const U = UNITS[18 + b];
+    for (let d = 0; d < 9; d++) {
+      const bit = 1 << d; let rows = 0, cols = 0, n = 0;
+      for (const i of U) if (c[i] & bit) { rows |= 1 << ROW[i]; cols |= 1 << COL[i]; n++; }
+      if (n < 2) continue;
+      let ch = false;
+      if (POPC[rows] === 1) { const r = DIG(rows) - 1; for (const i of UNITS[r]) if (BOX[i] !== b) ch = elim(c, i, bit) || ch; }
+      if (POPC[cols] === 1) { const cc = DIG(cols) - 1; for (const i of UNITS[9 + cc]) if (BOX[i] !== b) ch = elim(c, i, bit) || ch; }
+      if (ch) return true;
+    }
+  }
+  for (let u = 0; u < 18; u++) {
+    const U = UNITS[u];
+    for (let d = 0; d < 9; d++) {
+      const bit = 1 << d; let boxes = 0, n = 0;
+      for (const i of U) if (c[i] & bit) { boxes |= 1 << BOX[i]; n++; }
+      if (n < 2 || POPC[boxes] !== 1) continue;
+      const b = DIG(boxes) - 1; let ch = false;
+      for (const i of UNITS[18 + b]) if ((u < 9 ? ROW[i] : 9 + COL[i]) !== u) ch = elim(c, i, bit) || ch;
+      if (ch) return true;
+    }
+  }
+  return false;
+}
+/* Pares y tríos «desnudos»: n casillas de una unidad que entre todas solo admiten n números. */
+function nakedSubset(g, c, size) {
+  for (let u = 0; u < 27; u++) {
+    const U = UNITS[u], cs = [];
+    for (const i of U) if (!g[i] && POPC[c[i]] >= 2 && POPC[c[i]] <= size) cs.push(i);
+    if (cs.length < size) continue;
+    const n = cs.length;
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+      const mab = c[cs[a]] | c[cs[b]];
+      if (size === 2) {
+        if (POPC[mab] !== 2) continue;
+        let ch = false;
+        for (const i of U) if (!g[i] && i !== cs[a] && i !== cs[b]) ch = elim(c, i, mab) || ch;
+        if (ch) return true;
+      } else {
+        if (POPC[mab] > 3) continue;
+        for (let e = b + 1; e < n; e++) {
+          const m = mab | c[cs[e]];
+          if (POPC[m] !== 3) continue;
+          let ch = false;
+          for (const i of U) if (!g[i] && i !== cs[a] && i !== cs[b] && i !== cs[e]) ch = elim(c, i, m) || ch;
+          if (ch) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+/* Pares y tríos «ocultos»: n números que en una unidad solo caben en las mismas n casillas. */
+function hiddenSubset(g, c, size) {
+  const pos = new Int32Array(9);
+  for (let u = 0; u < 27; u++) {
+    const U = UNITS[u];
+    pos.fill(0);
+    for (let k = 0; k < 9; k++) { const i = U[k]; if (g[i]) continue; let m = c[i]; while (m) { const bit = m & -m; m ^= bit; pos[DIG(bit) - 1] |= 1 << k; } }
+    const ds = [];
+    for (let d = 0; d < 9; d++) if (POPC[pos[d]] >= 2 && POPC[pos[d]] <= size) ds.push(d);
+    const n = ds.length;
+    if (n < size) continue;
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+      const pab = pos[ds[a]] | pos[ds[b]];
+      if (size === 2) {
+        if (POPC[pab] !== 2) continue;
+        const keep = (1 << ds[a]) | (1 << ds[b]); let ch = false;
+        for (let k = 0; k < 9; k++) if (pab & (1 << k)) ch = elim(c, U[k], 511 & ~keep) || ch;
+        if (ch) return true;
+      } else {
+        if (POPC[pab] > 3) continue;
+        for (let e = b + 1; e < n; e++) {
+          const p = pab | pos[ds[e]];
+          if (POPC[p] !== 3) continue;
+          const keep = (1 << ds[a]) | (1 << ds[b]) | (1 << ds[e]); let ch = false;
+          for (let k = 0; k < 9; k++) if (p & (1 << k)) ch = elim(c, U[k], 511 & ~keep) || ch;
+          if (ch) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+/* X-wing: en dos filas un número solo cabe en las mismas dos columnas (o al revés). */
+function xWing(g, c) {
+  for (let d = 0; d < 9; d++) {
+    const bit = 1 << d;
+    for (let dir = 0; dir < 2; dir++) {
+      const pm = new Int32Array(9);
+      for (let a = 0; a < 9; a++) for (let k = 0; k < 9; k++) {
+        const i = dir === 0 ? a * 9 + k : k * 9 + a;
+        if (c[i] & bit) pm[a] |= 1 << k;
+      }
+      for (let a = 0; a < 9; a++) {
+        if (POPC[pm[a]] !== 2) continue;
+        for (let b = a + 1; b < 9; b++) {
+          if (pm[b] !== pm[a]) continue;
+          let ch = false;
+          for (let k = 0; k < 9; k++) {
+            if (!(pm[a] & (1 << k))) continue;
+            for (let o = 0; o < 9; o++) {
+              if (o === a || o === b) continue;
+              const i = dir === 0 ? o * 9 + k : k * 9 + o;
+              ch = elim(c, i, bit) || ch;
+            }
+          }
+          if (ch) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+const TECH = [
+  ['locked', 2, lockedCands],
+  ['pair', 2, (g, c) => nakedSubset(g, c, 2)],
+  ['pair', 2, (g, c) => hiddenSubset(g, c, 2)],
+  ['triple', 3, (g, c) => nakedSubset(g, c, 3)],
+  ['triple', 3, (g, c) => hiddenSubset(g, c, 3)],
+  ['xwing', 3, xWing],
+];
+/* Resuelve solo con lógica hasta maxTier. Devuelve { solved, tier, hardest, grid }. */
+function solveLogic(grid, maxTier) {
+  maxTier = maxTier || 3;
+  const g = toGrid(grid);
+  if (!validGrid(g)) return { solved: false, tier: 0, hardest: 'invalid', grid: g };
+  const c = cands(g);
+  let tier = 0, rank = -1, hardest = '', adv = 0;
+  for (;;) {
+    let empty = 0, bad = false;
+    for (let i = 0; i < 81; i++) if (!g[i]) { empty++; if (!c[i]) bad = true; }
+    if (!empty) break;
+    if (bad) return { solved: false, tier, hardest, grid: g };
+    const s = findSingle(g, c);
+    if (s) { placeD(g, c, s.i, s.d); if (tier < 1) { tier = 1; hardest = 'single'; } continue; }
+    let done = false;
+    for (let t = 0; t < TECH.length; t++) {
+      if (TECH[t][1] > maxTier) break;
+      if (TECH[t][2](g, c)) {
+        if (TECH[t][1] > tier) tier = TECH[t][1];
+        if (t > rank) { rank = t; hardest = TECH[t][0]; }
+        adv += TECH[t][1] - 1;
+        done = true; break;
+      }
+    }
+    if (!done) return { solved: false, tier, hardest, grid: g, adv };
+  }
+  return { solved: validGrid(g), tier, hardest, grid: g, adv };
+}
+
+/* ------------------------------------------------------------ generación
+   Solución al azar; se quitan pistas por pares simétricos (simetría rotacional) mientras el resolvedor lógico
+   la siga resolviendo sin pasar del nivel (si la resuelve la lógica, la solución es única). Se para al llegar
+   a la cantidad de pistas elegida y a la técnica del nivel. En Medio, si el tablero queda más fácil
+   de lo pedido, una búsqueda local corta devuelve un par de pistas y vuelve a quitar otras, quedándose con el
+   cambio si no baja la dificultad. Un intento puede fallar (devuelve null). */
+function digPairs(p, sol, L, rng, skip, target) {
+  const order = []; for (let i = 0; i <= 40; i++) if (p[i] && i !== skip) order.push(i);
+  shuffle(order, rng);
+  let clues = 0; for (let i = 0; i < 81; i++) if (p[i]) clues++;
+  let r = solveLogic(p, L.tier);
+  for (const i of order) {
+    if (clues <= target && r.tier >= L.tier) break;
+    const j = 80 - i, k = i === j ? 1 : 2;
+    if (clues - k < L.min) continue;
+    p[i] = 0; p[j] = 0;
+    const q = solveLogic(p, L.tier);
+    if (!q.solved) { p[i] = sol[i]; p[j] = sol[j]; continue; }
+    clues -= k; r = q;
+  }
+  return { clues, tier: r.tier, adv: r.adv || 0 };
+}
+function digScore(s, L) { return s.tier * 1000 + Math.min(s.adv, 50) * 4 - Math.max(0, s.clues - L.max) * 30; }
+function makePuzzle(level, rng) {
+  const L = LEVELS[level];
+  const sol = genSolution(rng);
+  let p = sol.slice();
+  const target = L.min + Math.floor(rng() * (L.max - L.min + 1));
+  let st = digPairs(p, sol, L, rng, -1, target);
+  if (L.rounds) {
+    let sc = digScore(st, L);
+    for (let round = 0; round < L.rounds && !(st.tier === L.tier && st.clues <= L.max); round++) {
+      const q = p.slice(), empty = [];
+      for (let i = 0; i <= 40; i++) if (!q[i]) empty.push(i);
+      if (!empty.length) break;
+      const i = empty[Math.floor(rng() * empty.length)];
+      q[i] = sol[i]; q[80 - i] = sol[80 - i];
+      const s2 = digPairs(q, sol, L, rng, i, L.min);
+      const sc2 = digScore(s2, L);
+      if (sc2 >= sc) { p = q; st = s2; sc = sc2; }
+    }
+  }
+  if (st.clues > L.max || st.clues < L.min || st.tier !== L.tier) return null;
+  // si sobró dureza, se devuelven pistas hasta la cantidad elegida sin bajar de técnica
+  if (st.clues < target && L.tier >= 2) {
+    const back = []; for (let i = 0; i <= 40; i++) if (!p[i]) back.push(i);
+    shuffle(back, rng);
+    for (const i of back) {
+      if (st.clues >= target) break;
+      const j = 80 - i, k = i === j ? 1 : 2;
+      if (st.clues + k > L.max) continue;
+      p[i] = sol[i]; p[j] = sol[j];
+      if (solveLogic(p, L.tier).tier === L.tier) st.clues += k; else { p[i] = 0; p[j] = 0; }
+    }
+  }
+  if (countSol(p, 2) !== 1) return null;
+  return { puz: p, sol, clues: st.clues, tier: st.tier, level };
+}
+/* Transformación que conserva la solución única, la técnica necesaria y la simetría:
+   cambio de números, permutaciones simétricas de filas/columnas y bandas, y trasponer. */
+function symPerm(rng) {
+  const s = shuffle([0, 1, 2], rng), m = new Array(9);
+  for (let k = 0; k < 3; k++) { m[k] = s[k]; m[8 - k] = 8 - s[k]; }
+  m[4] = 4;
+  if (rng() < 0.5) { m[3] = 5; m[5] = 3; } else { m[3] = 3; m[5] = 5; }
+  if (rng() < 0.5) for (let k = 0; k < 9; k++) { if (m[k] < 3) m[k] += 6; else if (m[k] > 5) m[k] -= 6; }
+  return m;
+}
+function transformGrid(g, rng) {
+  const dg = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng), rm = symPerm(rng), cm = symPerm(rng), tp = rng() < 0.5;
+  const out = new Array(81).fill(0);
+  for (let i = 0; i < 81; i++) {
+    let r = rm[ROW[i]], c = cm[COL[i]];
+    if (tp) { const t = r; r = c; c = t; }
+    out[r * 9 + c] = g[i] ? dg[g[i] - 1] : 0;
+  }
+  return out;
+}
+/* Lista pre-generada (tools/sudoku.cjs gen): 50 tableros por nivel. */
+/*PRESETS-START*/
+const PRESETS = [
+  ['2.86931...1..84..3739.2...4597...3..8..215..9..1...8653...7.4981..35..7...28465.1','852....6..7.8265396.31.4...4...9.31.56..3..87.37.8...2...2.78.5286543.9..4....623','...38.14..4...963.361.7.8..6.59..714.132.798.789..12.3..7.6.492.965...7..34.92...','.6...9...3.92....4...836795583.216477.6.8.2.321476.958457392...9....85.2...1...3.','26...158...8754......2.897.4..6..258.7.842.9.982..3..6.491.6......9354...564...19','...6.....73.85.61269.2417834.1..69.....512.....84..5.1916738.54847.25.69.....4...','1.529...4.48...92.296.34...852.7......74528......6.572...52.167.69...23.7...834.9','9..6....4..8..7.32..5..4.17146..982..792.846..825..79182.4..1..79.1..2..6....2..8','3172....44.5.83...86..4.3....1..2.5365.3.1.8993.5..1....8.3..16...81.4.21....5738','..76....3.9.13.7..36..579.1.5.87361.83.5.1.74.16924.3.5.124..86..2.86.5.6....54..','8.....7....7..6.181.9728.43352....977.4.5.1.268....43552.4173.947.6..2....3.....4','74..9...51635..927.953.7..6..1.39......7.2......15.2..5..2.418.628..57439...7..62','.856.7...12.8..73.....21684..1.6.847.4271839.768.4.1..69347.....57..3.69...9.627.','12..7654.7.6..38.295.....372.5..176.3..6.5..1.812..9.383.....255.27..1.8.1952..76','65.84.97.7.9536.4..4897...6974......3..4.5..7......4134...2853..3.1596.4.15.64.89','8.5.....7...83.9..392.6..4545..861.3128.9.5647.651..8954..2.318..1.53...9.....4.2','548691..3.6..5...19.1.72....2.1.5.9.1.42365.7.5.7.9.6....56.7.96...1..2.3..927416','..17...434281.65.9.73..48166.24.13.............79.36.13148..76.7.96.513225...79..','7..3.5..4.3514..89...2.935..8..96.1.5..8.4..6.9.53..4..216.8...87..1356.3..4.2..1','.9.7..6....693.4.5....8..9256731..84.32...95.18..4536772..9....6.3.785....8..4.1.','6....5738....372...3512..492.679..14.9.514.6.51..629.317..8649...237....9684....7','7.8.12.3.936.8....41..3....5937461..164.2.975..7951364....7..96....6.412.8.29.7.3','.52....81.16598.238...1..952...4716....6.9....3982...732..8...659.16237.76....81.','..84.5.26...2785..2..1.37..48.9..13.5.9.3.6.2.31..4.85..73.2..1..3547...85.6.92..','.5.3.4..271495...36231..45..8...9..5...215...5..7...9..71..38262...419373..6.7.1.','82...57.3..71...4..94..2.8..7.5.92..1697.3458..84.1.7..1.9..83..4...79..9.52...17','836..5..4.91..632..5.39.....85472.3...39582...4.61385.....34.7..672..41.3..5..982','8.94.1.3..167.2.8.4...5..1.76...85.924.....689.86...23.2..8...1.9.1.387..8.5.73.6','.86..24.1...1.86..4..6.3..56.2.17593.9.3.6.4.75392.1.63..2.1..8..14.9...8.97..21.','.4.1.....5.74392.121..7.984.78.5142....9.4....6182.59.732.4..191.47968.2.....3.4.','.2..41..68.62..417..9.6..8.79.1.26....54937....36.8.51.8..1.2..971..58.46..98..7.','7.83.95...426..71..9...2.8..29..1.4.17.9.8.36.8.5..19..5.2...6..36..497...78.34.2','4.8276.13675....8....9.8.4685.6.....9..7.3..5.....2.7938.1.4....2....63151.3274.8','53892.7.....84.51...1.7.82...57.2.41.17...65.64.5.39...96.8.1...54.37.....3.59478','487.5...6.39.4...8...3981472..4.1.73.7..2..1.91.5.3..2758219...6...3.75.3...6.289','8.5436..7.4.52..8..9.78.4.278...5...5..893..4...2...182.8.14.7..7..58.3.9..6728.1','.94136852..8.....353..78.161.3..5.6..2.....8..6.2..1.524.58..719.....6..38176452.','6.854.91347...1.65..96.2.471....85.4..4...1..2.59....685.7.94..36.4...92947.236.8','4..73.958....91..2.96.25....53.47269.........96458.13....97.82.2..65....678.13..5','3.568197...93.24.5.7..9..1.76..4.8..4..9.8..6..8.5..24.8..6..4.5.38.46...942375.1','..98.3....8.2....92..1...73173698542..2.1.3..69432571876...1..54....6.8....7.24..','..28.4..115...3.269685.27..39.4.5.1.....9.....2.7.1.98..13.927524.6...895..1.84..','...9..2131...6789....1236.75.9231...38.6.4.29...5894.18.5346....3479...8297..5...','.82...165.4.8...3..6.51..8.6142.7358..91.64..8273.5916.3..21.9..7...3.4.591...62.','.1.7634..5..2489..2.3.....88..9.25.6.295.618.1.53.4..76.....8.9..4691..5..1825.7.','9.7.562...15.9.68..36..149....93.1.815..8..247.8.14....813..54..29.4.76...416.8.9','.5..68...38.725..6.6.4..7.843819.625...2.6...126.843796.2..1.8.8..649.12...87..6.','.7.3285.6286.5....4..69....7.9.4.1.21..8.9..38.3.6.9.4....37..5....1.2373.7985.6.','73....49..483..2.5..694.38781..6.5.9....8....6.3.9..21324.196..1.7..495..69....34','.579213.42.......9...3...5..6.4.3981.436.957.9851.2.3..9...6...5.......86.489512.'],
+  ['...7..42.48.5...9.2.98.1.3.6.2.9.8...98.3.65...7.5.2.9.2.9.41.5.6...5.82.15..6...','..91.82.3....7..1.4..9.3..8.83...5..94.5.6.32..5...48.1..8.7..4.9..1....8.26.47..','9.6....7...7.1..9.1.24796.83.916....7..2.4..3....379.65.46821.9.9..4.5...1....4.7','.1.7463.87....2..6.68....71.21.59.......2.......61.42.95....71.2..5....31.6934.5.','..3..2.69.95.6...48..914.35.8..312.............248..9.95.126..36...4.57.24.5..9..','.....1..2...658.7.6...7.851.58..932.96.....14.417..59.239.6...7.1.287...4..1.....','....6...24.3..2..829.73.65.64...73...3.6.8.2...12...67.76.85.138..3..7.53...7....','.53....7...94..18.7.1.2.45686.5..93.....1.....15..3.48596.3.8.7.42..63...7....61.','43..5...75.6..38....19...3.2..1..5..87.524.16..4..9..8.1...27....27..1.99...1..82','3.......16.1.328..9.5.41..2....1...325.7.9.464...5....1..46.2.9..912.7.47.......8','..253.9.....1...2.6..8721.393.721..5..8.6.3..4..358.692.1493..6.9...7.....4.857..','.391...75..538....4.12....3.137.49.2.7..3..4.2.45.863.3....17.8....734..98...531.','9...5..84.5.8269.71..43..6......7..13.5.1.4.97..5......1..84..38.4275.9.59..6...8','.92....36.6359......1.......7.863.9.9.81.56.2.1.924.8.......9......8751.15....36.','..83.97.6..9.6..1....7....993.485.7...1.7.4...4.136.823....8....9..1.2..2.56.73..','..3..5..8..1.9...3...7.4..21.5.7.93436..5..81429.8.5.77..9.8...8...2.7..9..1..8..','6.3.248..47..58.36.8..3.5...1...2.7.3.8.7.1.5.6.3...2...1.6..8.84.71..52..784.9.1','.2..8...9...1.25...17...4..162..9.48.43.1.26.57.2..913..4...89...14.8...2...9..5.','.2.95.7..6..27354.5.3.48.....1..9...2...8...7...7..2.....86.1.9.97512..3..4.97.2.','..743.9...5..867....4.15.6884....1.27..1.8..31.3....9693.64.5....289..4...6.573..','..34.18...1..5...3894...1.59..5....836..2..144....6..91.6...9427...4..8...82.96..','6....45..2...3.7..438..71..3.47...6..76.5.48..2...39.1..12..354..2.1...7..34....2','......86.4..68...9.6.34..21..8.9.413.5.4.8.7.641.2.9..93..64.5.5...71..6.86......','7.....4261..6..3..8...9.1..9.8524.63..5.3.9..43.9865.2..9.5...1..4..8..9271.....5','..4265.....2.3.964.7....2..1....2459.4..9..7.8395....2..6....2.921.5.7.....1278..','.2.8431...7.........65.93.4......8362.71.84.9689......7.29.16.........7...3657.8.','.6..85.23.184...7......16.48...42....2.3.6.1....17...25.96......3...946.14.23..5.','29873...164..25....5.........3476.299.4...7.372.3981.........9....94..874...87516','.63..4.5......8.4..4.576.1.41295...65.......46...81275.2.769.3..7.1......9.8..52.','5.42....3.89.1.2..2...8..5...152.3.7.52.3.16.7.3.498...2..7...6..6.5.73.9....34.2','.8....32..3145.7....42..16.4.3.978......8......954.6.3.72..54....6.1325..18....3.','.87965....95..368.1.6.......64.517..81.....63..369.14.......4.9.421..85....42937.','8.1356...39.1.....6...471.318....39.9.......7.73....614.873...6.....1.58...5824.9','74.....9...1742..6.6..9...22.48.79...87...23...62.37.46...8..2.4..6758...7.....43','39.......4.237.8..5.8.963..1.5.3.7.8.4.....3.8.9.4.1.5..428.6.1..3.514.2.......53','..9421...5..9......746..3.97..8...6396.312.5724...5..13.2..754......4..8...5367..','..9.64.214........7.851....9.415.3...2.9.6.5...6.384.7....816.3........584.67.2..','329....5.57...19....893...4.5.648..9...3.7...9..512.3.1...735....28...41.3....687','.4...973......31.613..8.9.2..3.61..4.27.4.61.4..97.5..3.4.9..652.94......758...9.','....4..8..25.96.1...9.7.2.3.349...255..4.2..196...783.2.8.1.3...1.32.97..9..8....','6........2381...591946.2...4.9386..15.......87..2154.6...8.314585...1932........7','...7..3.6.31..4.7.7.6.2.94.4...3..6957.....2869..1...3.59.8.6.7.6.1..29.1.4..6...','6.23...7.4..5...6.9.5.6...3..7..219689..4..523269..7..7...2.5.8.5...8..7.3...64.9','.84761..3.56..2...1.7...2...7..1.6..32..5..89..8.7..5...2...4.5...6..81.8..52496.','..8....75..4178.92...65.4813.5.....8.26.3.15.8.....7.3439.25...15.4869..68....5..','.48...37..513....6..67..41.....9726..8.....4..7362.....35..86..4....375..67...13.','.85....1.7...9.....2.67.4.9.74.8.9.259.....412.3.1.85.6.9.47.3.....3...4.3....17.','51..784.......9.8..8.....951...5.27.2.34876.9.67.3...863.....2..9.6.......184..56','635..92......6...119.7..56..87.5..1.516...872.4..1.65..73..8.269...4......12..439','.3..62.1..24..3.....9..47.25...391.794.....853.145...91.62..4.....3..95..9.71..2.'],
+  ['.1..3.65...4.5..815.6.....36...72..9.5..8..6.9..36...28.....2.632..1.4...67.2..9.','..637.5...7.6.54..85.9........15.86.1...3...4.67.28........3.16..15.7.8...2.613..','2....8....8.9....64...2.5.13...69..7.2.....4.8..47...59.5.1...27....5.9....3....4','...1.83.6......1.77.3.6..9.4..72.56.9...4...2.72.51..4.9..8.4.15.6......1.84.7...','.79......68..4..2.2..63...85.216.8......9......3.729.19...16..2.2..8..34......71.','17..4.98.6..98....9....2.4.....2...8.2.8.7.3.8...3.....9.5....6....63..4.63.9..71','.4..58.......1..3.5..9..6282.9....84.........38....1.7476..3..2.2..8.......17..4.','...6...19.283...7596....4.......51..1..762..3..59.......6....4137...685.81...3...','....8.69....3.4.81.1......4.....84..8.54.12.3..17.....5......3.12.9.5....93.4....','4......39.7.9....58.5.714...31..9...............2..59...416.9.31....3.4.76......2','.5.2..7.81...9.....6.7......4..612..813927645..634..9......3.7.....7...44.8..9.2.','..6..2.7..5.4.....3.1..85...2.38.1..1.3...8.2..8.27.3...98..2.1.....3.4..4.2..3..','....27....9..1.7.5....5.9.6..9.4857..1.792.6..4756.3..4.6.3....1.8.7..3....28....','4.71...25.5.......9..2.78.....9.2.5.84.....32.2.4.3.....17.5..3.......8.53...41.9','..92.3.6.1.4..9.......7...2.1.92.64.2.5.4.8.3.67.38.9.5...9.......3..1.6.3.8.45..','.7.1...5...9.8.7..58...4..1..8..7...7.4...2.3...3..8..1..2...97..7.1.3...9...3.1.','84........19..6..4..7.2..6....6.413.365...497.217.9....5..9.2..1..2..57........19','713...9.4.4....65.....7...8.2..68......1.5......23..7.2...4.....39....8.5.6...419','.2........43.7.56...76214.......78.6..8...2..2.95.......41869...62.5.71........4.','.....7.2....215.....5..397..7..8.36..81...59..23.5..8..425..7.....379....5.4.....','..2....9..93..41..64..592......36...354...826...42......831..57..58..61..2....3..','...4.7...58.69...44..3...25.64..5....2.146.7....2..54.93...4..12...19.83...8.3...','.5.2..1....31596........39.8...4.23..9.....7..42.6...9.38........65928....9..3.6.','....3.7...7.8...4....51..6.1.8..93575.7...6.43641..8.2.1..56....4...1.7...5.9....','..9.7..5.....8.4.11..2.53.9......5..345...728..6......5.37.1..42.7.3.....1..5.9..','....14.73.6.3.945...4....6....2.573...........978.6....7....5...394.7.8.64.15....','56...1....38.59......4..5.16..3..95.94.....36.57..6..42.5..7......83.12....1...45','5...2.3..43.......16.7..8..3.5.6......49836......1.4.7..1..9.43.......62..9.4...1','.....18.4.1..8.6..586..4.1..2.43....7.......5....52.9..6.9..247..9.4..6.2.48.....','..6....5..7..1394......6..36.1.853.43...4...17.539.6.84..9......6753..1..5....4..','..6...23..1.2.7..8.9....17.4...79.52.........27.43...6.37....4.5..6.3.2..21...5..','429.157.6..837...........8...6.2..9.9.......2.7..8.3...1...........315..3.725.164','.......3558.3.........521..3...756...758.691...829...7..453.........1.4695.......','..9.6.1..43679...8.....3.9..8297.................4238..7.4.....1...87429..8.1.7..','...75..42.762.4.3..4......7...8...26..35.91..48...7...1......5..9.1.286.62..85...','.4.8.6...35..7.......2.34..8...3..94.34...17.79..4...5..37.1.......9..67...4.5.8.','3...27..1...4....9..8.193.....2..9..213.5.784..5..4.....274.5..4....5...5..19...6','...3...2...8.67.5917..9..6.6..82....8.5...9.2....15..3.6..5..4772.94.5...8...3...','1793..5..52.1.....83.....1...3....81...8.9...26....9...8.....54.....6.72..2..4896','2......97...7...13..96..8.5....4.7.1.6..7..8.3.7.2....5.8..49..47...9...91......4','..9.326..3....5...5.816.........4..328.....976..2.........291.5...6....4..274.8..','43..851..9...1...3.....9.47..3....5.5...3...6.1....3..19.2.....8...4...2..219..65','.3......5..75..61...14.9.....9.36.5.523...167.7.21.8.....1.87...42..75..7......9.','...37.9.2.8...2.17......3...2..34...7..965..4...72..6...4......86.4...5.9.3.86...','135.46..9.4...9..57..1..3....1...53...........64...8....9..5..33..6...5.5..41.297','......3.1...92....8..341.7.3.2.54...4.......8...16.4.5.8.712..6....35...7.6......','.37......18...49..2...9.63.46.9.7......426......3.8.46.19.6...3..81...59......16.','9...1.7..65..23....1...9.3442..35..9....8....5..69..2318.9...4....34..15..3.5...8','7.318.6...9...5.41.1.29........59.7...........3.74........68.9.26.9...1...9.215.3','.397.4.124....8...1..2..6.....57...9.5.....8.3...41.....8..7..3...6....121.9.346.'],
+  ['..31.27...8.....4...2..69.81..4.......6...3.......7..12.57..1...1.....6...89.15..','..8.1..9..7..2....2.1...6..4..658.1....3.2....2.491..5..3...7.6....6..3..5..4.8..','7...5.......47.1..42...9.7.6.9.....7.8.....3.5.....9.8.4.3...26..6.94.......8...1','...6.3.251..7.4...4..........4.3..6.98..2..54.5..4.7..........9...2.8..664.3.1...','914...8..2.6..1..7....4....893.24...............76.283....9....3..5..1.8..5...629','...58..272.....1.9.......83.9..7.2...6.128.9...1.4..6.85.......7.6.....293..57...','6..5..7...8...........2...6.5824..31..48.12..16..7354.5...9...........1...3..4..2','8....4.3.6...5.8..91.......1.2..3.8....9.6....9.5..2.4.......21..9.1...3.5.7....8','8....73..........1.125...6..2...68..78.2.5.34..47...5..9...468.2..........38....5','.5...823.....69..49....3.1.1....53...2.....4...32....6.3.8....26..35.....789...5.','4.........39...845...54.79....1.6..7.7..3..6.1..2.7....16.25...523...97.........2','.....87..1..2.9..6.4..5..9...3...9.2.7.....5.2.4...3...8..6..1.9..5.3..7..17.....','..82.9...93..7....6..5..37.2.3....46.........49....2.3.69..4..7....1..94...9.51..','.18....4.3.2..1..66..4..3.......8..4...593...2..1.......7..6..21..8..5.7.6....48.','5.96.7......2.4.5.....9...66.5...2..71..5..43..4...5.73...6.....9.7.3......8.57.9','........2.4.532.7.5..9.....6...2.3.742..7..917.5.8...6.....1..9.8.257.1.3........','.....8..2.1.9...38.4.2.36.....8..5...3..2..9...1..6.....25.7.4.78...2.1.3..4.....','..2.....4..9..356.5.1.....96..4..1...8.1.7.5...4..6..34.....6.1.265..7..1.....9..','..5.492......7..4...1..35...7...1.3.9.......1.5.7...2...29..4...4..8......751.9..','.....8..132.....9.89.3.7..2.....2.37.........57.4.....9..2.3.76.6.....147..8.....','.8..3.9.....52....4....1.57........469.2.4.737........35.7....6....69.....8.1..4.','.8.4.........253.11.9...2..5.67..9.....194.....1..84.2..7...8.44.837.........6.9.','..6.87....1.3.5..........638..6....4.27...68.9....2..759..........2.6.3....19.8..','..5.6..4.49..3.........458.6.....4.12..6.1..87.3.....2.482.........4..97.3..5.8..','24.......18...6.52..6...89..14..5...9...2...3...9..54..21...3..75.2...86.......14','...5.3.....7....5..9..267...48.....55..7.9..46.....28...239..1..3....8.....6.2...','.941.....5...8...43....65..4..89..3....2.7....3..61..9..16....39...2...1.....345.','2..........7....8636.41..9......1.75.7.925.4.54.6......5..64.2712....5..........8','.2...357..4..5..2....21.3....654...2.........1...364....9.85....7..2..1..389...4.','....7...2..38.6.4...854....15.....7...7...1...3.....96....593...7.2.19..3...6....','4.219..........4..5...8.37.12......66...5...79......58.91.6...4..8..........378.1','42..8........6..15.......3.89.5.21...1..9..5...38.7.29.6.......37..5........7..91','...3.5.1.7...9.2.59....2...5..6..1..68..5..34..1..9..6...8....71.3.2...8.4.5.3...','7.12..4....8.51...53.......9..17......68.52......23..7.......12...46.7....5..79.4','..6..79.83.5....1....1...325...8....1.9...4.5....9...342...9....5....1.46.14..3..','.34.7......83...5......6..2.9...5.182.1...4.984.9...3.4..7......6...25......9.12.','2...........82..37.3..6..9.......2615..3.6..4864.......5..3..1.64..79...........6','...2.17..23..7.81......8.4.6....7..8..7...5..9..1....6.8.6......63.9..84..98.2...','.8..13.....96.4.3.231.........13..5...8...6...4..76.........243.1.3.27.....54..9.','.....85.42...65.7...9.7....8....6..2.42...76.3..7....9....8.1...3.69...81.85.....','.7...........8.1.5.1..65.23....47..6..1...3..4..25....14.57..6.9.6.1...........8.','...1.6.2.....384.1....2.6.8.5.3..8..2...6...7..9..4.1.3.7.9....4.527.....2.4.5...','.5..6.7..79.5....88..7...4....4..3.....827.....2..5....4...2..56....1.84..5.8..7.','..9.....4.51..8....7.169.5..8...21.....756.....53...2..9.815.7....9..84.2.....5..','.68.2.1...5.3..47.3..6......21......5..1.2..3......92......3..7.85..9.4...3.4.85.','.18.5.73.........1..3.4..9....5..4.92..3.6..81.5..4....5..2.9..3.........27.3.58.','...216.5.1...5...2..2..4....4...2.38..5...9..72.4...6....6..3..2...9...7.9.843...','85.73.....3......8..2.5...3.9...6..7..4...1..2..3...8.7...1.3..5......4.....63.15','.6.82.1..2.5..1.3...9.......731......4.759.1......879.......9...9.6..2.5..6.75.8.','8.1.4..2..6..7.1.......2...91...6...6.83.92.5...7...61...5.......5.6..1..3..2.5.4'],
+];
+/*PRESETS-END*/
+function presetPuzzle(level, rng) {
+  const list = PRESETS[level];
+  const base = toGrid(list[Math.floor(rng() * list.length)]);
+  const puz = transformGrid(base, rng), sol = new Array(81);
+  countSol(puz, 2, sol);
+  let clues = 0; for (const v of puz) if (v) clues++;
+  return { puz, sol, clues, tier: LEVELS[level].tier, level };
+}
+/* Lo que usa el juego: generar al momento y, si en el tiempo del nivel no sale, usar la lista. */
+function newPuzzle(level, rng, budget, now) {
+  const t0 = now(); let tries = 0;
+  if (PRESETS[level].length === 0) budget = 1e9;
+  do {
+    tries++;
+    const p = makePuzzle(level, rng);
+    if (p) { p.src = 'gen'; p.tries = tries; return p; }
+  } while (now() - t0 < budget);
+  const p = presetPuzzle(level, rng); p.src = 'list'; p.tries = tries;
+  return p;
+}
+/* Pista: la casilla que se deduce con la técnica más simple a partir de lo que hay en la rejilla
+   (sin mirar las notas del jugador). Si hay un número equivocado, primero se corrige ese. */
+function hintStep(vals, sol, prefer) {
+  if (prefer >= 0 && vals[prefer] && vals[prefer] !== sol[prefer]) return { i: prefer, d: sol[prefer], kind: 'fix', u: -1, tech: '' };
+  for (let i = 0; i < 81; i++) if (vals[i] && vals[i] !== sol[i]) return { i, d: sol[i], kind: 'fix', u: -1, tech: '' };
+  const g = toGrid(vals), c = cands(g);
+  let rank = -1, tech = '';
+  for (let guard = 0; guard < 500; guard++) {
+    const s = findSingle(g, c);
+    if (s) { if (s.d === sol[s.i]) return { i: s.i, d: s.d, kind: s.kind, u: s.u, tech }; break; }
+    let done = false;
+    for (let t = 0; t < TECH.length; t++) if (TECH[t][2](g, c)) { if (t > rank) { rank = t; tech = TECH[t][0]; } done = true; break; }
+    if (!done) break;
+  }
+  for (let i = 0; i < 81; i++) if (!vals[i]) return { i, d: sol[i], kind: 'sol', u: -1, tech: '' };
+  return null;
+}
+/*CORE-END*/
+
+/* ===================================================================== juego (DOM) */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const TAU = Math.PI * 2;
+let W = 0, H = 0, dpr = 1;
+const SA = { t: 0, r: 0, b: 0, l: 0 };
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const nowMs = () => (window.performance && performance.now) ? performance.now() : Date.now();
+
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ }
+  return null;
+}
+
+/* ------------------------------------------------------------ textos */
+const STR = {
+  es: {
+    backAria: 'Volver a Bright Orbit Games', canvasAria: 'Sudoku: rompecabezas de números',
+    title: 'Sudoku', cont: 'Continuar', newGame: 'Nueva partida', lv: ['Muy fácil', 'Fácil', 'Medio', 'Difícil'],
+    help: 'Ayuda', theme: 'Tema', themes: { auto: 'Automático', light: 'Claro', dark: 'Oscuro' },
+    lang: 'Idioma', langName: 'Español', sound: 'Sonido', on: 'sí', off: 'no',
+    errors: 'Errores', errInstant: 'al instante', errEnd: 'al final',
+    mode: 'Modo', modeCell: 'casilla primero', modeNum: 'número primero',
+    best: 'Récord {0}', pause: 'Pausa', resume: 'Continuar', menu: 'Menú', back: 'Volver',
+    solved: '¡Resuelto!', time: 'Tiempo', newBest: '¡Nuevo récord!', bestIs: 'Récord: {0}', hintsNoBest: 'Con pistas no cuenta para el récord',
+    another: 'Otra del mismo nivel', generating: 'Preparando el tablero…',
+    tUndo: 'Deshacer', tErase: 'Borrar', tPencil: 'Lápiz', tAuto: 'Autonotas', tHint: 'Pista',
+    pickCell: 'Elige una casilla primero.',
+    errCount1: 'Hay 1 error, marcado en rojo.', errCount: 'Hay {0} errores, marcados en rojo.',
+    hBox: 'En esta caja, el {0} solo cabe aquí.', hRow: 'En esta fila, el {0} solo cabe aquí.', hCol: 'En esta columna, el {0} solo cabe aquí.',
+    hCell: 'Aquí solo cabe el {0}: los demás ya están en su fila, columna o caja.',
+    hBoxT: 'Descartando con {1}, en esta caja el {0} solo cabe aquí.', hRowT: 'Descartando con {1}, en esta fila el {0} solo cabe aquí.',
+    hColT: 'Descartando con {1}, en esta columna el {0} solo cabe aquí.', hCellT: 'Descartando con {1}, aquí solo cabe el {0}.',
+    hFix: 'Había un error: aquí va el {0}.', hSol: 'Aquí va el {0}.',
+    tech: { pair: 'un par', locked: 'una intersección caja-línea', triple: 'un trío', xwing: 'un X-wing' },
+    helpLines: [
+      'Completa la rejilla: cada fila, columna y caja de 3 × 3 lleva los números del 1 al 9, sin repetir.',
+      'Toca una casilla y después un número (o al revés, con el modo «número primero»).',
+      'Lápiz: notas pequeñas. Pista: completa una casilla y te dice por qué.',
+      'Teclado: flechas, 1–9, N lápiz, Supr borrar, Ctrl+Z deshacer, H pista, P pausa, M sonido.',
+      'Mando: cruceta; mantén A y elige el número en la rueda; X lápiz, B borrar, Y pista, LB deshacer.',
+    ],
+  },
+  en: {
+    backAria: 'Back to Bright Orbit Games', canvasAria: 'Sudoku: number puzzle',
+    title: 'Sudoku', cont: 'Continue', newGame: 'New game', lv: ['Very easy', 'Easy', 'Medium', 'Hard'],
+    help: 'Help', theme: 'Theme', themes: { auto: 'Automatic', light: 'Light', dark: 'Dark' },
+    lang: 'Language', langName: 'English', sound: 'Sound', on: 'on', off: 'off',
+    errors: 'Mistakes', errInstant: 'show instantly', errEnd: 'check at the end',
+    mode: 'Mode', modeCell: 'cell first', modeNum: 'number first',
+    best: 'Best {0}', pause: 'Paused', resume: 'Resume', menu: 'Menu', back: 'Back',
+    solved: 'Solved!', time: 'Time', newBest: 'New best time!', bestIs: 'Best: {0}', hintsNoBest: 'Games with hints don’t count for the best time',
+    another: 'Another one, same level', generating: 'Preparing the board…',
+    tUndo: 'Undo', tErase: 'Erase', tPencil: 'Pencil', tAuto: 'Auto notes', tHint: 'Hint',
+    pickCell: 'Pick a cell first.',
+    errCount1: 'There is 1 mistake, marked in red.', errCount: 'There are {0} mistakes, marked in red.',
+    hBox: 'In this box, the {0} only fits here.', hRow: 'In this row, the {0} only fits here.', hCol: 'In this column, the {0} only fits here.',
+    hCell: 'Only the {0} fits here: the others are already in its row, column or box.',
+    hBoxT: 'Ruling out with {1}, in this box the {0} only fits here.', hRowT: 'Ruling out with {1}, in this row the {0} only fits here.',
+    hColT: 'Ruling out with {1}, in this column the {0} only fits here.', hCellT: 'Ruling out with {1}, only the {0} fits here.',
+    hFix: 'There was a mistake: the {0} goes here.', hSol: 'The {0} goes here.',
+    tech: { pair: 'a pair', locked: 'a box-line intersection', triple: 'a triple', xwing: 'an X-wing' },
+    helpLines: [
+      'Fill the grid: every row, column and 3 × 3 box holds the numbers 1 to 9, with no repeats.',
+      'Tap a cell, then a number (or the other way round with “number first” mode).',
+      'Pencil: small notes. Hint: fills a cell and tells you why.',
+      'Keyboard: arrows, 1–9, N pencil, Del erase, Ctrl+Z undo, H hint, P pause, M sound.',
+      'Gamepad: D-pad; hold A and pick the number on the wheel; X pencil, B erase, Y hint, LB undo.',
+    ],
+  },
+  pt: {
+    backAria: 'Voltar para Bright Orbit Games', canvasAria: 'Sudoku: quebra-cabeça de números',
+    title: 'Sudoku', cont: 'Continuar', newGame: 'Novo jogo', lv: ['Muito fácil', 'Fácil', 'Médio', 'Difícil'],
+    help: 'Ajuda', theme: 'Tema', themes: { auto: 'Automático', light: 'Claro', dark: 'Escuro' },
+    lang: 'Idioma', langName: 'Português', sound: 'Som', on: 'sim', off: 'não',
+    errors: 'Erros', errInstant: 'na hora', errEnd: 'no final',
+    mode: 'Modo', modeCell: 'casa primeiro', modeNum: 'número primeiro',
+    best: 'Recorde {0}', pause: 'Pausa', resume: 'Continuar', menu: 'Menu', back: 'Voltar',
+    solved: 'Resolvido!', time: 'Tempo', newBest: 'Novo recorde!', bestIs: 'Recorde: {0}', hintsNoBest: 'Com dicas não conta para o recorde',
+    another: 'Outro do mesmo nível', generating: 'Preparando o tabuleiro…',
+    tUndo: 'Desfazer', tErase: 'Apagar', tPencil: 'Lápis', tAuto: 'Autonotas', tHint: 'Dica',
+    pickCell: 'Escolha uma casa primeiro.',
+    errCount1: 'Há 1 erro, marcado em vermelho.', errCount: 'Há {0} erros, marcados em vermelho.',
+    hBox: 'Nesta caixa, o {0} só cabe aqui.', hRow: 'Nesta linha, o {0} só cabe aqui.', hCol: 'Nesta coluna, o {0} só cabe aqui.',
+    hCell: 'Aqui só cabe o {0}: os outros já estão na linha, coluna ou caixa.',
+    hBoxT: 'Descartando com {1}, nesta caixa o {0} só cabe aqui.', hRowT: 'Descartando com {1}, nesta linha o {0} só cabe aqui.',
+    hColT: 'Descartando com {1}, nesta coluna o {0} só cabe aqui.', hCellT: 'Descartando com {1}, aqui só cabe o {0}.',
+    hFix: 'Havia um erro: aqui vai o {0}.', hSol: 'Aqui vai o {0}.',
+    tech: { pair: 'um par', locked: 'uma interseção caixa-linha', triple: 'um trio', xwing: 'um X-wing' },
+    helpLines: [
+      'Complete a grade: cada linha, coluna e caixa 3 × 3 leva os números de 1 a 9, sem repetir.',
+      'Toque numa casa e depois num número (ou ao contrário, no modo “número primeiro”).',
+      'Lápis: notas pequenas. Dica: preenche uma casa e diz por quê.',
+      'Teclado: setas, 1–9, N lápis, Del apagar, Ctrl+Z desfazer, H dica, P pausa, M som.',
+      'Controle: direcional; segure A e escolha o número na roda; X lápis, B apagar, Y dica, LB desfazer.',
+    ],
+  },
+};
+const LANGS = ['es', 'en', 'pt'];
+/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
+   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
+   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
+   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
+const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+function detectLang() {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
+  const saved = store('sudoku-lang'); if (LANGS.includes(saved)) return saved;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
+  if (TZ_ES.test(tz)) return 'es';
+  if (TZ_PT.test(tz)) return 'pt';
+  if (TZ_EN.test(tz)) return 'en';
+  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
+  return 'en';
+}
+let LANG = detectLang();
+function tr(k, ...a) {
+  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
+  if (typeof s === 'string') a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
+  return s;
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  const a = document.getElementById('arcadeBack');
+  a.setAttribute('aria-label', tr('backAria')); a.setAttribute('title', tr('backAria'));
+  canvas.setAttribute('aria-label', tr('canvasAria'));
+}
+function fmtTime(s) {
+  s = Math.max(0, Math.floor(s));
+  const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, x = s % 60;
+  const p = n => (n < 10 ? '0' : '') + n;
+  return h ? h + ':' + p(m) + ':' + p(x) : p(m) + ':' + p(x);
+}
+
+/* ------------------------------------------------------------ opciones y tema */
+const OPT = {
+  theme: ['auto', 'light', 'dark'].includes(store('sudoku-theme')) ? store('sudoku-theme') : 'auto',
+  check: store('sudoku-check') === 'end' ? 'end' : 'instant',
+  numFirst: store('sudoku-numfirst') === '1',
+};
+const THEMES = {
+  light: {
+    bg: '#f4ecdc', bg2: '#ebdfc6', paper: '#fdf8ee', thin: '#cdbd9c', thick: '#4d3f2e',
+    given: '#1f1a15', user: '#1f4fbf', err: '#c62828', note: '#6e604c',
+    sel: '#f5d77e', peer: '#efe3c8', same: '#e8cf8a', hint: '#cfe3c0', glow: '255,214,110', wave: '255,226,150',
+    text: '#3a3026', sub: '#7b6b55', btn: '#efe4cc', btnHi: '#e6d6b3', btnLine: '#c2ae88', acc: '#1f4fbf', accInk: '#ffffff',
+    panel: 'rgba(253,248,238,0.97)', shade: 'rgba(60,45,25,0.35)', focus: '#d9822b',
+  },
+  dark: {
+    bg: '#15171c', bg2: '#1c1f26', paper: '#1f232b', thin: '#3a404c', thick: '#a3acbd',
+    given: '#ece9e2', user: '#8fb9ff', err: '#ff7d7d', note: '#a2a8b3',
+    sel: '#4a5677', peer: '#272c36', same: '#39476a', hint: '#2f4a3a', glow: '140,180,255', wave: '150,190,255',
+    text: '#e7e4dd', sub: '#9ba1ad', btn: '#262a33', btnHi: '#313744', btnLine: '#495062', acc: '#8fb9ff', accInk: '#10131a',
+    panel: 'rgba(31,35,43,0.97)', shade: 'rgba(0,0,0,0.55)', focus: '#ffc861',
+  },
+};
+const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+let C = THEMES.light;
+function applyTheme() {
+  const dark = OPT.theme === 'dark' || (OPT.theme === 'auto' && darkMQ && darkMQ.matches);
+  C = dark ? THEMES.dark : THEMES.light;
+  document.body.style.background = C.bg;
+  document.documentElement.style.background = C.bg;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', C.bg);
+}
+if (darkMQ) { try { darkMQ.addEventListener('change', applyTheme); } catch (e) { try { darkMQ.addListener(applyTheme); } catch (e2) { /* nada */ } } }
+
+/* ------------------------------------------------------------ sonido (suave: senoidales y triangulares) */
+const sfx = {
+  ctx: null, out: null, muted: store('sudoku-mute') === '1', VOL: 0.25,
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try {
+      this.ctx = new AC();
+      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : this.VOL;
+      this.out.connect(this.ctx.destination);
+    } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.VOL; store('sudoku-mute', m ? '1' : '0'); },
+  tone(f, d, type, v, f2, at) {
+    const c = this.ctx; if (!c || this.muted) return;
+    try {
+      const t = c.currentTime + (at || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v || 0.15, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.05);
+    } catch (e) { /* sin audio */ }
+  },
+  click() { this.tone(700, 0.06, 'sine', 0.09); },
+  write() { this.tone(620, 0.1, 'sine', 0.14); this.tone(1240, 0.06, 'sine', 0.03); },
+  note() { this.tone(980, 0.05, 'sine', 0.06); },
+  erase() { this.tone(460, 0.09, 'triangle', 0.09, 380); },
+  unit() { this.tone(784, 0.22, 'sine', 0.12); this.tone(1047, 0.3, 'sine', 0.1, null, 0.07); },
+  err() { this.tone(330, 0.2, 'sine', 0.13, 290); },
+  hint() { this.tone(880, 0.16, 'triangle', 0.1); this.tone(1175, 0.22, 'sine', 0.08, null, 0.07); },
+  win() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, i === 4 ? 0.7 : 0.26, 'triangle', 0.12, null, i * 0.11)); },
+};
+
+/* ------------------------------------------------------------ estado */
+const A = {
+  scr: 'menu', t: 0, btns: [], focus: 0, kb: false,
+  G: null, sel: -1, pencil: false, armed: 0, undo: [],
+  msg: '', msgT: 0, hintU: -1, hintCell: -1, hintT: 0,
+  glows: [], waveT: -1, waveC: 40, winT: 0, idle: 0,
+  gen: null, frameNo: 0, genFrame: -1, noSave: false, saveT: 0,
+  menuLevel: Math.max(0, Math.min(3, (+store('sudoku-level')) || 0)),
+  wheel: null, lastDigit: 1, saved: null, newBest: false,
+};
+let BEST = [0, 0, 0, 0];
+try { const b = JSON.parse(store('sudoku-best') || 'null'); if (Array.isArray(b) && b.length === 4) BEST = b.map(x => +x || 0); } catch (e) { /* nada */ }
+
+function loadSaved() {
+  A.saved = null;
+  try {
+    const o = JSON.parse(store('sudoku-save') || 'null');
+    if (!o || o.v !== 1 || typeof o.puz !== 'string' || o.puz.length !== 81 || typeof o.sol !== 'string' || o.sol.length !== 81) return;
+    if (!Array.isArray(o.val) || o.val.length !== 81 || !Array.isArray(o.notes) || o.notes.length !== 81) return;
+    A.saved = o;
+  } catch (e) { /* nada */ }
+}
+function saveGame() {
+  const G = A.G;
+  if (!G || A.noSave) return;
+  if (G.won) { store('sudoku-save', null); A.saved = null; return; }
+  const o = { v: 1, level: G.level, puz: gridStr(G.puz), sol: gridStr(G.sol), val: G.val, notes: G.notes, time: Math.floor(G.time), hints: G.hints, src: G.src, undo: A.undo.slice(-400) };
+  store('sudoku-save', JSON.stringify(o));
+  A.saved = o;
+}
+
+/* ------------------------------------------------------------ partida */
+function startGen(level, seed) {
+  A.menuLevel = level; store('sudoku-level', String(level));
+  A.gen = { level, rng: mulberry32(seed === undefined ? (Math.random() * 4294967296) >>> 0 : seed >>> 0), start: nowMs() };
+  A.G = null; setScr('gen');
+}
+function genWork(ms) {
+  const g = A.gen; if (!g) return;
+  const t0 = nowMs();
+  if (!PRESETS[g.level].length) { beginGame(g.level, newPuzzle(g.level, g.rng, 1e9, nowMs)); return; }
+  do {
+    const p = makePuzzle(g.level, g.rng);
+    if (p) { p.src = 'gen'; beginGame(g.level, p); return; }
+    if (nowMs() - g.start > LEVELS[g.level].budget) { const q = presetPuzzle(g.level, g.rng); q.src = 'list'; beginGame(g.level, q); return; }
+  } while (nowMs() - t0 < ms);
+}
+function beginGame(level, p) {
+  A.gen = null;
+  A.G = { level, puz: p.puz.slice(), sol: p.sol.slice(), val: new Array(81).fill(0), notes: new Array(81).fill(0), time: 0, hints: 0, won: false, src: p.src || 'gen' };
+  A.undo = []; A.sel = -1; A.armed = 0; A.pencil = false; A.newBest = false;
+  resetFx();
+  setScr('play');
+  saveGame();
+}
+function resumeSaved() {
+  const o = A.saved; if (!o) return;
+  A.G = { level: o.level | 0, puz: toGrid(o.puz), sol: toGrid(o.sol), val: o.val.map(v => v | 0), notes: o.notes.map(v => v | 0), time: +o.time || 0, hints: o.hints | 0, won: false, src: o.src || 'gen' };
+  A.undo = Array.isArray(o.undo) ? o.undo : [];
+  A.sel = -1; A.armed = 0; A.pencil = false; A.newBest = false; A.noSave = false;
+  resetFx();
+  setScr('play');
+}
+function resetFx() { A.glows.length = 0; A.waveT = -1; A.winT = 0; A.msg = ''; A.msgT = 0; A.hintT = 0; A.hintU = -1; A.hintCell = -1; A.idle = 0; A.wheel = null; }
+function setScr(s) { A.scr = s; A.focus = 0; }
+
+const cellV = i => A.G.puz[i] || A.G.val[i];
+const isErr = i => !!A.G.val[i] && A.G.val[i] !== A.G.sol[i];
+function filledCount() { let n = 0; for (let i = 0; i < 81; i++) if (cellV(i)) n++; return n; }
+function showErrors() { return OPT.check === 'instant' || filledCount() === 81; }
+function digitCount(d) { let n = 0; for (let i = 0; i < 81; i++) if (cellV(i) === d) n++; return n; }
+
+/* Cambios con deshacer: cada acción guarda [casilla, valor, notas] previos. */
+function commit(list) {
+  const G = A.G, rec = [];
+  for (const [i, v, n] of list) { rec.push([i, G.val[i], G.notes[i]]); G.val[i] = v; G.notes[i] = n; }
+  if (rec.length) A.undo.push(rec);
+}
+function canEdit(i) { return A.G && !A.G.won && i >= 0 && i < 81 && !A.G.puz[i]; }
+function writeVal(i, n) {
+  if (!canEdit(i)) return false;
+  const G = A.G;
+  if (G.val[i] === n) return false;
+  if (!n) return eraseCell(i);
+  const bit = 1 << (n - 1), ch = [[i, n, 0]];
+  for (const p of PEERS[i]) if (!cellV(p) && (G.notes[p] & bit)) ch.push([p, 0, G.notes[p] & ~bit]);
+  commit(ch);
+  A.lastDigit = n;
+  afterWrite(i, n);
+  return true;
+}
+function afterWrite(i, n) {
+  const G = A.G;
+  const units = [ROW[i], 9 + COL[i], 18 + BOX[i]];
+  let done = 0;
+  for (const u of units) {
+    let ok = true;
+    for (const j of UNITS[u]) { const v = cellV(j); if (!v || (OPT.check === 'instant' && v !== G.sol[j])) { ok = false; break; } }
+    if (ok) { addGlow(u); done++; }
+  }
+  let won = true;
+  for (let j = 0; j < 81; j++) if (cellV(j) !== G.sol[j]) { won = false; break; }
+  if (won) { winGame(i); return; }
+  if (OPT.check === 'instant' && n !== G.sol[i]) sfx.err();
+  else if (done) sfx.unit();
+  else sfx.write();
+  if (OPT.check === 'end' && filledCount() === 81) {
+    let e = 0; for (let j = 0; j < 81; j++) if (isErr(j)) e++;
+    say(e === 1 ? tr('errCount1') : tr('errCount', e), 6);
+    sfx.err();
+  }
+  saveGame();
+}
+function eraseCell(i) {
+  if (!canEdit(i)) return false;
+  const G = A.G;
+  if (G.val[i]) commit([[i, 0, 0]]);
+  else if (G.notes[i]) commit([[i, 0, 0]]);
+  else return false;
+  sfx.erase(); saveGame();
+  return true;
+}
+function toggleNote(i, n) {
+  if (!canEdit(i) || A.G.val[i] || n < 1 || n > 9) return false;
+  commit([[i, 0, A.G.notes[i] ^ (1 << (n - 1))]]);
+  sfx.note(); saveGame();
+  return true;
+}
+function autoNotes() {
+  const G = A.G; if (!G || G.won) return false;
+  const g = new Array(81); for (let i = 0; i < 81; i++) g[i] = cellV(i);
+  const c = cands(g), ch = [];
+  for (let i = 0; i < 81; i++) if (!g[i] && G.notes[i] !== c[i]) ch.push([i, 0, c[i]]);
+  if (!ch.length) return false;
+  commit(ch); sfx.note(); saveGame();
+  return true;
+}
+function undo() {
+  const G = A.G; if (!G || G.won) return false;
+  const rec = A.undo.pop(); if (!rec) return false;
+  for (let k = rec.length - 1; k >= 0; k--) { const [i, v, n] = rec[k]; G.val[i] = v; G.notes[i] = n; }
+  A.sel = rec[0][0];
+  sfx.erase(); saveGame();
+  return true;
+}
+function hint() {
+  const G = A.G; if (!G || G.won) return null;
+  const vals = new Array(81); for (let i = 0; i < 81; i++) vals[i] = cellV(i);
+  const h = hintStep(vals, G.sol, A.sel);
+  if (!h) return null;
+  G.hints++;
+  const bit = 1 << (h.d - 1), ch = [[h.i, h.d, 0]];
+  for (const p of PEERS[h.i]) if (!cellV(p) && (G.notes[p] & bit)) ch.push([p, 0, G.notes[p] & ~bit]);
+  commit(ch);
+  A.sel = h.i; A.hintCell = h.i; A.hintU = h.u; A.hintT = 4;
+  const key = { box: 'hBox', row: 'hRow', col: 'hCol', cell: 'hCell', fix: 'hFix', sol: 'hSol' }[h.kind];
+  const withT = h.tech && key !== 'hFix' && key !== 'hSol';
+  say(withT ? tr(key + 'T', h.d, STR[LANG].tech[h.tech] || h.tech) : tr(key, h.d), 6);
+  sfx.hint();
+  let won = true;
+  for (let j = 0; j < 81; j++) if (cellV(j) !== G.sol[j]) { won = false; break; }
+  if (won) winGame(h.i); else saveGame();
+  return h;
+}
+function say(s, t) { A.msg = s; A.msgT = t || 4; }
+function winGame(i) {
+  const G = A.G;
+  G.won = true; A.waveT = 0; A.waveC = i; A.winT = 0; A.wheel = null;
+  A.newBest = false;
+  if (!G.hints && !A.noSave) {
+    const t = Math.max(1, Math.floor(G.time));
+    if (!BEST[G.level] || t < BEST[G.level]) { BEST[G.level] = t; A.newBest = true; store('sudoku-best', JSON.stringify(BEST)); }
+  }
+  sfx.win();
+  if (!A.noSave) { store('sudoku-save', null); A.saved = null; }
+}
+function addGlow(u) { if (A.glows.length < 6) A.glows.push({ u, t: 0 }); }
+
+/* Entrada de números según el modo. */
+function inputDigit(n) {
+  if (!A.G || A.G.won) return;
+  A.idle = 0;
+  if (A.sel < 0) { say(tr('pickCell'), 2.5); return; }
+  if (A.pencil) toggleNote(A.sel, n); else writeVal(A.sel, n);
+}
+function tapPad(n) {
+  if (!A.G || A.G.won) return;
+  A.idle = 0;
+  if (OPT.numFirst) { A.armed = A.armed === n ? 0 : n; sfx.click(); return; }
+  inputDigit(n);
+}
+function tapCell(i) {
+  if (!A.G || A.G.won) return;
+  A.idle = 0;
+  A.sel = i;
+  if (OPT.numFirst && A.armed && canEdit(i)) {
+    if (A.pencil) toggleNote(i, A.armed);
+    else if (A.G.val[i] !== A.armed) writeVal(i, A.armed);
+  }
+}
+function doTool(k) {
+  if (!A.G || A.G.won) return;
+  A.idle = 0;
+  if (k === 'undo') undo();
+  else if (k === 'erase') { if (A.sel >= 0) eraseCell(A.sel); else say(tr('pickCell'), 2.5); }
+  else if (k === 'pencil') { A.pencil = !A.pencil; sfx.click(); }
+  else if (k === 'auto') autoNotes();
+  else if (k === 'hint') hint();
+}
+
+/* ------------------------------------------------------------ disposición */
+const Lay = { land: false, gx: 0, gy: 0, cs: 40, gs: 360, hud: null, msg: null, tools: null, pad: null };
+function readSafe() {
+  try {
+    const cs = getComputedStyle(document.getElementById('sa'));
+    SA.t = parseFloat(cs.paddingTop) || 0; SA.r = parseFloat(cs.paddingRight) || 0;
+    SA.b = parseFloat(cs.paddingBottom) || 0; SA.l = parseFloat(cs.paddingLeft) || 0;
+  } catch (e) { /* nada */ }
+}
+function resize() {
+  readSafe();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  const lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
+  Lay.land = lw > lh * 1.15 && lw >= 560;
+  const top = SA.t + 6, hudH = 44;
+  if (!Lay.land) {
+    const msgH = 40, toolH = 58, padH = 56, g = 8;
+    const rest = msgH + toolH + padH + g * 3;
+    let gs = Math.min(lw - 12, lh - 6 - hudH - g - rest - g, 620);
+    const cs = Math.max(16, Math.floor(gs / 9)); gs = cs * 9;
+    const extra = Math.max(0, lh - 6 - (hudH + g + gs + g + rest));
+    const x0 = SA.l + Math.floor((lw - gs) / 2);
+    const hx = Math.max(x0, SA.l + 56);
+    Lay.hud = { x: hx, y: top, w: x0 + gs - hx, h: hudH };
+    let y = top + hudH + g + Math.floor(extra * 0.4);
+    Lay.gx = x0; Lay.gy = y; Lay.cs = cs; Lay.gs = gs;
+    y += gs + g;
+    Lay.msg = { x: x0, y, w: gs, h: msgH }; y += msgH + g;
+    Lay.tools = { x: x0, y, w: gs, h: toolH }; y += toolH + g;
+    Lay.pad = { x: x0, y, w: gs, h: padH, cols: 9, rows: 1 };
+  } else {
+    const g = 10;
+    let gs = Math.min(lh - 16, lw - 280 - 3 * g, 760);
+    const cs = Math.max(16, Math.floor(gs / 9)); gs = cs * 9;
+    const pw = Math.min(400, Math.max(260, lw - gs - 4 * g));
+    const total = pw + 2 * g + gs;
+    const x0 = SA.l + Math.max(g, Math.floor((lw - total) / 2));
+    Lay.gx = x0 + pw + 2 * g; Lay.gy = SA.t + Math.floor((lh - gs) / 2); Lay.cs = cs; Lay.gs = gs;
+    const hx = Math.max(x0, SA.l + 56);
+    Lay.hud = { x: hx, y: top, w: x0 + pw - hx, h: hudH };
+    const msgH = 52, toolH = 62;
+    let y = top + hudH + g;
+    Lay.msg = { x: x0, y, w: pw, h: msgH }; y += msgH + g;
+    Lay.tools = { x: x0, y, w: pw, h: toolH }; y += toolH + g;
+    const avail = SA.t + lh - 8 - y;
+    const ph = Math.max(120, Math.min(avail, Math.floor(pw * 0.66)));
+    Lay.pad = { x: x0, y, w: pw, h: ph, cols: 3, rows: 3 };
+  }
+}
+function padRect(d) {
+  const P = Lay.pad, k = d - 1, gap = P.cols === 9 ? 4 : 8;
+  const cw = (P.w - gap * (P.cols - 1)) / P.cols, ch = (P.h - gap * (P.rows - 1)) / P.rows;
+  const c = k % P.cols, r = (k / P.cols) | 0;
+  return { x: P.x + c * (cw + gap), y: P.y + r * (ch + gap), w: cw, h: ch };
+}
+const TOOLS = ['undo', 'erase', 'pencil', 'auto', 'hint'];
+function toolRect(k) {
+  const T = Lay.tools, gap = 6, w = (T.w - gap * 4) / 5;
+  return { x: T.x + k * (w + gap), y: T.y, w, h: T.h };
+}
+function cellAt(x, y) {
+  const c = Math.floor((x - Lay.gx) / Lay.cs), r = Math.floor((y - Lay.gy) / Lay.cs);
+  return r < 0 || r > 8 || c < 0 || c > 8 ? -1 : r * 9 + c;
+}
+
+/* ------------------------------------------------------------ dibujo */
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function text(s, x, y, size, col, align, weight) {
+  ctx.font = (weight || 600) + ' ' + size + 'px ' + FONT;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = col || C.text; ctx.fillText(s, x, y);
+}
+function fitSize(s, maxW, size, weight) {
+  ctx.font = (weight || 600) + ' ' + size + 'px ' + FONT;
+  const w = ctx.measureText(s).width;
+  return w > maxW ? Math.max(9, Math.floor(size * maxW / w)) : size;
+}
+function wrap(s, maxW, size, weight) {
+  ctx.font = (weight || 500) + ' ' + size + 'px ' + FONT;
+  const words = s.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines;
+}
+/* Botones: se registran al dibujar para el ratón/táctil y para el foco de teclado y mando. */
+function button(x, y, w, h, label, act, opts) {
+  opts = opts || {};
+  const i = A.btns.length;
+  A.btns.push({ x, y, w, h, act, nofocus: !!opts.nofocus });
+  const focused = A.kb && !opts.nofocus && A.focus === A.btns.filter(b => !b.nofocus).length - 1;
+  rr(x, y, w, h, Math.min(12, h / 3));
+  ctx.fillStyle = opts.primary ? C.acc : opts.on ? C.btnHi : C.btn; ctx.fill();
+  ctx.lineWidth = focused ? 3 : 1; ctx.strokeStyle = focused ? C.focus : C.btnLine; ctx.stroke();
+  const ink = opts.primary ? C.accInk : C.text;
+  if (opts.sub) {
+    text(label, x + w / 2, y + h * 0.38, fitSize(label, w - 14, Math.min(18, h * 0.34)), ink);
+    text(opts.sub, x + w / 2, y + h * 0.72, fitSize(opts.sub, w - 14, Math.min(13, h * 0.24), 500), opts.primary ? ink : C.sub, 'center', 500);
+  } else text(label, x + w / 2, y + h / 2 + 1, fitSize(label, w - 16, Math.min(18, h * 0.4)), ink);
+  return i;
+}
+function drawBg() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W / 2, H * 0.4, Math.min(W, H) * 0.2, W / 2, H * 0.45, Math.max(W, H) * 0.8);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, C === THEMES.light ? 'rgba(120,90,40,0.10)' : 'rgba(0,0,0,0.25)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function unitHas(u, i) { return u < 9 ? ROW[i] === u : u < 18 ? COL[i] === u - 9 : BOX[i] === u - 18; }
+function drawGrid() {
+  const G = A.G, { gx, gy, cs, gs } = Lay;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.18)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+  ctx.fillStyle = C.paper; ctx.fillRect(gx, gy, gs, gs);
+  ctx.restore();
+  if (!G) return;
+  const hidden = A.scr === 'pause';
+  const sel = A.sel, selV = sel >= 0 ? cellV(sel) : 0, hl = OPT.numFirst && A.armed ? A.armed : selV;
+  const errOn = showErrors();
+  for (let i = 0; i < 81; i++) {
+    const x = gx + COL[i] * cs, y = gy + ROW[i] * cs;
+    let bg = null;
+    if (!hidden) {
+      if (sel >= 0 && (ROW[i] === ROW[sel] || COL[i] === COL[sel] || BOX[i] === BOX[sel])) bg = C.peer;
+      if (A.hintT > 0 && A.hintU >= 0 && unitHas(A.hintU, i)) bg = C.hint;
+      if (hl && cellV(i) === hl) bg = C.same;
+      if (i === sel) bg = C.sel;
+    }
+    if (bg) { ctx.fillStyle = bg; ctx.fillRect(x, y, cs, cs); }
+    if (hidden) continue;
+    // brillo que recorre una unidad completada
+    for (const gl of A.glows) {
+      if (!unitHas(gl.u, i)) continue;
+      const k = UNITS[gl.u].indexOf(i);
+      const p = reduceMotion ? 1 - gl.t / 0.7 : 1 - Math.abs(gl.t * 16 - k - 1) / 2.5;
+      if (p > 0) { ctx.fillStyle = 'rgba(' + C.glow + ',' + (0.55 * Math.min(1, p)).toFixed(3) + ')'; ctx.fillRect(x, y, cs, cs); }
+    }
+    if (A.waveT >= 0) {
+      const d = Math.hypot(ROW[i] - ROW[A.waveC], COL[i] - COL[A.waveC]);
+      const p = reduceMotion ? 1 - A.waveT / 1.4 : 1 - Math.abs(A.waveT * 9 - d) / 2.2;
+      if (p > 0) { ctx.fillStyle = 'rgba(' + C.wave + ',' + (0.6 * Math.min(1, p)).toFixed(3) + ')'; ctx.fillRect(x, y, cs, cs); }
+    }
+    const v = cellV(i);
+    if (v) {
+      const given = !!G.puz[i], err = !given && errOn && isErr(i);
+      const cx = x + cs / 2, cy = y + cs / 2 + cs * 0.03;
+      text(String(v), cx, cy, Math.round(cs * 0.6), given ? C.given : err ? C.err : C.user, 'center', given ? 700 : 500);
+      if (err) { ctx.fillStyle = C.err; ctx.fillRect(Math.round(cx - cs * 0.2), Math.round(y + cs * 0.82), Math.round(cs * 0.4), Math.max(2, Math.round(cs * 0.06))); }
+    } else if (G.notes[i]) {
+      const n = G.notes[i], fs = Math.max(8, Math.round(cs * 0.26)), sub = cs / 3;
+      for (let d = 1; d <= 9; d++) {
+        if (!(n & (1 << (d - 1)))) continue;
+        const nx = x + ((d - 1) % 3 + 0.5) * sub, ny = y + (((d - 1) / 3 | 0) + 0.5) * sub + 1;
+        if (hl === d) { ctx.fillStyle = C.same; ctx.fillRect(nx - sub / 2 + 1, ny - sub / 2, sub - 2, sub - 2); }
+        text(String(d), nx, ny, fs, hl === d ? C.text : C.note, 'center', hl === d ? 700 : 500);
+      }
+    }
+  }
+  // líneas: finas y gruesas entre cajas
+  ctx.fillStyle = C.thin;
+  for (let k = 1; k < 9; k++) {
+    if (k % 3 === 0) continue;
+    ctx.fillRect(gx + k * cs, gy, 1, gs); ctx.fillRect(gx, gy + k * cs, gs, 1);
+  }
+  ctx.fillStyle = C.thick;
+  const tw = cs >= 50 ? 3 : 2;
+  for (let k = 0; k <= 9; k += 3) {
+    const o = k === 0 ? 0 : k === 9 ? -tw : -1;
+    ctx.fillRect(gx + k * cs + o, gy, tw, gs); ctx.fillRect(gx, gy + k * cs + o, gs, tw);
+  }
+  if (hidden) {
+    ctx.fillStyle = C.paper; ctx.fillRect(gx + tw, gy + tw, gs - 2 * tw, gs - 2 * tw);
+  }
+  // cursor del teclado/mando
+  if (A.kb && sel >= 0 && !hidden) {
+    ctx.lineWidth = 3; ctx.strokeStyle = C.focus;
+    ctx.strokeRect(gx + COL[sel] * cs + 2.5, gy + ROW[sel] * cs + 2.5, cs - 5, cs - 5);
+  }
+}
+function drawHUD() {
+  const G = A.G, h = Lay.hud;
+  A.btns.push({ x: h.x + h.w - 44, y: h.y, w: 44, h: 44, act: 'pause', nofocus: true });
+  rr(h.x + h.w - 44, h.y, 44, 44, 8); ctx.fillStyle = C.btn; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
+  ctx.fillStyle = C.text;
+  ctx.fillRect(h.x + h.w - 28, h.y + 14, 5, 16); ctx.fillRect(h.x + h.w - 21, h.y + 14, 5, 16);
+  if (!G) return;
+  const lv = STR[LANG].lv[G.level];
+  text(lv, h.x + 4, h.y + 22, fitSize(lv, h.w * 0.5, 18, 700), C.text, 'left', 700);
+  text(fmtTime(G.time), h.x + h.w - 56, h.y + 22, 20, C.sub, 'right', 600);
+}
+function drawMsg() {
+  const m = Lay.msg;
+  if (!A.msg || A.msgT <= 0) return;
+  const a = Math.min(1, A.msgT / 0.4);
+  ctx.globalAlpha = a;
+  const size = Lay.land ? 16 : 14;
+  const lines = wrap(A.msg, m.w - 16, size, 500).slice(0, 3);
+  const lh = size * 1.25, y0 = m.y + m.h / 2 - (lines.length - 1) * lh / 2;
+  lines.forEach((l, k) => text(l, m.x + m.w / 2, y0 + k * lh, size, C.text, 'center', 500));
+  ctx.globalAlpha = 1;
+}
+function toolIcon(k, cx, cy, s, col) {
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.6, s * 0.11); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (k === 'undo') {
+    ctx.arc(cx + s * 0.05, cy + s * 0.08, s * 0.34, Math.PI * 1.05, Math.PI * 2.35, false); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.42, cy - s * 0.22); ctx.lineTo(cx - s * 0.3, cy + s * 0.12); ctx.lineTo(cx - s * 0.02, cy - s * 0.06); ctx.stroke();
+  } else if (k === 'erase') {
+    ctx.moveTo(cx - s * 0.28, cy - s * 0.28); ctx.lineTo(cx + s * 0.28, cy + s * 0.28);
+    ctx.moveTo(cx + s * 0.28, cy - s * 0.28); ctx.lineTo(cx - s * 0.28, cy + s * 0.28); ctx.stroke();
+  } else if (k === 'pencil') {
+    ctx.moveTo(cx - s * 0.32, cy + s * 0.32); ctx.lineTo(cx + s * 0.22, cy - s * 0.22); ctx.lineTo(cx + s * 0.32, cy - s * 0.12);
+    ctx.lineTo(cx - s * 0.22, cy + s * 0.42); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.32, cy + s * 0.32); ctx.lineTo(cx - s * 0.42, cy + s * 0.44); ctx.lineTo(cx - s * 0.22, cy + s * 0.42); ctx.fill();
+  } else if (k === 'auto') {
+    const q = s * 0.2;
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { ctx.beginPath(); ctx.arc(cx + (b - 1) * q * 1.5, cy + (a - 1) * q * 1.5, s * 0.07, 0, TAU); ctx.fill(); }
+  } else if (k === 'hint') {
+    ctx.arc(cx, cy - s * 0.08, s * 0.26, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.13, cy + s * 0.22); ctx.lineTo(cx + s * 0.13, cy + s * 0.22);
+    ctx.moveTo(cx - s * 0.1, cy + s * 0.36); ctx.lineTo(cx + s * 0.1, cy + s * 0.36); ctx.stroke();
+  }
+}
+function drawTools() {
+  const labels = { undo: tr('tUndo'), erase: tr('tErase'), pencil: tr('tPencil'), auto: tr('tAuto'), hint: tr('tHint') };
+  TOOLS.forEach((k, idx) => {
+    const r = toolRect(idx);
+    A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'tool:' + k, nofocus: true });
+    const on = k === 'pencil' && A.pencil;
+    let pulse = 0;
+    if (k === 'hint' && A.idle > 45 && A.G && !A.G.won && !reduceMotion) pulse = 0.5 + 0.5 * Math.sin(A.t * 4);
+    rr(r.x, r.y, r.w, r.h, 10);
+    ctx.fillStyle = on ? C.acc : C.btn; ctx.fill();
+    ctx.lineWidth = 1 + pulse * 2; ctx.strokeStyle = pulse ? C.focus : C.btnLine; ctx.stroke();
+    const ink = on ? C.accInk : C.text;
+    const s = Math.min(24, r.h * 0.42);
+    toolIcon(k, r.x + r.w / 2, r.y + r.h * 0.36, s, ink);
+    const lab = labels[k];
+    text(lab, r.x + r.w / 2, r.y + r.h * 0.8, fitSize(lab, r.w - 6, Math.min(13, r.h * 0.22), 600), ink, 'center', 600);
+  });
+}
+function drawPad() {
+  for (let d = 1; d <= 9; d++) {
+    const r = padRect(d);
+    A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'd' + d, nofocus: true });
+    const armed = OPT.numFirst && A.armed === d, full = A.G && digitCount(d) >= 9;
+    rr(r.x, r.y, r.w, r.h, 9);
+    ctx.fillStyle = armed ? C.acc : C.btn; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
+    ctx.globalAlpha = full && !armed ? 0.3 : 1;
+    const size = Math.round(Math.min(r.h * 0.6, r.w * 0.75, 40) * (A.pencil ? 0.7 : 1));
+    text(String(d), r.x + r.w / 2, r.y + r.h / 2 + 1, size, armed ? C.accInk : A.pencil ? C.note : C.user, 'center', A.pencil ? 500 : 600);
+    ctx.globalAlpha = 1;
+  }
+}
+function drawWheel() {
+  const w = A.wheel; if (!w || A.sel < 0) return;
+  const { gx, gy, cs } = Lay;
+  const R = Math.max(70, cs * 1.9), rr0 = Math.max(18, cs * 0.45);
+  let cx = gx + (COL[A.sel] + 0.5) * cs, cy = gy + (ROW[A.sel] + 0.5) * cs;
+  cx = Math.max(R + rr0 + 4, Math.min(W - R - rr0 - 4, cx)); cy = Math.max(R + rr0 + 4, Math.min(H - R - rr0 - 4, cy));
+  ctx.fillStyle = C.shade; ctx.beginPath(); ctx.arc(cx, cy, R + rr0 + 6, 0, TAU); ctx.fill();
+  for (let d = 1; d <= 9; d++) {
+    const a = -Math.PI / 2 + (d - 1) / 9 * TAU, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, on = w.d === d;
+    ctx.beginPath(); ctx.arc(x, y, on ? rr0 * 1.15 : rr0, 0, TAU);
+    ctx.fillStyle = on ? C.acc : C.paper; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.btnLine; ctx.stroke();
+    text(String(d), x, y + 1, Math.round(rr0 * 1.05), on ? C.accInk : C.user, 'center', 700);
+  }
+  text(A.pencil ? tr('tPencil') : '', cx, cy, 14, '#fff', 'center', 600);
+}
+function card(w, h) {
+  const x = Math.round((W - w) / 2), y = Math.round(SA.t + Math.max(56, (H - SA.t - SA.b - h) / 2));
+  ctx.fillStyle = C.shade; ctx.fillRect(0, 0, W, H);
+  rr(x, y, w, h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
+  return { x, y };
+}
+function logo(x, y, s) {
+  // rejilla pequeña de 3x3 con un número azul
+  ctx.fillStyle = C.paper; ctx.fillRect(x, y, s, s);
+  ctx.fillStyle = C.thin; for (let k = 1; k < 3; k++) { ctx.fillRect(x + k * s / 3, y, 1, s); ctx.fillRect(x, y + k * s / 3, s, 1); }
+  ctx.lineWidth = 2; ctx.strokeStyle = C.thick; ctx.strokeRect(x + 1, y + 1, s - 2, s - 2);
+  text('9', x + s / 6, y + s / 6 + 1, s * 0.24, C.given, 'center', 700);
+  text('4', x + s / 2, y + s / 2 + 1, s * 0.24, C.user, 'center', 500);
+  text('1', x + s * 5 / 6, y + s * 5 / 6 + 1, s * 0.24, C.given, 'center', 700);
+}
+function drawMenu() {
+  const lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
+  const two = lw > lh * 1.15 && lh < 600 && lw >= 560;
+  const cw = Math.min(two ? 340 : 420, (two ? lw / 2 : lw) - 28);
+  const bh = 48, g = 10;
+  const optH = 44;
+  const leftH = 64 + (A.saved ? bh + g : 0) + 26 + (bh + 6) * 2 + g;
+  const rightH = (optH + 8) * 3;
+  const totalH = two ? Math.max(leftH, rightH) : leftH + rightH;
+  let x = two ? Math.round(SA.l + lw / 2 - cw - 14) : Math.round(SA.l + (lw - cw) / 2);
+  let y = Math.round(SA.t + Math.max(58, (lh - totalH) / 2));
+  const y0 = y;
+  // título
+  logo(x, y + 4, 52);
+  text(tr('title'), x + 66, y + 30, 36, C.text, 'left', 800);
+  y += 64;
+  if (A.saved) {
+    const lv = STR[LANG].lv[A.saved.level | 0];
+    button(x, y, cw, bh, tr('cont'), 'cont', { primary: true, sub: lv + ' · ' + fmtTime(A.saved.time) });
+    y += bh + g;
+  }
+  text(tr('newGame'), x + 4, y + 11, 15, C.sub, 'left', 600); y += 26;
+  const hw = (cw - 6) / 2;
+  for (let l = 0; l < 4; l++) {
+    const bx = x + (l % 2) * (hw + 6), by = y + ((l / 2) | 0) * (bh + 6);
+    button(bx, by, hw, bh, STR[LANG].lv[l], 'new' + l, { on: l === A.menuLevel, sub: BEST[l] ? tr('best', fmtTime(BEST[l])) : '—' });
+  }
+  y += (bh + 6) * 2 + g;
+  if (two) { x = Math.round(SA.l + lw / 2 + 14); y = y0 + 8; }
+  const opts = [
+    [tr('theme') + ': ' + STR[LANG].themes[OPT.theme], 'theme'],
+    [tr('lang') + ': ' + tr('langName'), 'lang'],
+    [tr('errors') + ': ' + (OPT.check === 'instant' ? tr('errInstant') : tr('errEnd')), 'check'],
+    [tr('mode') + ': ' + (OPT.numFirst ? tr('modeNum') : tr('modeCell')), 'mode'],
+    [tr('sound') + ': ' + (sfx.muted ? tr('off') : tr('on')), 'sound'],
+    [tr('help'), 'help'],
+  ];
+  opts.forEach((o, k) => {
+    const bx = x + (k % 2) * (hw + 6), by = y + ((k / 2) | 0) * (optH + 8);
+    button(bx, by, hw, optH, o[0], o[1]);
+  });
+}
+function drawHelp() {
+  const w = Math.min(640, W - SA.l - SA.r - 24);
+  const lines = []; let th = 0;
+  for (const l of STR[LANG].helpLines) { for (const s of wrap(l, w - 40, 15, 500)) { lines.push([s, th]); th += 19; } th += 6; }
+  const h = 62 + th + 56;
+  const p = card(w, h);
+  text(tr('help'), p.x + w / 2, p.y + 28, 22, C.text, 'center', 800);
+  for (const [l, y] of lines) text(l, p.x + 20, p.y + 62 + y, 15, C.text, 'left', 500);
+  button(p.x + w / 2 - 90, p.y + h - 54, 180, 44, tr('back'), 'menu', { primary: true });
+}
+function drawPause() {
+  const w = Math.min(320, W - 32), h = 190;
+  const p = card(w, h);
+  text(tr('pause'), p.x + w / 2, p.y + 36, 24, C.text, 'center', 800);
+  button(p.x + 20, p.y + 70, w - 40, 46, tr('resume'), 'resume', { primary: true });
+  button(p.x + 20, p.y + 126, w - 40, 46, tr('menu'), 'menu');
+}
+function drawWin() {
+  const G = A.G, w = Math.min(360, W - 32), h = 270;
+  const p = card(w, h);
+  text(tr('solved'), p.x + w / 2, p.y + 38, 28, C.text, 'center', 800);
+  text(STR[LANG].lv[G.level] + ' · ' + tr('time') + ' ' + fmtTime(G.time), p.x + w / 2, p.y + 78, 17, C.text, 'center', 600);
+  let line = G.hints ? tr('hintsNoBest') : A.newBest ? tr('newBest') : BEST[G.level] ? tr('bestIs', fmtTime(BEST[G.level])) : '';
+  if (A.noSave && !G.hints) line = '';
+  text(line, p.x + w / 2, p.y + 108, fitSize(line, w - 30, 15, 600), A.newBest ? C.acc : C.sub, 'center', 600);
+  button(p.x + 20, p.y + 140, w - 40, 48, tr('another'), 'again', { primary: true });
+  button(p.x + 20, p.y + 200, w - 40, 46, tr('menu'), 'menu');
+}
+function drawGen() {
+  drawGrid();
+  text(tr('generating'), Lay.gx + Lay.gs / 2, Lay.gy + Lay.gs / 2, 18, C.sub, 'center', 600);
+}
+function render() {
+  A.btns = [];
+  drawBg();
+  if (A.scr === 'menu') drawMenu();
+  else if (A.scr === 'help') drawHelp();
+  else {
+    if (A.scr === 'gen') drawGen(); else drawGrid();
+    drawHUD(); drawMsg(); drawTools(); drawPad();
+    if (A.scr === 'play') drawWheel();
+    if (A.scr === 'pause') drawPause();
+    else if (A.scr === 'win') drawWin();
+  }
+  const fb = A.btns.filter(b => !b.nofocus).length;
+  if (A.focus >= fb) A.focus = Math.max(0, fb - 1);
+}
+
+/* ------------------------------------------------------------ acciones */
+function doAction(a) {
+  sfx.unlock();
+  if (a.startsWith('tool:')) { if (A.scr === 'play') doTool(a.slice(5)); return; }
+  if (a[0] === 'd' && a.length === 2) { if (A.scr === 'play') tapPad(+a[1]); return; }
+  sfx.click();
+  if (a.startsWith('new')) { A.noSave = false; startGen(+a.slice(3)); return; }
+  switch (a) {
+    case 'cont': resumeSaved(); break;
+    case 'help': setScr('help'); break;
+    case 'menu': saveGame(); A.G = null; loadSaved(); setScr('menu'); break;
+    case 'pause': if (A.scr === 'play') { setScr('pause'); saveGame(); } break;
+    case 'resume': setScr('play'); break;
+    case 'again': startGen(A.G ? A.G.level : A.menuLevel); break;
+    case 'theme': OPT.theme = OPT.theme === 'auto' ? 'light' : OPT.theme === 'light' ? 'dark' : 'auto'; store('sudoku-theme', OPT.theme); applyTheme(); break;
+    case 'lang': LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; store('sudoku-lang', LANG); applyLang(); break;
+    case 'check': OPT.check = OPT.check === 'instant' ? 'end' : 'instant'; store('sudoku-check', OPT.check); break;
+    case 'mode': OPT.numFirst = !OPT.numFirst; store('sudoku-numfirst', OPT.numFirst ? '1' : '0'); A.armed = 0; break;
+    case 'sound': sfx.setMuted(!sfx.muted); break;
+  }
+}
+function backAction() {
+  switch (A.scr) {
+    case 'help': doAction('menu'); break;
+    case 'pause': doAction('resume'); break;
+    case 'play': doAction('pause'); break;
+    case 'win': doAction('menu'); break;
+  }
+}
+
+/* ------------------------------------------------------------ entrada */
+function moveSel(k) {
+  if (A.sel < 0) { A.sel = 40; return; }
+  let r = ROW[A.sel], c = COL[A.sel];
+  if (k === 'up') r = (r + 8) % 9; else if (k === 'down') r = (r + 1) % 9; else if (k === 'left') c = (c + 8) % 9; else c = (c + 1) % 9;
+  A.sel = r * 9 + c;
+}
+function keyAction(k) {
+  A.kb = true;
+  sfx.unlock();
+  if (k === 'mute') { sfx.setMuted(!sfx.muted); return; }
+  if (k === 'pause') { if (A.scr === 'play') doAction('pause'); else if (A.scr === 'pause') doAction('resume'); else backAction(); return; }
+  if (k === 'back') { backAction(); return; }
+  const dir = k === 'up' || k === 'down' || k === 'left' || k === 'right';
+  if (A.scr === 'play') {
+    if (A.G && A.G.won) return;
+    A.idle = 0;
+    if (dir) moveSel(k);
+    else if (k[0] === 'n') inputDigit(+k[1]);
+    else if (k === 'erase') doTool('erase');
+    else if (k === 'pencil') doTool('pencil');
+    else if (k === 'undo') doTool('undo');
+    else if (k === 'hint') doTool('hint');
+    return;
+  }
+  if (A.scr === 'gen') return;
+  const fb = A.btns.filter(b => !b.nofocus);
+  if (!fb.length) return;
+  if (dir) { const d = k === 'up' || k === 'left' ? -1 : 1; A.focus = (A.focus + d + fb.length) % fb.length; }
+  else if (k === 'ok') doAction(fb[Math.min(A.focus, fb.length - 1)].act);
+}
+const KEYMAP = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+  Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'pause', KeyP: 'pause', KeyM: 'mute',
+  KeyN: 'pencil', KeyH: 'hint', Backspace: 'erase', Delete: 'erase', Digit0: 'erase', Numpad0: 'erase',
+};
+for (let d = 1; d <= 9; d++) { KEYMAP['Digit' + d] = 'n' + d; KEYMAP['Numpad' + d] = 'n' + d; }
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.key === 'z' || e.key === 'Z')) { e.preventDefault(); keyAction('undo'); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  let k = KEYMAP[e.code]; if (!k) return;
+  if (e.target && e.target.id === 'arcadeBack' && k === 'ok') return;
+  e.preventDefault();
+  if (e.repeat && (k === 'ok' || k === 'pause' || k === 'mute' || k === 'pencil' || k === 'hint')) return;
+  if (A.scr !== 'play' && k === 'erase' && e.code === 'Backspace') k = 'back';
+  keyAction(k);
+});
+
+function ptr(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+canvas.addEventListener('pointerdown', e => {
+  sfx.unlock();
+  A.kb = false;
+  const [x, y] = ptr(e);
+  for (let i = A.btns.length - 1; i >= 0; i--) {
+    const b = A.btns[i];
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { doAction(b.act); return; }
+  }
+  if (A.scr === 'help') { doAction('menu'); return; }
+  if (A.scr !== 'play') return;
+  const p = cellAt(x, y);
+  if (p >= 0) tapCell(p);
+});
+
+/* mando: cruceta mueve; mantener A abre la rueda de números (cruceta o stick para elegir, soltar A escribe) */
+const padPrev = {}, padRep = {};
+function pollPad(dt) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of pads) {
+    if (!gp) continue;
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const wheelOpen = !!A.wheel;
+    const st = {
+      up: b(12) || (!wheelOpen && ay < -0.6), down: b(13) || (!wheelOpen && ay > 0.6),
+      left: b(14) || (!wheelOpen && ax < -0.6), right: b(15) || (!wheelOpen && ax > 0.6),
+      a: b(0), b: b(1), x: b(2), y: b(3), lb: b(4), start: b(9),
+    };
+    const press = k => st[k] && !padPrev[k];
+    if (A.scr === 'play' && A.G && !A.G.won) {
+      if (press('a')) { A.kb = true; if (A.sel < 0) A.sel = 40; A.wheel = { d: cellV(A.sel) || A.lastDigit || 1, t: 0, moved: false }; }
+      if (A.wheel) {
+        A.wheel.t += dt;
+        for (const k of ['up', 'down', 'left', 'right']) if (press(k)) { const s = k === 'left' || k === 'up' ? -1 : 1; A.wheel.d = ((A.wheel.d - 1 + s + 9) % 9) + 1; A.wheel.moved = true; sfx.click(); }
+        if (Math.hypot(ax, ay) > 0.6) { let a = Math.atan2(ay, ax) + Math.PI / 2; if (a < 0) a += TAU; A.wheel.d = (Math.round(a / TAU * 9) % 9) + 1; A.wheel.moved = true; }
+        if (press('b')) A.wheel = null;
+        else if (!st.a) { const w = A.wheel; A.wheel = null; if (w.moved || w.t > 0.25) inputDigit(w.d); }
+      } else {
+        for (const k of ['up', 'down', 'left', 'right']) {
+          if (st[k]) {
+            if (!padPrev[k]) { keyAction(k); padRep[k] = 0.32; }
+            else { padRep[k] -= dt; if (padRep[k] <= 0) { keyAction(k); padRep[k] = 0.09; } }
+          }
+        }
+        if (press('b')) keyAction('erase');
+        if (press('x')) keyAction('pencil');
+        if (press('y')) keyAction('hint');
+        if (press('lb')) keyAction('undo');
+        if (press('start')) keyAction('pause');
+      }
+    } else {
+      for (const k of ['up', 'down', 'left', 'right']) if (press(k)) keyAction(k);
+      if (press('a')) keyAction('ok');
+      if (press('b')) keyAction('back');
+      if (press('start')) keyAction('pause');
+    }
+    for (const k in st) padPrev[k] = st[k];
+    return;
+  }
+}
+
+function autoPause() { if (A.scr === 'play' && A.G && !A.G.won) { setScr('pause'); A.wheel = null; saveGame(); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+window.addEventListener('blur', autoPause);
+window.addEventListener('resize', resize);
+
+/* ------------------------------------------------------------ bucle */
+function update(dt) {
+  A.t += dt;
+  pollPad(dt);
+  if (A.scr === 'gen' && A.genFrame !== A.frameNo) { A.genFrame = A.frameNo; genWork(14); }
+  const G = A.G;
+  if (A.scr === 'play' && G) {
+    if (!G.won) {
+      G.time += dt; A.idle += dt;
+      A.saveT += dt; if (A.saveT > 5) { A.saveT = 0; saveGame(); }
+    } else {
+      A.winT += dt;
+      if (A.winT > 1.5) setScr('win');
+    }
+  }
+  if (A.scr !== 'pause') {
+    if (A.msgT > 0) A.msgT -= dt;
+    if (A.hintT > 0) A.hintT -= dt;
+    for (let k = A.glows.length - 1; k >= 0; k--) { A.glows[k].t += dt; if (A.glows[k].t > 0.7) A.glows.splice(k, 1); }
+    if (A.waveT >= 0) { A.waveT += dt; if (A.waveT > 2) A.waveT = -1; }
+  }
+}
+let last = nowMs(), acc = 0;
+function frame(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.25) dt = 0.25;
+  if (dt < 0) dt = 0;
+  acc += dt;
+  requestAnimationFrame(frame);
+  A.frameNo++;
+  if (!W || !H) { resize(); if (!W || !H) return; }
+  while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  render();
+}
+
+/* ------------------------------------------------------------ gancho de pruebas */
+window.SU = {
+  get state() {
+    const G = A.G;
+    return {
+      scr: A.scr, level: G ? G.level : -1, puz: G ? G.puz.slice() : null, sol: G ? G.sol.slice() : null,
+      val: G ? G.val.slice() : null, notes: G ? G.notes.slice() : null, time: G ? G.time : 0, won: G ? G.won : false,
+      hints: G ? G.hints : 0, src: G ? G.src : '', sel: A.sel, pencil: A.pencil, armed: A.armed, msg: A.msg, undo: A.undo.length,
+      best: BEST.slice(), opt: Object.assign({}, OPT), lang: LANG,
+    };
+  },
+  newGame(level, seed) {
+    level = Math.max(0, Math.min(3, level | 0));
+    A.noSave = seed !== undefined;
+    const p = newPuzzle(level, mulberry32(seed === undefined ? (Math.random() * 4294967296) >>> 0 : seed >>> 0), LEVELS[level].budget, nowMs);
+    A.menuLevel = level;
+    beginGame(level, p);
+    return { clues: p.clues, tier: p.tier, src: p.src, tries: p.tries };
+  },
+  set(r, c, n) { return A.G ? (n ? writeVal(r * 9 + c, n) : eraseCell(r * 9 + c)) : false; },
+  note(r, c, n) { return A.G ? toggleNote(r * 9 + c, n) : false; },
+  select(r, c) { A.sel = r * 9 + c; },
+  hint() { return hint(); },
+  undo() { return undo(); },
+  autoNotes() { return autoNotes(); },
+  solveLogic(grid) { const r = solveLogic(grid, 3); return { solved: r.solved, hardest: r.hardest, tier: r.tier }; },
+  update(dt) { A.frameNo++; update(dt === undefined ? 1 / 60 : dt); },
+  render, reset() { A.noSave = false; A.G = null; A.gen = null; resetFx(); loadSaved(); setScr('menu'); },
+  tap(x, y) { canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, bubbles: true, pointerId: 1 })); },
+  layout: Lay,
+  setOpt(k, v) { if (k in OPT) { OPT[k] = v; if (k === 'theme') applyTheme(); } },
+  core: { solveLogic, countSol, makePuzzle, newPuzzle, hintStep, presetPuzzle, LEVELS },
+};
+
+/* ------------------------------------------------------------ inicio */
+applyLang();
+applyTheme();
+loadSaved();
+resize();
+(function () {
+  const h = location.hash || '';
+  let m = /^#seed-(\d+)-([1-4])$/.exec(h);
+  if (m) { A.noSave = true; startGen(+m[2] - 1, +m[1]); return; }
+  m = /^#(?:nivel|level)-([1-4])$/.exec(h);
+  if (m) { A.noSave = true; startGen(+m[1] - 1); }
+})();
+requestAnimationFrame(frame);
+</script>
+<script data-bog-embed="1">
+(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);})();
+</script>
+</body>
+</html>

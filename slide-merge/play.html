@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, follow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1022">
+<meta name="description" content="Slide Merge: slide the glowing orbs, merge equal numbers and reach 2048. A free number puzzle by Bright Orbit Games.">
+<link rel="canonical" href="https://brightorbitgames.com/slide-merge/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Slide Merge | Bright Orbit Games</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1022; overflow: hidden; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
+  #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+<style>
+  .arcade-back {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff45;
+    border-radius: 8px;
+    background: #0a0d12;
+    color: #fff;
+    font: 700 24px/1 system-ui, sans-serif;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .arcade-back:hover { background: #252a33; }
+  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+
+<link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/privacy-choices.js"></script>
+</head>
+<body>
+<a class="arcade-back" id="arcadeBack" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<canvas id="c" tabindex="0" aria-label="Slide Merge: number puzzle"></canvas>
+<div id="sa"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Slide Merge — Bright Orbit Games
+   Deslizar y sumar en un tablero de 4x4. Un solo archivo, sin dependencias.
+   El bloque CORE no toca el DOM: lo usan también los tests y los bots
+   (slide-merge/tools/*.cjs), que lo extraen y lo ejecutan en Node.
+   ===================================================================== */
+
+/*CORE-START*/
+const N = 4, NN = 16;
+const DIRS = ['up', 'right', 'down', 'left'];
+function dirIndex(d) {
+  if (typeof d === 'number') return d >= 0 && d < 4 ? d | 0 : -1;
+  return DIRS.indexOf(String(d).toLowerCase());
+}
+/* LINES[dir][k] = las 4 celdas de una fila o columna, empezando por el borde hacia el que se desliza. */
+const LINES = [[], [], [], []];
+for (let k = 0; k < N; k++) {
+  LINES[0].push([0, 1, 2, 3].map(j => j * N + k));
+  LINES[1].push([3, 2, 1, 0].map(j => k * N + j));
+  LINES[2].push([3, 2, 1, 0].map(j => j * N + k));
+  LINES[3].push([0, 1, 2, 3].map(j => k * N + j));
+}
+
+/* Lógica pura: no cambia `board`. Cada ficha se une como mucho una vez por jugada.
+   moves = todas las fichas {from, to, value, merged}; merges = {to, value} con el valor nuevo. */
+function move(board, dir) {
+  const d = dirIndex(dir), out = new Array(NN).fill(0), moves = [], merges = [];
+  let score = 0, moved = false;
+  if (d < 0) return { board: board.slice(), score: 0, moved: false, merges, moves };
+  for (const line of LINES[d]) {
+    let w = 0, open = false;
+    for (let j = 0; j < N; j++) {
+      const from = line[j], v = board[from];
+      if (!v) continue;
+      if (open && out[line[w - 1]] === v) {
+        const to = line[w - 1];
+        out[to] = v * 2; score += v * 2; moved = true; open = false;
+        merges.push({ to, value: v * 2 });
+        moves.push({ from, to, value: v, merged: true });
+      } else {
+        const to = line[w];
+        out[to] = v; open = true; w++;
+        if (from !== to) moved = true;
+        moves.push({ from, to, value: v, merged: false });
+      }
+    }
+  }
+  return { board: out, score, moved, merges, moves };
+}
+
+function rnd(G) {
+  let t = (G.seed = (G.seed + 0x6D2B79F5) | 0);
+  t = Math.imul(t ^ (t >>> 15), 1 | t);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+/* Ficha nueva: 2 (90 %) o 4 (10 %) en una celda vacía al azar. Devuelve la celda o -1. */
+function spawn(G) {
+  const e = [];
+  for (let i = 0; i < NN; i++) if (!G.cells[i]) e.push(i);
+  if (!e.length) return -1;
+  const p = e[(rnd(G) * e.length) | 0];
+  G.cells[p] = rnd(G) < 0.9 ? 2 : 4;
+  return p;
+}
+function emptyCount(cells) { let n = 0; for (let i = 0; i < NN; i++) if (!cells[i]) n++; return n; }
+function maxTile(cells) { let m = 0; for (let i = 0; i < NN; i++) if (cells[i] > m) m = cells[i]; return m; }
+function canMove(cells) {
+  for (let i = 0; i < NN; i++) {
+    const v = cells[i];
+    if (!v) return true;
+    if (i % N < N - 1 && cells[i + 1] === v) return true;
+    if (i < NN - N && cells[i + N] === v) return true;
+  }
+  return false;
+}
+function newGame(seed, practice) {
+  const G = { cells: new Array(NN).fill(0), score: 0, seed: seed | 0, practice: !!practice, prev: null, hist: [],
+    over: false, won: false, moves: 0 };
+  spawn(G); spawn(G);
+  return G;
+}
+function snap(G) { return { cells: G.cells.slice(), score: G.score, seed: G.seed, moves: G.moves }; }
+/* Juega una dirección. Un movimiento que no cambia nada no cuenta y no agrega ficha (devuelve null). */
+function playMove(G, dir) {
+  if (G.over) return null;
+  const r = move(G.cells, dir);
+  if (!r.moved) return null;
+  const s = snap(G);
+  if (G.practice) { G.hist.push(s); if (G.hist.length > 500) G.hist.shift(); } else G.prev = s;
+  G.cells = r.board; G.score += r.score; G.moves++;
+  r.spawn = spawn(G); r.spawnValue = r.spawn >= 0 ? G.cells[r.spawn] : 0;
+  r.reached2048 = false;
+  if (!G.won) for (const m of r.merges) if (m.value >= 2048) { G.won = true; r.reached2048 = true; }
+  G.over = !canMove(G.cells); r.over = G.over;
+  return r;
+}
+/* Deshacer: en partida normal solo el último movimiento (no en cadena); en práctica, en cadena. */
+function canUndo(G) { return G.practice ? G.hist.length > 0 : !!G.prev; }
+function undo(G) {
+  const s = G.practice ? G.hist.pop() : G.prev;
+  if (!s) return false;
+  G.prev = null;
+  G.cells = s.cells.slice(); G.score = s.score; G.seed = s.seed; G.moves = s.moves; G.over = false;
+  return true;
+}
+/* Pista: una dirección que no pierde (ninguna ficha nueva posible deja el tablero sin jugadas) y,
+   entre esas, la que deja más celdas vacías (empate: abajo > izquierda > derecha > arriba). */
+const PRIO = [2, 3, 1, 0];
+function loseRisk(b) {
+  let bad = 0;
+  for (let i = 0; i < NN; i++) {
+    if (b[i]) continue;
+    for (const v of [2, 4]) { b[i] = v; if (!canMove(b)) bad++; }
+    b[i] = 0;
+  }
+  return bad;
+}
+function hintDir(cells) {
+  let best = -1, bestK = -Infinity;
+  for (const d of PRIO) {
+    const r = move(cells, d);
+    if (!r.moved) continue;
+    const k = emptyCount(r.board) - (loseRisk(r.board) ? 100 : 0);
+    if (k > bestK) { bestK = k; best = d; }
+  }
+  return best;
+}
+/*CORE-END*/
+
+/* ============================================================ app */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const TAU = Math.PI * 2;
+let W = 0, H = 0, dpr = 1;
+const SA = { t: 0, r: 0, b: 0, l: 0 };
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ }
+  return null;
+}
+
+/* ------------------------------------------------------------ textos */
+const STR = {
+  es: {
+    title: 'Desliza y Suma', score: 'Puntos', best: 'Récord', bestTile: 'Ficha máx.',
+    undo: 'Deshacer', newG: 'Nueva', help: 'Ayuda', sound: 'Sonido', lang: 'Idioma', practice: 'Práctica',
+    paused: 'Pausa', resume: 'Continuar', back: 'Volver',
+    confirmT: '¿Nueva partida?', confirmS: 'Se pierde la partida actual.', newGame: 'Nueva partida', practiceBtn: 'Tablero de práctica',
+    practiceS: 'Práctica: sin récord y deshaces todo lo que quieras.', cancel: 'Cancelar',
+    winT: '¡2048!', winS: '¡Lo lograste! Puedes seguir sumando.', keep: 'Seguir jugando',
+    overT: 'Sin movimientos', overScore: 'Puntos: {0}', overTile: 'Ficha máxima: {0}', overBest: 'Récord: {0}', newBest: '¡Nuevo récord!',
+    helpT: 'Cómo jugar',
+    helpL: ['Desliza para mover todas las fichas a la vez.',
+      'Dos fichas iguales que chocan se unen en una con el doble.',
+      'Llega a la ficha 2048.',
+      'Táctil o ratón: desliza o arrastra.',
+      'Teclado: flechas o WASD · U deshacer · R nueva · P pausa · M sonido.',
+      'Mando: cruceta · B deshacer · Start pausa.'],
+    backAria: 'Volver a Bright Orbit Games', canvasAria: 'Desliza y Suma: juego de números',
+  },
+  en: {
+    title: 'Slide Merge', score: 'Score', best: 'Best', bestTile: 'Top tile',
+    undo: 'Undo', newG: 'New', help: 'Help', sound: 'Sound', lang: 'Language', practice: 'Practice',
+    paused: 'Paused', resume: 'Resume', back: 'Back',
+    confirmT: 'New game?', confirmS: 'The current game will be lost.', newGame: 'New game', practiceBtn: 'Practice board',
+    practiceS: 'Practice: no records and undo as much as you like.', cancel: 'Cancel',
+    winT: '2048!', winS: 'You made it! You can keep merging.', keep: 'Keep playing',
+    overT: 'No moves left', overScore: 'Score: {0}', overTile: 'Top tile: {0}', overBest: 'Best: {0}', newBest: 'New best!',
+    helpT: 'How to play',
+    helpL: ['Swipe to move every tile at once.',
+      'Two equal tiles that bump merge into one worth double.',
+      'Reach the 2048 tile.',
+      'Touch or mouse: swipe or drag.',
+      'Keyboard: arrows or WASD · U undo · R new · P pause · M sound.',
+      'Gamepad: D-pad · B undo · Start pause.'],
+    backAria: 'Back to Bright Orbit Games', canvasAria: 'Slide Merge: number puzzle',
+  },
+  pt: {
+    title: 'Deslize e Some', score: 'Pontos', best: 'Recorde', bestTile: 'Peça máx.',
+    undo: 'Desfazer', newG: 'Novo', help: 'Ajuda', sound: 'Som', lang: 'Idioma', practice: 'Prática',
+    paused: 'Pausa', resume: 'Continuar', back: 'Voltar',
+    confirmT: 'Novo jogo?', confirmS: 'O jogo atual será perdido.', newGame: 'Novo jogo', practiceBtn: 'Tabuleiro de prática',
+    practiceS: 'Prática: sem recorde e desfaça quanto quiser.', cancel: 'Cancelar',
+    winT: '2048!', winS: 'Você conseguiu! Pode continuar somando.', keep: 'Continuar jogando',
+    overT: 'Sem movimentos', overScore: 'Pontos: {0}', overTile: 'Peça máxima: {0}', overBest: 'Recorde: {0}', newBest: 'Novo recorde!',
+    helpT: 'Como jogar',
+    helpL: ['Deslize para mover todas as peças de uma vez.',
+      'Duas peças iguais que se encontram viram uma com o dobro.',
+      'Chegue à peça 2048.',
+      'Toque ou mouse: deslize ou arraste.',
+      'Teclado: setas ou WASD · U desfazer · R novo · P pausa · M som.',
+      'Controle: direcional · B desfazer · Start pausa.'],
+    backAria: 'Voltar para Bright Orbit Games', canvasAria: 'Deslize e Some: jogo de números',
+  },
+};
+const LANGS = ['es', 'en', 'pt'];
+/* El idioma se elige por la zona horaria (como en Blast Maze); se puede forzar con ?lang= y se recuerda. */
+const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+function detectLang() {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
+  const saved = store('slidemerge-lang'); if (LANGS.includes(saved)) return saved;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
+  if (TZ_ES.test(tz)) return 'es';
+  if (TZ_PT.test(tz)) return 'pt';
+  if (TZ_EN.test(tz)) return 'en';
+  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
+  return 'en';
+}
+let LANG = detectLang();
+function tr(k, ...a) {
+  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
+  if (typeof s === 'string') a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
+  return s;
+}
+const fmt = n => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : 'es-ES');
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = tr('title') + ' | Bright Orbit Games';
+  const a = document.getElementById('arcadeBack');
+  a.setAttribute('aria-label', tr('backAria')); a.setAttribute('title', tr('backAria'));
+  canvas.setAttribute('aria-label', tr('canvasAria'));
+}
+
+/* ------------------------------------------------------------ sonido (suave: senoidales y triangulares) */
+const PENT = [0, 2, 4, 7, 9];
+const sfx = {
+  ctx: null, out: null, noise: null, muted: store('slidemerge-mute') === '1', VOL: 0.25,
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try {
+      this.ctx = new AC();
+      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : this.VOL;
+      this.out.connect(this.ctx.destination);
+      const len = Math.floor(this.ctx.sampleRate * 0.2), b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      this.noise = b;
+    } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.VOL; store('slidemerge-mute', m ? '1' : '0'); },
+  tone(f, d, type, v, f2, at) {
+    const c = this.ctx; if (!c || this.muted) return;
+    try {
+      const t = c.currentTime + (at || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v || 0.2, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.05);
+    } catch (e) { /* sin audio */ }
+  },
+  /* soplido suave: ruido filtrado muy bajo */
+  slide() {
+    const c = this.ctx; if (!c || this.muted || !this.noise) return;
+    try {
+      const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = this.noise; f.type = 'bandpass'; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1300, t + 0.12); f.Q.value = 0.8;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      s.connect(f); f.connect(g); g.connect(this.out); s.start(t); s.stop(t + 0.2);
+    } catch (e) { /* sin audio */ }
+  },
+  /* unir: escala pentatónica que sube con el nivel de la ficha */
+  merge(level) {
+    const i = Math.max(0, Math.min(14, level - 1));
+    const f = 261.63 * Math.pow(2, (12 * Math.floor(i / 5) + PENT[i % 5]) / 12);
+    this.tone(f, 0.24, 'sine', 0.2); this.tone(f * 2, 0.16, 'triangle', 0.05, null, 0.015);
+  },
+  click() { this.tone(660, 0.07, 'sine', 0.13); },
+  undo() { this.tone(620, 0.14, 'sine', 0.13, 420); },
+  bad() { this.tone(300, 0.12, 'sine', 0.1, 260); },
+  win() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 1.1, 'triangle', 0.1, null, i * 0.07));
+    this.tone(1318.5, 0.9, 'sine', 0.06, null, 0.35);
+  },
+  over() { [523.25, 440, 392, 329.63].forEach((f, i) => this.tone(f, 0.4, 'sine', 0.13, null, i * 0.18)); },
+  hint() { this.tone(880, 0.2, 'sine', 0.06); },
+};
+
+/* ------------------------------------------------------------ récords y guardado */
+const SAVE_KEY = 'slidemerge-save';
+const rec = { best: +(store('slidemerge-best') || 0) || 0, tile: +(store('slidemerge-besttile') || 0) || 0 };
+function validCells(c) { return Array.isArray(c) && c.length === NN && c.every(v => v === 0 || (Number.isInteger(v) && v >= 2 && v <= 131072 && (v & (v - 1)) === 0)); }
+function loadSave() {
+  try {
+    const o = JSON.parse(store(SAVE_KEY) || 'null');
+    if (!o || !validCells(o.cells)) return null;
+    const G = newGame(o.seed | 0, !!o.practice);
+    G.cells = o.cells.slice(); G.score = Math.max(0, o.score | 0); G.moves = o.moves | 0; G.won = !!o.won;
+    const okSnap = s => s && validCells(s.cells);
+    G.prev = okSnap(o.prev) ? o.prev : null;
+    G.hist = Array.isArray(o.hist) ? o.hist.filter(okSnap) : [];
+    G.over = !canMove(G.cells);
+    return G;
+  } catch (e) { return null; }
+}
+function saveGame() {
+  const G = A.G; if (!G || A.noSave) return;
+  store(SAVE_KEY, JSON.stringify({ cells: G.cells, score: G.score, seed: G.seed, practice: G.practice, moves: G.moves, won: G.won,
+    prev: G.prev, hist: G.practice ? G.hist.slice(-100) : [] }));
+}
+function updateRecords() {
+  const G = A.G; if (!G || G.practice || A.noSave) return;
+  if (G.score > rec.best) { rec.best = G.score; store('slidemerge-best', String(rec.best)); }
+  const m = maxTile(G.cells); if (m > rec.tile) { rec.tile = m; store('slidemerge-besttile', String(rec.tile)); }
+}
+
+/* ------------------------------------------------------------ estado */
+const SLIDE = reduceMotion ? 0 : 0.1, POP = 0.12, APPEAR = 0.1;
+const A = {
+  scr: 'play', G: null, t: 0, anim: null, idle: 0, hint: -1, noSave: false, startBest: 0,
+  kb: false, focus: 0, btns: [], drag: null, pend: null, pendT: 0, endT: 0,
+};
+
+/* reservas de objetos para efectos */
+function pool(n, mk) { const a = []; for (let i = 0; i < n; i++) { const o = mk(); o.on = false; a.push(o); } return a; }
+function take(a) { for (const o of a) if (!o.on) { o.on = true; return o; } return null; }
+const PARTS = pool(90, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, col: '#fff', sz: 3, rot: 0 }));
+const RINGS = pool(16, () => ({ x: 0, y: 0, r: 0, life: 0, max: 0.3, col: '#fff' }));
+const TEXTS = pool(8, () => ({ s: '', x: 0, y: 0, life: 0, max: 0.8 }));
+function clearPools() { for (const a of [PARTS, RINGS, TEXTS]) for (const o of a) o.on = false; }
+
+/* ------------------------------------------------------------ disposición */
+const Lay = { side: false, bx: 0, by: 0, B: 300, cs: 60, gap: 8, title: null, stats: [], tools: [] };
+function readSafe() {
+  try {
+    const cs = getComputedStyle(document.getElementById('sa'));
+    SA.t = parseFloat(cs.paddingTop) || 0; SA.r = parseFloat(cs.paddingRight) || 0;
+    SA.b = parseFloat(cs.paddingBottom) || 0; SA.l = parseFloat(cs.paddingLeft) || 0;
+  } catch (e) { /* nada */ }
+}
+function rowRects(x, y, w, h, n, gap, maxW) {
+  const bw = Math.min(maxW, (w - gap * (n - 1)) / n), tot = bw * n + gap * (n - 1), out = [];
+  let cx = x + (w - tot) / 2;
+  for (let i = 0; i < n; i++) { out.push({ x: Math.round(cx), y, w: Math.round(bw), h }); cx += bw + gap; }
+  return out;
+}
+function resize() {
+  readSafe();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  const x0 = SA.l, y0 = SA.t, lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
+  Lay.side = lw > lh * 1.15 && lw >= 600;
+  let B;
+  if (!Lay.side) {
+    let y = y0 + 6;
+    Lay.title = { x: x0 + 58, y, w: lw - 66, h: 44, align: 'left' }; y += 52;
+    const sh = 54; Lay.stats = rowRects(x0 + 8, y, lw - 16, sh, 3, 8, 140); y += sh + 8;
+    const bh = 54; Lay.tools = rowRects(x0 + 8, y, lw - 16, bh, 5, 6, 86); Lay.toolsV = true; y += bh + 12;
+    B = Math.floor(Math.min(lw - 16, lh - (y - y0) - 10, 560));
+    Lay.bx = Math.round(x0 + (lw - B) / 2);
+    Lay.by = Math.round(y + Math.max(0, (lh - (y - y0) - 10 - B) * 0.35));
+  } else {
+    const pw = Math.min(300, Math.max(210, lw * 0.3));
+    B = Math.floor(Math.min(lh - 20, lw - pw - 48, 640));
+    const tx = Math.round(x0 + (lw - (pw + 28 + B)) / 2);
+    Lay.bx = tx + pw + 28; Lay.by = Math.round(y0 + (lh - B) / 2);
+    const k = Math.max(38, Math.min(58, (lh - 104) / 6));
+    const used = 52 + 3 * k + 12 + 14 + 3 * k + 12;
+    let y = Math.round(y0 + Math.max(6, (lh - used) / 2));
+    const tl = Math.max(tx, x0 + 58);
+    Lay.title = { x: tl, y, w: tx + pw - tl, h: 44, align: 'left' }; y += 52;
+    Lay.stats = [];
+    for (let i = 0; i < 3; i++) { Lay.stats.push({ x: tx, y, w: pw, h: k, row: true }); y += k + 6; }
+    y += 8;
+    Lay.tools = [];
+    const cw = (pw - 8) / 2;
+    for (let i = 0; i < 5; i++) {
+      const c = i % 2, r = (i / 2) | 0;
+      Lay.tools.push({ x: Math.round(tx + c * (cw + 8)), y: Math.round(y + r * (k + 6)), w: Math.round(cw), h: Math.round(k) });
+    }
+    Lay.toolsV = false;
+  }
+  Lay.B = B; Lay.gap = Math.max(4, Math.round(B * 0.028)); Lay.cs = (B - Lay.gap * 5) / 4;
+  makeBg();
+  SPR.size = 0;
+}
+function cellX(i) { return Lay.bx + Lay.gap + (i % N) * (Lay.cs + Lay.gap); }
+function cellY(i) { return Lay.by + Lay.gap + ((i / N) | 0) * (Lay.cs + Lay.gap); }
+
+/* ------------------------------------------------------------ orbes (pre-renderizados por tamaño) */
+const ORB = [null,
+  { c: '#3570e0', l: '#9cc6ff', d: '#14306e' }, // 2
+  { c: '#1a9fc0', l: '#8fecff', d: '#08455a' }, // 4
+  { c: '#18a873', l: '#90f3c8', d: '#06503a' }, // 8
+  { c: '#6fae22', l: '#d0f590', d: '#2f5508' }, // 16
+  { c: '#d9a514', l: '#fff1a0', d: '#6e4c00' }, // 32
+  { c: '#e97a1f', l: '#ffd09a', d: '#7a3405' }, // 64
+  { c: '#e2474f', l: '#ffb3b5', d: '#74101a' }, // 128
+  { c: '#dc3c8e', l: '#ffb0d8', d: '#6e0d42' }, // 256
+  { c: '#a944d6', l: '#e9b5ff', d: '#4b0f6b' }, // 512
+  { c: '#6c4cf0', l: '#c9b9ff', d: '#2a1475' }, // 1024
+  { c: '#f2b81c', l: '#fff6c4', d: '#8a5a00' }, // 2048
+];
+function orbCol(lv) {
+  if (lv < ORB.length) return ORB[lv];
+  const h = (lv * 53) % 360;
+  return { c: 'hsl(' + h + ',70%,48%)', l: 'hsl(' + h + ',90%,82%)', d: 'hsl(' + h + ',70%,20%)' };
+}
+const SPR = { size: 0, orb: [] };
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+function levelOf(v) { return Math.round(Math.log2(v)); }
+function renderOrb(lv, S) {
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), col = orbCol(lv), m = S / 2, R = S * 0.44;
+  if (lv >= 7) {
+    const glow = g.createRadialGradient(m, m, R * 0.7, m, m, S * 0.5);
+    glow.addColorStop(0, col.c); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalAlpha = lv >= 11 ? 0.7 : 0.35; g.fillStyle = glow; g.fillRect(0, 0, S, S); g.globalAlpha = 1;
+  }
+  const body = g.createRadialGradient(m - R * 0.35, m - R * 0.4, R * 0.1, m, m, R);
+  body.addColorStop(0, col.l); body.addColorStop(0.45, col.c); body.addColorStop(1, col.d);
+  g.beginPath(); g.arc(m, m, R, 0, TAU); g.fillStyle = body; g.fill();
+  g.lineWidth = Math.max(1, S * 0.018); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.stroke();
+  // anillo con tantas marcas como el nivel (2 = 1 marca, 4 = 2 marcas…)
+  const rr = R * 0.82;
+  g.beginPath(); g.arc(m, m, rr, 0, TAU); g.lineWidth = Math.max(1, S * 0.012); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.stroke();
+  const dr = Math.max(1.4, S * (lv > 12 ? 0.026 : 0.032));
+  for (let i = 0; i < lv; i++) {
+    const a = -Math.PI / 2 + i * TAU / lv, x = m + Math.cos(a) * rr, y = m + Math.sin(a) * rr;
+    g.beginPath(); g.arc(x, y, dr, 0, TAU); g.fillStyle = '#ffffff'; g.fill();
+    g.lineWidth = Math.max(1, S * 0.01); g.strokeStyle = 'rgba(10,10,30,0.7)'; g.stroke();
+  }
+  // brillo
+  g.beginPath(); g.ellipse(m - R * 0.3, m - R * 0.52, R * 0.32, R * 0.13, -0.5, 0, TAU);
+  g.fillStyle = 'rgba(255,255,255,0.28)'; g.fill();
+  // número
+  const s = String(Math.pow(2, lv)), fs = S * (s.length <= 2 ? 0.34 : s.length === 3 ? 0.29 : s.length === 4 ? 0.23 : 0.19);
+  g.font = '900 ' + fs + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.lineWidth = Math.max(2, fs * 0.2); g.strokeStyle = 'rgba(12,10,36,0.85)';
+  g.strokeText(s, m, m + fs * 0.04); g.fillStyle = '#ffffff'; g.fillText(s, m, m + fs * 0.04);
+  return c;
+}
+function orbSprite(v) {
+  const S = Math.max(16, Math.round(Lay.cs * dpr));
+  if (SPR.size !== S) { SPR.size = S; SPR.orb = []; }
+  const lv = levelOf(v);
+  return SPR.orb[lv] || (SPR.orb[lv] = renderOrb(lv, S));
+}
+
+/* ------------------------------------------------------------ fondo */
+let bgC = null;
+function makeBg() {
+  bgC = document.createElement('canvas');
+  bgC.width = Math.max(1, Math.round(W * dpr)); bgC.height = Math.max(1, Math.round(H * dpr));
+  const g = bgC.getContext('2d');
+  const lg = g.createLinearGradient(0, 0, 0, bgC.height);
+  lg.addColorStop(0, '#0d1430'); lg.addColorStop(1, '#090b1c');
+  g.fillStyle = lg; g.fillRect(0, 0, bgC.width, bgC.height);
+  const rg = g.createRadialGradient(bgC.width * 0.5, bgC.height * 0.55, 0, bgC.width * 0.5, bgC.height * 0.55, Math.max(bgC.width, bgC.height) * 0.6);
+  rg.addColorStop(0, 'rgba(90,110,255,0.16)'); rg.addColorStop(1, 'rgba(90,110,255,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, bgC.width, bgC.height);
+  let s = 12345;
+  const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < 90; i++) {
+    g.globalAlpha = 0.15 + r() * 0.4; g.fillStyle = '#cfd8ff';
+    g.beginPath(); g.arc(r() * bgC.width, r() * bgC.height, (0.5 + r() * 1.2) * dpr, 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+/* ------------------------------------------------------------ utilidades de dibujo */
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function text(s, x, y, size, col, align, weight) {
+  ctx.font = (weight || 800) + ' ' + size + 'px ' + FONT;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = col || '#fff'; ctx.fillText(s, x, y);
+}
+function fitSize(s, maxW, size, weight) {
+  ctx.font = (weight || 800) + ' ' + size + 'px ' + FONT;
+  const w = ctx.measureText(s).width;
+  return w > maxW ? Math.max(9, Math.floor(size * maxW / w)) : size;
+}
+function wrap(s, maxW, size) {
+  ctx.font = '600 ' + size + 'px ' + FONT;
+  const words = s.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines;
+}
+/* Botones: se registran al dibujar para el ratón/táctil y para el foco de teclado y mando. */
+function button(x, y, w, h, label, act, primary) {
+  const fb = A.btns.filter(b => !b.nofocus).length;
+  A.btns.push({ x, y, w, h, act, nofocus: false });
+  const focused = A.kb && A.focus === fb;
+  rr(x, y, w, h, Math.min(16, h / 2));
+  if (primary) {
+    const g = ctx.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, '#5f8bff'); g.addColorStop(1, '#3a52d8'); ctx.fillStyle = g;
+  } else ctx.fillStyle = 'rgba(255,255,255,0.1)';
+  ctx.fill();
+  ctx.lineWidth = focused ? 3 : 1.5; ctx.strokeStyle = focused ? '#ffe26b' : 'rgba(255,255,255,0.35)'; ctx.stroke();
+  const fs = fitSize(label, w - 16, Math.min(21, h * 0.4));
+  text(label, x + w / 2, y + h / 2 + 1, fs, '#fff');
+}
+function icon(kind, cx, cy, s, col) {
+  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(2, s * 0.13); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (kind === 'undo') {
+    ctx.beginPath(); ctx.arc(cx + s * 0.05, cy + s * 0.08, s * 0.32, Math.PI * 1.05, Math.PI * 2.55); ctx.stroke();
+    const ax = cx + s * 0.05 + Math.cos(Math.PI * 1.05) * s * 0.32, ay = cy + s * 0.08 + Math.sin(Math.PI * 1.05) * s * 0.32;
+    ctx.beginPath(); ctx.moveTo(ax - s * 0.2, ay - s * 0.08); ctx.lineTo(ax, ay + s * 0.02); ctx.lineTo(ax + s * 0.1, ay - s * 0.2); ctx.stroke();
+  } else if (kind === 'new') {
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.3, cy); ctx.lineTo(cx + s * 0.3, cy); ctx.moveTo(cx, cy - s * 0.3); ctx.lineTo(cx, cy + s * 0.3); ctx.stroke();
+  } else if (kind === 'help') {
+    ctx.font = '900 ' + Math.round(s * 0.8) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', cx, cy + s * 0.04);
+  } else if (kind === 'sound') {
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.38, cy - s * 0.12); ctx.lineTo(cx - s * 0.2, cy - s * 0.12); ctx.lineTo(cx, cy - s * 0.32);
+    ctx.lineTo(cx, cy + s * 0.32); ctx.lineTo(cx - s * 0.2, cy + s * 0.12); ctx.lineTo(cx - s * 0.38, cy + s * 0.12); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = Math.max(1.5, s * 0.09);
+    if (sfx.muted) {
+      ctx.beginPath(); ctx.moveTo(cx + s * 0.12, cy - s * 0.15); ctx.lineTo(cx + s * 0.4, cy + s * 0.15);
+      ctx.moveTo(cx + s * 0.4, cy - s * 0.15); ctx.lineTo(cx + s * 0.12, cy + s * 0.15); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(cx + s * 0.02, cy, s * 0.2, -0.8, 0.8); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + s * 0.02, cy, s * 0.36, -0.8, 0.8); ctx.stroke();
+    }
+  } else if (kind === 'lang') {
+    ctx.font = '900 ' + Math.round(s * 0.5) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(LANG.toUpperCase(), cx, cy + s * 0.03);
+  }
+  ctx.restore();
+}
+const TOOLS = [['undo', 'undo'], ['new', 'newG'], ['help', 'help'], ['sound', 'sound'], ['lang', 'lang']];
+function toolBtn(i) {
+  const b = Lay.tools[i], [kind, lbl] = TOOLS[i];
+  const disabled = kind === 'undo' && !(A.G && canUndo(A.G));
+  if (A.scr === 'play') A.btns.push({ x: b.x, y: b.y, w: b.w, h: b.h, act: kind, nofocus: true });
+  rr(b.x, b.y, b.w, b.h, 12);
+  ctx.fillStyle = 'rgba(20,26,60,0.85)'; ctx.fill();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(170,190,255,0.3)'; ctx.stroke();
+  const col = disabled ? 'rgba(220,228,255,0.3)' : '#e8edff';
+  if (Lay.toolsV) {
+    const s = Math.min(26, b.h * 0.48);
+    icon(kind, b.x + b.w / 2, b.y + b.h * 0.38, s, col);
+    const label = tr(lbl), fs = fitSize(label, b.w - 6, 11, 700);
+    text(label, b.x + b.w / 2, b.y + b.h * 0.8, fs, disabled ? 'rgba(220,228,255,0.35)' : '#b9c4ee', 'center', 700);
+  } else {
+    const s = Math.min(26, b.h * 0.5);
+    icon(kind, b.x + 12 + s / 2, b.y + b.h / 2, s, col);
+    const label = tr(lbl), fs = fitSize(label, b.w - s - 26, 15, 700);
+    text(label, b.x + s + 20, b.y + b.h / 2 + 1, fs, disabled ? 'rgba(220,228,255,0.35)' : '#dfe5ff', 'left', 700);
+  }
+}
+
+/* ------------------------------------------------------------ partida */
+function setScr(s) { A.scr = s; A.focus = 0; A.endT = 0; A.drag = null; }
+function startGame(practice, seed, test) {
+  A.G = newGame(seed === undefined ? (Math.random() * 2147483647) | 0 : seed, practice);
+  A.noSave = !!test;
+  A.anim = null; A.idle = 0; A.hint = -1; A.pend = null; A.startBest = rec.best;
+  clearPools();
+  setScr('play');
+  saveGame();
+  A.anim = { t: SLIDE, moves: [], merges: [], spawn: -1, spawns: A.G.cells.map((v, i) => v ? i : -1).filter(i => i >= 0) };
+}
+function doMove(dir) {
+  const G = A.G;
+  if (!G || A.scr !== 'play' || A.pend) return null;
+  A.idle = 0; A.hint = -1;
+  const r = playMove(G, dir);
+  if (!r) return null;
+  A.anim = { t: 0, moves: r.moves, merges: r.merges, spawn: r.spawn, spawns: null };
+  sfx.slide();
+  if (r.merges.length) {
+    let top = 0; for (const m of r.merges) if (m.value > top) top = m.value;
+    sfx.merge(levelOf(top));
+    const o = take(TEXTS); if (o) { o.s = '+' + fmt(r.score); o.life = 0; o.max = 0.8; }
+    if (!reduceMotion) for (const m of r.merges) if (m.value >= 128) {
+      const ring = take(RINGS); if (ring) { ring.x = cellX(m.to) + Lay.cs / 2; ring.y = cellY(m.to) + Lay.cs / 2; ring.life = 0; ring.max = 0.35; ring.col = orbCol(levelOf(m.value)).l; }
+    }
+  }
+  updateRecords();
+  saveGame();
+  if (r.reached2048) { A.pend = 'win'; A.pendT = SLIDE + POP + 0.15; }
+  else if (r.over) { A.pend = 'over'; A.pendT = SLIDE + POP + 0.35; }
+  return r;
+}
+function doUndo() {
+  const G = A.G;
+  if (!G || !canUndo(G)) { sfx.bad(); return false; }
+  undo(G);
+  A.anim = null; A.pend = null; A.idle = 0; A.hint = -1;
+  sfx.undo();
+  if (A.scr === 'over') setScr('play');
+  saveGame();
+  return true;
+}
+function confetti() {
+  if (reduceMotion) return;
+  const cols = ['#ffd84a', '#7fb0ff', '#ff7fb7', '#8ff0c4', '#c9a8ff'];
+  const cx = Lay.bx + Lay.B / 2, cy = Lay.by + Lay.B * 0.4;
+  for (let i = 0; i < 70; i++) {
+    const p = take(PARTS); if (!p) break;
+    const a = Math.random() * TAU, sp = 120 + Math.random() * 320;
+    p.x = cx; p.y = cy; p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp - 180;
+    p.life = 0; p.max = 1.1 + Math.random() * 0.8; p.col = cols[i % cols.length]; p.sz = 3 + Math.random() * 4; p.rot = Math.random() * TAU;
+  }
+}
+
+/* ------------------------------------------------------------ dibujo del tablero */
+const ease = t => 1 - (1 - t) * (1 - t);
+function drawOrb(v, x, y, sc, alpha) {
+  const spr = orbSprite(v), s = Lay.cs * sc;
+  if (alpha !== undefined) ctx.globalAlpha = alpha;
+  ctx.drawImage(spr, x + (Lay.cs - s) / 2, y + (Lay.cs - s) / 2, s, s);
+  ctx.globalAlpha = 1;
+}
+function drawBoard() {
+  const G = A.G, B = Lay.B;
+  rr(Lay.bx, Lay.by, B, B, Math.max(10, B * 0.04));
+  ctx.fillStyle = 'rgba(18,24,58,0.92)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,160,255,0.35)'; ctx.stroke();
+  for (let i = 0; i < NN; i++) {
+    const x = cellX(i), y = cellY(i);
+    rr(x, y, Lay.cs, Lay.cs, Lay.cs * 0.2); ctx.fillStyle = 'rgba(6,9,28,0.65)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x + Lay.cs / 2, y + Lay.cs / 2, Lay.cs * 0.36, 0, TAU);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(150,170,255,0.1)'; ctx.stroke();
+  }
+  if (!G) return;
+  const an = A.anim;
+  if (an && an.t < SLIDE) {
+    const k = ease(an.t / SLIDE);
+    for (const m of an.moves) {
+      const x = cellX(m.from) + (cellX(m.to) - cellX(m.from)) * k, y = cellY(m.from) + (cellY(m.to) - cellY(m.from)) * k;
+      drawOrb(m.value, x, y, 1);
+    }
+    return;
+  }
+  const u = an ? an.t - SLIDE : 1;
+  for (let i = 0; i < NN; i++) {
+    const v = G.cells[i]; if (!v) continue;
+    let sc = 1, al;
+    if (an && u < POP + APPEAR) {
+      const isSpawn = an.spawn === i || (an.spawns && an.spawns.includes(i));
+      if (isSpawn) {
+        const q = Math.min(1, u / APPEAR);
+        if (reduceMotion) al = q; else sc = ease(q);
+      } else if (!reduceMotion) {
+        for (const m of an.merges) if (m.to === i) { const q = Math.min(1, u / POP); sc = 1 + 0.15 * Math.sin(Math.PI * q); break; }
+      }
+    }
+    if (sc > 0.01) drawOrb(v, cellX(i), cellY(i), sc, al);
+  }
+  // pista: flecha suave en el borde del tablero
+  if (A.hint >= 0 && A.scr === 'play') drawHint(A.hint);
+}
+function drawHint(d) {
+  const B = Lay.B, cx = Lay.bx + B / 2, cy = Lay.by + B / 2, a = 0.45 + 0.35 * Math.sin(A.t * 3);
+  const off = B / 2 - Lay.gap * 0.5;
+  const [dx, dy] = d === 0 ? [0, -1] : d === 1 ? [1, 0] : d === 2 ? [0, 1] : [-1, 0];
+  const x = cx + dx * off, y = cy + dy * off, s = Math.max(22, Lay.cs * 0.42);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx));
+  ctx.globalAlpha = a;
+  ctx.beginPath(); ctx.arc(0, 0, s * 0.75, 0, TAU); ctx.fillStyle = 'rgba(255,226,107,0.35)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(s * 0.45, 0); ctx.lineTo(-s * 0.25, -s * 0.42); ctx.lineTo(-s * 0.25, s * 0.42); ctx.closePath();
+  ctx.fillStyle = '#ffe26b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(60,40,0,0.7)'; ctx.stroke();
+  ctx.restore();
+}
+function drawFx() {
+  for (const o of RINGS) if (o.on) {
+    const q = o.life / o.max;
+    ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.arc(o.x, o.y, Lay.cs * (0.45 + q * 0.4), 0, TAU);
+    ctx.lineWidth = 3; ctx.strokeStyle = o.col; ctx.stroke();
+  }
+  for (const p of PARTS) if (p.on) {
+    ctx.globalAlpha = Math.max(0, 1 - p.life / p.max); ctx.fillStyle = p.col;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.sz / 2, -p.sz / 4, p.sz, p.sz / 2); ctx.restore();
+  }
+  const sb = Lay.stats[0];
+  for (const o of TEXTS) if (o.on) {
+    const q = o.life / o.max;
+    ctx.globalAlpha = 1 - q;
+    text(o.s, sb.x + sb.w / 2, sb.y + sb.h / 2 - q * 26 - (Lay.side ? 0 : 4), 16, '#ffe26b', 'center', 900);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ------------------------------------------------------------ HUD */
+function statBox(i, label, value, sub) {
+  const b = Lay.stats[i];
+  rr(b.x, b.y, b.w, b.h, 12); ctx.fillStyle = 'rgba(20,26,60,0.85)'; ctx.fill();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(170,190,255,0.3)'; ctx.stroke();
+  if (b.row) {
+    text(label, b.x + 12, b.y + b.h / 2 + 1, fitSize(label, b.w * 0.45, 14, 700), '#aab6e6', 'left', 700);
+    const fs = fitSize(value, b.w * 0.5 - (sub ? b.h : 0), Math.min(24, b.h * 0.5), 900);
+    text(value, b.x + b.w - 12, b.y + b.h / 2 + 1, fs, '#fff', 'right', 900);
+    if (sub) { const s = b.h * 0.72; ctx.drawImage(orbSprite(sub), b.x + b.w - 18 - ctx.measureText(value).width - s, b.y + (b.h - s) / 2, s, s); }
+  } else {
+    text(label, b.x + b.w / 2, b.y + 15, fitSize(label, b.w - 8, 12, 700), '#aab6e6', 'center', 700);
+    if (sub) {
+      const s = b.h * 0.5;
+      ctx.font = '900 20px ' + FONT;
+      const fs = fitSize(value, b.w - s - 16, 20, 900), tw = (ctx.font = '900 ' + fs + 'px ' + FONT, ctx.measureText(value).width);
+      const x0 = b.x + (b.w - (s + 4 + tw)) / 2;
+      ctx.drawImage(orbSprite(sub), x0, b.y + b.h * 0.64 - s / 2, s, s);
+      text(value, x0 + s + 4, b.y + b.h * 0.65, fs, '#fff', 'left', 900);
+    } else text(value, b.x + b.w / 2, b.y + b.h * 0.65, fitSize(value, b.w - 10, 20, 900), '#fff', 'center', 900);
+  }
+}
+function drawHUD() {
+  const G = A.G, t = Lay.title;
+  let ts = fitSize(tr('title'), t.w - (G && G.practice ? 90 : 0), Math.min(28, t.h * 0.62), 900);
+  ctx.font = '900 ' + ts + 'px ' + FONT;
+  const g = ctx.createLinearGradient(0, t.y, 0, t.y + t.h);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#a9bbff');
+  text(tr('title'), t.x, t.y + t.h / 2 + 1, ts, g, 'left', 900);
+  if (G && G.practice) {
+    const w0 = ctx.measureText(tr('title')).width, lbl = tr('practice'), fs = 12;
+    ctx.font = '800 ' + fs + 'px ' + FONT;
+    const pw = ctx.measureText(lbl).width + 16, px = Math.min(t.x + w0 + 10, t.x + t.w - pw);
+    rr(px, t.y + t.h / 2 - 11, pw, 22, 11); ctx.fillStyle = 'rgba(143,240,196,0.18)'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(143,240,196,0.6)'; ctx.stroke();
+    text(lbl, px + pw / 2, t.y + t.h / 2 + 1, fs, '#8ff0c4', 'center', 800);
+  }
+  statBox(0, tr('score'), fmt(G ? G.score : 0));
+  statBox(1, tr('best'), fmt(Math.max(rec.best, G && !G.practice && !A.noSave ? G.score : 0)));
+  const bt = Math.max(rec.tile, G && !G.practice && !A.noSave ? maxTile(G.cells) : 0);
+  statBox(2, tr('bestTile'), bt ? String(bt) : '—', bt || 0);
+  for (let i = 0; i < TOOLS.length; i++) toolBtn(i);
+}
+
+/* ------------------------------------------------------------ pantallas superpuestas */
+function dim(a) { ctx.fillStyle = 'rgba(5,7,20,' + a + ')'; ctx.fillRect(0, 0, W, H); }
+function card(h) {
+  const w = Math.min(380, Math.max(260, Lay.B * 0.94), W - 20);
+  h = Math.min(h, H - SA.t - SA.b - 16);
+  const cx = Lay.bx + Lay.B / 2;
+  let x = cx - w / 2; x = Math.max(SA.l + 8, Math.min(W - SA.r - 8 - w, x));
+  let y = Lay.by + Lay.B / 2 - h / 2; y = Math.max(SA.t + 8, Math.min(H - SA.b - 8 - h, y));
+  rr(x, y, w, h, 20); ctx.fillStyle = 'rgba(20,24,62,0.96)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(160,180,255,0.5)'; ctx.stroke();
+  return { x, y, w, h };
+}
+function drawOverlay() {
+  A.btns.length = 0;
+  const bh = 54;
+  if (A.scr === 'pause') {
+    dim(0.55);
+    const c = card(170);
+    text(tr('paused'), c.x + c.w / 2, c.y + 46, 30, '#fff', 'center', 900);
+    button(c.x + 24, c.y + c.h - bh - 24, c.w - 48, bh, tr('resume'), 'resume', true);
+  } else if (A.scr === 'help') {
+    dim(0.6);
+    const lines = tr('helpL'), fs = 15, wrapped = [];
+    const cw = Math.min(380, Math.max(260, Lay.B * 0.94), W - 20) - 44;
+    for (const l of lines) wrapped.push(wrap(l, cw, fs));
+    let n = 0; for (const w of wrapped) n += w.length;
+    const c = card(70 + n * 21 + wrapped.length * 6 + bh + 40);
+    text(tr('helpT'), c.x + c.w / 2, c.y + 34, 24, '#fff', 'center', 900);
+    let y = c.y + 70;
+    wrapped.forEach((ls, i) => {
+      for (const l of ls) { text(l, c.x + 22, y, fs, i < 3 ? '#fff' : '#c3ccf2', 'left', 600); y += 21; }
+      y += 6;
+    });
+    button(c.x + 24, c.y + c.h - bh - 20, c.w - 48, bh, tr('back'), 'back', true);
+  } else if (A.scr === 'confirm') {
+    dim(0.55);
+    const c = card(330);
+    text(tr('confirmT'), c.x + c.w / 2, c.y + 38, 26, '#fff', 'center', 900);
+    text(tr('confirmS'), c.x + c.w / 2, c.y + 70, fitSize(tr('confirmS'), c.w - 30, 15, 600), '#c3ccf2', 'center', 600);
+    let y = c.y + 94;
+    button(c.x + 24, y, c.w - 48, bh, tr('newGame'), 'newNormal', true); y += bh + 10;
+    button(c.x + 24, y, c.w - 48, bh, tr('practiceBtn'), 'newPractice'); y += bh + 6;
+    text(tr('practiceS'), c.x + c.w / 2, y + 11, fitSize(tr('practiceS'), c.w - 30, 13, 600), '#8ff0c4', 'center', 600); y += 28;
+    button(c.x + 24, y, c.w - 48, 46, tr('cancel'), 'back');
+  } else if (A.scr === 'win') {
+    dim(0.45);
+    const c = card(286);
+    const s = 62 * (1 + (reduceMotion ? 0 : 0.06 * Math.sin(A.t * 4)));
+    ctx.drawImage(orbSprite(2048), c.x + c.w / 2 - s / 2, c.y + 14, s, s);
+    text(tr('winT'), c.x + c.w / 2, c.y + 98, 32, '#ffe26b', 'center', 900);
+    text(tr('winS'), c.x + c.w / 2, c.y + 128, fitSize(tr('winS'), c.w - 30, 15, 600), '#dfe5ff', 'center', 600);
+    button(c.x + 24, c.y + 146, c.w - 48, bh + 4, tr('keep'), 'keep', true);
+    button(c.x + 24, c.y + 146 + bh + 14, c.w - 48, 44, tr('newGame'), 'newNow');
+  } else if (A.scr === 'over') {
+    dim(0.55);
+    const G = A.G, can = canUndo(G), nb = !G.practice && !A.noSave && G.score > A.startBest && G.score > 0;
+    const c = card(240 + (nb ? 28 : 0) + (can ? bh + 16 : 0));
+    text(tr('overT'), c.x + c.w / 2, c.y + 38, 26, '#fff', 'center', 900);
+    let y = c.y + 78;
+    if (nb) { text(tr('newBest'), c.x + c.w / 2, y, 18, '#ffe26b', 'center', 900); y += 28; }
+    text(tr('overScore', fmt(G.score)), c.x + c.w / 2, y, 19, '#fff', 'center', 800); y += 27;
+    text(tr('overTile', String(maxTile(G.cells))), c.x + c.w / 2, y, 15, '#c3ccf2', 'center', 700); y += 23;
+    text(tr('overBest', fmt(rec.best)), c.x + c.w / 2, y, 15, '#c3ccf2', 'center', 700); y += 30;
+    if (can) { button(c.x + 24, y, c.w - 48, bh + 4, tr('undo'), 'undo', true); y += bh + 16; }
+    button(c.x + 24, y, c.w - 48, bh + 4, tr('newGame'), 'newNow', !can);
+  }
+}
+
+/* ------------------------------------------------------------ acciones */
+function doAction(a) {
+  sfx.unlock();
+  if (a !== 'undo') sfx.click();
+  A.idle = 0; A.hint = -1;
+  switch (a) {
+    case 'undo': doUndo(); break;
+    case 'new': if (A.G && A.G.over) startGame(false); else setScr('confirm'); break;
+    case 'newNormal': case 'newNow': startGame(false); break;
+    case 'newPractice': startGame(true); break;
+    case 'help': setScr('help'); break;
+    case 'sound': sfx.setMuted(!sfx.muted); break;
+    case 'lang': LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; store('slidemerge-lang', LANG); applyLang(); break;
+    case 'pause': if (A.scr === 'play') setScr('pause'); break;
+    case 'resume': case 'back': case 'keep': setScr('play'); break;
+  }
+}
+function backAction() {
+  if (A.scr === 'over') { doUndo(); return; }
+  if (A.scr !== 'play') doAction(A.scr === 'win' ? 'keep' : 'back');
+}
+
+/* ------------------------------------------------------------ entrada */
+function keyAction(k) {
+  A.kb = true;
+  sfx.unlock();
+  if (k === 'mute') { sfx.setMuted(!sfx.muted); return; }
+  if (k === 'pause') { if (A.scr === 'play') doAction('pause'); else if (A.scr === 'pause') doAction('resume'); else backAction(); return; }
+  const dir = DIRS.indexOf(k);
+  if (A.scr === 'play') {
+    if (dir >= 0) doMove(dir);
+    else if (k === 'undo' || k === 'back') doUndo();
+    else if (k === 'new') doAction('new');
+    return;
+  }
+  if (k === 'back') { backAction(); return; }
+  if (k === 'undo') { if (A.scr === 'over') doUndo(); return; }
+  if (k === 'new' && (A.scr === 'over' || A.scr === 'win')) { doAction('newNow'); return; }
+  const fb = A.btns.filter(b => !b.nofocus);
+  if (!fb.length) return;
+  if (dir >= 0) { const d = dir === 0 || dir === 3 ? -1 : 1; A.focus = (A.focus + d + fb.length) % fb.length; }
+  else if (k === 'ok') doAction(fb[Math.min(A.focus, fb.length - 1)].act);
+}
+const KEYMAP = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+  KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
+  Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'pause', KeyP: 'pause', KeyM: 'mute',
+  KeyU: 'undo', KeyR: 'new', Backspace: 'back',
+};
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (!e.repeat) keyAction('undo'); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = KEYMAP[e.code]; if (!k) return;
+  if (e.target && e.target.id === 'arcadeBack' && k === 'ok') return;
+  e.preventDefault();
+  if (e.repeat && k !== 'up' && k !== 'down' && k !== 'left' && k !== 'right') return;
+  keyAction(k);
+});
+
+function ptr(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+canvas.addEventListener('pointerdown', e => {
+  sfx.unlock();
+  A.kb = false;
+  const [x, y] = ptr(e);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
+  for (let i = A.btns.length - 1; i >= 0; i--) {
+    const b = A.btns[i];
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { doAction(b.act); return; }
+  }
+  if (A.scr === 'play') A.drag = { x, y, done: false };
+});
+canvas.addEventListener('pointermove', e => {
+  if (!A.drag || A.drag.done) return;
+  const [x, y] = ptr(e), dx = x - A.drag.x, dy = y - A.drag.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) >= 30) {
+    A.drag.done = true;
+    doMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+  }
+});
+canvas.addEventListener('pointerup', () => { A.drag = null; });
+canvas.addEventListener('pointercancel', () => { A.drag = null; });
+
+/* mando: cruceta o stick (sin repetición: hay que soltar), A aceptar, B deshacer/volver, Start pausa */
+const padPrev = {};
+function pollPad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of pads) {
+    if (!gp) continue;
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const st = { up: b(12) || ay < -0.6, down: b(13) || ay > 0.6, left: b(14) || ax < -0.6, right: b(15) || ax > 0.6, ok: b(0), back: b(1), pause: b(9) };
+    for (const k in st) { if (st[k] && !padPrev[k]) keyAction(k); padPrev[k] = st[k]; }
+    return;
+  }
+}
+
+function autoPause() { if (A.scr === 'play') setScr('pause'); saveGame(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+window.addEventListener('blur', autoPause);
+window.addEventListener('pagehide', saveGame);
+window.addEventListener('resize', resize);
+
+/* ------------------------------------------------------------ bucle */
+function update(dt) {
+  A.t += dt;
+  pollPad();
+  if (A.anim) { A.anim.t += dt; if (A.anim.t >= SLIDE + POP + APPEAR) A.anim = null; }
+  if (A.pend) {
+    A.pendT -= dt;
+    if (A.pendT <= 0) {
+      const p = A.pend; A.pend = null;
+      if (p === 'win') { setScr('win'); sfx.win(); confetti(); }
+      else if (p === 'over' && A.G.over) { setScr('over'); sfx.over(); }
+    }
+  }
+  if (A.scr === 'play' && A.G && !A.G.over && !A.pend) {
+    A.idle += dt;
+    if (A.idle >= 20 && A.hint < 0) { A.hint = hintDir(A.G.cells); if (A.hint >= 0) sfx.hint(); }
+  }
+  A.endT += dt;
+  for (const o of TEXTS) if (o.on && (o.life += dt) >= o.max) o.on = false;
+  for (const o of RINGS) if (o.on && (o.life += dt) >= o.max) o.on = false;
+  for (const p of PARTS) if (p.on) {
+    p.life += dt; if (p.life >= p.max) { p.on = false; continue; }
+    p.vy += 420 * dt; p.vx *= 0.99; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 6;
+  }
+}
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (bgC) ctx.drawImage(bgC, 0, 0); else { ctx.fillStyle = '#0b1022'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  A.btns.length = 0;
+  drawBoard();
+  drawHUD();
+  drawFx();
+  if (A.scr !== 'play') drawOverlay();
+}
+let last = performance.now(), acc = 0;
+function frame(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.25) dt = 0.25;
+  acc += dt;
+  requestAnimationFrame(frame);
+  if (!W || !H) return;
+  while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  render();
+}
+
+/* ------------------------------------------------------------ gancho de pruebas */
+window.SM = {
+  get state() {
+    const G = A.G;
+    return { scr: A.scr, cells: G.cells.slice(), score: G.score, moves: G.moves, over: G.over, won: G.won, practice: G.practice,
+      canUndo: canUndo(G), maxTile: maxTile(G.cells), best: rec.best, bestTile: rec.tile, hint: A.hint >= 0 ? DIRS[A.hint] : null,
+      idle: A.idle, test: A.noSave, seed: G.seed };
+  },
+  update, render,
+  move(dir) { const r = doMove(dir); return r ? { score: r.score, merges: r.merges.length, spawn: r.spawn, over: r.over, reached2048: r.reached2048 } : null; },
+  undo() { return doUndo(); },
+  /* partida de prueba con semilla: no guarda récord ni partida */
+  reset(seed) { startGame(false, seed === undefined ? 1 : seed, true); return this.state; },
+  /* tablero de prueba (16 valores, fila a fila): no guarda récord ni partida */
+  setBoard(cells, practice) {
+    if (!validCells(cells)) return false;
+    startGame(!!practice, 7, true);
+    A.G.cells = cells.slice(); A.G.over = !canMove(A.G.cells); A.G.won = maxTile(cells) >= 2048; A.anim = null;
+    if (A.G.over) setScr('over');
+    return true;
+  },
+  action(a) { doAction(a); return A.scr; },
+  core: { move, newGame, playMove, undo, canUndo, canMove, hintDir, spawn, maxTile },
+};
+
+/* ------------------------------------------------------------ inicio */
+applyLang();
+resize();
+(function () {
+  const h = (location.hash || '').toLowerCase();
+  if (/^#(casi|near|quase)-2048$/.test(h)) {
+    window.SM.setBoard([1024, 512, 256, 128, 1024, 64, 32, 16, 4, 8, 2, 4, 2, 0, 0, 2]);
+    return;
+  }
+  const G = loadSave();
+  if (G) {
+    A.G = G; A.startBest = rec.best; setScr(G.over ? 'over' : 'play');
+    A.anim = { t: SLIDE, moves: [], merges: [], spawn: -1, spawns: G.cells.map((v, i) => v ? i : -1).filter(i => i >= 0) };
+  } else startGame(false);
+})();
+requestAnimationFrame(frame);
+</script>
+<script data-bog-embed="1">
+(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);})();
+</script>
+</body>
+</html>

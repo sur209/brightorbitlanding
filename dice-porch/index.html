@@ -1,1464 +1,169 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bog-wrapper="1">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2E1D33">
+<title>Dice Porch — Play Free Online | Bright Orbit Games</title>
 <meta name="description" content="Dice Porch: roll five wooden dice up to three times a turn and fill a thirteen-box score sheet against three friendly forest neighbors on a porch at sunset. By Bright Orbit Games.">
 <link rel="canonical" href="https://brightorbitgames.com/dice-porch/">
-<link rel="icon" href="/favicon.svg?v=2">
-<title>Dice Porch | Bright Orbit Games</title>
-<style>
-  :root { color-scheme: dark; }
-  html, body { margin: 0; height: 100%; background: #2E1D33; overflow: hidden; }
-  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #FFF3DC; }
-  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
-  #sa { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
-        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-  /* ---------- partida */
-  #game { position: fixed; inset: 0; display: grid; box-sizing: border-box; gap: 6px; z-index: 2;
-          padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
-          grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(128px, 27vh) auto;
-          grid-template-areas: "top" "sheet" "tray" "act"; }
-  #game[hidden] { display: none; }
-  #top { grid-area: top; position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 0 0 52px; }
-  #face { width: 48px; height: 48px; flex: none; }
-  #who { flex: 1; min-width: 0; line-height: 1.15; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
-  #who b { display: block; font-size: 1rem; color: #FFE3A6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #who span { display: block; font-size: .8rem; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #round { flex: none; font-weight: 900; font-size: .85rem; padding: .35rem .6rem; border-radius: 999px; background: rgba(20, 10, 24, .72); border: 1px solid rgba(255, 227, 166, .45); color: #FFE3A6; white-space: nowrap; }
-  #bubble { position: absolute; left: 44px; top: calc(100% + 2px); z-index: 4; max-width: min(17rem, 70vw); padding: .4rem .7rem; border-radius: 12px;
-            background: #FFF6E2; color: #3B2414; font-weight: 800; font-size: .9rem; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); pointer-events: none;
-            opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .2s; }
-  #bubble::before { content: ''; position: absolute; left: 16px; top: -7px; border: 7px solid transparent; border-top: 0; border-bottom-color: #FFF6E2; }
-  #bubble.on { opacity: 1; transform: none; }
-  #pause-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 8px; border: 1px solid #ffffff45;
-               background: #0a0d12; color: #fff; font: 700 16px/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
-  #pause-btn:hover { background: #252a33; }
-  #sheet-box { grid-area: sheet; min-height: 0; overflow: auto; border-radius: 14px; background: #FFF4D8; box-shadow: 0 5px 0 #8C5A35, 0 14px 30px rgba(0, 0, 0, .35); touch-action: pan-y; }
-  #sheet { width: 100%; height: 100%; border-collapse: collapse; color: #3B2414; font-size: clamp(12px, 2.05vh, 16px); }
-  #sheet th, #sheet td { padding: 0 .5em; height: 1.55em; border-bottom: 1px solid #E8D3AE; }
-  #sheet thead th { font-size: .82em; letter-spacing: .06em; text-transform: uppercase; color: #8A5A2B; border-bottom: 2px solid #D9B987; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 5.5em; }
-  #sheet thead th:first-child { text-align: left; }
-  #sheet tbody th { text-align: left; font-weight: 700; white-space: nowrap; }
-  #sheet tbody th i { font-style: normal; display: inline-block; width: 1em; color: #C27A2C; font-weight: 900; }
-  #sheet td { width: 4.4em; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; border-left: 1px solid #E8D3AE; }
-  #sheet td.p { padding: 0; }
-  #sheet.solo .c { display: none; }
-  .cell { width: 100%; height: 100%; min-height: 1.55em; display: block; border: 0; margin: 0; padding: 0 .3em; background: transparent; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
-  .cell:focus { outline: none; }
-  .cell.pv { color: #9C8A76; font-style: italic; font-weight: 700; }
-  .cell.zero { color: #B9A890; }
-  #sheet tr.tip .cell { background: rgba(255, 205, 90, .28); box-shadow: inset 0 0 0 2px #E7A63C; }
-  #sheet tr.tip .cell::before { content: '✦ '; color: #C9851D; font-style: normal; }
-  #sheet tr.sel th, #sheet tr.sel td.p { background: #FFD966; }
-  #sheet tr.sel .cell { font-size: 1.35em; font-weight: 900; font-style: normal; color: #3B2414; box-shadow: none; }
-  #sheet tr.sel .cell::before { content: ''; }
-  #sheet tr.sel th i::before { content: '▶'; }
-  #sheet tr.cur { outline: 2px dashed #8A5A2B; outline-offset: -2px; }
-  #sheet td.cpick { background: #CFE6FF; }
-  #sheet td.flash { animation: flash 1.1s ease-out; }
-  @keyframes flash { 0% { background: #FFE58A; } 100% { background: transparent; } }
-  #sheet tr.bonus th, #sheet tr.bonus td { border-top: 2px solid #D9B987; border-bottom: 2px solid #D9B987; font-size: .85em; color: #7A5230; }
-  #sheet tr.bonus td.ok { color: #2F7A3B; font-size: 1em; }
-  #sheet tr.total th, #sheet tr.total td { border-top: 2px solid #8A5A2B; border-bottom: 0; font-size: 1.1em; font-weight: 900; }
-  #sheet tr.lower1 th, #sheet tr.lower1 td { border-top: 0; }
-  #tray { grid-area: tray; position: relative; min-height: 0; touch-action: none; cursor: pointer; }
-  #tray-msg { position: absolute; left: 0; right: 0; bottom: 18%; text-align: center; font-weight: 900; font-size: 1.05rem; color: #FFFFFF; pointer-events: none;
-              text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 2px 10px rgba(0, 0, 0, .6); padding: 0 1rem; }
-  #act { grid-area: act; display: flex; gap: 8px; }
-  #act button { flex: 1; min-height: 54px; font: inherit; font-weight: 900; font-size: 1.05rem; letter-spacing: .02em; cursor: pointer; touch-action: manipulation;
-                border-radius: 14px; border: 2px solid #C08A5A; background: #7A4E32; color: #FFF3DC; box-shadow: 0 4px 0 #3E2414; padding: .3rem .6rem; }
-  #act button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #3E2414; }
-  #act button:disabled { opacity: .5; cursor: default; }
-  #roll-btn { flex: 1.35 !important; background: #FFC861 !important; border-color: #FFE7AE !important; color: #3A2200 !important; }
-  #roll-btn small { display: block; font-size: .72rem; letter-spacing: .12em; font-weight: 800; opacity: .85; }
-  #score-btn.ready { background: #4F8A55; border-color: #9BD69B; }
-  @media (orientation: landscape) and (min-width: 560px) {
-    #game { grid-template-columns: minmax(0, 1fr) minmax(290px, 46%); grid-template-rows: auto minmax(0, 1fr) auto;
-            grid-template-areas: "top sheet" "tray sheet" "act sheet"; column-gap: 12px; }
-    #sheet { font-size: clamp(11px, 3.4vh, 16px); }
-  }
-
-  /* ---------- menús */
-  #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: auto; z-index: 5;
-        background: rgba(24, 12, 28, .55); touch-action: pan-y; }
-  #ov.clear { background: transparent; }
-  #ov[hidden], #ov [hidden] { display: none !important; }
-  .panel { width: min(28rem, 100%); margin: auto; box-sizing: border-box; background: rgba(78, 47, 33, .97);
-           border: 3px solid #B98352; border-radius: 18px; padding: 1.2rem 1.3rem;
-           box-shadow: 0 6px 0 #2B170D, 0 24px 60px rgba(0, 0, 0, .45); text-align: center; touch-action: pan-y; }
-  .logo { font: 900 clamp(2.2rem, 10vw, 3.7rem)/.95 "Trebuchet MS", "Arial Black", system-ui, sans-serif; letter-spacing: .01em; margin: 0;
-          color: #FFE3A6; text-shadow: 0 3px 0 #D9853B, 0 6px 0 #6E3A22, 0 10px 18px rgba(0, 0, 0, .5); }
-  .logo span { display: block; }
-  .logo span + span { font-size: .62em; color: #FFF6E2; text-shadow: 0 3px 0 #A0583A, 0 6px 0 #4A2418, 0 10px 18px rgba(0, 0, 0, .5); margin-top: .12em; }
-  .tag { color: #FFFFFF; margin: .6rem auto 0; max-width: 26rem; line-height: 1.4; font-weight: 700; text-wrap: balance;
-         text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 2px 8px rgba(0, 0, 0, .75); }
-  h2 { margin: 0 0 .9rem; font: 900 1.5rem/1.1 "Trebuchet MS", "Arial Black", system-ui, sans-serif; letter-spacing: .02em; color: #FFE3A6; }
-  #ov button { font: inherit; font-weight: 800; letter-spacing: .03em; font-size: .95rem; cursor: pointer; touch-action: manipulation;
-               padding: .75rem 1.1rem; border-radius: 12px; border: 2px solid #C08A5A; background: #7A4E32; color: #FFF3DC; box-shadow: 0 4px 0 #2B170D; }
-  #ov button:hover { background: #8C5B3B; }
-  #ov button:active { transform: translateY(3px); box-shadow: 0 1px 0 #2B170D; }
-  #ov button.pri { background: #FFC861; border-color: #FFE7AE; color: #3A2200; }
-  #ov button.pri:hover { background: #FFD786; }
-  #ov button.big { font-size: 1.25rem; padding: .95rem 1.5rem; }
-  #ov button:focus-visible, #act button:focus-visible, #pause-btn:focus-visible, .cell:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
-  .btns { display: grid; gap: .6rem; }
-  .row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: .7rem; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: .6rem 0 0; flex-wrap: wrap; }
-  #ov .langs button { padding: .4rem .7rem; font-size: .8rem; }
-  #ov .langs button[aria-pressed="true"] { background: #FFC861; color: #3A2200; border-color: #FFE7AE; }
-  #s-title { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; gap: .8rem; min-height: 100%; }
-  #s-title .bottom { width: min(30rem, 100%); }
-  #s-title .bottom > .pri { width: 100%; }
-  .pick-h { margin: .2rem 0 .45rem; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: #FFE3A6; font-weight: 900; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
-  .rivals { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; width: min(30rem, 100%); }
-  #ov button.rival { padding: .45rem .2rem .5rem; display: flex; flex-direction: column; align-items: center; gap: .1rem; background: rgba(60, 34, 24, .88); position: relative; }
-  #ov button.rival canvas { width: 64px; height: 64px; }
-  #ov button.rival b { font-size: 1rem; color: #FFE3A6; }
-  #ov button.rival small { font-size: .68rem; font-weight: 700; color: #F3DFC0; line-height: 1.2; letter-spacing: 0; }
-  #ov button.rival small.wld { color: #FFD27A; min-height: 1.2em; white-space: nowrap; font-size: .62rem; }
-  #ov button.rival[aria-pressed="true"] { background: #9A6238; border-color: #FFE7AE; box-shadow: 0 4px 0 #2B170D, 0 0 0 3px rgba(255, 200, 97, .55); }
-  #ov button.rival[aria-pressed="true"]::after { content: '✓'; position: absolute; top: 4px; right: 7px; color: #FFE7AE; font-weight: 900; }
-  .meta { color: #FFE9B8; font-weight: 800; margin: .5rem 0 0; min-height: 1.2em; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 2px 6px rgba(0, 0, 0, .8); }
-  .help { text-align: left; line-height: 1.45; color: #FFF1DA; font-size: .93rem; }
-  .help h3 { font-size: .76rem; letter-spacing: .12em; text-transform: uppercase; color: #FFE3A6; margin: .85rem 0 .2rem; }
-  .help h3:first-child { margin-top: 0; }
-  .help p { margin: 0; }
-  .help table { width: 100%; border-collapse: collapse; font-size: .86rem; }
-  .help td { padding: .18rem .3rem; border-bottom: 1px solid rgba(255, 227, 166, .18); vertical-align: top; }
-  .help td:first-child { font-weight: 800; color: #FFE3A6; white-space: nowrap; }
-  .opt { display: grid; gap: .6rem; }
-  .ends { display: flex; justify-content: center; gap: 1.6rem; margin: .2rem 0 .6rem; }
-  .ends div { min-width: 6rem; }
-  .ends b { display: block; font: 900 2.4rem/1 "Trebuchet MS", system-ui, sans-serif; color: #FFFFFF; }
-  .ends span { display: block; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: #F3DFC0; margin-top: .25rem; }
-  .ends div.win b { color: #FFE3A6; }
-  .rec { color: #FFD27A; font-weight: 800; min-height: 1.2em; margin: .3rem 0 .9rem; }
-  @media (max-width: 380px) { #ov button.rival canvas { width: 54px; height: 54px; } #ov button.rival small:not(.wld) { font-size: .62rem; } }
-  @media (max-height: 520px) {
-    #ov { padding-top: 10px; padding-bottom: 10px; }
-    #s-title { gap: .4rem; }
-    .logo { font-size: clamp(1.7rem, 6vw, 2.6rem); }
-    .logo span { display: inline-block; margin: 0 .12em; }
-    .tag { margin-top: .25rem; font-size: .88rem; }
-    #ov button.rival canvas { width: 44px; height: 44px; }
-    #ov button.big { padding: .6rem 1rem; font-size: 1.05rem; }
-    .panel { padding: .9rem 1.1rem; width: min(34rem, calc(100% - 112px)); }
-    #s-title .bottom { width: min(40rem, 100%); display: flex; flex-wrap: wrap; gap: .4rem .6rem; justify-content: center; align-items: center; }
-    #s-title .bottom > .pri { width: auto; }
-    #s-title .row, #s-title .langs { margin: 0; }
-    #s-title .row button { padding: .45rem .8rem; font-size: .82rem; }
-    .meta { width: 100%; margin: 0; }
-  }
-</style>
-<style>
-  .arcade-back {
-    position: fixed;
-    top: max(6px, env(safe-area-inset-top));
-    left: max(6px, env(safe-area-inset-left));
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #ffffff45;
-    border-radius: 8px;
-    background: #0a0d12;
-    color: #fff;
-    font: 700 24px/1 system-ui, sans-serif;
-    text-decoration: none;
-    touch-action: manipulation;
-  }
-  .arcade-back:hover { background: #252a33; }
-  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-</style>
-
+<link rel="alternate" hreflang="en" href="https://brightorbitgames.com/dice-porch/">
+<link rel="alternate" hreflang="es" href="https://brightorbitgames.com/es/dados-en-el-porche/">
+<link rel="alternate" hreflang="pt" href="https://brightorbitgames.com/pt/dados-na-varanda/">
+<link rel="alternate" hreflang="x-default" href="https://brightorbitgames.com/dice-porch/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bright Orbit Games">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Dice Porch — Play Free Online | Bright Orbit Games">
+<meta property="og:description" content="Dice Porch: roll five wooden dice up to three times a turn and fill a thirteen-box score sheet against three friendly forest neighbors on a porch at sunset. By Bright Orbit Games.">
+<meta property="og:url" content="https://brightorbitgames.com/dice-porch/">
+<meta property="og:image" content="https://brightorbitgames.com/og/dice-porch.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dice Porch — Play Free Online | Bright Orbit Games">
+<meta name="twitter:description" content="Dice Porch: roll five wooden dice up to three times a turn and fill a thirteen-box score sheet against three friendly forest neighbors on a porch at sunset. By Bright Orbit Games.">
+<meta name="twitter:image" content="https://brightorbitgames.com/og/dice-porch.png">
+<link rel="stylesheet" href="/assets/game-shell.css">
 <link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/assets/game-shell.js"></script>
 <script defer src="/privacy-choices.js"></script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Dice Porch","alternateName":["Dados en el Porche","Dados na Varanda"],"description":"Dice Porch: roll five wooden dice up to three times a turn and fill a thirteen-box score sheet against three friendly forest neighbors on a porch at sunset. By Bright Orbit Games.","url":"https://brightorbitgames.com/dice-porch/","image":"https://brightorbitgames.com/og/dice-porch.png","inLanguage":["en","es","pt"],"genre":["Board Games"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"publisher":{"@type":"Organization","name":"Bright Orbit Games","url":"https://brightorbitgames.com"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://brightorbitgames.com/"},{"@type":"ListItem","position":2,"name":"Board Games","item":"https://brightorbitgames.com/board-games/"},{"@type":"ListItem","position":3,"name":"Dice Porch","item":"https://brightorbitgames.com/dice-porch/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I play Dice Porch for free on mobile and desktop?","acceptedAnswer":{"@type":"Answer","text":"Yes. Dice Porch runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required."}},{"@type":"Question","name":"Does Dice Porch save my progress?","acceptedAnswer":{"@type":"Answer","text":"Yes, Dice Porch automatically saves your best scores, unlocked stages, and language preference locally in your browser."}}]}]</script>
 </head>
-<body>
-<a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
-<div id="sa"></div>
-<canvas id="c" aria-hidden="true"></canvas>
-<p class="sr" id="live" aria-live="polite"></p>
+<body style="--lamp:#ffc27a;--shell:#6b3f2a;--ink:#2e1c14">
+<header class="game-topbar">
+  <div class="topbar-left">
+    <a class="back-btn" href="/" aria-label="Arcade"><span aria-hidden="true">←</span><span class="back-label"> Arcade</span></a>
+    <a class="topbar-cat" href="/board-games/">Board</a>
+    <span class="topbar-title">Dice Porch</span>
+  </div>
+  <div class="topbar-right">
+    <nav class="lang-switch" aria-label="Language"><span class="lang-pill is-active" aria-current="true">EN</span><a class="lang-pill" href="/es/dados-en-el-porche/" hreflang="es" data-set-lang="es">ES</a><a class="lang-pill" href="/pt/dados-na-varanda/" hreflang="pt" data-set-lang="pt">PT</a></nav>
+    <button class="fs-btn" id="fs-btn" type="button" aria-pressed="false" aria-label="Fullscreen">
+      <span aria-hidden="true">⛶</span><span class="fs-label">Fullscreen</span>
+    </button>
+  </div>
+</header>
 
-<main id="game" hidden>
-  <div id="top">
-    <div id="face" aria-hidden="true"></div>
-    <div id="who"><b id="who-name"></b><span id="who-turn"></span></div>
-    <div id="round"></div>
-    <div id="bubble" aria-hidden="true"></div>
-    <button id="pause-btn" type="button" aria-label="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button>
+<section class="stage-wrap" aria-label="Dice Porch">
+  <div class="stage-frame-box" id="stage-box">
+    <button class="exit-fs-float" id="exit-fs-btn" type="button">✕ Exit Fullscreen</button>
+    <iframe class="game-iframe" id="game-frame" src="/dice-porch/play.html?lang=en" title="Dice Porch" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
   </div>
-  <div id="sheet-box">
-    <table id="sheet">
-      <thead><tr><th scope="col" data-t="sheet_h"></th><th scope="col" class="p" id="h-p"></th><th scope="col" class="c" id="h-c"></th></tr></thead>
-      <tbody id="sheet-body"></tbody>
-    </table>
+  <div class="stage-bar">
+    <span class="stage-bar-name">Dice Porch · Free</span>
+    <div class="stage-bar-actions">
+      <button class="bar-btn" id="share-btn" type="button" data-copied="Link copied!">↗ Share</button>
+      <a class="bar-link" href="#how-to-play">How to Play &amp; More Games ↓</a>
+    </div>
   </div>
-  <div id="tray" role="group"><div id="tray-msg"></div></div>
-  <div id="act">
-    <button id="roll-btn" type="button"></button>
-    <button id="score-btn" type="button"></button>
+</section>
+
+<main class="info-wrap" id="how-to-play">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-hidden="true">›</span>
+    <a href="/board-games/">Board Games</a>
+    <span aria-hidden="true">›</span>
+    <span>Dice Porch</span>
+  </nav>
+
+  <div class="game-header">
+    <div>
+      <h1>Dice Porch</h1>
+      <div class="meta-pills">
+        <a class="meta-pill is-cat" href="/board-games/">Board Games</a>
+        <span class="meta-pill">Players: 1</span>
+        <span class="meta-pill">Free · Instant Browser Play</span>
+        
+        
+      </div>
+    </div>
   </div>
+
+  <p class="lead">Cozy five-dice game (Yahtzee / Generala style): roll up to three times and fill 13 score boxes.</p>
+
+  <div class="info-grid">
+    <section class="info-card">
+      <h2>How to Play</h2>
+      <ul><li>Roll five wooden dice up to three times per turn, locking any dice you want to keep.</li><li>Score in one of 13 categories—from Three-of-a-Kind and Straights to a five-of-a-kind Porch.</li><li>Aim for the upper-section bonus to outscore three friendly forest neighbors.</li></ul>
+    </section>
+    <section class="info-card">
+      <h2>Controls</h2>
+      <p>Click or tap Roll, tap dice to hold them between rolls, then choose a score box on your sheet.</p>
+    </section>
+  </div>
+
+  <section class="faq-section">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h3>Can I play Dice Porch for free on mobile and desktop?</h3><p>Yes. Dice Porch runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required.</p></div><div class="faq-item"><h3>Does Dice Porch save my progress?</h3><p>Yes, Dice Porch automatically saves your best scores, unlocked stages, and language preference locally in your browser.</p></div>
+    </div>
+  </section>
+
+  <section class="related-section" aria-labelledby="related-heading">
+    <h2 id="related-heading">More Games Like This</h2>
+    <div class="hall"><a class="cab" href="/mine-hunt/" data-search="mine hunt mine hunt no-guess minesweeper in a cozy night garden: every single board can be solved by pure logic. puzzle board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/mine-hunt.svg" alt="Mine Hunt" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Mine Hunt</h2></div>
+  </div>
+  <div class="panel"><p>No-guess Minesweeper in a cozy night garden: every single board can be solved by pure logic.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/sudoku/" data-search="sudoku sudoku calm, classic 9×9 sudoku in four difficulty levels with unique solutions, notes, undo and logical hints. puzzle math board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/sudoku.svg" alt="Sudoku" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Sudoku</h2></div>
+  </div>
+  <div class="panel"><p>Calm, classic 9×9 Sudoku in four difficulty levels with unique solutions, notes, undo and logical hints.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/mahjong-garden/" data-search="mahjong garden mahjong garden relaxing mahjong solitaire in a sunset garden with 12 layouts and every deal guaranteed winnable. puzzle board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/mahjong-garden.svg" alt="Mahjong Garden" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Mahjong Garden</h2></div>
+  </div>
+  <div class="panel"><p>Relaxing Mahjong Solitaire in a sunset garden with 12 layouts and every deal guaranteed winnable.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/chess/" data-search="chess chess classic chess online against five friendly cpu levels or a friend on the same device, with hints and undo. board 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/chess.svg" alt="Chess" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-2p">2P</span></div>
+    <div class="marquee"><h2>Chess</h2></div>
+  </div>
+  <div class="panel"><p>Classic Chess online against five friendly CPU levels or a friend on the same device, with hints and undo.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/ludo/" style="--lamp:#c3ecaf;--shell:#755334;--ink:#2c2018" data-search="ludo ludo classic ludo and parchís board game: race your four pawns home vs cpu or up to 4 friends. board 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/ludo.svg" alt="Ludo" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-2p">2P</span></div>
+    <div class="marquee"><h2>Ludo</h2></div>
+  </div>
+  <div class="panel"><p>Classic Ludo and Parchís board game: race your four pawns home vs CPU or up to 4 friends.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/orchard-lines/" style="--lamp:#d5ef83;--shell:#426043;--ink:#233b2c" data-search="orchard lines orchard lines classic four-in-a-row in a sunny orchard: drop apples and pears against the cpu or a friend. board 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/orchard-lines.svg" alt="Orchard Lines" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-2p">2P</span></div>
+    <div class="marquee"><h2>Orchard Lines</h2></div>
+  </div>
+  <div class="panel"><p>Classic Four-in-a-Row in a sunny orchard: drop apples and pears against the CPU or a friend.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a></div>
+  </section>
 </main>
 
-<div id="ov">
-  <section id="s-title">
-    <div>
-      <div class="logo"><span data-t="title_a"></span><span data-t="title_b"></span></div>
-      <p class="tag" data-t="tagline"></p>
+<footer class="site-footer">
+  <div class="footer-cats"><a href="/puzzle-games/">Puzzle Games</a><a href="/card-games/">Card Games</a><a href="/board-games/">Board Games</a><a href="/math-games/">Math Games</a><a href="/arcade-games/">Arcade Games</a><a href="/sports-games/">Sports &amp; Racing</a><a href="/2-player-games/">2 Player Games</a><a href="/daily-games/">Daily Games</a></div>
+  <div class="footer-legal">
+    <span>© 2026 Bright Orbit Games</span>
+    <div class="footer-links">
+      <a href="/website-privacy.html">Privacy policy</a>
+      <button type="button" data-analytics-preferences hidden>Privacy choices</button>
     </div>
-    <div>
-      <p class="pick-h" data-t="pick_rival"></p>
-      <div class="rivals" id="rivals"></div>
-    </div>
-    <div class="bottom">
-      <button class="pri big" id="go-play" type="button"></button>
-      <div class="row"><button type="button" id="go-new" data-t="new_game"></button><button type="button" data-go="s-help" data-t="help"></button><button type="button" data-go="s-options" data-t="options"></button></div>
-      <div class="langs">
-        <button type="button" data-lang="es">Español</button>
-        <button type="button" data-lang="en">English</button>
-        <button type="button" data-lang="pt">Português</button>
-      </div>
-      <p class="meta" id="title-meta"></p>
-    </div>
-  </section>
-
-  <section class="panel" id="s-help" hidden>
-    <h2 data-t="help"></h2>
-    <div class="help" id="help-body"></div>
-    <div class="row"><button class="pri" type="button" data-go="s-title" data-t="back"></button></div>
-  </section>
-
-  <section class="panel" id="s-options" hidden>
-    <h2 data-t="options"></h2>
-    <div class="opt">
-      <button id="snd-btn" type="button"></button>
-      <button id="tips-btn" type="button"></button>
-      <button id="pace-btn" type="button"></button>
-    </div>
-    <div class="row"><button class="pri" type="button" data-go="s-title" data-t="back"></button></div>
-  </section>
-
-  <section class="panel" id="s-pause" hidden>
-    <h2 data-t="pause"></h2>
-    <div class="btns">
-      <button class="pri big" id="pause-resume" type="button" data-t="resume"></button>
-      <button id="pause-sound" type="button"></button>
-      <button id="pause-tips" type="button"></button>
-      <button id="pause-menu" type="button" data-t="menu_saved"></button>
-    </div>
-  </section>
-
-  <section class="panel" id="s-end" hidden>
-    <h2 id="end-title"></h2>
-    <div class="ends" id="end-scores"></div>
-    <p class="rec" id="end-rec"></p>
-    <div class="btns"><button class="pri big" id="end-again" type="button"></button><button id="end-other" type="button" data-t="other_rival"></button></div>
-  </section>
-</div>
-<script>
-'use strict';
-/* =====================================================================
-   Dice Porch · Dados en el Porche · Dados na Varanda — Bright Orbit Games
-   Cinco dados y planilla (tipo Generala) contra un vecino del bosque. Un solo archivo, sin dependencias.
-   El bloque CORE (entre CORE-START y CORE-END) no usa el DOM: tools/*.cjs lo ejecutan en Node.
-   ===================================================================== */
-
-/*CORE-START*/
-/* Reglas, puntuación y los tres vecinos. Sin DOM: tools/*.cjs ejecutan este bloque en Node. */
-const CATS = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes', 'three', 'four', 'full', 'small', 'large', 'five', 'chance'];
-const NCAT = 13, NDICE = 5, ROLLS = 3, ROUNDS = 13, UP_NEED = 63, UP_BONUS = 35;
-const C_THREE = 6, C_FOUR = 7, C_FULL = 8, C_SMALL = 9, C_LARGE = 10, C_FIVE = 11, C_CHANCE = 12;
-const PTS_FULL = 25, PTS_SMALL = 30, PTS_LARGE = 40, PTS_FIVE = 50;
-const OPPS = ['tula', 'bruno', 'olmo', 'solo'];
-
-/* Fuerza de los vecinos (ajustada con tools/bot.cjs; ver README).
-   Tula: guarda la cara que más se repite y anota lo que más da ahora; el 35 % de las veces elige al azar
-         entre sus 3 mejores casillas. Se planta si ya tiene Full, escalera o cinco iguales con la casilla libre.
-   Bruno: mira una tirada más; penaliza quedar por debajo de 3 dados en la parte de arriba.
-          El 25 % de las veces anota en su segunda mejor casilla.
-   Olmo: mira todas las tiradas que quedan; cada casilla resta la mitad de lo que valdría llenarla más adelante
-         (PAR) y el premio de arriba cuenta con peso 0,3. */
-const TULA = { rand: 0.35, top: 3, stand: true };
-const BRUNO = { pen: 0.5, parW: 0, slip: 0.25 };
-const OLMO = { parW: 0.5, bonusW: 0.3 };
-
-/* ---- Azar con semilla (mulberry32). El estado vive en S.rng, así una partida guardada sigue igual. */
-function rnd(S) {
-  let a = S.rng = (S.rng + 0x6D2B79F5) | 0;
-  let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-  return ((t ^ t >>> 14) >>> 0) / 4294967296;
-}
-function die(S) { return 1 + Math.floor(rnd(S) * 6); }
-
-/* ---- Puntuación */
-function countsOf(dice) { const c = [0, 0, 0, 0, 0, 0, 0]; for (const v of dice) c[v]++; return c; }
-function runOf(c) { let best = 0, cur = 0; for (let f = 1; f <= 6; f++) { cur = c[f] ? cur + 1 : 0; if (cur > best) best = cur; } return best; }
-function scoreC(cat, c) {
-  if (cat < 6) return c[cat + 1] * (cat + 1);
-  let s = 0, mx = 0, two = false, three = false;
-  for (let f = 1; f <= 6; f++) { s += c[f] * f; if (c[f] > mx) mx = c[f]; if (c[f] === 2) two = true; if (c[f] === 3) three = true; }
-  switch (cat) {
-    case C_THREE: return mx >= 3 ? s : 0;
-    case C_FOUR: return mx >= 4 ? s : 0;
-    case C_FULL: return three && two ? PTS_FULL : 0;          // cinco iguales no es Full
-    case C_SMALL: return runOf(c) >= 4 ? PTS_SMALL : 0;      // la larga también cuenta como corta
-    case C_LARGE: return runOf(c) >= 5 ? PTS_LARGE : 0;
-    case C_FIVE: return mx === 5 ? PTS_FIVE : 0;
-    default: return s;
-  }
-}
-function scoreDice(cat, dice) { return scoreC(cat, countsOf(dice)); }
-function upperOf(sh) { let s = 0; for (let i = 0; i < 6; i++) s += sh[i] || 0; return s; }
-function bonusOf(sh) { return upperOf(sh) >= UP_NEED ? UP_BONUS : 0; }
-function totalOf(sh) { let s = 0; for (const v of sh) s += v || 0; return s + bonusOf(sh); }
-function filled(sh) { let n = 0; for (const v of sh) if (v !== null) n++; return n; }
-
-/* ---- Tablas de probabilidad (se calculan una vez al cargar, unos pocos ms).
-   Un conjunto de dados se guarda como «cuántos de cada cara»: clave = Σ c[f]·6^(f-1).
-   252 tiradas posibles de 5 dados y 462 formas de guardar (de 0 a 5 dados). */
-const P6 = [0, 1, 6, 36, 216, 1296, 7776];
-const keyOf = c => c[1] + c[2] * 6 + c[3] * 36 + c[4] * 216 + c[5] * 1296 + c[6] * 7776;
-const KEEPS = [], KIDX = new Int16Array(46656).fill(-1), DST = [], DIDX = new Int16Array(46656).fill(-1);
-(function enumerate(f, left, c) {
-  if (f > 6) {
-    const k = keyOf(c); KIDX[k] = KEEPS.length; KEEPS.push(c.slice());
-    if (left === 0) { DIDX[k] = DST.length; DST.push(c.slice()); }
-    return;
-  }
-  for (let n = 0; n <= left; n++) { c[f] = n; enumerate(f + 1, left - n, c); }
-  c[f] = 0;
-})(1, NDICE, [0, 0, 0, 0, 0, 0, 0]);
-const ND = DST.length, NK = KEEPS.length;
-const FACT = [1, 1, 2, 6, 24, 120];
-/* Resultados de tirar m dados: cada multiconjunto con su probabilidad. */
-const ROLLM = [];
-for (let m = 0; m <= NDICE; m++) {
-  const out = [];
-  (function rec(f, left, c) {
-    if (f > 6) { if (left) return; let p = FACT[m]; for (let g = 1; g <= 6; g++) p /= FACT[c[g]]; out.push({ c: c.slice(), p: p / Math.pow(6, m) }); return; }
-    for (let n = 0; n <= left; n++) { c[f] = n; rec(f + 1, left - n, c); }
-    c[f] = 0;
-  })(1, m, [0, 0, 0, 0, 0, 0, 0]);
-  ROLLM.push(out);
-}
-/* Transiciones: guardar k y tirar el resto → tirada d con probabilidad p. */
-const TR_A = new Int32Array(NK + 1), TR_D = [], TR_P = [];
-KEEPS.forEach((k, i) => {
-  TR_A[i] = TR_D.length;
-  const n = k.reduce((a, b) => a + b, 0);
-  for (const o of ROLLM[NDICE - n]) { const c = k.map((v, f) => v + o.c[f]); TR_D.push(DIDX[keyOf(c)]); TR_P.push(o.p); }
-});
-TR_A[NK] = TR_D.length;
-const TRD = Int16Array.from(TR_D), TRP = Float64Array.from(TR_P);
-/* Formas de guardar desde cada tirada (sin repetir) y la tirada completa (guardar los 5). */
-const SK_A = new Int32Array(ND + 1), SK = [], KALL = new Int16Array(ND);
-DST.forEach((c, d) => {
-  SK_A[d] = SK.length; KALL[d] = KIDX[keyOf(c)];
-  (function rec(f, s) {
-    if (f > 6) { SK.push(KIDX[keyOf(s)]); return; }
-    for (let n = 0; n <= c[f]; n++) { s[f] = n; rec(f + 1, s); }
-    s[f] = 0;
-  })(1, [0, 0, 0, 0, 0, 0, 0]);
-});
-SK_A[ND] = SK.length;
-const SKI = Int16Array.from(SK);
-/* Puntos de cada casilla con cada tirada. */
-const SC = new Uint8Array(NCAT * ND);
-DST.forEach((c, d) => { for (let k = 0; k < NCAT; k++) SC[k * ND + d] = scoreC(k, c); });
-const FIRST = KIDX[0];   // guardar nada: la primera tirada
-
-/* Valor esperado: E[k] = Σ p · V[d] y V'[d] = máx. sobre las formas de guardar de E[k]. */
-function expectInto(V, E) {
-  for (let k = 0; k < NK; k++) { let s = 0; for (let j = TR_A[k], b = TR_A[k + 1]; j < b; j++) s += TRP[j] * V[TRD[j]]; E[k] = s; }
-}
-function bestInto(E, V) {
-  for (let d = 0; d < ND; d++) { let m = -1e9; for (let j = SK_A[d], b = SK_A[d + 1]; j < b; j++) { const v = E[SKI[j]]; if (v > m) m = v; } V[d] = m; }
-}
-/* PAR[cat]: puntos medios si se dedica un turno entero (3 tiradas) solo a esa casilla. */
-const PAR = new Float64Array(NCAT);
-{
-  const V = new Float64Array(ND), E = new Float64Array(NK);
-  for (let k = 0; k < NCAT; k++) {
-    for (let d = 0; d < ND; d++) V[d] = SC[k * ND + d];
-    expectInto(V, E); bestInto(E, V); expectInto(V, E); bestInto(E, V); expectInto(V, E);
-    PAR[k] = E[FIRST];
-  }
-}
-/* BONUSP[abiertas][faltan]: probabilidad de llegar al premio de arriba si cada casilla de arriba que queda
-   se llena con un turno dedicado (cada dado sale con esa cara con probabilidad 1 − (5/6)³). */
-const BONUSP = new Float64Array(64 * 64);
-{
-  const q = 1 - Math.pow(5 / 6, 3), B = [];
-  for (let n = 0; n <= 5; n++) B.push(FACT[5] / FACT[n] / FACT[5 - n] * Math.pow(q, n) * Math.pow(1 - q, 5 - n));
-  for (let mask = 0; mask < 64; mask++) for (let need = 0; need < 64; need++) {
-    let p;
-    if (need <= 0) p = 1; else if (!mask) p = 0;
-    else { const f = 31 - Math.clz32(mask & -mask), m2 = mask & (mask - 1); p = 0; for (let n = 0; n <= 5; n++) p += B[n] * BONUSP[m2 * 64 + Math.max(0, need - n * (f + 1))]; }
-    BONUSP[mask * 64 + need] = p;
-  }
-}
-
-/* ---- Plan de un vecino para el turno: valor de cada casilla con cada tirada y valores esperados.
-   Depende solo de las casillas libres y de lo que falta para el premio, así que se guarda en una pequeña caché. */
-const PLANS = new Map();
-function planFor(level, sh) {
-  let open = 0; for (let k = 0; k < NCAT; k++) if (sh[k] === null) open |= 1 << k;
-  const need = Math.max(0, UP_NEED - upperOf(sh));
-  const key = level + open * 64 + need;
-  let P = PLANS.get(key); if (P) return P;
-  const val = new Float64Array(NCAT * ND), cats = [];
-  const umask = open & 63, bNow = BONUSP[umask * 64 + Math.min(63, need)];
-  for (let k = 0; k < NCAT; k++) {
-    if (!(open & 1 << k)) continue;
-    cats.push(k);
-    for (let d = 0; d < ND; d++) {
-      const s = SC[k * ND + d]; let v = s;
-      if (level === 'bruno') {
-        v -= BRUNO.parW * PAR[k];
-        if (k < 6 && need > 0) v += BRUNO.pen * Math.min(0, s - 3 * (k + 1));
-      } else {
-        v -= OLMO.parW * PAR[k];
-        if (k < 6 && need > 0) v += OLMO.bonusW * UP_BONUS * (BONUSP[(umask & ~(1 << k)) * 64 + Math.max(0, need - s)] - bNow);
-      }
-      val[k * ND + d] = v;
-    }
-  }
-  const V0 = new Float64Array(ND), V1 = new Float64Array(ND), E1 = new Float64Array(NK), E2 = new Float64Array(NK);
-  for (let d = 0; d < ND; d++) { let m = -1e9; for (const k of cats) { const v = val[k * ND + d]; if (v > m) m = v; } V0[d] = m; }
-  expectInto(V0, E1);
-  if (level === 'olmo') { bestInto(E1, V1); expectInto(V1, E2); }
-  P = { cats, val, V0, E1, E2 };
-  if (PLANS.size > 200) PLANS.clear();
-  PLANS.set(key, P);
-  return P;
-}
-function clearPlans() { PLANS.clear(); }
-/* Qué dados guardar para quedarse con los valores de «c» (cuántos de cada cara). */
-function holdFor(dice, c) { const n = c.slice(); return dice.map(v => { if (n[v] > 0) { n[v]--; return true; } return false; }); }
-function bestCat(P, d) { let bk = -1, bv = -1e9; for (const k of P.cats) { const v = P.val[k * ND + d]; if (v > bv + 1e-9) { bv = v; bk = k; } } return bk; }
-
-/* ---- Decisión de un vecino (o del consejo, que usa a Olmo) para quien tiene el turno.
-   Devuelve { act: 'roll', hold: [5 × bool] } o { act: 'score', cat }. */
-function cpuDecide(level, S) {
-  const sh = S.sheets[S.who];
-  if (S.rollsLeft === ROLLS) return { act: 'roll', hold: [false, false, false, false, false] };
-  if (level === 'tula') return tulaDecide(S, sh);
-  const P = planFor(level, sh), c = countsOf(S.dice), d = DIDX[keyOf(c)];
-  if (S.rollsLeft > 0) {
-    const E = level === 'olmo' && S.rollsLeft === 2 ? P.E2 : P.E1;
-    let bk = -1, bv = -1e9;
-    for (let j = SK_A[d], b = SK_A[d + 1]; j < b; j++) { const k = SKI[j]; if (k !== KALL[d] && E[k] > bv + 1e-9) { bv = E[k]; bk = k; } }
-    if (bk >= 0 && bv > P.V0[d] + 1e-9) return { act: 'roll', hold: holdFor(S.dice, KEEPS[bk]) };
-  }
-  let cat = bestCat(P, d);
-  if (level === 'bruno' && BRUNO.slip > 0 && P.cats.length > 1 && rnd(S) < BRUNO.slip) cat = secondCat(P, d, cat);
-  return { act: 'score', cat };
-}
-function secondCat(P, d, first) { let bk = first, bv = -1e9; for (const k of P.cats) { const v = P.val[k * ND + d]; if (k !== first && v > bv + 1e-9) { bv = v; bk = k; } } return bk; }
-/* Orden de Tula para anotar: más puntos ahora; si empatan, la casilla que menos se pierde (PAR más bajo). */
-function rankNow(sh, dice) {
-  const c = countsOf(dice), list = [];
-  for (let k = 0; k < NCAT; k++) if (sh[k] === null) list.push(k);
-  return list.sort((a, b) => (scoreC(b, c) - scoreC(a, c)) || (PAR[a] - PAR[b]));
-}
-function topFace(c) { let f = 6; for (let g = 6; g >= 1; g--) if (c[g] > c[f]) f = g; return f; }
-/* Jugada hecha: Full, escalera o cinco iguales con su casilla libre (Tula se planta). */
-function madeHand(sh, c) { for (const k of [C_FULL, C_SMALL, C_LARGE, C_FIVE]) if (sh[k] === null && scoreC(k, c) > 0) return true; return false; }
-function tulaDecide(S, sh) {
-  const c = countsOf(S.dice);
-  if (S.rollsLeft > 0) {
-    const f = topFace(c);
-    if (c[f] < NDICE && !(TULA.stand && madeHand(sh, c))) return { act: 'roll', hold: S.dice.map(v => v === f) };
-  }
-  const r = rankNow(sh, S.dice);
-  let cat = r[0];
-  if (r.length > 1 && rnd(S) < TULA.rand) cat = r[Math.floor(rnd(S) * Math.min(TULA.top, r.length))];
-  return { act: 'score', cat };
-}
-
-/* ---- La partida */
-function newGame(opp, seed) {
-  const s = (seed >>> 0) || 1;
-  return {
-    v: 1, opp: OPPS.includes(opp) ? opp : 'tula', seed: s, rng: s | 0, round: 0, who: 'p',
-    dice: [1, 2, 3, 4, 5], held: [false, false, false, false, false], rollsLeft: ROLLS,
-    sheets: { p: new Array(NCAT).fill(null), c: new Array(NCAT).fill(null) }, over: false, ev: [],
-  };
-}
-function canRoll(S) { return !S.over && S.rollsLeft > 0 && S.held.some(h => !h); }
-function roll(S) {
-  if (!canRoll(S)) return false;
-  for (let i = 0; i < NDICE; i++) if (!S.held[i]) S.dice[i] = die(S);
-  S.rollsLeft--;
-  const five = S.dice.every(v => v === S.dice[0]);
-  S.ev.push({ k: 'roll', who: S.who, n: ROLLS - S.rollsLeft, five, held: S.held.slice() });
-  return true;
-}
-/* Guardar o soltar: solo entre tiradas (después de la primera y antes de la última). */
-function canHold(S) { return !S.over && S.rollsLeft > 0 && S.rollsLeft < ROLLS; }
-function hold(S, i, on) { if (!canHold(S) || i < 0 || i >= NDICE) return false; S.held[i] = on === undefined ? !S.held[i] : !!on; return true; }
-function setHolds(S, mask) { if (!canHold(S)) return false; for (let i = 0; i < NDICE; i++) S.held[i] = !!mask[i]; return true; }
-function preview(S, cat) { const sh = S.sheets[S.who]; return S.over || S.rollsLeft === ROLLS || sh[cat] !== null ? null : scoreDice(cat, S.dice); }
-function score(S, cat) {
-  if (S.over || S.rollsLeft === ROLLS || !(cat >= 0 && cat < NCAT)) return false;
-  const sh = S.sheets[S.who]; if (sh[cat] !== null) return false;
-  const had = bonusOf(sh) > 0, pts = scoreDice(cat, S.dice);
-  sh[cat] = pts;
-  S.ev.push({ k: 'score', who: S.who, cat, pts, bonus: !had && bonusOf(sh) > 0, dice: S.dice.slice() });
-  if (S.who === 'p' && S.opp !== 'solo') S.who = 'c'; else { S.who = 'p'; S.round++; }
-  S.held = [false, false, false, false, false]; S.rollsLeft = ROLLS;
-  if (S.round >= ROUNDS) { S.over = true; S.ev.push(Object.assign({ k: 'over' }, result(S))); }
-  return true;
-}
-function setDice(S, arr) {
-  if (S.over || !Array.isArray(arr) || arr.length !== NDICE || arr.some(v => !(v >= 1 && v <= 6))) return false;
-  S.dice = arr.map(v => v | 0); if (S.rollsLeft === ROLLS) S.rollsLeft = ROLLS - 1;
-  return true;
-}
-function result(S) {
-  const p = totalOf(S.sheets.p), c = S.opp === 'solo' ? 0 : totalOf(S.sheets.c);
-  return { p, c, win: S.opp === 'solo' ? 0 : p > c ? 1 : p < c ? -1 : 0 };
-}
-/* Aplica una decisión (de un vecino, del consejo o de un bot). */
-function apply(S, dec) {
-  if (dec.act === 'score') return score(S, dec.cat);
-  if (S.rollsLeft < ROLLS) setHolds(S, dec.hold);
-  return roll(S);
-}
-/* Juega un turno entero sin pausas (pruebas y bots). */
-function playTurn(S, decide) {
-  const who = S.who, r0 = S.round;
-  for (let guard = 0; guard < 10 && !S.over && S.who === who && S.round === r0; guard++) if (!apply(S, decide(S))) throw new Error('decisión inválida');
-}
-/*CORE-END*/
-
-const $ = id => document.getElementById(id);
-function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
-function unstore(k) { try { localStorage.removeItem(k); } catch (e) { /* nada */ } }
-const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-let TOUCH = false;
-try { TOUCH = matchMedia('(pointer: coarse)').matches; } catch (e) { /* nada */ }
-
-/* ============================================================ textos */
-const LANGS = ['es', 'en', 'pt'];
-const STR = {
-  es: {
-    doc_title: 'Dados en el Porche', title_a: 'Dados', title_b: 'en el Porche',
-    tagline: 'Cinco dados, tres tiradas y trece casillas, con los vecinos del bosque al atardecer.',
-    play: 'Jugar', continue_r: 'Continuar · ronda {0} de 13', new_game: 'Partida nueva', help: 'Ayuda', options: 'Opciones', back: 'Volver',
-    pick_rival: 'Elige rival', lvl_tula: 'la zorra · fácil', lvl_bruno: 'el tejón · normal', lvl_olmo: 'el búho · difícil', lvl_solo: 'sin rival',
-    solo: 'Solo', wld: '{0}G {1}P {2}E', best_is: 'Récord: {0}',
-    sound_on: '🔊 Sonido: sí', sound_off: '🔇 Sonido: no', tips_on: '✦ Consejo: sí', tips_off: 'Consejo: no', pace_1: 'Ritmo del vecino: normal', pace_2: 'Ritmo del vecino: rápido',
-    back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa', pause: 'Pausa', resume: 'Seguir', menu_saved: 'Menú (se guarda la partida)',
-    sheet_h: 'Casilla', you: 'Tú', round_n: 'Ronda {0} de 13', your_turn: 'Tu turno', their_turn: 'Turno de {0}',
-    roll: 'Tirar', rolls_left: 'quedan {0}', roll_first: 'Toca «Tirar» para empezar', pick_cell: 'Elige una casilla', release_one: 'Suelta un dado',
-    score_btn: 'Anotar', score_n: 'Anotar {0}', cpu_wait: '{0} juega…', cpu_tap: 'Toca para acelerar', held: 'Guardados', tray_label: 'Bandeja de dados',
-    bonus_row: 'Premio arriba', need_n: 'faltan {0}', total: 'Total',
-    c0: 'Unos', c1: 'Doses', c2: 'Treses', c3: 'Cuatros', c4: 'Cincos', c5: 'Seises', c6: 'Trío', c7: 'Cuatro iguales', c8: 'Full',
-    c9: 'Escalera corta', c10: 'Escalera larga', c11: 'Cinco iguales', c12: 'Suerte',
-    d_up: 'Suma de los dados de esa cara', d6: '3 iguales o más: suma de los 5', d7: '4 iguales o más: suma de los 5', d8: '3 iguales y 2 iguales de otra cara: 25',
-    d9: '4 seguidos: 30', d10: '5 seguidos: 40', d11: '5 iguales: 50', d12: 'Suma de los 5', d_bonus: 'Unos a Seises suman 63 o más: +35',
-    think: 'Mmm…', five_wow: '¡Cinco iguales!', bonus_got: '¡Premio de arriba! +35', said: '{0}: {1}', your_turn_b: '¡Te toca!',
-    end_win: '¡Ganaste!', end_lose: 'Ganó {0}', end_tie: '¡Empate!', end_solo: '¡Partida terminada!',
-    new_record: '¡Nuevo récord!', rematch: 'Revancha', again: 'Otra partida', other_rival: 'Otro rival',
-    h_goal: 'Objetivo', help_goal: 'En tu turno tira hasta 3 veces y anota en una casilla libre (si nada puntúa, se anota 0). Tras 13 rondas gana quien sume más.',
-    h_touch: 'Táctil y ratón', help_touch: 'Toca un dado para guardarlo o soltarlo; «Tirar» tira los demás. Toca una casilla y otra vez (o «Anotar») para anotar.',
-    h_kb: 'Teclado', help_kb: '1 a 5 guardan dados · Espacio o R tiran · flechas recorren las casillas · Enter elige y confirma · P pausa · M sonido',
-    h_pad: 'Mando', help_pad: 'Cruceta: dados y casillas · A elige y confirma · X tira · B vuelve · Start pausa', h_cats: 'Casillas',
-    dice_now: 'Dados: {0}', die_n: 'Dado {0}', held_w: 'guardado', cell_val: '{0}: {1}', cell_free: '{0}: libre', cell_prev: '{0}: vale {1}',
-  },
-  en: {
-    doc_title: 'Dice Porch', title_a: 'Dice', title_b: 'Porch',
-    tagline: 'Five dice, three rolls and thirteen boxes, with the forest neighbors at sunset.',
-    play: 'Play', continue_r: 'Continue · round {0} of 13', new_game: 'New game', help: 'Help', options: 'Options', back: 'Back',
-    pick_rival: 'Pick a neighbor', lvl_tula: 'the fox · easy', lvl_bruno: 'the badger · normal', lvl_olmo: 'the owl · hard', lvl_solo: 'no rival',
-    solo: 'Solo', wld: '{0}W {1}L {2}D', best_is: 'Best: {0}',
-    sound_on: '🔊 Sound: on', sound_off: '🔇 Sound: off', tips_on: '✦ Tips: on', tips_off: 'Tips: off', pace_1: 'Neighbor pace: normal', pace_2: 'Neighbor pace: fast',
-    back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause', pause: 'Paused', resume: 'Resume', menu_saved: 'Menu (game is saved)',
-    sheet_h: 'Box', you: 'You', round_n: 'Round {0} of 13', your_turn: 'Your turn', their_turn: '{0}’s turn',
-    roll: 'Roll', rolls_left: '{0} left', roll_first: 'Tap “Roll” to start', pick_cell: 'Pick a box', release_one: 'Release a die',
-    score_btn: 'Score', score_n: 'Score {0}', cpu_wait: '{0} is playing…', cpu_tap: 'Tap to speed up', held: 'Kept', tray_label: 'Dice tray',
-    bonus_row: 'Upper bonus', need_n: '{0} to go', total: 'Total',
-    c0: 'Ones', c1: 'Twos', c2: 'Threes', c3: 'Fours', c4: 'Fives', c5: 'Sixes', c6: 'Three of a kind', c7: 'Four of a kind', c8: 'Full house',
-    c9: 'Small straight', c10: 'Large straight', c11: 'Five of a kind', c12: 'Chance',
-    d_up: 'Sum of the dice showing that face', d6: '3 or more alike: sum of all 5', d7: '4 or more alike: sum of all 5', d8: '3 alike plus 2 alike of another face: 25',
-    d9: '4 in a row: 30', d10: '5 in a row: 40', d11: '5 alike: 50', d12: 'Sum of all 5', d_bonus: 'Ones to Sixes add up to 63 or more: +35',
-    think: 'Hmm…', five_wow: 'Five of a kind!', bonus_got: 'Upper bonus! +35', said: '{0}: {1}', your_turn_b: 'Your turn!',
-    end_win: 'You win!', end_lose: '{0} wins', end_tie: 'It’s a tie!', end_solo: 'Game over!',
-    new_record: 'New best!', rematch: 'Rematch', again: 'Play again', other_rival: 'Other neighbor',
-    h_goal: 'Goal', help_goal: 'On your turn roll up to 3 times, then fill a free box (if nothing scores, it takes a 0). After 13 rounds the higher total wins.',
-    h_touch: 'Touch and mouse', help_touch: 'Tap a die to keep or release it; “Roll” rolls the rest. Tap a box, then tap it again (or “Score”) to fill it.',
-    h_kb: 'Keyboard', help_kb: '1 to 5 keep dice · Space or R roll · arrows move through the boxes · Enter picks and confirms · P pause · M sound',
-    h_pad: 'Gamepad', help_pad: 'D-pad: dice and boxes · A picks and confirms · X rolls · B goes back · Start pauses', h_cats: 'Boxes',
-    dice_now: 'Dice: {0}', die_n: 'Die {0}', held_w: 'kept', cell_val: '{0}: {1}', cell_free: '{0}: free', cell_prev: '{0}: worth {1}',
-  },
-  pt: {
-    doc_title: 'Dados na Varanda', title_a: 'Dados', title_b: 'na Varanda',
-    tagline: 'Cinco dados, três jogadas e treze casas, com os vizinhos do bosque ao entardecer.',
-    play: 'Jogar', continue_r: 'Continuar · rodada {0} de 13', new_game: 'Nova partida', help: 'Ajuda', options: 'Opções', back: 'Voltar',
-    pick_rival: 'Escolha o rival', lvl_tula: 'a raposa · fácil', lvl_bruno: 'o texugo · normal', lvl_olmo: 'a coruja · difícil', lvl_solo: 'sem rival',
-    solo: 'Solo', wld: '{0}V {1}D {2}E', best_is: 'Recorde: {0}',
-    sound_on: '🔊 Som: sim', sound_off: '🔇 Som: não', tips_on: '✦ Dica: sim', tips_off: 'Dica: não', pace_1: 'Ritmo do vizinho: normal', pace_2: 'Ritmo do vizinho: rápido',
-    back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa', pause: 'Pausa', resume: 'Continuar', menu_saved: 'Menu (a partida fica salva)',
-    sheet_h: 'Casa', you: 'Você', round_n: 'Rodada {0} de 13', your_turn: 'Sua vez', their_turn: 'Vez de {0}',
-    roll: 'Jogar', rolls_left: 'faltam {0}', roll_first: 'Toque em «Jogar» para começar', pick_cell: 'Escolha uma casa', release_one: 'Solte um dado',
-    score_btn: 'Marcar', score_n: 'Marcar {0}', cpu_wait: '{0} está jogando…', cpu_tap: 'Toque para acelerar', held: 'Guardados', tray_label: 'Bandeja de dados',
-    bonus_row: 'Bônus de cima', need_n: 'faltam {0}', total: 'Total',
-    c0: 'Uns', c1: 'Dois', c2: 'Três', c3: 'Quatros', c4: 'Cincos', c5: 'Seis', c6: 'Trinca', c7: 'Quadra', c8: 'Full house',
-    c9: 'Sequência pequena', c10: 'Sequência grande', c11: 'Cinco iguais', c12: 'Sorte',
-    d_up: 'Soma dos dados dessa face', d6: '3 iguais ou mais: soma dos 5', d7: '4 iguais ou mais: soma dos 5', d8: '3 iguais e 2 iguais de outra face: 25',
-    d9: '4 em sequência: 30', d10: '5 em sequência: 40', d11: '5 iguais: 50', d12: 'Soma dos 5', d_bonus: 'Uns a Seis somam 63 ou mais: +35',
-    think: 'Hum…', five_wow: 'Cinco iguais!', bonus_got: 'Bônus de cima! +35', said: '{0}: {1}', your_turn_b: 'Sua vez!',
-    end_win: 'Você ganhou!', end_lose: '{0} ganhou', end_tie: 'Empate!', end_solo: 'Fim de partida!',
-    new_record: 'Novo recorde!', rematch: 'Revanche', again: 'Outra partida', other_rival: 'Outro rival',
-    h_goal: 'Objetivo', help_goal: 'Na sua vez jogue os dados até 3 vezes e marque uma casa livre (se nada pontua, marca 0). Depois de 13 rodadas ganha quem somar mais.',
-    h_touch: 'Toque e mouse', help_touch: 'Toque um dado para guardar ou soltar; «Jogar» joga os outros. Toque uma casa e de novo (ou «Marcar») para marcar.',
-    h_kb: 'Teclado', help_kb: '1 a 5 guardam dados · Espaço ou R jogam · setas percorrem as casas · Enter escolhe e confirma · P pausa · M som',
-    h_pad: 'Controle', help_pad: 'Direcional: dados e casas · A escolhe e confirma · X joga · B volta · Start pausa', h_cats: 'Casas',
-    dice_now: 'Dados: {0}', die_n: 'Dado {0}', held_w: 'guardado', cell_val: '{0}: {1}', cell_free: '{0}: livre', cell_prev: '{0}: vale {1}',
-  },
-};
-/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
-   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
-   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
-   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
-const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
-const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
-const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
-function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('diceporch-lang'); if (LANGS.includes(saved)) return saved;
-  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-  if (TZ_ES.test(tz)) return 'es';
-  if (TZ_PT.test(tz)) return 'pt';
-  if (TZ_EN.test(tz)) return 'en';
-  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
-  return 'en';
-}
-let LANG = detectLang();
-function tr(k, ...a) {
-  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
-  a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
-  return s;
-}
-const NAMES = { tula: 'Tula', bruno: 'Bruno', olmo: 'Olmo' };
-const oppName = o => NAMES[o] || tr('solo');
-
-/* ============================================================ opciones, récord y estadísticas */
-const OPT = {
-  tips: store('diceporch-tips') !== '0',
-  pace: store('diceporch-pace') === '2' ? 2 : 1,
-  opp: OPPS.includes(store('diceporch-opp')) ? store('diceporch-opp') : 'tula',
-};
-const STATS = (() => {
-  const s = {}; let o = {};
-  try { o = JSON.parse(store('diceporch-stats') || '{}') || {}; } catch (e) { o = {}; }
-  for (const k of ['tula', 'bruno', 'olmo']) { const v = o[k] || {}; s[k] = { w: Math.max(0, v.w | 0), l: Math.max(0, v.l | 0), d: Math.max(0, v.d | 0) }; }
-  return s;
-})();
-let BEST = Math.max(0, parseInt(store('diceporch-best') || '0', 10) || 0);
-function validSave(o) {
-  if (!o || o.v !== 1 || !OPPS.includes(o.opp) || o.over) return false;
-  if (!(o.round >= 0 && o.round < ROUNDS) || (o.who !== 'p' && o.who !== 'c') || (o.who === 'c' && o.opp === 'solo')) return false;
-  if (!Array.isArray(o.dice) || o.dice.length !== NDICE || o.dice.some(v => !(v >= 1 && v <= 6 && v === (v | 0)))) return false;
-  if (!Array.isArray(o.held) || o.held.length !== NDICE || !(o.rollsLeft >= 0 && o.rollsLeft <= ROLLS) || typeof o.rng !== 'number') return false;
-  if (!o.sheets) return false;
-  for (const k of ['p', 'c']) { const sh = o.sheets[k]; if (!Array.isArray(sh) || sh.length !== NCAT || sh.some(v => v !== null && !(v >= 0 && v <= 50))) return false; }
-  return true;
-}
-function loadSave() { try { const o = JSON.parse(store('diceporch-save') || 'null'); if (validSave(o)) { o.ev = []; o.held = o.held.map(Boolean); return o; } } catch (e) { /* guardado roto */ } return null; }
-
-/* ============================================================ sonido (suave: senoidales y triangulares, volumen 0,25) */
-const VOL = 0.25;
-const sfx = {
-  ctx: null, out: null, noise: null, muted: store('diceporch-mute') === '1',
-  unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try {
-      const c = this.ctx = new AC();
-      this.out = c.createGain(); this.out.gain.value = this.muted ? 0 : VOL; this.out.connect(c.destination);
-      const buf = c.createBuffer(1, Math.floor(c.sampleRate * 0.2), c.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      this.noise = buf;
-    } catch (e) { this.ctx = null; }
-  },
-  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('diceporch-mute', m ? '1' : '0'); updateToggles(); },
-  tone(f, d, type, v, at, f2) {
-    const c = this.ctx; if (!c || this.muted) return;
-    try {
-      const t = c.currentTime + (at || 0);
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + Math.min(0.015, d * 0.3));
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.03);
-    } catch (e) { /* sin audio */ }
-  },
-  /* «toc» de madera: un golpecito de ruido filtrado muy bajo y un tono corto. */
-  toc(k) {
-    const c = this.ctx; if (!c || this.muted || !this.noise) return;
-    try {
-      const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-      s.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = 900 + (k || 0) * 90; f.Q.value = 1.4;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-      s.connect(f); f.connect(g); g.connect(this.out); s.start(t); s.stop(t + 0.08);
-    } catch (e) { /* nada */ }
-    this.tone(330 + (k || 0) * 18, 0.07, 'triangle', 0.07, 0, 250);
-  },
-  play(n) {
-    if (!this.ctx || this.muted) return;
-    switch (n) {
-      case 'click': this.tone(700, 0.04, 'sine', 0.035); break;
-      case 'hold': this.tone(520, 0.05, 'triangle', 0.05, 0, 600); break;
-      case 'release': this.tone(600, 0.05, 'triangle', 0.045, 0, 500); break;
-      case 'score': this.tone(659, 0.2, 'sine', 0.07); this.tone(1318, 0.12, 'sine', 0.015, 0.01); break;
-      case 'zero': this.tone(392, 0.18, 'sine', 0.05, 0, 349); break;
-      case 'bonus': [523, 659, 784].forEach(f => this.tone(f, 0.6, 'sine', 0.05, 0.05)); this.tone(1047, 0.5, 'sine', 0.03, 0.15); break;
-      case 'five': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, 0.2, 'sine', 0.06, i * 0.11)); break;
-      case 'win': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.3, 'sine', 0.06, i * 0.15)); break;
-      case 'end': [659, 587, 523, 659].forEach((f, i) => this.tone(f, 0.3, 'sine', 0.05, i * 0.16)); break;
-      case 'turn': this.tone(784, 0.1, 'sine', 0.035); this.tone(988, 0.12, 'sine', 0.03, 0.09); break;
-    }
-  },
-};
-
-/* ============================================================ estado de la interfaz */
-let S = null;               // la partida (del bloque CORE)
-const UI = {
-  screen: 'title', paused: false, sel: -1, cur: -1, dcur: 0, area: 'sheet', input: TOUCH ? 'touch' : 'key',
-  tip: null, expr: 'neutral', exprT: 0, bubbleT: 0, endT: -1, cpuPick: -1, flashCell: null, blink: 0, overDone: false, newRec: false,
-};
-/* Animación de la tirada: 0,6 s (0,3 s con movimiento reducido). */
-const RA = { t: 0, dur: 0.6, rolling: [false, false, false, false, false], show: [1, 2, 3, 4, 5], landed: [true, true, true, true, true], swapT: 0, five: false, who: 'p' };
-/* Turno del vecino: pasos con pausas (unos 0,6 s por tirada, entre 2,5 y 4 s por turno). Tocar la pantalla lo acelera ×3. */
-const CPU = { step: '', t: 0, el: 0, fast: 1, dec: null };
-const A = { t: 0 };
-
-/* ============================================================ vista */
-const cv = $('c'), ctx = cv.getContext('2d');
-let dpr = 1, W = 0, H = 0;
-const R = { tray: null, face: null };
-const BG = document.createElement('canvas'), bgx = BG.getContext('2d');
-function layout() {
-  dpr = Math.min(2, window.devicePixelRatio || 1);
-  W = innerWidth; H = innerHeight;
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  BG.width = cv.width; BG.height = cv.height;
-  drawBackground();
-  measure();
-}
-function measure() {
-  const g = !$('game').hidden;
-  R.tray = g ? $('tray').getBoundingClientRect() : null;
-  R.face = g ? $('face').getBoundingClientRect() : null;
-}
-addEventListener('resize', () => { layout(); });
-
-/* ============================================================ dibujo: utilidades */
-function circ(c, x, y, r, col) { if (col) c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); }
-function rrect(c, x, y, w, h, r, col) { if (col) c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); c.fill(); }
-function mulb(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-
-/* ============================================================ dibujo: el porche (fondo fijo, se repinta al cambiar el tamaño) */
-function drawBackground() {
-  const c = bgx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const hz = Math.round(H * 0.5);
-  /* cielo del atardecer */
-  const sky = c.createLinearGradient(0, 0, 0, hz);
-  sky.addColorStop(0, '#2B1C45'); sky.addColorStop(0.45, '#6E3A62'); sky.addColorStop(0.8, '#E07A4E'); sky.addColorStop(1, '#FFC77A');
-  c.fillStyle = sky; c.fillRect(0, 0, W, hz + 2);
-  const sun = c.createRadialGradient(W * 0.32, hz - 8, 4, W * 0.32, hz - 8, Math.max(W, H) * 0.35);
-  sun.addColorStop(0, 'rgba(255,236,170,0.95)'); sun.addColorStop(0.08, 'rgba(255,214,140,0.7)'); sun.addColorStop(1, 'rgba(255,170,100,0)');
-  c.fillStyle = sun; c.fillRect(0, 0, W, hz + 2);
-  /* bosque lejano */
-  const r = mulb(7);
-  c.fillStyle = '#4A2A4E';
-  c.beginPath(); c.moveTo(0, hz);
-  for (let x = 0; x <= W + 40; x += 26) c.lineTo(x, hz - 18 - r() * 34);
-  c.lineTo(W, hz + 2); c.lineTo(0, hz + 2); c.closePath(); c.fill();
-  c.fillStyle = '#35203D';
-  c.beginPath(); c.moveTo(0, hz);
-  for (let x = 0; x <= W + 40; x += 18) { c.lineTo(x, hz - 6 - r() * 18); }
-  c.lineTo(W, hz + 2); c.lineTo(0, hz + 2); c.closePath(); c.fill();
-  /* tejado y viga */
-  c.fillStyle = '#3B2216'; c.fillRect(0, 0, W, 16);
-  c.fillStyle = '#5A3523'; c.fillRect(0, 16, W, 6);
-  /* piso de tablas con perspectiva */
-  const fl = c.createLinearGradient(0, hz, 0, H);
-  fl.addColorStop(0, '#6B4029'); fl.addColorStop(1, '#4A2A1A');
-  c.fillStyle = fl; c.fillRect(0, hz, W, H - hz);
-  c.strokeStyle = 'rgba(30,14,8,0.45)'; c.lineWidth = 1.2;
-  const vx = W / 2;
-  for (let i = -14; i <= 14; i++) { c.beginPath(); c.moveTo(vx + i * W * 0.035, hz); c.lineTo(vx + i * W * 0.16, H); c.stroke(); }
-  for (let k = 1; k < 9; k++) { const y = hz + (H - hz) * Math.pow(k / 9, 1.6); c.strokeStyle = 'rgba(255,220,170,0.06)'; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-  /* baranda */
-  const ry = hz - 6, rh = Math.max(46, H * 0.07);
-  c.fillStyle = '#7B4A2E'; c.fillRect(0, ry - rh, W, 7); c.fillRect(0, ry - 8, W, 6);
-  c.fillStyle = '#6A3E26';
-  for (let x = 8; x < W; x += 22) c.fillRect(x, ry - rh + 6, 6, rh - 12);
-  c.fillStyle = '#8A5634';
-  const post = Math.max(14, W * 0.018);
-  for (const px of [W * 0.04, W * 0.5, W * 0.96]) { c.fillRect(px - post / 2, 18, post, ry - 14); c.fillStyle = '#5A3523'; c.fillRect(px - post / 2 - 3, ry - 2, post + 6, 6); c.fillStyle = '#8A5634'; }
-  /* macetas */
-  const pot = (x, y, s, flip) => {
-    c.save(); c.translate(x, y); c.scale(s * (flip ? -1 : 1), s);
-    c.fillStyle = '#2F5A3A';
-    for (let i = 0; i < 7; i++) { c.save(); c.rotate(-1.1 + i * 0.36); c.beginPath(); c.ellipse(0, -34, 8, 30, 0, 0, 6.2832); c.fill(); c.restore(); }
-    c.fillStyle = '#3F7A4A';
-    for (let i = 0; i < 5; i++) { c.save(); c.rotate(-0.8 + i * 0.4); c.beginPath(); c.ellipse(0, -26, 6, 22, 0, 0, 6.2832); c.fill(); c.restore(); }
-    c.fillStyle = '#C0643A'; c.beginPath(); c.moveTo(-24, -6); c.lineTo(24, -6); c.lineTo(18, 30); c.lineTo(-18, 30); c.closePath(); c.fill();
-    c.fillStyle = '#D9784A'; c.fillRect(-27, -10, 54, 9);
-    c.restore();
-  };
-  const ps = Math.max(0.7, Math.min(1.6, Math.min(W, H) / 420));
-  pot(30 * ps, H - 34 * ps, ps, false); pot(W - 30 * ps, H - 34 * ps, ps, true);
-}
-/* El farol cuelga de la viga; su luz parpadea apenas. */
-function lanternPos() { return [W > H ? W * 0.62 : W * 0.78, Math.max(70, H * 0.12)]; }
-function drawLantern() {
-  const [x, y] = lanternPos(), k = REDUCED ? 1 : 0.92 + 0.08 * Math.sin(A.t * 2.3) + 0.03 * Math.sin(A.t * 7.1);
-  const g = ctx.createRadialGradient(x, y + 8, 4, x, y + 8, 150 * k);
-  g.addColorStop(0, 'rgba(255,214,120,0.45)'); g.addColorStop(1, 'rgba(255,190,90,0)');
-  ctx.fillStyle = g; ctx.fillRect(x - 160, y - 150, 320, 320);
-  ctx.strokeStyle = '#2A170E'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, 22); ctx.lineTo(x, y - 18); ctx.stroke();
-  ctx.fillStyle = '#2A170E'; rrect(ctx, x - 11, y - 20, 22, 6, 2); rrect(ctx, x - 13, y + 22, 26, 6, 2);
-  ctx.fillStyle = `rgba(255,${Math.round(200 + 30 * k)},120,0.95)`; rrect(ctx, x - 9, y - 14, 18, 36, 5);
-  ctx.strokeStyle = '#2A170E'; ctx.lineWidth = 2; ctx.strokeRect(x - 9, y - 14, 18, 36);
-  ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 22); ctx.stroke();
-}
-/* Luciérnagas: pocas y lentas; ninguna con movimiento reducido. */
-const FLIES = []; { const r = mulb(31); for (let i = 0; i < 9; i++) FLIES.push({ x: r(), y: r(), p: r() * 6.28, s: 0.25 + r() * 0.35 }); }
-function drawFlies() {
-  if (REDUCED) return;
-  for (const f of FLIES) {
-    const x = (f.x * W + Math.sin(A.t * f.s + f.p) * 40 + A.t * 6 * f.s) % (W + 40) - 20, y = H * (0.18 + f.y * 0.6) + Math.sin(A.t * f.s * 1.7 + f.p * 2) * 26;
-    const a = 0.35 + 0.35 * Math.sin(A.t * 1.4 + f.p * 3);
-    if (a <= 0.05) continue;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, 9); g.addColorStop(0, `rgba(240,255,150,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(240,255,150,0)');
-    ctx.fillStyle = g; ctx.fillRect(x - 9, y - 9, 18, 18);
-  }
-}
-
-/* ============================================================ dibujo: dados */
-const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
-function drawDie(x, y, s, v, rot, o) {
-  o = o || {};
-  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
-  const h = s / 2;
-  if (o.glow) { ctx.shadowColor = 'rgba(255,220,110,0.95)'; ctx.shadowBlur = s * 0.35; }
-  else { ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = s * 0.12; ctx.shadowOffsetY = s * 0.06; }
-  ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
-  const g = ctx.createLinearGradient(-h, -h, h, h); g.addColorStop(0, '#FBEBC8'); g.addColorStop(1, '#E2C08A');
-  rrect(ctx, -h, -h, s, s, s * 0.2, g);
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  /* vetas de la madera */
-  ctx.strokeStyle = 'rgba(160,110,60,0.22)'; ctx.lineWidth = Math.max(1, s * 0.02);
-  for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(-h * 0.8, k * s * 0.28 - s * 0.05); ctx.quadraticCurveTo(0, k * s * 0.28 + s * 0.06, h * 0.8, k * s * 0.28 - s * 0.03); ctx.stroke(); }
-  ctx.strokeStyle = o.glow ? '#E7A63C' : '#A97C48'; ctx.lineWidth = o.glow ? Math.max(2, s * 0.06) : Math.max(1, s * 0.035);
-  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-h, -h, s, s, s * 0.2); else ctx.rect(-h, -h, s, s); ctx.stroke();
-  if (!o.blank) { ctx.fillStyle = '#3A2414'; const pr = v === 1 ? s * 0.155 : s * 0.095; for (const [px, py] of PIPS[v] || []) circ(ctx, px * s * 0.26, py * s * 0.26, pr); }
-  ctx.restore();
-}
-/* Broche de los dados guardados (forma, no solo color). */
-function drawPin(x, y, s) {
-  ctx.fillStyle = '#C9A24A'; rrect(ctx, x - s * 0.14, y - s * 0.62, s * 0.28, s * 0.22, s * 0.06);
-  ctx.fillStyle = '#7A5A1E'; circ(ctx, x, y - s * 0.51, s * 0.055);
-}
-/* Geometría de la bandeja: franja de guardados arriba y zona de tirada abajo. */
-function trayGeo() {
-  const r = R.tray; if (!r) return null;
-  const pad = 8, s = Math.max(30, Math.min((r.width - 2 * pad) / 5.7, (r.height - 3 * pad - 12) / 2.5, 84));
-  const gap = s * 1.12, cx = r.left + r.width / 2;
-  const stripH = s + 30, stripY = r.top + pad, rollTop = stripY + stripH + 4;
-  const rollY = Math.min(r.bottom - pad - s * 0.55, rollTop + (r.bottom - pad - rollTop) / 2);
-  return { r, s, gap, cx, stripY, stripH, heldY: stripY + 21 + s / 2, rollY, pad };
-}
-function slotX(G, i) { return G.cx + (i - 2) * G.gap; }
-function drawTray() {
-  const G = trayGeo(); if (!G || !S) return;
-  const r = G.r, s = G.s;
-  /* bandeja de madera con fieltro */
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-  rrect(ctx, r.left, r.top, r.width, r.height, 16, '#6B3F25'); ctx.restore();
-  rrect(ctx, r.left + 6, r.top + 6, r.width - 12, r.height - 12, 12, '#2E5A45');
-  const fz = ctx.createRadialGradient(G.cx, G.rollY, 10, G.cx, G.rollY, r.width * 0.6); fz.addColorStop(0, 'rgba(255,255,255,0.07)'); fz.addColorStop(1, 'rgba(0,0,0,0.12)');
-  rrect(ctx, r.left + 6, r.top + 6, r.width - 12, r.height - 12, 12, fz);
-  /* franja de guardados, con borde */
-  const sw = Math.min(r.width - 24, G.gap * 5 + 10), sx = G.cx - sw / 2;
-  rrect(ctx, sx, G.stripY, sw, G.stripH, 10, 'rgba(20,40,30,0.45)');
-  ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(255,236,190,0.75)'; ctx.lineWidth = 2;
-  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(sx, G.stripY, sw, G.stripH, 10); else ctx.rect(sx, G.stripY, sw, G.stripH); ctx.stroke(); ctx.setLineDash([]);
-  ctx.font = '800 10px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = 'rgba(255,236,190,0.8)';
-  const fresh = S.rollsLeft === ROLLS && RA.t <= 0;
-  if (fresh || !S.held.some(Boolean)) ctx.fillText(tr('held').toUpperCase(), sx + 8, G.stripY + 4);   // con dados dentro, el borde y los broches bastan
-  const tipHold = UI.tip && UI.tip.act === 'roll' && S.who === 'p' ? UI.tip.hold : null;
-  const p = RA.t > 0 ? 1 - RA.t / RA.dur : 1;
-  for (let i = 0; i < NDICE; i++) {
-    const held = S.held[i] && !fresh;
-    let x = slotX(G, i), y = held ? G.heldY : G.rollY, rot = 0, v = S.dice[i];
-    if (RA.t > 0 && RA.rolling[i]) {
-      const d0 = i * 0.04, d1 = 0.8 + i * 0.04, u = Math.max(0, Math.min(1, (p - d0) / (d1 - d0)));
-      if (!REDUCED) {
-        x += (1 - u) * (1 - u) * s * 1.4 * (i % 2 ? -1 : 1);
-        y -= Math.abs(Math.sin(u * Math.PI * 2.5)) * (1 - u) * s * 0.9;
-        rot = (1 - u) * (1 - u) * 5 * (i % 2 ? 1 : -1);
-      }
-      if (u < 1) v = RA.show[i];
-    }
-    const cursor = S.who === 'p' && UI.area === 'dice' && UI.input === 'pad' && UI.dcur === i;
-    drawDie(x, y, s, v, rot, { blank: fresh, alpha: fresh ? 0.55 : 1, glow: !!(tipHold && tipHold[i] && RA.t <= 0) });
-    if (held) drawPin(x, y, s);
-    if (tipHold && tipHold[i] && RA.t <= 0) { ctx.fillStyle = '#FFE7AE'; ctx.font = `900 ${Math.round(s * 0.3)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✦', x + s * 0.5, y - s * 0.5); }
-    if (cursor) { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.strokeRect(x - s * 0.62, y - s * 0.62, s * 1.24, s * 1.24); ctx.setLineDash([]); }
-    if (!TOUCH && UI.input === 'key' && S.who === 'p' && !fresh && !held) { ctx.fillStyle = 'rgba(255,236,190,0.7)'; ctx.font = `800 ${Math.round(Math.max(10, s * 0.2))}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(String(i + 1), x, (held ? G.heldY : G.rollY) + s * 0.56); }
-  }
-}
-
-/* ============================================================ dibujo: vecinos (con expresión) */
-function eyes(c, x, y, r, e, look) {
-  if (e === 'happy') { c.strokeStyle = '#2A1A10'; c.lineWidth = r * 0.12; c.lineCap = 'round'; c.beginPath(); c.arc(x, y + r * 0.12, r * 0.5, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); return; }
-  if (e === 'surprised') { circ(c, x, y, r * 0.62, '#FFFFFF'); circ(c, x, y, r * 0.34, '#2A1A10'); circ(c, x + r * 0.12, y - r * 0.12, r * 0.1, '#FFFFFF'); return; }
-  if (e === 'blink') { c.strokeStyle = '#2A1A10'; c.lineWidth = r * 0.12; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - r * 0.4, y); c.lineTo(x + r * 0.4, y); c.stroke(); return; }
-  circ(c, x + (look || 0) * r * 0.22, y - (e === 'think' ? r * 0.18 : 0), r * 0.42, '#2A1A10');
-  circ(c, x + (look || 0) * r * 0.22 + r * 0.13, y - (e === 'think' ? r * 0.18 : 0) - r * 0.13, r * 0.12, '#FFFFFF');
-}
-function mouth(c, x, y, r, e) {
-  c.strokeStyle = '#2A1A10'; c.lineWidth = r * 0.07; c.lineCap = 'round';
-  if (e === 'surprised') { c.fillStyle = '#5A2A20'; c.beginPath(); c.ellipse(x, y + r * 0.04, r * 0.11, r * 0.14, 0, 0, 6.2832); c.fill(); return; }
-  if (e === 'think') { c.beginPath(); c.moveTo(x - r * 0.12, y + r * 0.03); c.lineTo(x + r * 0.14, y); c.stroke(); return; }
-  c.beginPath(); c.arc(x, y - r * (e === 'happy' ? 0.06 : 0.02), r * (e === 'happy' ? 0.2 : 0.14), 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
-}
-function drawNeighbor(c, who, x, y, r, e, blink) {
-  const ee = blink && e !== 'happy' && e !== 'surprised' ? 'blink' : e, look = e === 'think' ? 0.8 : 0;
-  c.save();
-  if (who === 'tula') {        /* zorra */
-    for (const sd of [-1, 1]) {
-      c.fillStyle = '#D9692A'; c.beginPath(); c.moveTo(x + sd * r * 0.25, y - r * 0.6); c.lineTo(x + sd * r * 0.92, y - r * 1.05); c.lineTo(x + sd * r * 0.82, y - r * 0.2); c.closePath(); c.fill();
-      c.fillStyle = '#3A2018'; c.beginPath(); c.moveTo(x + sd * r * 0.4, y - r * 0.6); c.lineTo(x + sd * r * 0.83, y - r * 0.9); c.lineTo(x + sd * r * 0.76, y - r * 0.38); c.closePath(); c.fill();
-    }
-    c.fillStyle = '#EC8235'; c.beginPath(); c.ellipse(x, y, r * 0.92, r * 0.8, 0, 0, 6.2832); c.fill();
-    c.fillStyle = '#FFF1DE'; c.beginPath(); c.moveTo(x - r * 0.9, y + r * 0.05); c.quadraticCurveTo(x - r * 0.35, y + r * 0.2, x, y + r * 0.78); c.quadraticCurveTo(x + r * 0.35, y + r * 0.2, x + r * 0.9, y + r * 0.05); c.quadraticCurveTo(x + r * 0.6, y + r * 0.75, x, y + r * 0.8); c.quadraticCurveTo(x - r * 0.6, y + r * 0.75, x - r * 0.9, y + r * 0.05); c.fill();
-    eyes(c, x - r * 0.36, y - r * 0.12, r * 0.3, ee, look); eyes(c, x + r * 0.36, y - r * 0.12, r * 0.3, ee, look);
-    circ(c, x, y + r * 0.3, r * 0.11, '#2A1A10');
-    mouth(c, x, y + r * 0.48, r, e);
-  } else if (who === 'bruno') { /* tejón */
-    for (const sd of [-1, 1]) { circ(c, x + sd * r * 0.7, y - r * 0.62, r * 0.24, '#6E7179'); circ(c, x + sd * r * 0.7, y - r * 0.62, r * 0.12, '#3A3C42'); }
-    c.fillStyle = '#9EA2AA'; c.beginPath(); c.ellipse(x, y, r * 0.9, r * 0.84, 0, 0, 6.2832); c.fill();
-    c.fillStyle = '#2B2C31';
-    for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(x + sd * r * 0.36, y - r * 0.18, r * 0.2, r * 0.62, sd * 0.25, 0, 6.2832); c.fill(); }
-    c.fillStyle = '#F4F2EC'; c.beginPath(); c.ellipse(x, y - r * 0.25, r * 0.15, r * 0.62, 0, 0, 6.2832); c.fill();
-    c.fillStyle = '#E8E4DA'; c.beginPath(); c.ellipse(x, y + r * 0.42, r * 0.42, r * 0.32, 0, 0, 6.2832); c.fill();
-    eyes(c, x - r * 0.36, y - r * 0.08, r * 0.28, ee, look); eyes(c, x + r * 0.36, y - r * 0.08, r * 0.28, ee, look);
-    c.fillStyle = '#2A1A10'; c.beginPath(); c.ellipse(x, y + r * 0.3, r * 0.14, r * 0.09, 0, 0, 6.2832); c.fill();
-    mouth(c, x, y + r * 0.5, r, e);
-  } else if (who === 'olmo') {  /* búho */
-    for (const sd of [-1, 1]) { c.fillStyle = '#6E4E34'; c.beginPath(); c.moveTo(x + sd * r * 0.35, y - r * 0.7); c.lineTo(x + sd * r * 0.85, y - r * 1.05); c.lineTo(x + sd * r * 0.75, y - r * 0.45); c.closePath(); c.fill(); }
-    c.fillStyle = '#8B6545'; c.beginPath(); c.ellipse(x, y, r * 0.92, r * 0.86, 0, 0, 6.2832); c.fill();
-    c.fillStyle = '#A88159'; c.beginPath(); c.ellipse(x, y + r * 0.45, r * 0.55, r * 0.38, 0, 0, 6.2832); c.fill();
-    for (const sd of [-1, 1]) circ(c, x + sd * r * 0.38, y - r * 0.12, r * 0.4, '#F3E3C4');
-    const big = e === 'surprised' ? 1.25 : 1;
-    for (const sd of [-1, 1]) {
-      const ex = x + sd * r * 0.38, ey = y - r * 0.12;
-      if (ee === 'happy' || ee === 'blink') eyes(c, ex, ey, r * 0.3, ee, 0);
-      else { circ(c, ex, ey, r * 0.26 * big, '#F2B43A'); circ(c, ex + look * r * 0.07, ey - (e === 'think' ? r * 0.06 : 0), r * 0.15 * big, '#2A1A10'); circ(c, ex + r * 0.06, ey - r * 0.08, r * 0.05, '#FFFFFF'); }
-    }
-    c.fillStyle = '#E39A3B'; c.beginPath(); c.moveTo(x - r * 0.1, y + r * 0.12); c.lineTo(x + r * 0.1, y + r * 0.12); c.lineTo(x, y + (e === 'surprised' ? r * 0.42 : r * 0.34)); c.closePath(); c.fill();
-    if (e === 'surprised') { c.fillStyle = '#5A2A20'; c.beginPath(); c.moveTo(x - r * 0.06, y + r * 0.2); c.lineTo(x + r * 0.06, y + r * 0.2); c.lineTo(x, y + r * 0.3); c.closePath(); c.fill(); }
-  } else {                      /* Solo: un farolito */
-    const g = c.createRadialGradient(x, y, 2, x, y, r * 1.1); g.addColorStop(0, 'rgba(255,214,120,0.6)'); g.addColorStop(1, 'rgba(255,214,120,0)');
-    c.fillStyle = g; c.fillRect(x - r * 1.1, y - r * 1.1, r * 2.2, r * 2.2);
-    c.fillStyle = '#2A170E'; rrect(c, x - r * 0.34, y - r * 0.72, r * 0.68, r * 0.16, r * 0.05); rrect(c, x - r * 0.42, y + r * 0.56, r * 0.84, r * 0.16, r * 0.05);
-    c.fillStyle = '#FFD27A'; rrect(c, x - r * 0.3, y - r * 0.56, r * 0.6, r * 1.12, r * 0.14);
-    c.strokeStyle = '#2A170E'; c.lineWidth = r * 0.07; c.strokeRect(x - r * 0.3, y - r * 0.56, r * 0.6, r * 1.12);
-  }
-  if (e === 'happy' && who !== 'solo') { c.fillStyle = 'rgba(255,120,120,0.35)'; circ(c, x - r * 0.6, y + r * 0.22, r * 0.14); circ(c, x + r * 0.6, y + r * 0.22, r * 0.14); }
-  c.restore();
-}
-function drawFace() {
-  const f = R.face; if (!f || !S) return;
-  const who = S.opp, r = f.width * 0.42, x = f.left + f.width / 2, y = f.top + f.height / 2 + r * 0.08;
-  let e = UI.expr; if (UI.exprT <= 0) e = S.who === 'c' && !S.over ? 'think' : 'neutral';
-  drawNeighbor(ctx, who, x, y, r, e, UI.blink > 0);
-}
-
-/* ============================================================ render */
-function render() {
-  if (!cv.width || !cv.height) return;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(BG, 0, 0);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawLantern();
-  drawFlies();
-  if (UI.screen !== 'title' && S) { drawTray(); drawFace(); }
-}
-
-/* ============================================================ la planilla (DOM) */
-const ROWS = [0, 1, 2, 3, 4, 5, 'bonus', 6, 7, 8, 9, 10, 11, 12, 'total'];
-const CELL = [], CCELL = [], ROWEL = [];
-let BONUS_P = null, BONUS_C = null, TOTAL_P = null, TOTAL_C = null, BONUS_TH = null;
-function buildSheet() {
-  const tb = $('sheet-body'); tb.textContent = '';
-  for (const k of ROWS) {
-    const row = document.createElement('tr'), th = document.createElement('th'), tp = document.createElement('td'), tc = document.createElement('td');
-    th.scope = 'row'; tp.className = 'p'; tc.className = 'c';
-    if (typeof k === 'number') {
-      row.dataset.cat = k; if (k === 6) row.className = 'lower1';
-      const i = document.createElement('i'); i.setAttribute('aria-hidden', 'true'); th.append(i, document.createElement('span'));
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'cell'; b.tabIndex = -1; tp.append(b);
-      CELL[k] = b; CCELL[k] = tc; ROWEL[k] = row;
-    } else if (k === 'bonus') { row.className = 'bonus'; th.append(document.createElement('span')); BONUS_TH = th; BONUS_P = tp; BONUS_C = tc; }
-    else { row.className = 'total'; th.append(document.createElement('span')); TOTAL_P = tp; TOTAL_C = tc; th.dataset.t2 = 'total'; }
-    row.append(th, tp, tc); tb.append(row);
-  }
-}
-function catName(k) { return tr('c' + k); }
-function bonusCell(td, sh) {
-  const need = UP_NEED - upperOf(sh), all = sh.slice(0, 6).every(v => v !== null);
-  td.classList.toggle('ok', need <= 0);
-  td.textContent = need <= 0 ? String(UP_BONUS) : all ? '0' : tr('need_n', need);
-}
-/* Actualiza la planilla, la barra de arriba y los botones (cuando cambia algo, no en cada cuadro). */
-function refresh() {
-  if (!S) return;
-  const solo = S.opp === 'solo', myTurn = S.who === 'p' && !S.over, rolled = myTurn && S.rollsLeft < ROLLS && RA.t <= 0;
-  $('sheet').classList.toggle('solo', solo);
-  $('h-p').textContent = tr('you'); $('h-c').textContent = oppName(S.opp);
-  const tipCat = UI.tip && UI.tip.act === 'score' ? UI.tip.cat : -1;
-  for (let k = 0; k < NCAT; k++) {
-    const row = ROWEL[k], b = CELL[k], v = S.sheets.p[k], cv2 = S.sheets.c[k];
-    row.querySelector('span').textContent = catName(k);
-    let txt = '', cls = 'cell', aria;
-    if (v !== null) { txt = String(v); aria = tr('cell_val', catName(k), v); if (v === 0) cls += ' zero'; }
-    else if (rolled) { const pv = scoreDice(k, S.dice); txt = String(pv); cls += ' pv'; aria = tr('cell_prev', catName(k), pv); }
-    else aria = tr('cell_free', catName(k));
-    b.textContent = txt; b.className = cls; b.setAttribute('aria-label', aria);
-    b.disabled = !(rolled && v === null);
-    row.classList.toggle('sel', rolled && UI.sel === k);
-    row.classList.toggle('tip', rolled && tipCat === k && UI.sel !== k);
-    row.classList.toggle('cur', myTurn && UI.cur === k && UI.input !== 'touch' && UI.area === 'sheet');
-    const tc = CCELL[k];
-    tc.textContent = cv2 !== null ? String(cv2) : UI.cpuPick === k && S.who === 'c' ? String(scoreDice(k, S.dice)) : '';
-    tc.classList.toggle('cpick', UI.cpuPick === k && S.who === 'c');
-  }
-  BONUS_TH.querySelector('span').textContent = tr('bonus_row') + ' +35';
-  bonusCell(BONUS_P, S.sheets.p); bonusCell(BONUS_C, S.sheets.c);
-  TOTAL_P.parentNode.querySelector('span').textContent = tr('total');
-  TOTAL_P.textContent = String(totalOf(S.sheets.p)); TOTAL_C.textContent = String(totalOf(S.sheets.c));
-  /* barra de arriba */
-  $('who-name').textContent = solo ? tr('solo') : oppName(S.opp);
-  $('who-turn').textContent = S.over ? '' : solo ? (BEST > 0 ? tr('best_is', BEST) : '') : S.who === 'p' ? tr('your_turn') : tr('their_turn', oppName(S.opp));
-  $('round').textContent = tr('round_n', Math.min(ROUNDS, S.round + 1));
-  /* botones */
-  const rb = $('roll-btn'), sb = $('score-btn');
-  if (!myTurn) {
-    rb.disabled = true; rb.innerHTML = '';
-    rb.append(document.createTextNode(S.over ? tr('roll') : tr('cpu_wait', oppName(S.opp))));
-    if (!S.over) { const sm = document.createElement('small'); sm.textContent = tr('cpu_tap'); rb.append(sm); }
-  } else {
-    rb.disabled = !canRoll(S) || RA.t > 0; rb.innerHTML = '';
-    rb.append(document.createTextNode(S.rollsLeft === 0 ? tr('pick_cell') : !canRoll(S) ? tr('release_one') : tr('roll')));
-    if (S.rollsLeft > 0) { const sm = document.createElement('small'); sm.textContent = '●'.repeat(S.rollsLeft) + '○'.repeat(ROLLS - S.rollsLeft) + ' ' + tr('rolls_left', S.rollsLeft); rb.append(sm); }
-  }
-  const canScore = rolled && UI.sel >= 0 && S.sheets.p[UI.sel] === null;
-  sb.disabled = !canScore; sb.classList.toggle('ready', canScore);
-  sb.textContent = canScore ? tr('score_n', scoreDice(UI.sel, S.dice)) : tr('score_btn');
-  /* mensaje de la bandeja */
-  $('tray-msg').textContent = S.over ? '' : S.rollsLeft === ROLLS && RA.t <= 0 ? (myTurn ? tr('roll_first') : tr('cpu_wait', oppName(S.opp))) : '';
-  $('tray').setAttribute('aria-label', tr('tray_label'));
-}
-
-/* ============================================================ consejo (la estrategia de Olmo) */
-function computeTip() {
-  UI.tip = null;
-  if (!OPT.tips || !S || S.over || S.who !== 'p' || S.rollsLeft === ROLLS || RA.t > 0) return;
-  UI.tip = cpuDecide('olmo', S);
-}
-
-/* ============================================================ acciones del jugador */
-const myTurn = () => !!S && UI.screen === 'play' && !UI.paused && !S.over && S.who === 'p';
-function finishAnim() { if (RA.t > 0) { RA.t = 0; rollDone(); } }
-function playerRoll() {
-  if (!myTurn() || RA.t > 0 || !canRoll(S)) return false;
-  UI.sel = -1; roll(S); flush(); return true;
-}
-function playerHold(i) {
-  if (!myTurn() || RA.t > 0 || !canHold(S)) return false;
-  hold(S, i); sfx.play(S.held[i] ? 'hold' : 'release'); UI.dcur = i; flush(); return true;
-}
-function selectCat(k) {
-  if (!myTurn() || RA.t > 0 || S.rollsLeft === ROLLS || S.sheets.p[k] !== null) return false;
-  UI.sel = k; UI.cur = k; sfx.play('click'); refresh(); return true;
-}
-function commitCat(k) {
-  if (!myTurn() || S.rollsLeft === ROLLS || S.sheets.p[k] !== null) return false;
-  finishAnim(); UI.sel = -1; score(S, k); flush(); return true;
-}
-function tapCat(k) { if (UI.sel === k) commitCat(k); else selectCat(k); }
-function openCats() { const o = []; for (let k = 0; k < NCAT; k++) if (S.sheets.p[k] === null) o.push(k); return o; }
-function moveCur(d) {
-  if (!myTurn()) return;
-  const o = openCats(); if (!o.length) return;
-  let i = o.indexOf(UI.cur);
-  if (i < 0) i = d > 0 ? -1 : 0;
-  UI.cur = o[(i + d + o.length) % o.length]; UI.area = 'sheet';
-  if (UI.sel >= 0 && UI.sel !== UI.cur) UI.sel = -1;
-  refresh();
-}
-function enterCat() {
-  if (!myTurn() || S.rollsLeft === ROLLS || RA.t > 0) return;
-  if (UI.cur < 0 || S.sheets.p[UI.cur] !== null) UI.cur = UI.tip && UI.tip.act === 'score' ? UI.tip.cat : openCats()[0];
-  tapCat(UI.cur);
-}
-
-/* ============================================================ eventos de la partida */
-function say(text, t) { const b = $('bubble'); b.textContent = text; b.classList.add('on'); UI.bubbleT = t || 1.8; }
-function face(e, t) { UI.expr = e; UI.exprT = t || 1.6; }
-function announce(t) { $('live').textContent = t; }
-function flush() {
-  for (const e of S.ev) {
-    if (e.k === 'roll') {
-      RA.t = RA.dur = REDUCED ? 0.3 : 0.6; RA.rolling = e.held.map(h => !h); RA.landed = RA.rolling.map(r => !r); RA.five = e.five; RA.who = e.who; RA.swapT = 0;
-      for (let i = 0; i < NDICE; i++) RA.show[i] = 1 + Math.floor(Math.random() * 6);
-    } else if (e.k === 'score') {
-      sfx.play(e.pts > 0 ? 'score' : 'zero');
-      if (e.bonus) setTimeout(() => sfx.play('bonus'), 220);
-      UI.flashCell = { who: e.who, cat: e.cat };
-      const td = e.who === 'p' ? CELL[e.cat].parentNode : CCELL[e.cat];
-      td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash');
-      if (e.who === 'c') {
-        say(tr('said', catName(e.cat), e.pts) + (e.bonus ? ' · +35' : ''), 2);
-        if (e.bonus || e.cat >= C_FULL && e.cat <= C_FIVE && e.pts > 0 || e.pts >= PAR[e.cat] + 6) face('happy', 1.8); else face('neutral', 0.8);
-        announce(oppName(S.opp) + ' · ' + tr('said', catName(e.cat), e.pts));
-      } else {
-        if (e.bonus) { say(tr('bonus_got'), 1.8); if (S.opp !== 'solo') face('surprised', 1.2); }
-        announce(tr('said', catName(e.cat), e.pts));
-      }
-    } else if (e.k === 'over') onOver(e);
-  }
-  S.ev.length = 0;
-  if (S.who === 'p' && !S.over && S.rollsLeft === ROLLS && CPU.step) { CPU.step = ''; CPU.fast = 1; }
-  persist(); computeTip(); refresh();
-}
-function rollDone() {
-  if (RA.five) { sfx.play('five'); if (S.opp !== 'solo') face('surprised', 1.9); say(tr('five_wow'), 1.9); }
-  announce(tr('dice_now', S.dice.join(', ')));
-  computeTip(); refresh();
-}
-function onOver(e) {
-  if (UI.overDone) return;
-  UI.overDone = true;
-  UI.newRec = BEST > 0 && e.p > BEST; if (e.p > BEST) { BEST = e.p; store('diceporch-best', String(BEST)); }
-  if (S.opp !== 'solo') { const st = STATS[S.opp]; if (e.win > 0) st.w++; else if (e.win < 0) st.l++; else st.d++; store('diceporch-stats', JSON.stringify(STATS)); }
-  if (S.opp !== 'solo') face(e.win < 0 ? 'happy' : 'surprised', 4);
-  UI.endT = 1.3;
-}
-function persist() { if (!S) return; if (S.over) unstore('diceporch-save'); else store('diceporch-save', JSON.stringify(S)); }
-
-/* ============================================================ turno del vecino */
-function cpuTick(dt) {
-  if (!S || S.over || S.who !== 'c') return;
-  const sp = OPT.pace * CPU.fast;
-  CPU.el += dt * sp;            // tiempo del turno, a ritmo normal (incluye las animaciones)
-  if (RA.t > 0) return;
-  CPU.t -= dt * sp;
-  if (CPU.t > 0) return;
-  switch (CPU.step) {
-    case '': CPU.step = 'decide'; CPU.t = 0.3; CPU.el = 0; say(tr('think'), 0.8); break;
-    case 'decide': {
-      const d = CPU.dec = cpuDecide(S.opp, S);
-      if (d.act === 'roll') {
-        const change = S.rollsLeft < ROLLS && d.hold.some((h, i) => h !== S.held[i]);
-        if (change) { setHolds(S, d.hold); sfx.play('hold'); persist(); }
-        CPU.step = 'roll'; CPU.t = change ? 0.22 : 0;
-      } else {
-        UI.cpuPick = d.cat; refresh();
-        CPU.step = 'score'; CPU.t = Math.max(0.55, 2.5 - CPU.el);
-      }
-      break;
-    }
-    case 'roll': roll(S); flush(); CPU.step = 'decide'; CPU.t = 0.25; break;
-    case 'score': {
-      const cat = CPU.dec.cat; UI.cpuPick = -1; CPU.step = ''; CPU.fast = 1; score(S, cat); flush();
-      if (!S.over) { sfx.play('turn'); setTimeout(() => { if (S && S.who === 'p' && !S.over && UI.bubbleT <= 0.3) say(tr('your_turn_b'), 1.2); }, 900); }
-      break;
-    }
-  }
-}
-/* Ejecuta el turno del vecino sin pausas (gancho de pruebas). */
-function skipCpu() {
-  if (!S) return;
-  finishAnim();
-  while (!S.over && S.who === 'c') { UI.cpuPick = -1; apply(S, cpuDecide(S.opp, S)); finishAnim(); flush(); finishAnim(); }
-  CPU.step = ''; CPU.fast = 1; flush();
-}
-
-/* ============================================================ pantallas */
-function show(id) {
-  const ov = $('ov'); ov.hidden = !id;
-  for (const s of ov.querySelectorAll('section')) s.hidden = s.id !== id;
-  ov.classList.toggle('clear', id === 's-title' || id === null);
-  $('game').hidden = UI.screen === 'title';
-  measure();
-  if (id) setTimeout(() => { if ($(id).hidden) return; const b = $(id).querySelector('button.pri:not([hidden]):not(:disabled), button:not([hidden]):not(:disabled)'); if (b && !TOUCH) b.focus({ preventScroll: true }); }, id === 's-end' ? 500 : 0);
-  else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-}
-function applyI18n() {
-  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
-  document.title = tr('doc_title') + ' | Bright Orbit Games';
-  for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
-  $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
-  $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
-  updateToggles(); renderTitle(); renderHelp(); refresh();
-}
-function updateToggles() {
-  for (const id of ['snd-btn', 'pause-sound']) { const b = $(id); b.textContent = sfx.muted ? tr('sound_off') : tr('sound_on'); b.setAttribute('aria-pressed', String(!sfx.muted)); }
-  for (const id of ['tips-btn', 'pause-tips']) { const b = $(id); b.textContent = OPT.tips ? tr('tips_on') : tr('tips_off'); b.setAttribute('aria-pressed', String(OPT.tips)); }
-  $('pace-btn').textContent = tr('pace_' + OPT.pace);
-}
-function renderTitle() {
-  const sv = loadSave();
-  $('go-play').textContent = sv ? tr('continue_r', sv.round + 1) + (sv.opp !== 'solo' ? ' · ' + oppName(sv.opp) : '') : tr('play');
-  $('go-new').hidden = !sv;
-  $('title-meta').textContent = BEST > 0 ? tr('best_is', BEST) : '';
-  const box = $('rivals'); box.textContent = '';
-  for (const o of OPPS) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'rival'; b.dataset.opp = o;
-    b.setAttribute('aria-pressed', String(OPT.opp === o));
-    const cnv = document.createElement('canvas'); cnv.width = 128; cnv.height = 128; cnv.setAttribute('aria-hidden', 'true');
-    const x = cnv.getContext('2d'); drawNeighbor(x, o, 64, 70, 50, OPT.opp === o ? 'happy' : 'neutral', false);
-    const n = document.createElement('b'); n.textContent = oppName(o);
-    const l = document.createElement('small'); l.textContent = tr('lvl_' + o);
-    const w = document.createElement('small'); w.className = 'wld';
-    if (o !== 'solo') { const st = STATS[o]; if (st.w + st.l + st.d > 0) w.textContent = tr('wld', st.w, st.l, st.d); }
-    else if (BEST > 0) w.textContent = '★ ' + BEST;
-    b.append(cnv, n, l, w);
-    b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); OPT.opp = o; store('diceporch-opp', o); renderTitle(); const nb = $('rivals').querySelector(`[data-opp="${o}"]`); if (nb && !TOUCH) nb.focus({ preventScroll: true }); });
-    box.append(b);
-  }
-}
-function renderHelp() {
-  const h = $('help-body'); h.textContent = '';
-  for (const [k, v] of [['h_goal', 'help_goal'], ['h_touch', 'help_touch'], ['h_kb', 'help_kb'], ['h_pad', 'help_pad']]) {
-    const t = document.createElement('h3'); t.textContent = tr(k); const p = document.createElement('p'); p.textContent = tr(v); h.append(t, p);
-  }
-  const t = document.createElement('h3'); t.textContent = tr('h_cats'); h.append(t);
-  const tb = document.createElement('table');
-  const rows = [[[0, 1, 2, 3, 4, 5].map(catName).join(', '), tr('d_up')], [tr('bonus_row'), tr('d_bonus')]];
-  for (let k = 6; k < NCAT; k++) rows.push([catName(k), tr('d' + k)]);
-  for (const [a, b] of rows) { const r = document.createElement('tr'), x = document.createElement('td'), y = document.createElement('td'); x.textContent = a; y.textContent = b; if (a.length > 24) x.style.whiteSpace = 'normal'; r.append(x, y); tb.append(r); }
-  h.append(tb);
-}
-function resetUi() {
-  UI.sel = -1; UI.cur = -1; UI.dcur = 0; UI.area = 'sheet'; UI.tip = null; UI.expr = 'neutral'; UI.exprT = 0; UI.endT = -1; UI.cpuPick = -1;
-  UI.overDone = false; UI.newRec = false; UI.paused = false; RA.t = 0; CPU.step = ''; CPU.t = 0; CPU.fast = 1; UI.bubbleT = 0; $('bubble').classList.remove('on');
-}
-function startGame(opp, seed) {
-  sfx.unlock(); resetUi();
-  S = newGame(OPPS.includes(opp) ? opp : OPT.opp, seed === undefined ? (Math.random() * 4294967296) >>> 0 : seed);
-  UI.screen = 'play'; show(null); persist(); computeTip(); refresh();
-  if (S.opp !== 'solo') face('happy', 1.4);
-}
-function continueGame() {
-  const sv = loadSave(); if (!sv) { startGame(OPT.opp); return; }
-  sfx.unlock(); resetUi(); S = sv; UI.screen = 'play'; show(null); computeTip(); refresh();
-}
-function toTitle() { UI.screen = 'title'; UI.paused = false; resetUi(); renderTitle(); show('s-title'); }
-function togglePause() {
-  if (UI.screen !== 'play' || !S || S.over) return;
-  UI.paused = !UI.paused;
-  show(UI.paused ? 's-pause' : null);
-}
-function showEnd() {
-  if (!S) return;
-  const r = result(S), solo = S.opp === 'solo';
-  UI.screen = 'end';
-  $('end-title').textContent = solo ? tr('end_solo') : r.win > 0 ? tr('end_win') : r.win < 0 ? tr('end_lose', oppName(S.opp)) : tr('end_tie');
-  const box = $('end-scores'); box.textContent = '';
-  const add = (name, pts, win) => { const d = document.createElement('div'); if (win) d.className = 'win'; const b = document.createElement('b'); b.textContent = String(pts); const s = document.createElement('span'); s.textContent = name; d.append(b, s); box.append(d); };
-  add(tr('you'), r.p, !solo && r.win > 0); if (!solo) add(oppName(S.opp), r.c, r.win < 0);
-  $('end-rec').textContent = UI.newRec ? tr('new_record') : BEST > 0 ? tr('best_is', BEST) : '';
-  $('end-again').textContent = solo ? tr('again') : tr('rematch');
-  sfx.play(!solo && r.win > 0 || solo && UI.newRec ? 'win' : 'end');
-  show('s-end');
-}
-
-/* ============================================================ entrada */
-document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); show(b.dataset.go); }));
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('diceporch-lang', LANG); applyI18n(); }));
-for (const id of ['snd-btn', 'pause-sound']) $(id).addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
-for (const id of ['tips-btn', 'pause-tips']) $(id).addEventListener('click', () => { OPT.tips = !OPT.tips; store('diceporch-tips', OPT.tips ? '1' : '0'); computeTip(); updateToggles(); refresh(); sfx.play('click'); });
-$('pace-btn').addEventListener('click', () => { OPT.pace = OPT.pace === 1 ? 2 : 1; store('diceporch-pace', String(OPT.pace)); updateToggles(); sfx.play('click'); });
-$('go-play').addEventListener('click', () => { if (loadSave()) continueGame(); else startGame(OPT.opp); });
-$('go-new').addEventListener('click', () => startGame(OPT.opp));
-$('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
-$('pause-resume').addEventListener('click', togglePause);
-$('pause-menu').addEventListener('click', () => { persist(); toTitle(); });
-$('end-again').addEventListener('click', () => startGame(S ? S.opp : OPT.opp));
-$('end-other').addEventListener('click', toTitle);
-$('roll-btn').addEventListener('click', e => { sfx.unlock(); e.currentTarget.blur(); playerRoll(); });
-$('score-btn').addEventListener('click', e => { sfx.unlock(); e.currentTarget.blur(); if (UI.sel >= 0) commitCat(UI.sel); });
-$('sheet-body').addEventListener('click', e => {
-  const row = e.target.closest('tr[data-cat]'); if (!row) return;
-  sfx.unlock(); UI.input = UI.input === 'pad' ? 'pad' : (TOUCH ? 'touch' : UI.input); UI.area = 'sheet';
-  tapCat(+row.dataset.cat);
-});
-/* Tocar un dado (o su columna en la bandeja) lo guarda o lo suelta. */
-$('tray').addEventListener('pointerdown', e => {
-  sfx.unlock();
-  if (e.pointerType === 'touch') { TOUCH = true; UI.input = 'touch'; }
-  const G = trayGeo(); if (!G || !S) return;
-  if (S.who !== 'p') return;
-  let best = -1, bd = G.gap * 0.56;
-  for (let i = 0; i < NDICE; i++) { const d = Math.abs(e.clientX - slotX(G, i)); if (d < bd) { bd = d; best = i; } }
-  if (best >= 0) playerHold(best);
-});
-/* Durante el turno del vecino, cualquier toque lo acelera ×3. */
-$('game').addEventListener('pointerdown', e => {
-  sfx.unlock();
-  if (e.pointerType === 'touch') { TOUCH = true; UI.input = 'touch'; }
-  if (S && S.who === 'c' && !S.over && !e.target.closest('#pause-btn')) CPU.fast = 3;
-});
-addEventListener('keydown', e => {
-  sfx.unlock();
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === 'KeyM' && !e.repeat) { sfx.setMuted(!sfx.muted); return; }
-  if (UI.screen === 'play') {
-    if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) togglePause(); return; }
-    if (UI.paused) { if (menuKeys(e)) e.preventDefault(); return; }
-    if (!S || S.over) return;
-    UI.input = 'key';
-    if (S.who === 'c') { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); CPU.fast = 3; } return; }
-    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4 }[e.code];
-    if (n !== undefined) { e.preventDefault(); playerHold(n); return; }
-    if (e.code === 'Space' || e.code === 'KeyR') { e.preventDefault(); if (!e.repeat) playerRoll(); return; }
-    if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') { e.preventDefault(); moveCur(-1); return; }
-    if (e.code === 'ArrowDown' || e.code === 'ArrowRight') { e.preventDefault(); moveCur(1); return; }
-    if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (!e.repeat) enterCat(); return; }
-    return;
-  }
-  if (e.code === 'Escape') { const b = document.querySelector('#ov section:not([hidden]) [data-go="s-title"]'); if (b && b.offsetParent) { b.click(); return; } }
-  if (menuKeys(e)) e.preventDefault();
-});
-/* Flechas en los menús: mueven el foco entre los botones visibles. */
-function menuItems() { const sec = Array.from($('ov').querySelectorAll('section')).find(s => !s.hidden); return sec && !$('ov').hidden ? Array.from(sec.querySelectorAll('button')).filter(el => !el.disabled && el.offsetParent !== null) : []; }
-function menuKeys(e) {
-  if ($('ov').hidden) return false;
-  const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; if (!d) return false;
-  const items = menuItems(); if (!items.length) return false;
-  const i = items.indexOf(document.activeElement);
-  (items[(i + d + items.length) % items.length] || items[0]).focus(); return true;
-}
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-function autoPause() { if (UI.screen === 'play' && !UI.paused && S && !S.over) togglePause(); }
-addEventListener('pointerdown', e => { sfx.unlock(); if (e.pointerType === 'touch') { TOUCH = true; UI.input = 'touch'; } else if (UI.input === 'pad') UI.input = 'key'; }, true);
-
-/* Mando: cruceta recorre dados (← →) y casillas (↑ ↓), A elige y confirma, X tira, B vuelve, Start pausa. */
-let padPrev = {};
-function pollPads() {
-  const list = navigator.getGamepads ? Array.from(navigator.getGamepads() || []).filter(p => p && p.connected) : [];
-  if (!list.length) { padPrev = {}; return; }
-  const now = {};
-  for (const pd of list) {
-    const b = i => pd.buttons[i] && pd.buttons[i].pressed, ax = pd.axes[0] || 0, ay = pd.axes[1] || 0;
-    if (b(12) || ay < -0.55) now.up = 1; if (b(13) || ay > 0.55) now.down = 1;
-    if (b(14) || ax < -0.55) now.left = 1; if (b(15) || ax > 0.55) now.right = 1;
-    if (b(0)) now.a = 1; if (b(1)) now.b = 1; if (b(2)) now.x = 1; if (b(9)) now.start = 1;
-  }
-  const edge = k => now[k] && !padPrev[k];
-  padPrev = now;
-  if (!Object.keys(now).length) return;
-  sfx.unlock();
-  if (edge('start') && UI.screen === 'play') { togglePause(); return; }
-  if (!$('ov').hidden) {
-    const items = menuItems(), i = items.indexOf(document.activeElement);
-    if (!items.length) return;
-    if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus();
-    if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
-    if (edge('a')) { if (items.includes(document.activeElement)) document.activeElement.click(); else items[0].click(); }
-    if (edge('b')) { const back = document.querySelector('#ov section:not([hidden]) [data-go="s-title"], #ov section:not([hidden]) #pause-resume'); if (back && back.offsetParent) back.click(); }
-    return;
-  }
-  if (UI.screen !== 'play' || !S || S.over) return;
-  UI.input = 'pad';
-  if (S.who === 'c') { if (edge('a') || edge('x')) CPU.fast = 3; return; }
-  if (edge('left')) { UI.area = 'dice'; UI.dcur = (UI.dcur + NDICE - 1) % NDICE; refresh(); }
-  if (edge('right')) { UI.area = 'dice'; UI.dcur = (UI.dcur + 1) % NDICE; refresh(); }
-  if (edge('up')) moveCur(-1);
-  if (edge('down')) moveCur(1);
-  if (edge('x')) playerRoll();
-  if (edge('a')) { if (UI.area === 'dice') playerHold(UI.dcur); else enterCat(); }
-  if (edge('b') && UI.sel >= 0) { UI.sel = -1; refresh(); }
-}
-
-/* ============================================================ paso */
-function tick(dt) {
-  A.t += dt;
-  if (UI.paused) return;
-  if (RA.t > 0) {
-    const sp = RA.who === 'c' ? OPT.pace * CPU.fast : 1;
-    RA.t -= dt * sp;
-    RA.swapT -= dt; if (RA.swapT <= 0) { RA.swapT = 0.07; for (let i = 0; i < NDICE; i++) RA.show[i] = 1 + Math.floor(Math.random() * 6); }
-    const p = 1 - Math.max(0, RA.t) / RA.dur;
-    for (let i = 0; i < NDICE; i++) if (!RA.landed[i] && p >= 0.8 + i * 0.04) { RA.landed[i] = true; sfx.toc(i); }
-    if (RA.t <= 0) { RA.t = 0; for (let i = 0; i < NDICE; i++) if (!RA.landed[i]) { RA.landed[i] = true; sfx.toc(i); } rollDone(); }
-  }
-  if (UI.exprT > 0) UI.exprT -= dt;
-  if (UI.bubbleT > 0) { UI.bubbleT -= dt; if (UI.bubbleT <= 0) $('bubble').classList.remove('on'); }
-  UI.blink -= dt; if (UI.blink < -3 - Math.random() * 3) UI.blink = 0.12;
-  if (UI.screen === 'play') cpuTick(dt);
-  if (UI.endT > 0) { UI.endT -= dt; if (UI.endT <= 0) showEnd(); }
-}
-
-/* ============================================================ gancho de pruebas */
-let simAcc = 0;
-window.DP = {
-  get state() { return S; },
-  update(dt) {
-    simAcc += dt; let n = 0;
-    while (simAcc >= 1 / 60 - 1e-9 && n++ < 60000) { simAcc -= 1 / 60; tick(1 / 60); }
-  },
-  render,
-  /* reset(seed, rival): partida nueva con esa semilla (rival: tula, bruno, olmo o solo; por defecto el elegido) */
-  reset(seed, opp) { startGame(opp || OPT.opp, seed === undefined ? 1 : seed >>> 0); return S; },
-  roll() { finishAnim(); return playerRoll(); },
-  hold(i) { finishAnim(); return playerHold(i); },
-  score(cat) { const k = typeof cat === 'string' ? CATS.indexOf(cat) : cat; return commitCat(k); },
-  select(cat) { finishAnim(); const k = typeof cat === 'string' ? CATS.indexOf(cat) : cat; return selectCat(k); },
-  setDice(arr) { finishAnim(); if (!S || !setDice(S, arr)) return false; flush(); return true; },
-  cpuDecide(level, st) { return cpuDecide(level, st || S); },
-  advice() { computeTip(); return UI.tip; },
-  skipCpu, finishAnim, ui: UI, stats: STATS, cats: CATS, show: id => show(id), togglePause, toTitle, continueGame,
-  get best() { return BEST; },
-};
-
-/* ============================================================ bucle */
-let last = performance.now(), acc = 0;
-const DT = 1 / 60;
-function frame(now) {
-  requestAnimationFrame(frame);
-  let d = (now - last) / 1000; last = now; if (d > 0.25) d = 0.25; if (d < 0) d = 0;
-  pollPads();
-  acc += d; let n = 0;
-  while (acc >= DT && n < 8) { tick(DT); acc -= DT; n++; }
-  if (n >= 8) acc = 0;
-  render();
-}
-buildSheet(); layout(); applyI18n(); show('s-title');
-requestAnimationFrame(frame);
-</script>
+  </div>
+</footer>
 </body>
 </html>

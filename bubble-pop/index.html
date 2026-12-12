@@ -1,1282 +1,169 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bog-wrapper="1">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0A1F">
+<title>Bubble Pop — Play Free Online | Bright Orbit Games</title>
 <meta name="description" content="Bubble Pop: aim, bounce and match three bubbles of the same color to clear the board in 30 relaxing levels. A free bubble shooter by Bright Orbit Games.">
 <link rel="canonical" href="https://brightorbitgames.com/bubble-pop/">
-<link rel="icon" href="/favicon.svg?v=2">
-<title>Bubble Pop | Bright Orbit Games</title>
-<style>
-  :root { color-scheme: dark; }
-  html, body { margin: 0; height: 100%; background: #0B0A1F; overflow: hidden; }
-  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #F1EEFF; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
-  #safe { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
-          padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: auto; z-index: 5;
-        background: linear-gradient(180deg, rgba(8, 6, 24, .25), rgba(8, 6, 24, .7)); }
-  #ov.dim { background: rgba(8, 6, 24, .6); }
-  #ov[hidden], #ov [hidden] { display: none !important; }
-  .panel { width: min(29rem, 100%); margin: auto; box-sizing: border-box; background: rgba(24, 21, 54, .95);
-           border: 2px solid #3E3876; border-radius: 18px; padding: 1.4rem 1.5rem;
-           box-shadow: 0 24px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .04) inset; text-align: center; touch-action: auto; }
-  .panel.wide { width: min(34rem, 100%); }
-  .logo { font: 900 clamp(2.3rem, 11vw, 3.8rem)/.95 "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; margin: .2rem 0 .8rem; letter-spacing: .01em;
-          filter: drop-shadow(0 3px 0 #6B2A6E) drop-shadow(0 0 22px rgba(255, 122, 182, .35)); }
-  .logo span { display: block; background: linear-gradient(180deg, #FFFFFF 0%, #FFC2E0 55%, #FF7AB6 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .logo span + span { background: linear-gradient(180deg, #FFFFFF 0%, #BFF1FF 55%, #5CC8FF 100%); -webkit-background-clip: text; background-clip: text; }
-  .tag { color: #C4BEE6; margin: 0 0 1.2rem; line-height: 1.45; }
-  h2 { margin: 0 0 1rem; font: 900 1.45rem/1.15 "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; color: #8FE3FF; }
-  .btns { display: grid; gap: .6rem; }
-  .row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
-  button { font: inherit; font-weight: 800; letter-spacing: .03em; font-size: .98rem; cursor: pointer;
-           padding: .78rem 1.2rem; border-radius: 999px; border: 2px solid #4D4790; background: #2A2560; color: #F1EEFF; box-shadow: 0 3px 0 #0A0820; }
-  button:hover { background: #352F75; }
-  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #0A0820; }
-  button.pri { background: #FF7AB6; border-color: #FFB3D6; color: #2A0A1C; }
-  button.pri:hover { background: #FF94C4; }
-  button.ghost { background: transparent; box-shadow: none; }
-  button:disabled { cursor: default; }
-  button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: 1.1rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .42rem .8rem; font-size: .82rem; }
-  .langs button[data-lang][aria-pressed="true"] { background: #8FE3FF; color: #0B2030; border-color: #C8F2FF; }
-  .best { color: #FFD45E; font-weight: 800; margin: 1rem 0 0; min-height: 1.2em; }
-  .foot { color: #7F79A8; font-size: .78rem; margin: .8rem 0 0; }
-  .note { color: #C4BEE6; min-height: 1.2em; margin: .6rem 0 0; line-height: 1.4; }
-  .help { text-align: left; line-height: 1.5; color: #DCD8F2; font-size: .95rem; }
-  .help h3 { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: #FF9CC8; margin: 1rem 0 .3rem; }
-  .help h3:first-child { margin-top: 0; }
-  .help ul { margin: 0; padding-left: 1.1rem; }
-  .help li { margin: .25rem 0; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .4rem 0 .4rem; }
-  .stat { background: rgba(255, 255, 255, .05); border-radius: 12px; padding: .6rem .4rem; }
-  .stat b { display: block; font-size: 1.5rem; color: #FFF6FB; }
-  .stat span { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: #A9A3CF; }
-  .wstars { display: flex; justify-content: center; gap: .5rem; margin: .1rem 0 .7rem; font-size: 3.1rem; line-height: 1; }
-  .wstar { color: #3A3570; }
-  .wstar.on { color: #FFD45E; text-shadow: 0 0 18px rgba(255, 212, 94, .55); animation: starpop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
-  @keyframes starpop { from { transform: scale(0) rotate(-45deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
-  /* mapa */
-  .panel.map { width: min(27rem, 100%); padding: .9rem .8rem 1rem; }
-  .maphead { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0 0 .6rem; }
-  .maphead h2 { margin: 0; font-size: 1.15rem; }
-  .maphead button { padding: .45rem .9rem; font-size: .85rem; }
-  .maphead .cnt { color: #FFD45E; font-weight: 800; min-width: 4.6rem; text-align: right; white-space: nowrap; }
-  .map-scroll { height: min(66vh, 640px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; border-radius: 14px; position: relative;
-                background: radial-gradient(120% 60% at 20% 10%, rgba(120, 60, 170, .35), transparent 60%),
-                            radial-gradient(120% 60% at 80% 90%, rgba(40, 120, 160, .3), transparent 60%), rgba(10, 8, 30, .6); }
-  .map-inner { position: relative; }
-  .map-inner svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .node { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; padding: 0; border-radius: 50%; display: grid; place-items: center;
-          font-size: 1.25rem; letter-spacing: 0; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); border: 2px solid rgba(255, 255, 255, .45);
-          background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .75) 0, var(--c) 42%, var(--d) 100%); box-shadow: 0 3px 0 rgba(0, 0, 0, .5); }
-  .node:hover { background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .9) 0, var(--c) 46%, var(--d) 100%); }
-  .node .st { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); font-size: .9rem; color: #FFD45E; white-space: nowrap; letter-spacing: .06em; text-shadow: none; }
-  .node .st i { font-style: normal; color: #4A447E; }
-  .node:disabled { background: #25224D; color: #6E68A0; border-color: #3A3670; text-shadow: none; box-shadow: none; }
-  .node.cur { animation: pulse 1.5s ease-in-out infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 9px rgba(255, 122, 182, .25), 0 3px 0 rgba(0, 0, 0, .5); } }
-  @media (prefers-reduced-motion: reduce) {
-    .node.cur { animation: none; box-shadow: 0 0 0 5px rgba(255, 122, 182, .35); }
-    .wstar.on { animation: none; }
-  }
-  .corner { position: fixed; top: max(6px, env(safe-area-inset-top)); z-index: 6; display: grid; place-items: center; box-sizing: border-box;
-            width: 44px; height: 44px; border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d12; color: #fff;
-            font: 700 24px/1 system-ui, sans-serif; text-decoration: none; touch-action: manipulation; padding: 0; box-shadow: none; letter-spacing: 0; }
-  .corner[hidden] { display: none; }
-  .corner:hover { background: #252a33; }
-  .corner:active { transform: none; }
-  .corner:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #pause-btn { right: max(6px, env(safe-area-inset-right)); font-size: 16px; }
-</style>
-<style>
-  .arcade-back {
-    position: fixed;
-    top: max(6px, env(safe-area-inset-top));
-    left: max(6px, env(safe-area-inset-left));
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #ffffff45;
-    border-radius: 8px;
-    background: #0a0d12;
-    color: #fff;
-    font: 700 24px/1 system-ui, sans-serif;
-    text-decoration: none;
-    touch-action: manipulation;
-  }
-  .arcade-back:hover { background: #252a33; }
-  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-</style>
-
+<link rel="alternate" hreflang="en" href="https://brightorbitgames.com/bubble-pop/">
+<link rel="alternate" hreflang="es" href="https://brightorbitgames.com/es/revienta-burbujas/">
+<link rel="alternate" hreflang="pt" href="https://brightorbitgames.com/pt/estoura-bolhas/">
+<link rel="alternate" hreflang="x-default" href="https://brightorbitgames.com/bubble-pop/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bright Orbit Games">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Bubble Pop — Play Free Online | Bright Orbit Games">
+<meta property="og:description" content="Bubble Pop: aim, bounce and match three bubbles of the same color to clear the board in 30 relaxing levels. A free bubble shooter by Bright Orbit Games.">
+<meta property="og:url" content="https://brightorbitgames.com/bubble-pop/">
+<meta property="og:image" content="https://brightorbitgames.com/og/bubble-pop.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubble Pop — Play Free Online | Bright Orbit Games">
+<meta name="twitter:description" content="Bubble Pop: aim, bounce and match three bubbles of the same color to clear the board in 30 relaxing levels. A free bubble shooter by Bright Orbit Games.">
+<meta name="twitter:image" content="https://brightorbitgames.com/og/bubble-pop.png">
+<link rel="stylesheet" href="/assets/game-shell.css">
 <link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/assets/game-shell.js"></script>
 <script defer src="/privacy-choices.js"></script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Bubble Pop","alternateName":["Revienta Burbujas","Estoura Bolhas"],"description":"Bubble Pop: aim, bounce and match three bubbles of the same color to clear the board in 30 relaxing levels. A free bubble shooter by Bright Orbit Games.","url":"https://brightorbitgames.com/bubble-pop/","image":"https://brightorbitgames.com/og/bubble-pop.png","inLanguage":["en","es","pt"],"genre":["Puzzle Games","Arcade Games"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"publisher":{"@type":"Organization","name":"Bright Orbit Games","url":"https://brightorbitgames.com"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://brightorbitgames.com/"},{"@type":"ListItem","position":2,"name":"Puzzle Games","item":"https://brightorbitgames.com/puzzle-games/"},{"@type":"ListItem","position":3,"name":"Bubble Pop","item":"https://brightorbitgames.com/bubble-pop/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I play Bubble Pop for free on mobile and desktop?","acceptedAnswer":{"@type":"Answer","text":"Yes. Bubble Pop runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required."}},{"@type":"Question","name":"Does Bubble Pop save my progress?","acceptedAnswer":{"@type":"Answer","text":"Yes, Bubble Pop automatically saves your best scores, unlocked stages, and language preference locally in your browser."}}]}]</script>
 </head>
 <body>
-<a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
-<button class="corner" id="pause-btn" type="button" hidden aria-label="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button>
-<div id="safe" aria-hidden="true"></div>
-<canvas id="c" tabindex="0"></canvas>
-<div id="ov">
-  <section class="panel" id="s-title" data-back="">
-    <div class="logo"><span data-t="title_a"></span><span data-t="title_b"></span></div>
-    <p class="tag" data-t="tagline"></p>
-    <div class="btns">
-      <button class="pri" type="button" id="go-play" data-t="play"></button>
-      <button class="ghost" type="button" data-go="s-help" data-t="how"></button>
+<header class="game-topbar">
+  <div class="topbar-left">
+    <a class="back-btn" href="/" aria-label="Arcade"><span aria-hidden="true">←</span><span class="back-label"> Arcade</span></a>
+    <a class="topbar-cat" href="/puzzle-games/">Puzzles</a>
+    <span class="topbar-title">Bubble Pop</span>
+  </div>
+  <div class="topbar-right">
+    <nav class="lang-switch" aria-label="Language"><span class="lang-pill is-active" aria-current="true">EN</span><a class="lang-pill" href="/es/revienta-burbujas/" hreflang="es" data-set-lang="es">ES</a><a class="lang-pill" href="/pt/estoura-bolhas/" hreflang="pt" data-set-lang="pt">PT</a></nav>
+    <button class="fs-btn" id="fs-btn" type="button" aria-pressed="false" aria-label="Fullscreen">
+      <span aria-hidden="true">⛶</span><span class="fs-label">Fullscreen</span>
+    </button>
+  </div>
+</header>
+
+<section class="stage-wrap" aria-label="Bubble Pop">
+  <div class="stage-frame-box" id="stage-box">
+    <button class="exit-fs-float" id="exit-fs-btn" type="button">✕ Exit Fullscreen</button>
+    <iframe class="game-iframe" id="game-frame" src="/bubble-pop/play.html?lang=en" title="Bubble Pop" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+  </div>
+  <div class="stage-bar">
+    <span class="stage-bar-name">Bubble Pop · Free</span>
+    <div class="stage-bar-actions">
+      <button class="bar-btn" id="share-btn" type="button" data-copied="Link copied!">↗ Share</button>
+      <a class="bar-link" href="#how-to-play">How to Play &amp; More Games ↓</a>
     </div>
-    <div class="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
-      <button type="button" class="snd-btn"></button>
+  </div>
+</section>
+
+<main class="info-wrap" id="how-to-play">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-hidden="true">›</span>
+    <a href="/puzzle-games/">Puzzle Games</a>
+    <span aria-hidden="true">›</span>
+    <span>Bubble Pop</span>
+  </nav>
+
+  <div class="game-header">
+    <div>
+      <h1>Bubble Pop</h1>
+      <div class="meta-pills">
+        <a class="meta-pill is-cat" href="/puzzle-games/">Puzzle Games</a><a class="meta-pill is-cat" href="/arcade-games/">Arcade Games</a>
+        <span class="meta-pill">Players: 1</span>
+        <span class="meta-pill">Free · Instant Browser Play</span>
+        
+        
+      </div>
     </div>
-    <p class="best" id="title-stars"></p>
-    <p class="foot" data-t="foot"></p>
+  </div>
+
+  <p class="lead">Aim, bank shots off walls and match three colored bubbles across 30 relaxing boards.</p>
+
+  <div class="info-grid">
+    <section class="info-card">
+      <h2>How to Play</h2>
+      <ul><li>Aim the launcher using the dotted guide line, including bank shots off the side walls.</li><li>Connect three or more bubbles of the same color to pop them.</li><li>Drop entire clusters by popping the top bubbles holding them up to finish all 30 stages.</li></ul>
+    </section>
+    <section class="info-card">
+      <h2>Controls</h2>
+      <p>Aim with mouse, touch drag, or Left/Right keys and release/click to shoot. Tap bubble to swap colors.</p>
+    </section>
+  </div>
+
+  <section class="faq-section">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h3>Can I play Bubble Pop for free on mobile and desktop?</h3><p>Yes. Bubble Pop runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required.</p></div><div class="faq-item"><h3>Does Bubble Pop save my progress?</h3><p>Yes, Bubble Pop automatically saves your best scores, unlocked stages, and language preference locally in your browser.</p></div>
+    </div>
   </section>
 
-  <section class="panel wide" id="s-help" data-back="s-title" hidden>
-    <h2 data-t="how"></h2>
-    <div class="help" id="help-body"></div>
-    <div class="row"><button class="pri" type="button" data-go="s-title" data-t="back"></button></div>
+  <section class="related-section" aria-labelledby="related-heading">
+    <h2 id="related-heading">More Games Like This</h2>
+    <div class="hall"><a class="cab" href="/block-drop/" data-search="block drop block drop fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle. puzzle arcade">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/block-drop.svg" alt="Block Drop" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Block Drop</h2></div>
+  </div>
+  <div class="panel"><p>Fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/fluff-pile/" data-search="fluff pile fluff pile drop sleepy fluffs into the basket, merge matching pairs and grow the giant final fluff. puzzle arcade">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/fluff-pile.svg" alt="Fluff Pile" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Fluff Pile</h2></div>
+  </div>
+  <div class="panel"><p>Drop sleepy fluffs into the basket, merge matching pairs and grow the giant final fluff.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/mine-hunt/" data-search="mine hunt mine hunt no-guess minesweeper in a cozy night garden: every single board can be solved by pure logic. puzzle board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/mine-hunt.svg" alt="Mine Hunt" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Mine Hunt</h2></div>
+  </div>
+  <div class="panel"><p>No-guess Minesweeper in a cozy night garden: every single board can be solved by pure logic.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/sudoku/" data-search="sudoku sudoku calm, classic 9×9 sudoku in four difficulty levels with unique solutions, notes, undo and logical hints. puzzle math board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/sudoku.svg" alt="Sudoku" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Sudoku</h2></div>
+  </div>
+  <div class="panel"><p>Calm, classic 9×9 Sudoku in four difficulty levels with unique solutions, notes, undo and logical hints.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/mahjong-garden/" data-search="mahjong garden mahjong garden relaxing mahjong solitaire in a sunset garden with 12 layouts and every deal guaranteed winnable. puzzle board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/mahjong-garden.svg" alt="Mahjong Garden" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Mahjong Garden</h2></div>
+  </div>
+  <div class="panel"><p>Relaxing Mahjong Solitaire in a sunset garden with 12 layouts and every deal guaranteed winnable.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/word-burrow/" style="--lamp:#7fe3f2;--shell:#5b4232;--ink:#231811" data-search="word burrow word burrow guess the hidden 5-letter word in six tries—daily puzzle plus unlimited practice in en, es &amp; pt. puzzle daily">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/word-burrow.svg" alt="Word Burrow" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-daily">Daily Puzzle</span></div>
+    <div class="marquee"><h2>Word Burrow</h2></div>
+  </div>
+  <div class="panel"><p>Guess the hidden 5-letter word in six tries—daily puzzle plus unlimited practice in EN, ES &amp; PT.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a></div>
   </section>
+</main>
 
-  <section class="panel map" id="s-map" data-back="s-title" hidden>
-    <div class="maphead">
-      <button class="ghost" type="button" data-go="s-title" data-t="back"></button>
-      <h2 data-t="map_title"></h2>
-      <span class="cnt" id="map-stars"></span>
+<footer class="site-footer">
+  <div class="footer-cats"><a href="/puzzle-games/">Puzzle Games</a><a href="/card-games/">Card Games</a><a href="/board-games/">Board Games</a><a href="/math-games/">Math Games</a><a href="/arcade-games/">Arcade Games</a><a href="/sports-games/">Sports &amp; Racing</a><a href="/2-player-games/">2 Player Games</a><a href="/daily-games/">Daily Games</a></div>
+  <div class="footer-legal">
+    <span>© 2026 Bright Orbit Games</span>
+    <div class="footer-links">
+      <a href="/website-privacy.html">Privacy policy</a>
+      <button type="button" data-analytics-preferences hidden>Privacy choices</button>
     </div>
-    <div class="map-scroll" id="map-scroll"><div class="map-inner" id="map-inner"></div></div>
-  </section>
-
-  <section class="panel" id="s-pause" data-back="resume" hidden>
-    <h2 data-t="pause"></h2>
-    <div class="btns">
-      <button class="pri" type="button" id="p-resume" data-t="resume"></button>
-      <button type="button" id="p-retry" data-t="retry"></button>
-      <button type="button" id="p-map" data-t="map"></button>
-    </div>
-    <div class="langs"><button type="button" class="snd-btn"></button></div>
-  </section>
-
-  <section class="panel" id="s-win" data-back="map" hidden>
-    <h2 data-t="win"></h2>
-    <div class="wstars" id="win-stars" aria-hidden="true"><span class="wstar">&#9733;</span><span class="wstar">&#9733;</span><span class="wstar">&#9733;</span></div>
-    <div class="stats">
-      <div class="stat"><b id="win-score">0</b><span data-t="score"></span></div>
-      <div class="stat"><b id="win-best">0</b><span data-t="best"></span></div>
-    </div>
-    <p class="note" id="win-note" role="status"></p>
-    <div class="row">
-      <button type="button" id="w-map" data-t="map"></button>
-      <button type="button" id="w-retry" data-t="retry"></button>
-      <button class="pri" type="button" id="w-next" data-t="next"></button>
-    </div>
-  </section>
-
-  <section class="panel" id="s-lose" data-back="map" hidden>
-    <h2 data-t="lose"></h2>
-    <p class="tag" data-t="lose_tip"></p>
-    <div class="row">
-      <button type="button" id="l-map" data-t="map"></button>
-      <button class="pri" type="button" id="l-retry" data-t="retry"></button>
-    </div>
-  </section>
-</div>
-
-<script id="bp-core">
-'use strict';
-/* ============================================================ núcleo (sin DOM: lo usa también el bot en Node) */
-const COLS = 11, ROWS = 20, NCELL = ROWS * COLS;
-const D = 40, R = 20, ROWH = D * Math.sqrt(3) / 2;
-const FW = 440, FH = 760, CEIL0 = 14, LX = 220, LY = 704, DEATH_ROW = 17;
-const SPEED = 1400, STEP = 4, HIT = 0.8 * D;
-const AMIN = Math.PI * 10 / 180, AMAX = Math.PI * 170 / 180;
-const LEVELS = 30, NCOLORS = 6, BOMB_R = 2 * D + 1;
-/* Umbrales de puntos para 2 y 3 estrellas, calibrados con el bot (ver README). */
-const STAR_T = [[1230,1950],[1480,2350],[990,1570],[1260,1990],[1220,1930],[1480,2340],[1270,2010],[1170,1850],[2380,3770],[1590,2510],[1890,2990],[1910,3030],[1630,2570],[2660,4210],[2330,3690],[3230,5120],[1490,2360],[1790,2830],[2520,3990],[5350,8460],[2690,4250],[3580,5660],[1950,3090],[2160,3420],[1620,2570],[5540,8770],[2280,3610],[5870,9300],[2470,3910],[2170,3430]];
-
-const rowOf = i => (i / COLS) | 0, colOf = i => i % COLS;
-const cellOk = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < ((r & 1) ? COLS - 1 : COLS);
-const cellX = i => R + colOf(i) * D + ((rowOf(i) & 1) ? R : 0);
-const cellY = (i, drop) => CEIL0 + drop * ROWH + R + rowOf(i) * ROWH;
-const VALID = new Uint8Array(NCELL), NB = [];
-for (let i = 0; i < NCELL; i++) {
-  const r = rowOf(i), c = colOf(i), o = r & 1, l = [];
-  VALID[i] = cellOk(r, c) ? 1 : 0;
-  if (VALID[i]) for (const [a, b] of [[r, c - 1], [r, c + 1], [r - 1, c - 1 + o], [r - 1, c + o], [r + 1, c - 1 + o], [r + 1, c + o]]) if (cellOk(a, b)) l.push(a * COLS + b);
-  NB.push(l);
-}
-function mulberry32(a) {
-  return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-}
-/* guide: 2 = trayectoria completa + burbuja fantasma, 1 = trayectoria completa, 0 = hasta el primer rebote */
-function levelParams(n) {
-  if (n <= 3) return { colors: 3, rows: 5, N: 8, guide: 2 };
-  if (n <= 10) return { colors: 4, rows: 6, N: 7, guide: 1 };
-  if (n <= 20) return { colors: 5, rows: 7, N: 6, guide: 0 };
-  return n <= 25 ? { colors: 5, rows: 8, N: 5, guide: 0 } : { colors: 6, rows: 9, N: 5, guide: 0 };
-}
-/* Formas del tablero (máscaras). La fila 0 siempre está completa; lo que quede suelto se quita. */
-const SHAPES = [
-  () => true,                                                         // completo
-  (r, c, rows, x) => Math.abs(x - 220) <= 232 - r * 20,               // embudo
-  (r, c, rows, x) => r < 2 || ((x / 80) | 0) % 2 === 0,               // columnas
-  (r, c, rows, x) => r < rows - 3 || Math.abs(x - 220) > 70,          // arco
-  (r, c, rows, x) => r < 2 || Math.abs(x - 220) < 70 + r * 6 || Math.abs(x - 220) > 170, // tridente
-  (r, c, rows, x) => r < rows - 2 || (c + (r >> 1)) % 3 !== 0,        // flecos
-];
-let GEN_SIZE = n => n <= 3 ? [2, 4] : n <= 10 ? [2, 3] : n <= 20 ? [1, 3] : [1, 2];
-function genLevel(n) {
-  const P = levelParams(n), rnd = mulberry32(9137 + n * 7919), g = new Int8Array(NCELL);
-  const shape = SHAPES[n <= 2 ? 0 : n === 3 ? 1 : n % SHAPES.length];
-  const cells = [];
-  for (let r = 0; r < P.rows; r++) for (let c = 0; c < COLS; c++) {
-    if (!cellOk(r, c)) continue; const i = r * COLS + c;
-    if (r === 0 || shape(r, c, P.rows, cellX(i))) cells.push(i);
-  }
-  const mask = new Uint8Array(NCELL); for (const i of cells) mask[i] = 1;
-  for (let k = cells.length - 1; k > 0; k--) { const j = (rnd() * (k + 1)) | 0; const t = cells[k]; cells[k] = cells[j]; cells[j] = t; }
-  /* Racimos de color que favorecen combos. Un racimo no toca otro del mismo color,
-     así los grupos tienen el tamaño elegido y no se forman manchas enormes. */
-  const [smin, smax] = GEN_SIZE(n);
-  const touches = (q, col, grp) => NB[q].some(z => g[z] === col && !grp.includes(z));
-  for (const st of cells) {
-    if (g[st]) continue;
-    const used = new Set(NB[st].map(z => g[z]).filter(Boolean)), free = [];
-    for (let k = 1; k <= P.colors; k++) if (!used.has(k)) free.push(k);
-    const col = free.length ? free[(rnd() * free.length) | 0] : 1 + ((rnd() * P.colors) | 0);
-    const size = smin + ((rnd() * (smax - smin + 1)) | 0), grp = [st];
-    g[st] = col;
-    for (let tries = 0; grp.length < size && tries < 20; tries++) {
-      const from = grp[(rnd() * grp.length) | 0], nb = NB[from].filter(q => mask[q] && !g[q] && !touches(q, col, grp));
-      if (!nb.length) continue;
-      const q = nb[(rnd() * nb.length) | 0]; g[q] = col; grp.push(q);
-    }
-  }
-  /* que estén todos los colores del nivel */
-  for (let col = 1; col <= P.colors; col++) {
-    let has = false; for (let i = 0; i < NCELL; i++) if (g[i] === col) { has = true; break; }
-    if (!has) { const i = cells[(rnd() * cells.length) | 0]; g[i] = col; for (const q of NB[i]) if (mask[q]) { g[q] = col; break; } }
-  }
-  const fl = []; floaters(g, fl); for (const i of fl) g[i] = 0;
-  return g;
-}
-const QB = new Int16Array(NCELL), VB = new Uint8Array(NCELL);
-function groupOf(g, start, out) {
-  const col = g[start]; VB.fill(0); let h = 0, t = 0; QB[t++] = start; VB[start] = 1;
-  while (h < t) { const i = QB[h++]; for (const q of NB[i]) if (!VB[q] && g[q] === col) { VB[q] = 1; QB[t++] = q; } }
-  if (out) for (let k = 0; k < t; k++) out.push(QB[k]);
-  return t;
-}
-/* Burbujas sin conexión con el techo (búsqueda en anchura desde la fila 0). */
-function floaters(g, out) {
-  VB.fill(0); let h = 0, t = 0;
-  for (let c = 0; c < COLS; c++) if (g[c]) { VB[c] = 1; QB[t++] = c; }
-  while (h < t) { const i = QB[h++]; for (const q of NB[i]) if (!VB[q] && g[q]) { VB[q] = 1; QB[t++] = q; } }
-  let k = 0; for (let i = 0; i < NCELL; i++) if (g[i] && !VB[i]) { if (out) out.push(i); k++; }
-  return k;
-}
-function lowestRow(g) { for (let i = NCELL - 1; i >= 0; i--) if (g[i]) return rowOf(i); return -1; }
-function colorMask(g) { let m = 0; for (let i = 0; i < NCELL; i++) if (g[i]) m |= 1 << g[i]; return m; }
-function boardEmpty(g) { for (let i = 0; i < NCELL; i++) if (g[i]) return false; return true; }
-function roll(S) {
-  const m = colorMask(S.grid), l = [];
-  for (let k = 1; k <= NCOLORS; k++) if (m & (1 << k)) l.push(k);
-  if (!l.length) return 1 + ((S.rng() * S.P.colors) | 0);
-  return l[(S.rng() * l.length) | 0];
-}
-function fixQueue(S) {
-  const m = colorMask(S.grid); if (!m) return;
-  if (!(m & (1 << S.cur))) S.cur = roll(S);
-  if (!(m & (1 << S.next))) S.next = roll(S);
-}
-function newState(n, seed) {
-  const P = levelParams(n);
-  const S = { level: n, P, grid: genLevel(n), drop: 0, miss: 0, shots: 0, score: 0, combo: 0, bomb: 0, rainbow: 0,
-    status: 'play', rng: mulberry32((seed >>> 0) || 1), cur: 1, next: 1, total: 0 };
-  for (let i = 0; i < NCELL; i++) if (S.grid[i]) S.total++;
-  S.cur = roll(S); S.next = roll(S);
-  return S;
-}
-function swapQueue(S) { const t = S.cur; S.cur = S.next; S.next = t; }
-const clampA = a => Math.min(AMAX, Math.max(AMIN, a));
-/* Vuelo de la burbuja en pasos de 4 px. La guía y el disparo real usan esta misma función. */
-function trace(S, a) {
-  a = clampA(a);
-  const g = S.grid, top = CEIL0 + S.drop * ROWH, lr = lowestRow(g), lowY = lr < 0 ? -1e9 : top + R + lr * ROWH, H2 = HIT * HIT;
-  let x = LX, y = LY, dx = Math.cos(a), dy = -Math.sin(a), hit = -1;
-  const pts = [x, y];
-  for (let k = 0; k < 3000; k++) {
-    x += dx * STEP; y += dy * STEP;
-    if (x < R) { const o = (R - x) / Math.abs(dx); pts.push(R, y - dy * o); x = 2 * R - x; dx = -dx; }
-    else if (x > FW - R) { const o = (x - (FW - R)) / Math.abs(dx); pts.push(FW - R, y - dy * o); x = 2 * (FW - R) - x; dx = -dx; }
-    if (y - R <= top) break;
-    if (y <= lowY + HIT) {
-      const rr = Math.round((y - top - R) / ROWH); let bd = H2;
-      for (let r = rr - 1; r <= rr + 1; r++) {
-        if (r < 0 || r >= ROWS) continue;
-        const cc = Math.round((x - R - ((r & 1) ? R : 0)) / D);
-        for (let c = cc - 1; c <= cc + 1; c++) {
-          if (!cellOk(r, c)) continue; const i = r * COLS + c; if (!g[i]) continue;
-          const ex = cellX(i) - x, ey = top + R + r * ROWH - y, d2 = ex * ex + ey * ey;
-          if (d2 < bd) { bd = d2; hit = i; }
-        }
-      }
-      if (hit >= 0) break;
-    }
-  }
-  pts.push(x, y);
-  return { pts, cell: pickCell(S, x, y, hit), hit, x, y };
-}
-/* Celda vacía vecina más cercana al centro de la burbuja en movimiento. */
-function pickCell(S, x, y, hit) {
-  const g = S.grid, top = CEIL0 + S.drop * ROWH, maxR = DEATH_ROW - S.drop;
-  let best = -1, bd = Infinity;
-  const test = i => {
-    if (g[i] || !VALID[i] || rowOf(i) > maxR) return;
-    const ex = cellX(i) - x, ey = top + R + rowOf(i) * ROWH - y, d = ex * ex + ey * ey;
-    if (d < bd) { bd = d; best = i; }
-  };
-  if (hit >= 0) for (const q of NB[hit]) test(q); else for (let c = 0; c < COLS; c++) test(c);
-  if (best < 0) for (let i = 0; i < NCELL; i++) if (VALID[i] && !g[i] && (rowOf(i) === 0 || NB[i].some(q => g[q]))) test(i);
-  return best;
-}
-function rainbowColor(g, cell, fallback) {
-  let best = 0, bs = 0;
-  for (const q of NB[cell]) if (g[q]) { const s = groupOf(g, q, null); if (s > bs) { bs = s; best = g[q]; } }
-  return best || fallback;
-}
-const TMP = [], TMP2 = [];
-/* Coloca, revienta y deja caer. popped/fallen reciben pares [celda, color]. */
-function applyShot(g, cell, color, kind, popped, fallen) {
-  if (kind === 'bomb') {
-    const x0 = cellX(cell), r0 = rowOf(cell);
-    for (let i = 0; i < NCELL; i++) {
-      if (!g[i] || Math.abs(rowOf(i) - r0) > 2) continue;
-      const ex = cellX(i) - x0, ey = (rowOf(i) - r0) * ROWH;
-      if (ex * ex + ey * ey <= BOMB_R * BOMB_R) { popped.push(i, g[i]); g[i] = 0; }
-    }
-  } else {
-    g[cell] = color; TMP.length = 0;
-    if (groupOf(g, cell, TMP) >= 3) for (const i of TMP) { popped.push(i, g[i]); g[i] = 0; }
-  }
-  if (popped.length) { TMP2.length = 0; floaters(g, TMP2); for (const i of TMP2) { fallen.push(i, g[i]); g[i] = 0; } }
-}
-function fallPoints(nf) { let p = 0; for (let k = 1; k <= nf; k++) p += Math.min(640, 20 * Math.pow(2, k - 1)); return p; }
-function fire(S, a, kind) {
-  if (S.status !== 'play') return null;
-  kind = kind || '';
-  if ((kind === 'bomb' && !S.bomb) || (kind === 'rainbow' && !S.rainbow)) kind = '';
-  const t = trace(S, a), g = S.grid, cell = t.cell;
-  if (cell < 0 || g[cell]) throw new Error('BP: celda ocupada');
-  const color = kind === 'bomb' ? 0 : kind === 'rainbow' ? rainbowColor(g, cell, S.cur) : S.cur;
-  const ev = { trace: t, cell, kind, color, popped: [], fallen: [], points: 0, bonus: 0, dropped: false, gained: '', drop0: S.drop, combo: 0 };
-  applyShot(g, cell, color, kind, ev.popped, ev.fallen);
-  const np = ev.popped.length / 2, nf = ev.fallen.length / 2;
-  S.shots++;
-  if (np > 0) S.combo++; else { S.combo = 0; S.miss++; }
-  ev.combo = S.combo;
-  const mult = S.combo >= 3 ? 2 : S.combo === 2 ? 1.5 : 1;
-  ev.points = Math.round((np * 10 + fallPoints(nf)) * mult);
-  S.score += ev.points;
-  if (kind !== 'bomb' && np + nf >= 6 && !S.bomb) { S.bomb = 1; ev.gained += 'b'; }
-  if (np > 0 && S.combo % 3 === 0 && !S.rainbow) { S.rainbow = 1; ev.gained += 'r'; }
-  if (kind === 'bomb') S.bomb = 0; else if (kind === 'rainbow') S.rainbow = 0; else { S.cur = S.next; S.next = roll(S); }
-  if (boardEmpty(g)) { S.status = 'win'; ev.bonus = 100 * (S.P.N - S.miss); S.score += ev.bonus; return ev; }
-  if (S.miss >= S.P.N) { S.miss = 0; S.drop++; ev.dropped = true; }
-  fixQueue(S);
-  if (lowestRow(g) + S.drop >= DEATH_ROW) S.status = 'lose';
-  return ev;
-}
-function starsFor(n, score) { const t = STAR_T[n - 1]; return 1 + (score >= t[0] ? 1 : 0) + (score >= t[1] ? 1 : 0); }
-
-/* ============================================================ bot de dificultad */
-const BOT_G = new Int8Array(NCELL), BOT_P = [], BOT_F = [];
-function botEval(S, a, kind) {
-  const t = trace(S, a); if (t.cell < 0) return null;
-  BOT_G.set(S.grid);
-  const color = kind === 'bomb' ? 0 : kind === 'rainbow' ? rainbowColor(BOT_G, t.cell, S.cur) : S.cur;
-  BOT_P.length = 0; BOT_F.length = 0;
-  applyShot(BOT_G, t.cell, color, kind, BOT_P, BOT_F);
-  const removed = (BOT_P.length + BOT_F.length) / 2;
-  let v;
-  if (removed) v = removed * 100;
-  else { let same = 0; for (const q of NB[t.cell]) if (S.grid[q] === color) same++; v = same * 10 - rowOf(t.cell); }
-  if (kind) v -= 300;
-  return { a, kind, cell: t.cell, v, removed };
-}
-/* Prueba 60 ángulos (y los especiales si los tiene) y elige el que más revienta.
-   Con probabilidad `noise` juega al azar una de las 5 mejores. */
-function botChoose(S, rnd, noise) {
-  const opts = [], seen = new Set(), kinds = [''];
-  if (S.bomb) kinds.push('bomb');
-  if (S.rainbow) kinds.push('rainbow');
-  for (const k of kinds) for (let i = 0; i < 60; i++) {
-    const o = botEval(S, AMIN + (AMAX - AMIN) * i / 59, k);
-    if (!o || seen.has(k + o.cell)) continue;
-    seen.add(k + o.cell); opts.push(o);
-  }
-  opts.sort((p, q) => q.v - p.v);
-  if (noise && rnd() < noise) return opts[(rnd() * Math.min(5, opts.length)) | 0];
-  return opts[0];
-}
-function boardOk(g) {
-  if (floaters(g, null)) return false;
-  for (let i = 0; i < NCELL; i++) if (g[i] && !VALID[i]) return false;
-  return true;
-}
-function botPlay(n, seed, noise) {
-  const S = newState(n, seed), rnd = mulberry32((seed ^ 0x5bd1e995) >>> 0);
-  let bad = 0;
-  while (S.status === 'play' && S.shots < 400) {
-    const o = botChoose(S, rnd, noise);
-    fire(S, o.a, o.kind);
-    if (!boardOk(S.grid)) bad++;
-  }
-  return { win: S.status === 'win', shots: S.shots, score: S.score, drops: S.drop, bad, total: S.total };
-}
-</script>
-
-<script>
-'use strict';
-/* ============================================================ utilidades */
-const $ = id => document.getElementById(id);
-function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-
-/* ============================================================ textos */
-const STR = {
-  es: {
-    doc_title: 'Revienta Burbujas', title_a: 'Revienta', title_b: 'Burbujas',
-    tagline: 'Junta 3 burbujas del mismo color para reventarlas y vacía el tablero.',
-    play: 'Jugar', how: 'Cómo jugar', back: 'Volver', sound_on: 'Sonido: sí', sound_off: 'Sonido: no',
-    total_stars: '★ {0} / 90', map_title: 'Elige un nivel', level: 'Nivel {0}',
-    node_aria: 'Nivel {0}: {1} de 3 estrellas', node_locked: 'Nivel {0}: bloqueado',
-    pause: 'Pausa', resume: 'Seguir', retry: 'Reintentar', map: 'Mapa', next: 'Siguiente',
-    win: '¡Nivel superado!', lose: '¡Llegaron a la línea!', lose_tip: 'Las burbujas cruzaron la línea de abajo. ¡Inténtalo otra vez!',
-    score: 'Puntos', best: 'Récord', new_best: '¡Nuevo récord!', all_done: '¡Completaste los 30 niveles!', test_run: 'Partida de prueba: no se guarda.',
-    hint1: 'Apunta y lanza: junta 3 del mismo color', got_bomb: '¡Bomba!', got_rainbow: '¡Arcoíris!',
-    pause_btn: 'Pausa', back_arcade: 'Volver a Bright Orbit Games', canvas_aria: 'Revienta Burbujas: lanzador de burbujas',
-    foot: 'Un juego de Bright Orbit Games',
-    help: [
-      ['Objetivo', ['Lanza burbujas hacia arriba. Junta 3 o más del mismo color para reventarlas; las que quedan colgando caen.',
-        'Vacía el tablero antes de que las burbujas crucen la línea de abajo. Cada disparo que no revienta nada apaga una luz de la nave; sin luces, el techo baja.']],
-      ['Controles', ['Ratón: apunta y haz clic para lanzar. Clic derecho o rueda: cambiar burbuja.',
-        'Táctil: arrastra para apuntar y suelta para lanzar. Toca la burbuja de reserva para cambiarla.',
-        'Teclado: ← → apuntar (Shift: más rápido) · Espacio lanzar · X cambiar · B bomba · R arcoíris · P pausa · M sonido.',
-        'Mando: stick apuntar · A lanzar · X cambiar · LB bomba · RB arcoíris · Start pausa.']],
-      ['Especiales', ['Bomba: revienta todo lo que tiene alrededor. Se gana con un disparo que suelta muchas burbujas.',
-        'Arcoíris: toma el color del grupo que toca. Se gana acertando varios disparos seguidos.']],
-    ],
-  },
-  en: {
-    doc_title: 'Bubble Pop', title_a: 'Bubble', title_b: 'Pop',
-    tagline: 'Match 3 bubbles of the same color to pop them and clear the board.',
-    play: 'Play', how: 'How to play', back: 'Back', sound_on: 'Sound: on', sound_off: 'Sound: off',
-    total_stars: '★ {0} / 90', map_title: 'Choose a level', level: 'Level {0}',
-    node_aria: 'Level {0}: {1} of 3 stars', node_locked: 'Level {0}: locked',
-    pause: 'Paused', resume: 'Resume', retry: 'Retry', map: 'Map', next: 'Next',
-    win: 'Level clear!', lose: 'They reached the line!', lose_tip: 'The bubbles crossed the bottom line. Give it another go!',
-    score: 'Score', best: 'Best', new_best: 'New best!', all_done: 'You finished all 30 levels!', test_run: 'Test run: progress is not saved.',
-    hint1: 'Aim and shoot: match 3 of the same color', got_bomb: 'Bomb!', got_rainbow: 'Rainbow!',
-    pause_btn: 'Pause', back_arcade: 'Back to Bright Orbit Games', canvas_aria: 'Bubble Pop: bubble shooter',
-    foot: 'A Bright Orbit Games game',
-    help: [
-      ['Goal', ['Shoot bubbles upward. Match 3 or more of the same color to pop them; anything left hanging falls.',
-        'Clear the board before the bubbles cross the bottom line. Every shot that pops nothing turns off a light on the ship; when the lights run out, the ceiling drops.']],
-      ['Controls', ['Mouse: aim and click to shoot. Right-click or wheel: swap bubble.',
-        'Touch: drag to aim and release to shoot. Tap the spare bubble to swap it.',
-        'Keyboard: ← → aim (Shift: faster) · Space shoot · X swap · B bomb · R rainbow · P pause · M sound.',
-        'Gamepad: stick aim · A shoot · X swap · LB bomb · RB rainbow · Start pause.']],
-      ['Specials', ['Bomb: pops everything around it. Earned with a shot that drops lots of bubbles.',
-        'Rainbow: takes the color of the group it touches. Earned by hitting several shots in a row.']],
-    ],
-  },
-  pt: {
-    doc_title: 'Estoura Bolhas', title_a: 'Estoura', title_b: 'Bolhas',
-    tagline: 'Junte 3 bolhas da mesma cor para estourá-las e limpe o tabuleiro.',
-    play: 'Jogar', how: 'Como jogar', back: 'Voltar', sound_on: 'Som: ligado', sound_off: 'Som: desligado',
-    total_stars: '★ {0} / 90', map_title: 'Escolha um nível', level: 'Nível {0}',
-    node_aria: 'Nível {0}: {1} de 3 estrelas', node_locked: 'Nível {0}: bloqueado',
-    pause: 'Pausa', resume: 'Continuar', retry: 'Tentar de novo', map: 'Mapa', next: 'Próximo',
-    win: 'Nível concluído!', lose: 'Chegaram à linha!', lose_tip: 'As bolhas cruzaram a linha de baixo. Tente outra vez!',
-    score: 'Pontos', best: 'Recorde', new_best: 'Novo recorde!', all_done: 'Você completou os 30 níveis!', test_run: 'Partida de teste: o progresso não é salvo.',
-    hint1: 'Mire e lance: junte 3 da mesma cor', got_bomb: 'Bomba!', got_rainbow: 'Arco-íris!',
-    pause_btn: 'Pausar', back_arcade: 'Voltar para Bright Orbit Games', canvas_aria: 'Estoura Bolhas: lançador de bolhas',
-    foot: 'Um jogo da Bright Orbit Games',
-    help: [
-      ['Objetivo', ['Lance bolhas para cima. Junte 3 ou mais da mesma cor para estourá-las; as que ficam soltas caem.',
-        'Limpe o tabuleiro antes que as bolhas cruzem a linha de baixo. Cada lançamento que não estoura nada apaga uma luz da nave; sem luzes, o teto desce.']],
-      ['Controles', ['Mouse: mire e clique para lançar. Botão direito ou roda: trocar bolha.',
-        'Toque: arraste para mirar e solte para lançar. Toque na bolha reserva para trocá-la.',
-        'Teclado: ← → mirar (Shift: mais rápido) · Espaço lançar · X trocar · B bomba · R arco-íris · P pausa · M som.',
-        'Controle: analógico mira · A lança · X troca · LB bomba · RB arco-íris · Start pausa.']],
-      ['Especiais', ['Bomba: estoura tudo o que está em volta. Você ganha com um lançamento que derruba muitas bolhas.',
-        'Arco-íris: pega a cor do grupo que toca. Você ganha acertando vários lançamentos seguidos.']],
-    ],
-  },
-};
-const LANGS = ['es', 'en', 'pt'];
-/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
-   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
-   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
-   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
-const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
-const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
-const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
-function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('bubblepop-lang'); if (LANGS.includes(saved)) return saved;
-  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-  if (TZ_ES.test(tz)) return 'es';
-  if (TZ_PT.test(tz)) return 'pt';
-  if (TZ_EN.test(tz)) return 'en';
-  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
-  return 'en';
-}
-let LANG = detectLang();
-function tr(k, ...a) {
-  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
-  if (typeof s === 'string') a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
-  return s;
-}
-const fmt = n => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : 'es-ES');
-
-/* ============================================================ sonido (suave: senoidales y triangulares, volumen general bajo) */
-const PENTA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349];
-const sfx = {
-  ctx: null, out: null, nbuf: null, muted: store('bubblepop-mute') === '1',
-  unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try {
-      this.ctx = new AC();
-      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : 0.25; this.out.connect(this.ctx.destination);
-      const len = this.ctx.sampleRate >> 1; this.nbuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    } catch (e) { this.ctx = null; }
-  },
-  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('bubblepop-mute', m ? '1' : '0'); updateSoundBtns(); },
-  tone(f, d, type, v, f2, at) {
-    const c = this.ctx; if (!c || this.muted) return; const t = c.currentTime + (at || 0);
-    const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v || 0.2, t + Math.min(0.015, d * 0.3));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.03);
-  },
-  noise(d, v, f, at) {
-    const c = this.ctx; if (!c || this.muted || !this.nbuf) return; const t = c.currentTime + (at || 0);
-    const s = c.createBufferSource(); s.buffer = this.nbuf; const fl = c.createBiquadFilter(); fl.type = 'lowpass';
-    fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(Math.max(80, f * 0.2), t + d);
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    s.connect(fl); fl.connect(g); g.connect(this.out); s.start(t, Math.random() * 0.2); s.stop(t + d + 0.05);
-  },
-  play(n, a) {
-    if (!this.ctx || this.muted) return;
-    switch (n) {
-      case 'shot': this.noise(0.13, 0.12, 1800); this.tone(520, 0.11, 'sine', 0.1, 300); break;
-      case 'bounce': this.tone(1700, 0.03, 'triangle', 0.08); break;
-      case 'place': this.tone(340, 0.11, 'sine', 0.3, 210); break;
-      case 'pops': for (let k = 0; k < Math.min(a, 12); k++) { const f = PENTA[k]; this.tone(f, 0.12, 'sine', 0.2, f * 1.35, k * 0.035); } break;
-      case 'fall': { const n2 = Math.min(a, 8), t0 = 0.08; for (let k = 0; k < n2; k++) this.tone(PENTA[Math.max(0, 9 - k)], 0.14, 'triangle', 0.13, null, t0 + k * 0.05); break; }
-      case 'ceil': this.tone(120, 0.42, 'sine', 0.45, 58); this.noise(0.22, 0.08, 380); break;
-      case 'gain': [784, 988, 1319].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.15, null, 0.15 + i * 0.07)); break;
-      case 'swap': this.tone(480, 0.07, 'sine', 0.15, 720); break;
-      case 'arm': this.tone(660, 0.1, 'triangle', 0.14, 990); break;
-      case 'bomb': this.tone(160, 0.45, 'sine', 0.45, 50); this.noise(0.35, 0.16, 900); break;
-      case 'start': [523, 659, 784].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.16, null, i * 0.09)); break;
-      case 'win': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i === 3 ? 0.5 : 0.18, 'sine', 0.22, null, i * 0.12)); break;
-      case 'lose': [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.18, null, i * 0.18)); break;
-      case 'star': this.tone(880 * Math.pow(1.26, a), 0.28, 'sine', 0.18); this.tone(1760 * Math.pow(1.26, a), 0.2, 'triangle', 0.05); break;
-    }
-  },
-};
-
-/* ============================================================ guardado */
-const SAVE = { stars: new Array(LEVELS).fill(0), best: new Array(LEVELS).fill(0) };
-function loadSave() {
-  for (const [k, arr, max] of [['bubblepop-stars', SAVE.stars, 3], ['bubblepop-best', SAVE.best, 1e9]]) {
-    try { const v = JSON.parse(store(k) || 'null'); if (Array.isArray(v)) for (let i = 0; i < LEVELS; i++) arr[i] = clamp(Math.floor(+v[i] || 0), 0, max); } catch (e) { /* datos dañados */ }
-  }
-}
-loadSave();
-function saveProgress() { store('bubblepop-stars', JSON.stringify(SAVE.stars)); store('bubblepop-best', JSON.stringify(SAVE.best)); }
-const unlocked = n => n === 1 || SAVE.stars[n - 2] > 0;
-const totalStars = () => SAVE.stars.reduce((a, b) => a + b, 0);
-function highestUnlocked() { let n = 1; while (n < LEVELS && unlocked(n + 1)) n++; return n; }
-
-/* ============================================================ estado de la partida */
-const HUD = 52;
-const NX = 136, NY = 738, BX = 306, RX = 356, SY = 738;   // reserva y huecos de especiales
-const G = { screen: 'title', S: null, level: 1, test: false, aim: Math.PI / 2, flight: null, view: null, vDrop: 0, dropWait: 0,
-  armed: '', paused: false, endT: 0, input: 'mouse', drag: null, time: 0, guideKey: '', guide: null, wheelT: 0 };
-const pool = (n, f) => Array.from({ length: n }, f);
-const RINGS = pool(48, () => ({ on: false, x: 0, y: 0, t: 0, c: 0, big: false }));
-const DROPS = pool(260, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, t: 0, c: 0 }));
-const FALLS = pool(160, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, c: 0, w: 0 }));
-const PEND = pool(160, () => ({ on: false, x: 0, y: 0, c: 0, t: 0 }));
-const POPS = pool(10, () => ({ on: false, x: 0, y: 0, t: 0, text: '', col: '' }));
-function grab(p) { for (const o of p) if (!o.on) { o.on = true; return o; } return null; }
-function clearFx() { for (const p of [RINGS, DROPS, FALLS, PEND, POPS]) for (const o of p) o.on = false; }
-
-function startLevel(n, test) {
-  n = clamp(n | 0, 1, LEVELS);
-  G.level = n; G.test = !!test;
-  G.S = newState(n, (Math.random() * 2147483647) | 0);
-  G.flight = null; G.view = null; G.vDrop = 0; G.dropWait = 0; G.armed = ''; G.endT = 0; G.aim = Math.PI / 2; G.drag = null; G.guideKey = '';
-  G.paused = false; clearFx();
-  setScreen('play'); show(null);
-  sfx.play('start');
-}
-function canShoot() { return G.screen === 'play' && !G.paused && G.S && G.S.status === 'play' && !G.flight && $('ov').hidden; }
-function shoot() {
-  if (!canShoot()) return;
-  const S = G.S, kind = G.armed, color = kind === 'bomb' ? 8 : kind === 'rainbow' ? 7 : S.cur;
-  G.view = S.grid.slice();
-  const ev = fire(S, G.aim, kind);
-  G.armed = '';
-  if (!ev) { G.view = null; return; }
-  const p = ev.trace.pts, cum = [0];
-  for (let k = 2; k < p.length; k += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]));
-  G.flight = { pts: p, cum, d: 0, seg: 0, color, ev };
-  sfx.play('shot');
-}
-function swap() {
-  if (G.screen !== 'play' || G.paused || !G.S || G.S.status !== 'play') return;
-  if (G.armed) { G.armed = ''; }
-  swapQueue(G.S); sfx.play('swap');
-}
-function arm(kind) {
-  if (G.screen !== 'play' || G.paused || !G.S || G.S.status !== 'play') return;
-  if (G.armed === kind) { G.armed = ''; sfx.play('swap'); return; }
-  if (!G.S[kind]) return;
-  G.armed = kind; sfx.play('arm');
-}
-function popup(x, y, text, col) {
-  let o = grab(POPS); if (!o) { o = POPS[0]; }
-  o.on = true; o.x = x; o.y = y; o.t = 0; o.text = text; o.col = col || '#FFF';
-}
-function land() {
-  const f = G.flight, ev = f.ev, S = G.S, drop = ev.drop0;
-  G.flight = null; G.view = null;
-  const np = ev.popped.length / 2, nf = ev.fallen.length / 2;
-  const lx = cellX(ev.cell), ly = cellY(ev.cell, drop);
-  if (ev.kind === 'bomb') { const r = grab(RINGS); if (r) { r.x = lx; r.y = ly; r.t = 0; r.c = 8; r.big = true; } sfx.play('bomb'); }
-  const stag = np > 14 ? 0.02 : 0.035;
-  for (let k = 0; k < np; k++) {
-    const i = ev.popped[2 * k], p = grab(PEND); if (!p) break;
-    p.x = cellX(i); p.y = cellY(i, drop); p.c = ev.popped[2 * k + 1]; p.t = (ev.kind === 'bomb' ? 0 : k * stag);
-  }
-  const fd = np * stag + 0.06;
-  for (let k = 0; k < nf; k++) {
-    const i = ev.fallen[2 * k], o = grab(FALLS); if (!o) break;
-    o.x = cellX(i); o.y = cellY(i, drop); o.c = ev.fallen[2 * k + 1];
-    o.vx = (Math.random() - 0.5) * 140; o.vy = -40 - Math.random() * 90; o.rot = 0; o.vr = (Math.random() - 0.5) * 9; o.w = fd;
-  }
-  if (np) { sfx.play('pops', np); if (nf) sfx.play('fall', nf); } else if (ev.kind !== 'bomb') sfx.play('place');
-  if (ev.points) popup(lx, ly, '+' + fmt(ev.points), ev.combo >= 2 ? '#FFD45E' : '#FFFFFF');
-  if (ev.gained.includes('b')) { popup(BX, SY - 46, tr('got_bomb'), '#FFB070'); sfx.play('gain'); }
-  if (ev.gained.includes('r')) { popup(RX, SY - 70, tr('got_rainbow'), '#9FE7FF'); sfx.play('gain'); }
-  if (ev.dropped) { G.dropWait = np * stag + 0.25; setTimeout(() => { if (G.S === S) sfx.play('ceil'); }, G.dropWait * 1000); }
-  if (S.status === 'win') { if (ev.bonus) popup(LX, LY - 90, '+' + fmt(ev.bonus), '#9FE7FF'); G.endT = 1.3; }
-  else if (S.status === 'lose') G.endT = 1.1;
-}
-
-/* ============================================================ simulación (60 Hz fijos) */
-const KEYS = new Set();
-const PAD = { ax: 0, dpad: 0 };
-function update(dt) {
-  G.time += dt;
-  if (G.screen !== 'play' || !G.S) return;
-  const S = G.S;
-  /* apuntar con teclado y mando */
-  let turn = 0;
-  if (KEYS.has('ArrowLeft') || KEYS.has('KeyA')) turn += 1;
-  if (KEYS.has('ArrowRight') || KEYS.has('KeyD')) turn -= 1;
-  const fast = KEYS.has('ShiftLeft') || KEYS.has('ShiftRight');
-  if (turn) G.aim = clampA(G.aim + turn * (fast ? 2.6 : 0.9) * dt);
-  if (PAD.ax) G.aim = clampA(G.aim - PAD.ax * 1.8 * dt);
-  if (PAD.dpad) G.aim = clampA(G.aim + PAD.dpad * 0.9 * dt);
-  /* vuelo */
-  const f = G.flight;
-  if (f) {
-    f.d += SPEED * dt;
-    const n = f.cum.length - 1;
-    while (f.seg < n - 1 && f.d >= f.cum[f.seg + 1]) { f.seg++; sfx.play('bounce'); }
-    if (f.d >= f.cum[n]) land();
-  }
-  /* techo */
-  if (G.dropWait > 0) G.dropWait -= dt;
-  else if (G.vDrop < S.drop) G.vDrop = Math.min(S.drop, G.vDrop + dt * 3.2);
-  /* efectos */
-  for (const p of PEND) if (p.on && (p.t -= dt) <= 0) {
-    p.on = false;
-    const r = grab(RINGS); if (r) { r.x = p.x; r.y = p.y; r.t = 0; r.c = p.c; r.big = false; }
-    const nd = RM ? 2 : 4 + ((Math.random() * 3) | 0);
-    for (let k = 0; k < nd; k++) { const o = grab(DROPS); if (!o) break; const a = Math.random() * Math.PI * 2, v = 70 + Math.random() * 110;
-      o.x = p.x; o.y = p.y; o.vx = Math.cos(a) * v; o.vy = Math.sin(a) * v - 40; o.t = 0; o.c = p.c; }
-  }
-  for (const o of RINGS) if (o.on && (o.t += dt) > (o.big ? 0.5 : 0.32)) o.on = false;
-  for (const o of DROPS) if (o.on) { o.t += dt; o.x += o.vx * dt; o.y += o.vy * dt; o.vy += 600 * dt; if (o.t > 0.5) o.on = false; }
-  for (const o of FALLS) if (o.on) {
-    if (o.w > 0) { o.w -= dt; continue; }
-    o.x += o.vx * dt; o.y += o.vy * dt; o.vy += 1500 * dt; o.rot += o.vr * dt;
-    if (o.x < R || o.x > FW - R) o.vx = -o.vx;
-    if (o.y > FH + 30) o.on = false;
-  }
-  for (const o of POPS) if (o.on && (o.t += dt) > 1) o.on = false;
-  /* fin */
-  if (G.endT > 0 && !G.flight && (G.endT -= dt) <= 0) finish();
-}
-
-/* ============================================================ dibujo */
-const cv = $('c'), ctx = cv.getContext('2d');
-const L = { vw: 1, vh: 1, s: 1, ox: 0, oy: 0, dpr: 1 };
-const COL = [null, '#FF5C86', '#FFC93C', '#3FA6FF', '#45D07A', '#A77BFF', '#FF8A3D'];
-const SPR = [], BG = document.createElement('canvas');
-function shade(hex, k) {
-  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; }
-  return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
-}
-function symbolPath(c, k) {
-  c.beginPath();
-  switch (k) {
-    case 1: c.moveTo(0, 8); c.bezierCurveTo(-13, -1, -7, -13, 0, -5); c.bezierCurveTo(7, -13, 13, -1, 0, 8); break;          // corazón
-    case 2: for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i & 1 ? 4.2 : 10; c.lineTo(Math.cos(a) * r, Math.sin(a) * r + 0.5); } break; // estrella
-    case 3: c.moveTo(0, -10); c.bezierCurveTo(4, -4, 8, 0, 8, 3.5); c.arc(0, 3.5, 8, 0, Math.PI); c.bezierCurveTo(-8, 0, -4, -4, 0, -10); break; // gota
-    case 4: c.moveTo(-8, 8); c.quadraticCurveTo(-9, -8, 8, -8); c.quadraticCurveTo(9, 8, -8, 8); break;                    // hoja
-    case 5: c.arc(0, 0, 9, 0, Math.PI * 2); c.moveTo(13, -3); c.arc(4.5, -3, 8.5, 0, Math.PI * 2, true); break;            // luna
-    case 6: c.moveTo(0, -10); c.lineTo(7.5, 0); c.lineTo(0, 10); c.lineTo(-7.5, 0); break;                                // rombo
-  }
-  c.closePath();
-}
-function drawSymbol(c, k) {
-  c.save();
-  if (k === 5) { c.beginPath(); c.arc(0, 0, 9, 0, Math.PI * 2); c.clip(); }
-  symbolPath(c, k);
-  c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = 'rgba(30,10,40,.35)'; c.lineWidth = 1.6;
-  if (k === 5) { c.fill('evenodd'); } else { c.stroke(); c.fill(); }
-  if (k === 4) { c.beginPath(); c.moveTo(-6, 6); c.lineTo(5, -5); c.strokeStyle = 'rgba(40,120,70,.7)'; c.lineWidth = 1.4; c.stroke(); }
-  c.restore();
-}
-function makeSprite(k) {
-  const px = Math.max(8, Math.ceil(D * L.s * L.dpr)), cvs = document.createElement('canvas'); cvs.width = cvs.height = px;
-  const c = cvs.getContext('2d'), sc = px / D; c.scale(sc, sc); c.translate(R, R);
-  const r = R - 0.8;
-  if (k <= 6) {
-    const base = COL[k], gr = c.createRadialGradient(-7, -8, 1, 0, 0, r);
-    gr.addColorStop(0, shade(base, 0.6)); gr.addColorStop(0.5, base); gr.addColorStop(1, shade(base, -0.42));
-    c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
-  } else if (k === 7) {   // arcoíris
-    for (let i = 0; i < 6; i++) { c.fillStyle = COL[i + 1]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i * Math.PI / 3 - Math.PI / 2, (i + 1) * Math.PI / 3 - Math.PI / 2 + 0.02); c.fill(); }
-    const gr = c.createRadialGradient(-6, -7, 1, 0, 0, r); gr.addColorStop(0, 'rgba(255,255,255,.65)'); gr.addColorStop(0.55, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.35)');
-    c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
-  } else {                // bomba
-    const gr = c.createRadialGradient(-7, -8, 1, 0, 0, r); gr.addColorStop(0, '#8A8FB0'); gr.addColorStop(0.5, '#3A3D58'); gr.addColorStop(1, '#14152A');
-    c.fillStyle = gr; c.beginPath(); c.arc(0, 1, r - 2, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#C9A27A'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(3, -15); c.quadraticCurveTo(7, -20, 12, -18); c.stroke();
-    c.fillStyle = '#FFB43A'; c.beginPath(); c.arc(12.5, -17.5, 3.2, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#FFF4C2'; c.beginPath(); c.arc(12.5, -17.5, 1.5, 0, Math.PI * 2); c.fill();
-  }
-  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 0, r - 0.6, 0, Math.PI * 2); c.stroke();
-  if (k <= 6) drawSymbol(c, k);
-  else if (k === 7) { c.save(); c.scale(0.9, 0.9); symbolPath(c, 2); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1.5; c.stroke(); c.fill(); c.restore(); }
-  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(-8, -10, 5, 3, -0.6, 0, Math.PI * 2); c.fill();
-  return cvs;
-}
-function buildSprites() { for (let k = 1; k <= 8; k++) SPR[k] = makeSprite(k); }
-function buildBg() {
-  BG.width = cv.width; BG.height = cv.height;
-  const c = BG.getContext('2d'), w = BG.width, h = BG.height, m = Math.max(w, h);
-  c.fillStyle = '#0B0A1F'; c.fillRect(0, 0, w, h);
-  for (const [x, y, r, col] of [[0.18, 0.22, 0.65, 'rgba(110,50,160,.38)'], [0.85, 0.72, 0.6, 'rgba(30,110,150,.3)'], [0.62, 0.08, 0.45, 'rgba(160,50,120,.22)'], [0.3, 0.95, 0.5, 'rgba(60,40,140,.3)']]) {
-    const g = c.createRadialGradient(x * w, y * h, 0, x * w, y * h, r * m); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-  }
-  const rnd = mulberry32(77);
-  for (let i = 0; i < 160; i++) { c.fillStyle = 'rgba(255,255,255,' + (0.2 + rnd() * 0.6).toFixed(2) + ')'; const s = (rnd() < 0.85 ? 1 : 2) * L.dpr; c.fillRect(rnd() * w, rnd() * h, s, s); }
-}
-function layout() {
-  const vw = Math.max(1, innerWidth), vh = Math.max(1, innerHeight), dpr = Math.min(2, window.devicePixelRatio || 1);
-  L.vw = vw; L.vh = vh; L.dpr = dpr;
-  cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
-  const cs = getComputedStyle($('safe')), st = parseFloat(cs.paddingTop) || 0, sb = parseFloat(cs.paddingBottom) || 0, sl = parseFloat(cs.paddingLeft) || 0, sr = parseFloat(cs.paddingRight) || 0;
-  const aw = Math.max(100, vw - sl - sr - 8), ah = Math.max(100, vh - st - sb - 8);
-  L.s = Math.min(aw / FW, ah / (FH + HUD));
-  L.ox = sl + 4 + (aw - FW * L.s) / 2; L.oy = st + 4 + (ah - (FH + HUD) * L.s) / 2;
-  buildSprites(); buildBg();
-}
-function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-const spr = (k, x, y, sz) => { sz = sz || D; ctx.drawImage(SPR[k], x - sz / 2, y - sz / 2, sz, sz); };
-const DECO = pool(9, (_, i) => ({ x: (i * 0.137 + 0.05) % 1, y: (i * 0.29) % 1, s: 0.6 + (i % 4) * 0.25, k: 1 + (i % 6), v: 0.012 + (i % 3) * 0.006 }));
-function render() {
-  const d = L.dpr, s = L.s;
-  if (!cv.width || !cv.height) return;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (BG.width && BG.height) ctx.drawImage(BG, 0, 0); else { ctx.fillStyle = '#0B0A1F'; ctx.fillRect(0, 0, cv.width, cv.height); }
-  if (G.screen !== 'play' || !G.S) {
-    ctx.globalAlpha = 0.35;
-    for (const b of DECO) {
-      const y = ((b.y - G.time * b.v) % 1 + 1) % 1, sz = D * s * d * b.s * 1.4;
-      ctx.drawImage(SPR[b.k], b.x * cv.width - sz / 2, y * (cv.height + sz * 2) - sz, sz, sz);
-    }
-    ctx.globalAlpha = 1;
-    return;
-  }
-  const S = G.S;
-  ctx.setTransform(d * s, 0, 0, d * s, d * L.ox, d * (L.oy + HUD * s));
-  /* panel del campo */
-  rrect(ctx, 0, 0, FW, FH, 16); ctx.fillStyle = 'rgba(10,8,32,.62)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.save(); rrect(ctx, 0, 0, FW, FH, 16); ctx.clip();
-  /* techo */
-  const top = CEIL0 + G.vDrop * ROWH;
-  const cg = ctx.createLinearGradient(0, 0, 0, top); cg.addColorStop(0, '#2B2760'); cg.addColorStop(1, '#4B4596');
-  ctx.fillStyle = cg; ctx.fillRect(0, 0, FW, top);
-  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, top - 3, FW, 2);
-  ctx.fillStyle = 'rgba(255,255,255,.08)'; for (let x = 18; x < FW; x += 40) ctx.fillRect(x, top - 10, 4, 4);
-  /* línea de peligro */
-  const lr = lowestRow(S.grid), danger = lr >= 0 && lr + S.drop >= DEATH_ROW - 3 && S.status !== 'win';
-  const lineY = cellY(DEATH_ROW * COLS, 0) - R * 0.55;
-  ctx.setLineDash([10, 8]); ctx.lineWidth = 2;
-  ctx.strokeStyle = danger ? 'rgba(255,110,130,' + (0.55 + 0.35 * Math.sin(G.time * 7)).toFixed(2) + ')' : 'rgba(255,255,255,.22)';
-  ctx.beginPath(); ctx.moveTo(8, lineY); ctx.lineTo(FW - 8, lineY); ctx.stroke(); ctx.setLineDash([]);
-  /* burbujas */
-  const g = G.view || S.grid;
-  if (S.status === 'lose' && !G.flight) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(G.time * 6);
-  for (let i = 0; i < NCELL; i++) { const c = g[i]; if (c) spr(c, cellX(i), top + R + rowOf(i) * ROWH); }
-  ctx.globalAlpha = 1;
-  for (const p of PEND) if (p.on) spr(p.c, p.x, p.y);
-  /* guía de puntería */
-  if (canShoot() && (G.input !== 'touch' || G.drag)) drawGuide(S, top);
-  /* efectos */
-  for (const o of FALLS) if (o.on) {
-    const a = clamp((FH - 10 - o.y) / 120, 0, 1); if (a <= 0) continue;
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(o.x, o.y); ctx.rotate(o.rot); spr(o.c, 0, 0); ctx.restore();
-  }
-  for (const o of RINGS) if (o.on) {
-    const k = o.t / (o.big ? 0.5 : 0.32), rr = (o.big ? 30 : 16) + k * (o.big ? 80 : 22);
-    ctx.globalAlpha = 1 - k; ctx.strokeStyle = o.c <= 6 ? shade(COL[o.c], 0.4) : '#FFD9A0'; ctx.lineWidth = o.big ? 5 : 3;
-    ctx.beginPath(); ctx.arc(o.x, o.y, rr, 0, Math.PI * 2); ctx.stroke();
-  }
-  for (const o of DROPS) if (o.on) { ctx.globalAlpha = 1 - o.t / 0.5; ctx.fillStyle = shade(COL[o.c] || '#FFFFFF', 0.3); ctx.beginPath(); ctx.arc(o.x, o.y, 3.2, 0, Math.PI * 2); ctx.fill(); }
-  ctx.globalAlpha = 1;
-  /* burbuja en vuelo */
-  const f = G.flight;
-  if (f) {
-    const n = f.cum.length - 1; let sg = Math.min(f.seg, n - 1); const dd = Math.min(f.d, f.cum[n]);
-    while (sg < n - 1 && dd > f.cum[sg + 1]) sg++;
-    const L0 = f.cum[sg], L1 = f.cum[sg + 1], t = L1 > L0 ? (dd - L0) / (L1 - L0) : 1, p = f.pts;
-    spr(f.color, p[sg * 2] + (p[sg * 2 + 2] - p[sg * 2]) * t, p[sg * 2 + 1] + (p[sg * 2 + 3] - p[sg * 2 + 1]) * t);
-  }
-  drawLauncher(S);
-  if (S.level === 1 && S.shots < 2 && S.status === 'play') {
-    ctx.globalAlpha = 0.6 + 0.3 * Math.sin(G.time * 3);
-    ctx.fillStyle = '#FFFFFF'; ctx.font = '600 17px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(tr('hint1'), LX, LY - 62); ctx.globalAlpha = 1;
-  }
-  for (const o of POPS) if (o.on) {
-    ctx.globalAlpha = Math.min(1, (1 - o.t) * 2.5); ctx.fillStyle = o.col; ctx.font = '800 20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,8,30,.75)'; ctx.strokeText(o.text, o.x, o.y - o.t * 34); ctx.fillText(o.text, o.x, o.y - o.t * 34);
-  }
-  ctx.globalAlpha = 1;
-  ctx.restore();
-  /* marcador */
-  ctx.fillStyle = '#F1EEFF'; ctx.font = '800 20px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  ctx.fillText(tr('level', S.level), 118, -HUD / 2);
-  ctx.fillStyle = '#FFD45E'; ctx.fillText(fmt(S.score), 322, -HUD / 2);
-}
-function drawGuide(S, top) {
-  const key = G.aim.toFixed(4) + '|' + S.shots + '|' + S.drop;
-  if (key !== G.guideKey) { G.guideKey = key; G.guide = trace(S, G.aim); }
-  const t = G.guide, p = t.pts, full = S.P.guide >= 1;
-  const last = full ? p.length / 2 - 1 : Math.min(p.length / 2 - 1, 1);
-  const gap = 17, ph = (G.time * 60) % gap;
-  let acc = ph;
-  ctx.fillStyle = '#FFFFFF';
-  let total = 0; for (let k = 0; k < last; k++) total += Math.hypot(p[k * 2 + 2] - p[k * 2], p[k * 2 + 3] - p[k * 2 + 1]);
-  let run = 0;
-  for (let k = 0; k < last; k++) {
-    const x0 = p[k * 2], y0 = p[k * 2 + 1], x1 = p[k * 2 + 2], y1 = p[k * 2 + 3], len = Math.hypot(x1 - x0, y1 - y0);
-    while (acc <= len) {
-      const u = acc / len, fade = full ? 1 : 1 - (run + acc) / (total + 1) * 0.6;
-      if (run + acc > 26) { ctx.globalAlpha = 0.75 * fade; ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 3, 0, Math.PI * 2); ctx.fill(); }
-      acc += gap;
-    }
-    acc -= len; run += len;
-  }
-  ctx.globalAlpha = 1;
-  if (S.P.guide === 2 && t.cell >= 0) {
-    ctx.globalAlpha = 0.38; spr(G.armed === 'bomb' ? 8 : G.armed === 'rainbow' ? 7 : S.cur, cellX(t.cell), top + R + rowOf(t.cell) * ROWH);
-    ctx.globalAlpha = 0.8; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.arc(cellX(t.cell), top + R + rowOf(t.cell) * ROWH, R - 1, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
-  }
-}
-function drawLauncher(S) {
-  /* cañón */
-  ctx.save(); ctx.translate(LX, LY); ctx.rotate(-G.aim);
-  const bg = ctx.createLinearGradient(0, -9, 0, 9); bg.addColorStop(0, '#B9C2F0'); bg.addColorStop(0.5, '#6E78B8'); bg.addColorStop(1, '#3A4078');
-  ctx.fillStyle = bg; rrect(ctx, 6, -9, 42, 18, 6); ctx.fill();
-  ctx.fillStyle = '#FF7AB6'; ctx.fillRect(40, -9, 5, 18);
-  ctx.restore();
-  /* nave */
-  ctx.save(); ctx.translate(LX, LY + 27);
-  ctx.fillStyle = '#2B2D63'; ctx.beginPath(); ctx.moveTo(-70, 10); ctx.lineTo(-44, -6); ctx.lineTo(44, -6); ctx.lineTo(70, 10); ctx.lineTo(50, 14); ctx.lineTo(-50, 14); ctx.closePath(); ctx.fill();
-  const hg = ctx.createLinearGradient(0, -18, 0, 18); hg.addColorStop(0, '#6F6AC8'); hg.addColorStop(1, '#2C2866');
-  ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(0, 0, 56, 17, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
-  /* luces: disparos que quedan antes de que baje el techo */
-  const N = S.P.N, lit = N - S.miss, gap = 11, x0 = -(N - 1) * gap / 2, warn = lit <= 1 && S.status === 'play';
-  for (let k = 0; k < N; k++) {
-    const on = k < lit;
-    ctx.fillStyle = on ? (warn ? 'rgba(255,120,140,' + (0.65 + 0.35 * Math.sin(G.time * 8)).toFixed(2) + ')' : '#9FF0FF') : 'rgba(20,18,50,.9)';
-    ctx.beginPath(); ctx.arc(x0 + k * gap, 8, 3.2, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-  /* burbuja cargada */
-  const curK = G.armed === 'bomb' ? 8 : G.armed === 'rainbow' ? 7 : S.cur;
-  if (S.status === 'play') {
-    if (G.armed) { ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.4 * Math.sin(G.time * 6)).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(LX, LY, R + 5, 0, Math.PI * 2); ctx.stroke(); }
-    if (!G.flight || true) spr(curK, LX, LY);
-  }
-  /* reserva (tocar para cambiar) */
-  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(NX, NY, 22, Math.PI * 1.15, Math.PI * 2.6); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); const ax = NX + Math.cos(Math.PI * 2.6) * 22, ay = NY + Math.sin(Math.PI * 2.6) * 22;
-  ctx.moveTo(ax - 6, ay - 1); ctx.lineTo(ax + 3, ay - 6); ctx.lineTo(ax + 2, ay + 4); ctx.fill();
-  if (S.status === 'play') spr(S.next, NX, NY, 32);
-  /* especiales */
-  for (const [kind, x, k] of [['bomb', BX, 8], ['rainbow', RX, 7]]) {
-    const has = S[kind];
-    ctx.strokeStyle = G.armed === kind ? '#FFFFFF' : 'rgba(255,255,255,.22)'; ctx.lineWidth = 2; ctx.setLineDash(has ? [] : [4, 4]);
-    ctx.beginPath(); ctx.arc(x, SY, 19, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.globalAlpha = has ? (G.armed === kind ? 0.45 : 1) : 0.16; spr(k, x, SY, 30); ctx.globalAlpha = 1;
-  }
-}
-
-/* ============================================================ pantallas */
-function setScreen(s) {
-  G.screen = s;
-  $('pause-btn').hidden = s !== 'play';
-}
-function show(id) {
-  const ov = $('ov'); ov.hidden = !id;
-  $('pause-btn').hidden = G.screen !== 'play' || !!id;
-  for (const sct of ov.querySelectorAll('section')) sct.hidden = sct.id !== id;
-  ov.classList.toggle('dim', G.screen === 'play');
-  if (id) setTimeout(() => {
-    if (G.input === 'touch') return;
-    const b = id === 's-map' ? document.querySelector('.node.cur') : $(id).querySelector('button.pri:not([hidden]):not(:disabled)') || $(id).querySelector('button:not([hidden]):not(:disabled)');
-    if (b) b.focus({ preventScroll: true });
-  }, 0);
-  else cv.focus({ preventScroll: true });
-}
-const ovIs = id => !$('ov').hidden && !$(id).hidden;
-function curSection() { if ($('ov').hidden) return null; for (const s of $('ov').querySelectorAll('section')) if (!s.hidden) return s; return null; }
-function applyI18n() {
-  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
-  document.title = tr('doc_title') + ' | Bright Orbit Games';
-  for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
-  $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
-  $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
-  cv.setAttribute('aria-label', tr('canvas_aria'));
-  updateSoundBtns(); renderHelp(); renderTitle();
-  if (ovIs('s-map')) buildMap();
-}
-function updateSoundBtns() { for (const b of document.querySelectorAll('.snd-btn')) { b.textContent = sfx.muted ? tr('sound_off') : tr('sound_on'); b.setAttribute('aria-pressed', String(!sfx.muted)); } }
-function renderTitle() { const t = totalStars(); $('title-stars').textContent = t > 0 ? tr('total_stars', t) : ''; }
-function renderHelp() {
-  const box = $('help-body'); box.innerHTML = '';
-  for (const [h, items] of tr('help')) {
-    const h3 = document.createElement('h3'); h3.textContent = h; box.appendChild(h3);
-    const ul = document.createElement('ul');
-    for (const t of items) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
-    box.appendChild(ul);
-  }
-}
-const CHAPTER = n => n <= 3 ? 3 : n <= 10 ? 4 : n <= 20 ? 5 : 1;
-const MAP_GAP = 88;
-function buildMap() {
-  const inner = $('map-inner'), H = LEVELS * MAP_GAP + 40; inner.innerHTML = ''; inner.style.height = H + 'px';
-  const pos = n => ({ x: 50 + 30 * Math.sin((n - 1) * 0.8), y: H - 52 - (n - 1) * MAP_GAP });
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 100 ' + H); svg.setAttribute('preserveAspectRatio', 'none');
-  const cur = highestUnlocked();
-  for (const [from, to, col] of [[1, cur, 'rgba(255,170,215,.6)'], [cur, LEVELS, 'rgba(255,255,255,.14)']]) {
-    if (from >= to) continue;
-    const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'), pts = [];
-    for (let n = from; n <= to; n++) { const p = pos(n); pts.push(p.x + ',' + p.y); }
-    pl.setAttribute('points', pts.join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', col);
-    pl.setAttribute('stroke-width', '6'); pl.setAttribute('stroke-dasharray', '2 12'); pl.setAttribute('stroke-linecap', 'round');
-    pl.setAttribute('vector-effect', 'non-scaling-stroke'); svg.appendChild(pl);
-  }
-  inner.appendChild(svg);
-  for (let n = 1; n <= LEVELS; n++) {
-    const p = pos(n), b = document.createElement('button'), open = unlocked(n), st = SAVE.stars[n - 1];
-    b.type = 'button'; b.className = 'node' + (n === cur ? ' cur' : ''); b.dataset.lv = n;
-    b.style.left = p.x + '%'; b.style.top = p.y + 'px';
-    b.style.setProperty('--c', COL[CHAPTER(n)]); b.style.setProperty('--d', shade(COL[CHAPTER(n)], -0.55));
-    b.disabled = !open;
-    const num = document.createElement('b'); num.textContent = open ? n : '·'; b.appendChild(num);
-    if (open) {
-      const s = document.createElement('span'); s.className = 'st';
-      s.innerHTML = '★'.repeat(st) + '<i>' + '★'.repeat(3 - st) + '</i>';
-      b.appendChild(s);
-    }
-    b.setAttribute('aria-label', open ? tr('node_aria', n, st) : tr('node_locked', n));
-    b.addEventListener('click', () => { sfx.unlock(); startLevel(n, false); });
-    inner.appendChild(b);
-  }
-  $('map-stars').textContent = tr('total_stars', totalStars());
-}
-function openMap() {
-  G.paused = false; setScreen('map'); G.S = null; clearFx();
-  buildMap(); show('s-map');
-  const sc = $('map-scroll'), n = highestUnlocked(), H = LEVELS * MAP_GAP + 40;
-  sc.scrollTop = Math.max(0, H - 52 - (n - 1) * MAP_GAP - sc.clientHeight / 2);
-}
-function openTitle() { G.paused = false; setScreen('title'); G.S = null; clearFx(); renderTitle(); show('s-title'); }
-function pause() { if (G.screen !== 'play' || G.paused || !G.S || G.S.status !== 'play') return; G.paused = true; KEYS.clear(); show('s-pause'); }
-function resume() { if (!G.paused) return; G.paused = false; show(null); }
-function finish() {
-  const S = G.S; if (!S) return;
-  if (S.status === 'win') {
-    const n = S.level, stars = starsFor(n, S.score), prevBest = SAVE.best[n - 1];
-    let note = '';
-    if (G.test) note = tr('test_run');
-    else {
-      SAVE.stars[n - 1] = Math.max(SAVE.stars[n - 1], stars);
-      if (S.score > prevBest) { SAVE.best[n - 1] = S.score; if (prevBest > 0) note = tr('new_best'); }
-      saveProgress();
-    }
-    if (n === LEVELS && !note) note = tr('all_done');
-    $('win-score').textContent = fmt(S.score);
-    $('win-best').textContent = fmt(Math.max(SAVE.best[n - 1], G.test ? S.score : 0));
-    $('win-note').textContent = note;
-    $('w-next').hidden = n >= LEVELS;
-    const ws = $('win-stars').children;
-    for (let i = 0; i < 3; i++) {
-      ws[i].classList.remove('on'); void ws[i].offsetWidth;
-      if (i < stars) { ws[i].style.animationDelay = (0.25 + i * 0.3) + 's'; ws[i].classList.add('on'); setTimeout(() => sfx.play('star', i), (250 + i * 300)); }
-    }
-    $('win-stars').setAttribute('aria-label', stars + '/3');
-    sfx.play('win');
-    show('s-win');
-  } else {
-    sfx.play('lose');
-    show('s-lose');
-  }
-}
-
-/* ============================================================ entrada */
-function toField(e) { return { x: (e.clientX - L.ox) / L.s, y: (e.clientY - L.oy) / L.s - HUD }; }
-function aimAt(p, clampBelow) {
-  if (p.y > LY - 4 && !clampBelow) return;
-  let a = Math.atan2(LY - p.y, p.x - LX);
-  if (p.y > LY - 4) a = p.x < LX ? AMAX : AMIN;
-  G.aim = clampA(a);
-}
-const near = (p, x, y, r) => Math.hypot(p.x - x, p.y - y) <= r;
-function slotAction(p) {
-  const S = G.S; if (!S || S.status !== 'play') return false;
-  if (near(p, NX, NY, 28)) { swap(); return true; }
-  if (near(p, BX, SY, 25)) { arm('bomb'); return true; }
-  if (near(p, RX, SY, 25)) { arm('rainbow'); return true; }
-  return false;
-}
-cv.addEventListener('pointerdown', e => {
-  sfx.unlock();
-  if (G.screen !== 'play' || G.paused || !$('ov').hidden) return;
-  G.input = e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse';
-  const p = toField(e);
-  e.preventDefault();
-  if (e.pointerType === 'mouse' && e.button === 2) { swap(); return; }
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  if (slotAction(p)) return;
-  if (G.input === 'touch') {
-    if (G.drag !== null) return;
-    G.drag = e.pointerId; aimAt(p, true);
-    try { cv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
-  } else { aimAt(p, true); shoot(); }
-});
-cv.addEventListener('pointermove', e => {
-  if (G.screen !== 'play' || G.paused) return;
-  if (e.pointerType === 'mouse') { if (G.input !== 'mouse' && G.input !== 'keys') return; G.input = 'mouse'; aimAt(toField(e), true); return; }
-  if (G.drag === e.pointerId) aimAt(toField(e), true);
-});
-function pointerEnd(e, cancel) {
-  if (G.drag !== e.pointerId) return;
-  G.drag = null;
-  const p = toField(e);
-  if (!cancel && p.y < LY - 4) { aimAt(p); shoot(); }
-}
-cv.addEventListener('pointerup', e => pointerEnd(e, false));
-cv.addEventListener('pointercancel', e => pointerEnd(e, true));
-cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('wheel', e => { e.preventDefault(); if (G.time - G.wheelT > 0.25) { G.wheelT = G.time; swap(); } }, { passive: false });
-document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') G.input = 'touch'; }, true);
-
-function moveFocus(dir) {
-  const sec = curSection(); if (!sec) return;
-  const list = Array.from(sec.querySelectorAll('button')).filter(b => !b.hidden && !b.disabled && b.offsetParent !== null);
-  if (!list.length) return;
-  let i = list.indexOf(document.activeElement);
-  if (sec.id === 's-map' && document.activeElement && document.activeElement.classList.contains('node')) {
-    const nodes = list.filter(b => b.classList.contains('node')); const j = nodes.indexOf(document.activeElement);
-    const to = nodes[clamp(j + (dir < 0 ? 1 : -1), 0, nodes.length - 1)];
-    if (to) { to.focus(); to.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); }
-    return;
-  }
-  i = i < 0 ? 0 : (i + dir + list.length) % list.length;
-  list[i].focus();
-}
-function goBack() {
-  const sec = curSection(); if (!sec) return;
-  const b = sec.dataset.back;
-  if (b === 'resume') resume();
-  else if (b === 'map') openMap();
-  else if (b) { if (b === 's-title') openTitle(); else show(b); }
-}
-addEventListener('keydown', e => {
-  sfx.unlock();
-  const k = e.code;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (k === 'KeyM') { sfx.setMuted(!sfx.muted); return; }
-  if (G.screen === 'play' && $('ov').hidden) {
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k)) e.preventDefault();
-    if (k === 'KeyP' || k === 'Escape') { pause(); return; }
-    KEYS.add(k);
-    if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(k)) G.input = 'keys';
-    if (e.repeat) return;
-    /* un toque corto de flecha mueve el cañón un poco (1,5°); mantenerla lo gira de forma continua */
-    if (k === 'ArrowLeft' || k === 'KeyA') G.aim = clampA(G.aim + 0.026);
-    else if (k === 'ArrowRight' || k === 'KeyD') G.aim = clampA(G.aim - 0.026);
-    if (k === 'Space' || k === 'Enter') shoot();
-    else if (k === 'KeyX') swap();
-    else if (k === 'KeyB') arm('bomb');
-    else if (k === 'KeyR') arm('rainbow');
-    return;
-  }
-  if (!$('ov').hidden) {
-    if (k === 'Escape' || (k === 'KeyP' && ovIs('s-pause'))) { e.preventDefault(); goBack(); }
-    else if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); moveFocus(-1); }
-    else if (k === 'ArrowDown' || k === 'ArrowRight') { e.preventDefault(); moveFocus(1); }
-  }
-});
-addEventListener('keyup', e => KEYS.delete(e.code));
-addEventListener('blur', () => { KEYS.clear(); pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-
-/* mando */
-const padPrev = [];
-let padRep = 0;
-function pollPads(dt) {
-  PAD.ax = 0; PAD.dpad = 0;
-  const list = navigator.getGamepads ? Array.from(navigator.getGamepads() || []).filter(p => p && p.connected) : [];
-  const pad = list[0]; if (!pad) return;
-  const b = i => !!(pad.buttons[i] && pad.buttons[i].pressed), edge = i => b(i) && !padPrev[i];
-  const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
-  const inMenu = !$('ov').hidden;
-  if (inMenu) {
-    let dir = 0;
-    if (b(12) || b(14) || ay < -0.6 || ax < -0.6) dir = -1; else if (b(13) || b(15) || ay > 0.6 || ax > 0.6) dir = 1;
-    if (dir) { padRep -= dt; if (padRep <= 0) { moveFocus(dir); padRep = padRep < -1 ? 0.3 : 0.3; } } else padRep = 0;
-    if (edge(0)) { sfx.unlock(); const a = document.activeElement; if (a && a.tagName === 'BUTTON') a.click(); }
-    if (edge(1)) goBack();
-    if (edge(9) && ovIs('s-pause')) resume();
-  } else if (G.screen === 'play') {
-    if (Math.abs(ax) > 0.2) { PAD.ax = ax; G.input = 'keys'; }
-    if (b(14)) { PAD.dpad = 1; G.input = 'keys'; } else if (b(15)) { PAD.dpad = -1; G.input = 'keys'; }
-    if (edge(0)) { sfx.unlock(); G.input = 'keys'; shoot(); }
-    if (edge(2)) swap();
-    if (edge(4)) arm('bomb');
-    if (edge(5)) arm('rainbow');
-    if (edge(9)) pause();
-  }
-  for (let i = 0; i < pad.buttons.length; i++) padPrev[i] = b(i);
-}
-
-/* ============================================================ botones */
-$('go-play').addEventListener('click', () => { sfx.unlock(); openMap(); });
-for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => { const t = b.dataset.go; if (t === 's-title') openTitle(); else show(t); });
-for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => { LANG = b.dataset.lang; store('bubblepop-lang', LANG); applyI18n(); });
-for (const b of document.querySelectorAll('.snd-btn')) b.addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); });
-$('pause-btn').addEventListener('click', () => { if (G.paused) resume(); else pause(); });
-$('p-resume').addEventListener('click', resume);
-$('p-retry').addEventListener('click', () => startLevel(G.level, G.test));
-$('p-map').addEventListener('click', openMap);
-$('w-map').addEventListener('click', openMap);
-$('w-retry').addEventListener('click', () => startLevel(G.level, G.test));
-$('w-next').addEventListener('click', () => startLevel(G.level + 1, G.test));
-$('l-map').addEventListener('click', openMap);
-$('l-retry').addEventListener('click', () => startLevel(G.level, G.test));
-
-/* ============================================================ bucle */
-let last = performance.now(), acc = 0;
-const STEP_DT = 1 / 60;
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  pollPads(dt);
-  if (!G.paused) { acc += dt; while (acc >= STEP_DT) { update(STEP_DT); acc -= STEP_DT; } } else acc = 0;
-  render();
-}
-addEventListener('resize', layout);
-layout();
-applyI18n();
-/* atajo de pruebas: #nivel-8 (o #level-8) abre ese nivel sin guardar récord */
-const hm = /^#(?:nivel|level|nivel)-(\d+)$/.exec(location.hash);
-if (hm) startLevel(+hm[1], true); else openTitle();
-requestAnimationFrame(frame);
-
-/* ============================================================ gancho de pruebas */
-window.BP = {
-  get state() { return G.S; }, G, update, render,
-  reset() { startLevel(G.level, G.test); },
-  loadLevel(n) { startLevel(n, true); return G.S; },
-  /* Dispara con ese ángulo (radianes, 90° = arriba) y completa el vuelo al instante. */
-  shootAt(angle, kind) {
-    if (!G.S || G.S.status !== 'play') return null;
-    G.aim = clampA(angle); if (kind) G.armed = kind;
-    shoot(); const f = G.flight; if (!f) return null;
-    const ev = f.ev; land(); return ev;
-  },
-  trace(angle) { return trace(G.S, angle); },
-  boardString() {
-    const g = G.S.grid, out = [];
-    for (let r = 0; r <= lowestRow(g); r++) {
-      let s = (r & 1) ? ' ' : '';
-      for (let c = 0; c < ((r & 1) ? COLS - 1 : COLS); c++) s += (g[r * COLS + c] || '.') + ' ';
-      out.push(s.trimEnd());
-    }
-    return out.join('\n');
-  },
-  botMove(noise) {
-    if (!canShoot()) return null;
-    const o = botChoose(G.S, Math.random, noise === undefined ? 0.2 : noise);
-    G.aim = o.a; G.armed = o.kind; shoot(); return o;
-  },
-  botRun(level, runs, noise) {
-    let w = 0, bad = 0; const sc = [];
-    for (let i = 0; i < runs; i++) { const r = botPlay(level, 1000 + i * 31, noise === undefined ? 0.2 : noise); if (r.win) w++; bad += r.bad; sc.push(r.score); }
-    return { level, runs, winRate: w / runs, bad, medianScore: sc.sort((a, b) => a - b)[runs >> 1] };
-  },
-};
-</script>
+  </div>
+</footer>
 </body>
 </html>

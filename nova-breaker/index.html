@@ -1,1356 +1,169 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bog-wrapper="1">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070A1C">
+<title>Nova Breaker — Play Free Online | Bright Orbit Games</title>
 <meta name="description" content="Nova Breaker: a space brick breaker. Steer your paddle-ship, bounce the energy ball and clear 20 hand-made levels on a space station.">
 <link rel="canonical" href="https://brightorbitgames.com/nova-breaker/">
-<link rel="icon" href="/favicon.svg?v=2">
-<title>Nova Breaker | Bright Orbit Games</title>
-<style>
-  :root { color-scheme: dark; }
-  html, body { margin: 0; height: 100%; background: #070A1C; overflow: hidden; }
-  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #EEF2FF; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
-  #safe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
-          padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px 16px; box-sizing: border-box; overflow: auto; z-index: 5;
-        background: linear-gradient(180deg, rgba(5, 7, 22, .35), rgba(5, 7, 22, .82)); }
-  #ov.dim { background: rgba(5, 7, 22, .6); }
-  #ov[hidden], #ov [hidden] { display: none !important; }
-  .panel { width: min(29rem, 100%); margin: auto; box-sizing: border-box; background: rgba(14, 18, 44, .95);
-           border: 2px solid #2C3878; border-radius: 14px; padding: 1.4rem 1.5rem;
-           box-shadow: 0 0 0 1px rgba(95, 227, 255, .12), 0 24px 70px rgba(0, 0, 0, .55); text-align: center; touch-action: auto; }
-  .logo { font: 900 clamp(2.4rem, 12vw, 4rem)/.9 "Arial Black", Impact, system-ui, sans-serif; letter-spacing: .03em; margin: .2rem 0 .8rem; text-transform: uppercase;
-          color: #E9FBFF; text-shadow: 0 0 18px rgba(95, 227, 255, .55), 0 3px 0 #2B7BFF, 0 6px 0 #6A2BD9; }
-  .logo span { display: block; }
-  .logo span + span { font-size: .62em; letter-spacing: .14em; color: #FFD3F2; text-shadow: 0 0 14px rgba(255, 122, 198, .5), 0 3px 0 #8A1F6B; }
-  .tag { color: #B8C0E0; margin: 0 0 1.2rem; line-height: 1.45; }
-  h2 { margin: 0 0 1rem; font: 900 1.45rem/1.1 "Arial Black", Impact, system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #5FE3FF; }
-  .btns { display: grid; gap: .6rem; }
-  button { font: inherit; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; font-size: .92rem; cursor: pointer;
-           padding: .8rem 1.2rem; border-radius: 10px; border: 2px solid #34428A; background: #1A2150; color: #EEF2FF; }
-  button:hover { background: #232C66; }
-  button:active { transform: translateY(1px); }
-  button.pri { background: #5FE3FF; border-color: #B5F3FF; color: #04202A; }
-  button.pri:hover { background: #86EAFF; }
-  button.ghost { background: transparent; }
-  button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: 1.1rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .4rem .7rem; font-size: .8rem; }
-  .langs button[data-lang][aria-pressed="true"] { background: #5FE3FF; color: #04202A; border-color: #B5F3FF; }
-  .best { color: #FFD866; font-weight: 800; margin: 1rem 0 0; min-height: 1.2em; line-height: 1.5; }
-  .foot { color: #7C86B0; font-size: .78rem; margin: .8rem 0 0; }
-  .help { text-align: left; line-height: 1.5; color: #D6DCF5; font-size: .95rem; margin: 0 0 1rem; padding-left: 1.1rem; }
-  .help li { margin: .3rem 0; }
-  .help b { color: #5FE3FF; }
-  .stats { display: grid; gap: .35rem; margin: .2rem 0 1rem; text-align: left; }
-  .stat { display: flex; justify-content: space-between; gap: 1rem; background: rgba(255, 255, 255, .05); border-radius: 8px; padding: .5rem .8rem; }
-  .stat span { color: #AAB3D8; }
-  .stat b { color: #FFFFFF; font-variant-numeric: tabular-nums; }
-  .stat.tot { background: rgba(95, 227, 255, .14); }
-  .stat.tot b { color: #5FE3FF; font-size: 1.15rem; }
-  .rec { color: #FFD866; font-weight: 800; min-height: 1.2em; margin: 0 0 .8rem; }
-  .corner { position: fixed; top: max(6px, env(safe-area-inset-top)); z-index: 6; display: grid; place-items: center; box-sizing: border-box;
-            width: 44px; height: 44px; border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d12; color: #fff;
-            font: 700 18px/1 system-ui, sans-serif; touch-action: manipulation; padding: 0; letter-spacing: 0; }
-  .corner[hidden] { display: none; }
-  .corner:hover { background: #252a33; }
-  .corner:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #pause-btn { right: max(6px, env(safe-area-inset-right)); }
-</style>
-<style>
-  .arcade-back {
-    position: fixed;
-    top: max(6px, env(safe-area-inset-top));
-    left: max(6px, env(safe-area-inset-left));
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #ffffff45;
-    border-radius: 8px;
-    background: #0a0d12;
-    color: #fff;
-    font: 700 24px/1 system-ui, sans-serif;
-    text-decoration: none;
-    touch-action: manipulation;
-  }
-  .arcade-back:hover { background: #252a33; }
-  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-</style>
-
+<link rel="alternate" hreflang="en" href="https://brightorbitgames.com/nova-breaker/">
+<link rel="alternate" hreflang="es" href="https://brightorbitgames.com/es/nova-breaker/">
+<link rel="alternate" hreflang="pt" href="https://brightorbitgames.com/pt/nova-breaker/">
+<link rel="alternate" hreflang="x-default" href="https://brightorbitgames.com/nova-breaker/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bright Orbit Games">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Nova Breaker — Play Free Online | Bright Orbit Games">
+<meta property="og:description" content="Nova Breaker: a space brick breaker. Steer your paddle-ship, bounce the energy ball and clear 20 hand-made levels on a space station.">
+<meta property="og:url" content="https://brightorbitgames.com/nova-breaker/">
+<meta property="og:image" content="https://brightorbitgames.com/og/nova-breaker.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nova Breaker — Play Free Online | Bright Orbit Games">
+<meta name="twitter:description" content="Nova Breaker: a space brick breaker. Steer your paddle-ship, bounce the energy ball and clear 20 hand-made levels on a space station.">
+<meta name="twitter:image" content="https://brightorbitgames.com/og/nova-breaker.png">
+<link rel="stylesheet" href="/assets/game-shell.css">
 <link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/assets/game-shell.js"></script>
 <script defer src="/privacy-choices.js"></script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Nova Breaker","alternateName":[],"description":"Nova Breaker: a space brick breaker. Steer your paddle-ship, bounce the energy ball and clear 20 hand-made levels on a space station.","url":"https://brightorbitgames.com/nova-breaker/","image":"https://brightorbitgames.com/og/nova-breaker.png","inLanguage":["en","es","pt"],"genre":["Arcade Games"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"publisher":{"@type":"Organization","name":"Bright Orbit Games","url":"https://brightorbitgames.com"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://brightorbitgames.com/"},{"@type":"ListItem","position":2,"name":"Arcade Games","item":"https://brightorbitgames.com/arcade-games/"},{"@type":"ListItem","position":3,"name":"Nova Breaker","item":"https://brightorbitgames.com/nova-breaker/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I play Nova Breaker for free on mobile and desktop?","acceptedAnswer":{"@type":"Answer","text":"Yes. Nova Breaker runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required."}},{"@type":"Question","name":"Does Nova Breaker save my progress?","acceptedAnswer":{"@type":"Answer","text":"Yes, Nova Breaker automatically saves your best scores, unlocked stages, and language preference locally in your browser."}}]}]</script>
 </head>
 <body>
-<a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
-<button class="corner" id="pause-btn" type="button" hidden aria-label="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button>
-<canvas id="c" tabindex="0" aria-label="Nova Breaker"></canvas>
-<div id="safe"></div>
-<div id="ov">
-  <section class="panel" id="s-title">
-    <div class="logo"><span>Nova</span><span>Breaker</span></div>
-    <p class="tag" data-t="tagline"></p>
-    <div class="btns">
-      <button class="pri" id="go-new" data-t="new_game"></button>
-      <button id="go-cont" hidden></button>
-      <button class="ghost" data-go="help" data-t="how_to_play"></button>
+<header class="game-topbar">
+  <div class="topbar-left">
+    <a class="back-btn" href="/" aria-label="Arcade"><span aria-hidden="true">←</span><span class="back-label"> Arcade</span></a>
+    <a class="topbar-cat" href="/arcade-games/">Arcade</a>
+    <span class="topbar-title">Nova Breaker</span>
+  </div>
+  <div class="topbar-right">
+    <nav class="lang-switch" aria-label="Language"><span class="lang-pill is-active" aria-current="true">EN</span><a class="lang-pill" href="/es/nova-breaker/" hreflang="es" data-set-lang="es">ES</a><a class="lang-pill" href="/pt/nova-breaker/" hreflang="pt" data-set-lang="pt">PT</a></nav>
+    <button class="fs-btn" id="fs-btn" type="button" aria-pressed="false" aria-label="Fullscreen">
+      <span aria-hidden="true">⛶</span><span class="fs-label">Fullscreen</span>
+    </button>
+  </div>
+</header>
+
+<section class="stage-wrap" aria-label="Nova Breaker">
+  <div class="stage-frame-box" id="stage-box">
+    <button class="exit-fs-float" id="exit-fs-btn" type="button">✕ Exit Fullscreen</button>
+    <iframe class="game-iframe" id="game-frame" src="/nova-breaker/play.html?lang=en" title="Nova Breaker" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+  </div>
+  <div class="stage-bar">
+    <span class="stage-bar-name">Nova Breaker · Free</span>
+    <div class="stage-bar-actions">
+      <button class="bar-btn" id="share-btn" type="button" data-copied="Link copied!">↗ Share</button>
+      <a class="bar-link" href="#how-to-play">How to Play &amp; More Games ↓</a>
     </div>
-    <div class="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
-      <button type="button" class="snd-btn"></button>
+  </div>
+</section>
+
+<main class="info-wrap" id="how-to-play">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-hidden="true">›</span>
+    <a href="/arcade-games/">Arcade Games</a>
+    <span aria-hidden="true">›</span>
+    <span>Nova Breaker</span>
+  </nav>
+
+  <div class="game-header">
+    <div>
+      <h1>Nova Breaker</h1>
+      <div class="meta-pills">
+        <a class="meta-pill is-cat" href="/arcade-games/">Arcade Games</a>
+        <span class="meta-pill">Players: 1</span>
+        <span class="meta-pill">Free · Instant Browser Play</span>
+        
+        
+      </div>
     </div>
-    <p class="best" id="title-best"></p>
-    <p class="foot">Bright Orbit Games</p>
+  </div>
+
+  <p class="lead">Bounce an energy ball across 20 hand-crafted space station brick-breaker levels.</p>
+
+  <div class="info-grid">
+    <section class="info-card">
+      <h2>How to Play</h2>
+      <ul><li>Launch the energy orb and angle your paddle to aim shots into hard-to-reach gaps.</li><li>Catch helpful capsules like multi-ball, wide paddle, and laser blasts.</li><li>Clear every glowing panel across 20 custom levels without letting the orb drop.</li></ul>
+    </section>
+    <section class="info-card">
+      <h2>Controls</h2>
+      <p>Move mouse, drag on screen, or press Left/Right arrows to steer your paddle-ship. Space or tap to launch.</p>
+    </section>
+  </div>
+
+  <section class="faq-section">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h3>Can I play Nova Breaker for free on mobile and desktop?</h3><p>Yes. Nova Breaker runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required.</p></div><div class="faq-item"><h3>Does Nova Breaker save my progress?</h3><p>Yes, Nova Breaker automatically saves your best scores, unlocked stages, and language preference locally in your browser.</p></div>
+    </div>
   </section>
 
-  <section class="panel" id="s-help" hidden>
-    <h2 data-t="how_to_play"></h2>
-    <ul class="help" id="help-list"></ul>
-    <div class="btns"><button class="pri" data-go="title" data-t="back"></button></div>
+  <section class="related-section" aria-labelledby="related-heading">
+    <h2 id="related-heading">More Games Like This</h2>
+    <div class="hall"><a class="cab" href="/steel-bastion/" data-search="steel bastion steel bastion break through walls and defend the reactor. roll out solo or team up online. arcade 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/steel-bastion.svg" alt="Steel Bastion" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-online">Online Multiplayer</span></div>
+    <div class="marquee"><h2>Steel Bastion</h2></div>
+  </div>
+  <div class="panel"><p>Break through walls and defend the reactor. Roll out solo or team up online.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/crater/" data-search="crater crater turn-based artillery tank battles across destructible hills, solo, pass-and-play, or online. arcade 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/crater.svg" alt="Crater" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-online">Online Multiplayer</span></div>
+    <div class="marquee"><h2>Crater</h2></div>
+  </div>
+  <div class="panel"><p>Turn-based artillery tank battles across destructible hills, solo, pass-and-play, or online.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/swarm/" data-search="swarm swarm twin-stick neon arena survival against alien waves, solo or 4-player online co-op. arcade 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/swarm.svg" alt="Swarm" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-online">Online Multiplayer</span></div>
+    <div class="marquee"><h2>Swarm</h2></div>
+  </div>
+  <div class="panel"><p>Twin-stick neon arena survival against alien waves, solo or 4-player online co-op.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/blast-maze/" data-search="blast maze blast maze drop bombs, blast through brick walls, clear 50 adventure stages or battle 4 players online. arcade 2-player">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/blast-maze.svg" alt="Blast Maze" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-online">Online Multiplayer</span></div>
+    <div class="marquee"><h2>Blast Maze</h2></div>
+  </div>
+  <div class="panel"><p>Drop bombs, blast through brick walls, clear 50 adventure stages or battle 4 players online.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/block-drop/" data-search="block drop block drop fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle. puzzle arcade">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/block-drop.svg" alt="Block Drop" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Block Drop</h2></div>
+  </div>
+  <div class="panel"><p>Fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/scribble-fist/" style="--lamp:#f3ecd8;--shell:#55555e;--ink:#1c1c21" data-search="scribble fist scribble fist ink stick-figure brawler on sketchbook platforms: punch for strength, kick for agility and beat 6 worlds. arcade">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/scribble-fist.svg" alt="Scribble Fist" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Scribble Fist</h2></div>
+  </div>
+  <div class="panel"><p>Ink stick-figure brawler on sketchbook platforms: punch for Strength, kick for Agility and beat 6 worlds.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a></div>
   </section>
+</main>
 
-  <section class="panel" id="s-pause" hidden>
-    <h2 data-t="paused"></h2>
-    <div class="btns">
-      <button class="pri" id="pause-resume" data-t="resume"></button>
-      <button type="button" class="snd-btn"></button>
-      <button id="pause-menu" data-t="menu"></button>
+<footer class="site-footer">
+  <div class="footer-cats"><a href="/puzzle-games/">Puzzle Games</a><a href="/card-games/">Card Games</a><a href="/board-games/">Board Games</a><a href="/math-games/">Math Games</a><a href="/arcade-games/">Arcade Games</a><a href="/sports-games/">Sports &amp; Racing</a><a href="/2-player-games/">2 Player Games</a><a href="/daily-games/">Daily Games</a></div>
+  <div class="footer-legal">
+    <span>© 2026 Bright Orbit Games</span>
+    <div class="footer-links">
+      <a href="/website-privacy.html">Privacy policy</a>
+      <button type="button" data-analytics-preferences hidden>Privacy choices</button>
     </div>
-  </section>
-
-  <section class="panel" id="s-clear" hidden>
-    <h2 id="clear-title"></h2>
-    <div class="stats">
-      <div class="stat"><span data-t="st_bricks"></span><b id="c-bricks">0</b></div>
-      <div class="stat"><span data-t="st_level"></span><b id="c-level">0</b></div>
-      <div class="stat"><span data-t="st_fast"></span><b id="c-fast">0</b></div>
-      <div class="stat tot"><span data-t="st_score"></span><b id="c-total">0</b></div>
-    </div>
-    <div class="btns"><button class="pri" id="clear-next" data-t="next_level"></button></div>
-  </section>
-
-  <section class="panel" id="s-over" hidden>
-    <h2 data-t="game_over"></h2>
-    <div class="stats">
-      <div class="stat tot"><span data-t="st_score"></span><b id="o-score">0</b></div>
-      <div class="stat"><span data-t="st_best"></span><b id="o-best">0</b></div>
-      <div class="stat"><span data-t="st_reached"></span><b id="o-level">1</b></div>
-    </div>
-    <p class="rec" id="o-rec"></p>
-    <div class="btns">
-      <button class="pri" id="over-cont"></button>
-      <button id="over-new" data-t="new_game"></button>
-      <button class="ghost" id="over-menu" data-t="menu"></button>
-    </div>
-  </section>
-</div>
-<script>
-'use strict';
-/* =====================================================================
-   Nova Breaker — Bright Orbit Games
-   Rompeladrillos espacial. Un solo archivo, sin dependencias.
-   Campo lógico de 640 × 860; simulación fija a 60 Hz.
-   ===================================================================== */
-
-function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
-
-/* ============================================================ textos */
-const STR = {
-  es: {
-    tagline: 'Pilota la nave-paleta, haz rebotar la bola de energía y rompe todos los paneles de la estación.',
-    new_game: 'Nueva partida', cont: 'Continuar en nivel {0}', how_to_play: 'Cómo jugar', back: 'Volver', menu: 'Menú',
-    paused: 'Pausa', resume: 'Seguir', sound_on: '♪ Sonido: sí', sound_off: '♪ Sonido: no',
-    best: 'Récord: {0}', max_level: 'Nivel máximo: {0}',
-    help: ['<b>Objetivo:</b> rompe todos los paneles para pasar de nivel. No dejes caer la bola. Las cápsulas que caen siempre ayudan.',
-      '<b>Ratón:</b> mueve la nave. Clic para lanzar la bola o disparar.',
-      '<b>Táctil:</b> arrastra en la mitad de abajo de la pantalla. Toca para lanzar.',
-      '<b>Teclado:</b> ← → o A D para moverte, Espacio para lanzar o disparar.',
-      '<b>Mando:</b> stick o cruceta, A para lanzar o disparar.',
-      '<b>P</b> o <b>Esc</b> pausa · <b>M</b> sonido.'],
-    level: 'Nivel {0}', lap: 'Vuelta {0}', level_lap: '{0} · vuelta {1}',
-    clear: '¡Nivel {0} superado!', next_level: 'Siguiente nivel',
-    st_bricks: 'Paneles', st_level: 'Bonus de nivel', st_fast: 'Bonus rápido', st_score: 'Puntos', st_best: 'Récord', st_reached: 'Nivel alcanzado',
-    game_over: 'Fin de la partida', new_record: '¡Nuevo récord!',
-    launch_touch: 'Toca para lanzar', launch_key: 'Clic o Espacio para lanzar', launch_pad: 'Pulsa A para lanzar',
-    extra_life: '+1 vida', lap_msg: 'La bola va más rápida',
-    pu: { wide: ['Ancha', 'Nave más ancha'], multi: ['Multibola', 'Más bolas en juego'], slow: ['Lenta', 'La bola va más despacio'],
-      laser: ['Láser', 'Dispara con clic, Espacio o A'], laser_t: ['Láser', 'La nave dispara sola'], magnet: ['Imán', 'Atrapa la bola y suéltala cuando quieras'] },
-    lv: ['Primera luz', 'Cohete', 'Ondas', 'Planeta anillado', 'Rejilla', 'Estrella', 'Satélite', 'Luna creciente', 'Flechas', 'Bright Orbit',
-      'Cometa', 'Tablero', 'Espiral', 'Platillo', 'Pirámide', 'Muelle de carga', 'Estación', 'Púlsar', 'Agujero negro', 'Nova'],
-    back_aria: 'Volver a Bright Orbit Games', pause_aria: 'Pausa',
-  },
-  en: {
-    tagline: 'Steer your paddle-ship, bounce the energy ball and break every panel on the station.',
-    new_game: 'New game', cont: 'Continue at level {0}', how_to_play: 'How to play', back: 'Back', menu: 'Menu',
-    paused: 'Paused', resume: 'Resume', sound_on: '♪ Sound: on', sound_off: '♪ Sound: off',
-    best: 'Best: {0}', max_level: 'Highest level: {0}',
-    help: ['<b>Goal:</b> break every panel to clear the level. Don\'t let the ball fall. Falling capsules always help.',
-      '<b>Mouse:</b> move the ship. Click to launch the ball or fire.',
-      '<b>Touch:</b> drag on the lower half of the screen. Tap to launch.',
-      '<b>Keyboard:</b> ← → or A D to move, Space to launch or fire.',
-      '<b>Gamepad:</b> stick or d-pad, A to launch or fire.',
-      '<b>P</b> or <b>Esc</b> pause · <b>M</b> sound.'],
-    level: 'Level {0}', lap: 'Round {0}', level_lap: '{0} · round {1}',
-    clear: 'Level {0} cleared!', next_level: 'Next level',
-    st_bricks: 'Panels', st_level: 'Level bonus', st_fast: 'Speed bonus', st_score: 'Score', st_best: 'Best', st_reached: 'Level reached',
-    game_over: 'Game over', new_record: 'New record!',
-    launch_touch: 'Tap to launch', launch_key: 'Click or Space to launch', launch_pad: 'Press A to launch',
-    extra_life: '+1 life', lap_msg: 'The ball is faster',
-    pu: { wide: ['Wide', 'Bigger ship'], multi: ['Multiball', 'More balls in play'], slow: ['Slow', 'The ball slows down'],
-      laser: ['Laser', 'Fire with click, Space or A'], laser_t: ['Laser', 'The ship fires on its own'], magnet: ['Magnet', 'Catch the ball and release it when you like'] },
-    lv: ['First Light', 'Rocket', 'Waves', 'Ringed Planet', 'Grid', 'Star', 'Satellite', 'Crescent Moon', 'Arrows', 'Bright Orbit',
-      'Comet', 'Checkerboard', 'Spiral', 'Saucer', 'Pyramid', 'Cargo Dock', 'Station', 'Pulsar', 'Black Hole', 'Nova'],
-    back_aria: 'Back to Bright Orbit Games', pause_aria: 'Pause',
-  },
-  pt: {
-    tagline: 'Pilote a nave-raquete, rebata a bola de energia e quebre todos os painéis da estação.',
-    new_game: 'Novo jogo', cont: 'Continuar no nível {0}', how_to_play: 'Como jogar', back: 'Voltar', menu: 'Menu',
-    paused: 'Pausa', resume: 'Continuar', sound_on: '♪ Som: sim', sound_off: '♪ Som: não',
-    best: 'Recorde: {0}', max_level: 'Nível máximo: {0}',
-    help: ['<b>Objetivo:</b> quebre todos os painéis para passar de nível. Não deixe a bola cair. As cápsulas que caem sempre ajudam.',
-      '<b>Mouse:</b> mova a nave. Clique para lançar a bola ou atirar.',
-      '<b>Toque:</b> arraste na metade de baixo da tela. Toque para lançar.',
-      '<b>Teclado:</b> ← → ou A D para mover, Espaço para lançar ou atirar.',
-      '<b>Controle:</b> analógico ou direcional, A para lançar ou atirar.',
-      '<b>P</b> ou <b>Esc</b> pausa · <b>M</b> som.'],
-    level: 'Nível {0}', lap: 'Volta {0}', level_lap: '{0} · volta {1}',
-    clear: 'Nível {0} concluído!', next_level: 'Próximo nível',
-    st_bricks: 'Painéis', st_level: 'Bônus de nível', st_fast: 'Bônus rápido', st_score: 'Pontos', st_best: 'Recorde', st_reached: 'Nível alcançado',
-    game_over: 'Fim de jogo', new_record: 'Novo recorde!',
-    launch_touch: 'Toque para lançar', launch_key: 'Clique ou Espaço para lançar', launch_pad: 'Aperte A para lançar',
-    extra_life: '+1 vida', lap_msg: 'A bola está mais rápida',
-    pu: { wide: ['Larga', 'Nave mais larga'], multi: ['Multibola', 'Mais bolas em jogo'], slow: ['Lenta', 'A bola fica mais devagar'],
-      laser: ['Laser', 'Atire com clique, Espaço ou A'], laser_t: ['Laser', 'A nave atira sozinha'], magnet: ['Ímã', 'Segure a bola e solte quando quiser'] },
-    lv: ['Primeira luz', 'Foguete', 'Ondas', 'Planeta com anéis', 'Grade', 'Estrela', 'Satélite', 'Lua crescente', 'Flechas', 'Bright Orbit',
-      'Cometa', 'Tabuleiro', 'Espiral', 'Disco voador', 'Pirâmide', 'Doca de carga', 'Estação', 'Pulsar', 'Buraco negro', 'Nova'],
-    back_aria: 'Voltar para Bright Orbit Games', pause_aria: 'Pausa',
-  },
-};
-const LANGS = ['es', 'en', 'pt'];
-/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
-   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
-   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
-   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
-const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
-const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
-const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
-function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('novabreaker-lang'); if (LANGS.includes(saved)) return saved;
-  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-  if (TZ_ES.test(tz)) return 'es';
-  if (TZ_PT.test(tz)) return 'pt';
-  if (TZ_EN.test(tz)) return 'en';
-  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
-  return 'en';
-}
-let LANG = detectLang();
-function tr(k, ...a) {
-  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
-  if (typeof s === 'string') a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
-  return s;
-}
-const fmt = n => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : 'es-ES');
-
-/* ============================================================ simulación
-   Todo lo que hay entre @sim-begin y @sim-end es la lógica pura del juego:
-   no toca el DOM ni el audio, solo llama a emit(evento, …). El bot de
-   dificultad (bot.cjs) ejecuta este mismo bloque en Node. */
-/* @sim-begin */
-const FW = 640, FH = 860, TOP = 60, COLS = 13, ROWS = 12;
-const BW = 46, BH = 22, PX = 48, PY = 24, BX0 = 9, BY0 = 130;
-const PADY = 800, PADH = 16, PADW = 110, R = 9;
-const DEG = Math.PI / 180, MAX_BOUNCE = 60 * DEG;
-const MIN_SIN = Math.sin(15 * DEG), MIN_COS = Math.cos(15 * DEG);
-const KEY_V = 900, ABS_V = 2400, DROP_V = 140, LASER_V = 900;
-const BT = { n: { hp: 1, pts: 50 }, h: { hp: 2, pts: 100 }, m: { hp: 3, pts: 200 }, x: { hp: 1, pts: 80 } };
-const PU = ['wide', 'multi', 'slow', 'laser', 'magnet'];
-/* 20 niveles originales: 13 columnas × hasta 12 filas.
-   . vacío · a-g normales de color · H duro · M blindado · X explosivo */
-const LEVELS = [
-  [ // 1 Primera luz
-    '.............',
-    '.............',
-    '..aaa...bbb..',
-    '..aaa...bbb..',
-    '.............',
-    '..c.......c..',
-    '...ccccccc...'],
-  [ // 2 Cohete
-    '.............',
-    '.............',
-    '......a......',
-    '.....aaa.....',
-    '.....bbb.....',
-    '.....beb.....',
-    '.....bbb.....',
-    '....bbbbb....',
-    '...c.bbb.c...',
-    '...c.....c...',
-    '.....f.f.....'],
-  [ // 3 Ondas
-    'a...a...a...a',
-    '.b.b.b.b.b.b.',
-    '..c...c...c..',
-    '.............',
-    'd...d...d...d',
-    '.e.e.e.e.e.e.',
-    '..f...f...f..',
-    '.............',
-    'g.g.g.g.g.g.g'],
-  [ // 4 Planeta anillado
-    '.............',
-    '.....aaa.....',
-    '...aaaaaaa...',
-    'HH.bbbbbbb.HH',
-    '..HHbbbbbHH..',
-    '...ccccccc...',
-    '.....ccc.....'],
-  [ // 5 Rejilla
-    'a.b.c.d.e.f.g',
-    '.............',
-    '.H.H.H.H.H.H.',
-    '.............',
-    'g.f.e.d.c.b.a',
-    '.............',
-    'bbbbbbbbbbbbb'],
-  [ // 6 Estrella
-    '......f......',
-    '.....fff.....',
-    '..ffffXffff..',
-    '...fffffff...',
-    '....ff.ff....',
-    '...ff...ff...',
-    '..f.......f..',
-    '.............',
-    'aHbHcHdHeHgHa'],
-  [ // 7 Satélite
-    '.....cHc.....',
-    'dd...cXc...dd',
-    'ddddHcccHdddd',
-    'dd...ccc...dd',
-    '.....aaa.....',
-    '......a......',
-    '.............',
-    '.e.e.e.e.e.e.'],
-  [ // 8 Luna creciente
-    '...eeee......',
-    '..He.........',
-    '.ee.......a..',
-    '.He......aXa.',
-    '.ee.......a..',
-    '..He.........',
-    '...eeee......',
-    '.............',
-    'bbMbbbMbbbMbb'],
-  [ // 9 Flechas
-    '......a......',
-    '.....bab.....',
-    '....cb.bc....',
-    '...dc...cd...',
-    '..ed.....de..',
-    '.fe..HHH..ef.',
-    'gf..HMXMH..fg',
-    '.............',
-    'ccccc...ccccc'],
-  [ // 10 Bright Orbit (B · O · G)
-    'fffffffffffff',
-    '.............',
-    '.aa..bbb.ccc.',
-    '.a.a.b.b.c...',
-    '.aa..b.b.c.c.',
-    '.a.a.b.b.c.c.',
-    '.aa..bbb.ccc.',
-    '.............',
-    'HHHHHXMXHHHHH'],
-  [ // 11 Cometa
-    '..........ee.',
-    '.........eeee',
-    '.........eXee',
-    '........aeee.',
-    '......aab....',
-    '.....aab.....',
-    '...aab.......',
-    '..ab.........',
-    'ab...........',
-    '.............',
-    'c.H.c.H.c.H.c',
-    '.M.........M.'],
-  [ // 12 Tablero
-    'a.a.a.a.a.a.a',
-    '.H.H.H.H.H.H.',
-    'b.b.b.b.b.b.b',
-    '.H.H.X.X.H.H.',
-    'c.c.c.c.c.c.c',
-    '.M.H.H.H.H.M.',
-    'd.d.d.d.d.d.d'],
-  [ // 13 Espiral
-    'ggggggggggggg',
-    '............g',
-    '.ddddddddd..g',
-    '.d.......d..g',
-    '.d.HHHHH.d..g',
-    '.d.H.X.H.d..g',
-    '.d.H...H.d..g',
-    '.d.H.....d..g',
-    '.d.HHHHHHd..g',
-    '.d..........g',
-    '.dddddddddddg'],
-  [ // 14 Platillo
-    '.....aaa.....',
-    '....aaaaa....',
-    '..HHHHHHHHH..',
-    '.bbXbbbbbXbb.',
-    '..MbbbbbbbM..',
-    '.............',
-    '....c.c.c....',
-    '...c..c..c...'],
-  [ // 15 Pirámide
-    '......M......',
-    '.....HHH.....',
-    '....aaaaa....',
-    '...bbbbbbb...',
-    '..ccccXcccc..',
-    '.ddddddddddd.',
-    'eeeeeeeeeeeee'],
-  [ // 16 Muelle de carga
-    'HHHH.....HHHH',
-    'abca.....acba',
-    'bcab.....bacb',
-    'caXc..f..cXac',
-    'abca.....acba',
-    'HHHH.....HHHH',
-    '.............',
-    '..d.d.M.d.d..',
-    '.............',
-    '..f.f...f.f..'],
-  [ // 17 Estación
-    '....HHHHH....',
-    '..HH.....HH..',
-    '.H...ggg...H.',
-    'H...gMXMg...H',
-    'H...gg.gg...H',
-    '.H...ggg...H.',
-    '..HH.....HH..',
-    '....HHHHH....',
-    '......a......',
-    '.....a.a.....',
-    '....a...a....'],
-  [ // 18 Púlsar
-    'a.b.c.X.c.b.a',
-    'a.b.c.d.c.b.a',
-    'a.b.c.d.c.b.a',
-    'H.H.H.M.H.H.H',
-    'a.b.c.d.c.b.a',
-    'a.b.c.d.c.b.a',
-    'a.b.c.X.c.b.a',
-    '.............',
-    'eeeeee.eeeeee'],
-  [ // 19 Agujero negro
-    'aaaaaaaaaaaaa',
-    'a...........a',
-    'a.bbbbbbbbb.a',
-    'a.b.......b.a',
-    'a.b.HHHHH.b.a',
-    'a.b.HMXMH.b.a',
-    'a.b.HHHHH.b.a',
-    'a.b.......b.a',
-    'a.bbbb.bbbb.a',
-    'a...........a',
-    'aaaaaa.aaaaaa'],
-  [ // 20 Nova
-    'X.....a.....X',
-    '.a....a....a.',
-    '..a..fff..a..',
-    '...ffXfXff...',
-    '.aaffMMMffaa.',
-    'gggfMMXMMfggg',
-    '.aaffMMMffaa.',
-    '...ffXfXff...',
-    '..a..fff..a..',
-    '.a....a....a.',
-    'X.....a.....X',
-    '..H.H...H.H..'],
-];
-function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-let rnd = Math.random;
-function setSeed(s) { rnd = mulberry32(s); }
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-
-const G = {
-  mode: 'idle', lvl: 1, loop: 1, score: 0, lives: 3, nextLife: 10000, hits: 0, combo: 0, levelT: 0, levelPts: 0, left: 0,
-  paddle: { x: FW / 2, w: PADW, vx: 0 }, bricks: [], balls: [], drops: [], lasers: [],
-  wideT: 0, slowT: 0, laserT: 0, magnet: 0, fireCd: 0, serveSide: 1, speedOverride: 0, clearInfo: null,
-};
-const CTL = { mode: 'abs', tx: FW / 2, axis: 0, fire: false, launch: false, autoFire: false };
-for (let i = 0; i < COLS * ROWS; i++) G.bricks.push({ alive: false, t: 'n', ch: 'a', hp: 0, max: 1, x: 0, y: 0, c: 0, r: 0, flash: 0 });
-for (let i = 0; i < 8; i++) G.balls.push({ on: false, x: 0, y: 0, dx: 0, dy: -1, stuck: false, offN: 0, holdT: 0, idle: 0, serve: false, tr: new Float32Array(16), tn: 0 });
-for (let i = 0; i < 2; i++) G.drops.push({ on: false, x: 0, y: 0, k: 'wide', t: 0 });
-for (let i = 0; i < 24; i++) G.lasers.push({ on: false, x: 0, y: 0 });
-
-function baseSpeed() {
-  if (G.speedOverride) return G.speedOverride;
-  const v1 = Math.min(440, 300 + 8 * (G.lvl - 1));
-  return Math.min(560, v1 + 40 * (G.loop - 1));
-}
-function ballSpeed() { return (baseSpeed() + Math.min(60, 4 * Math.floor(G.hits / 10))) * (G.slowT > 0 ? 0.7 : 1); }
-function setBallSpeed(v) { G.speedOverride = v || 0; }
-function stage() { return (G.loop - 1) * 20 + G.lvl - 1; }
-
-function loadLevel(n, loop) {
-  G.lvl = clamp(n | 0, 1, LEVELS.length); if (loop) G.loop = loop;
-  const m = LEVELS[G.lvl - 1]; G.left = 0;
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const b = G.bricks[r * COLS + c], ch = (m[r] || '')[c] || '.';
-    b.c = c; b.r = r; b.x = BX0 + c * PX; b.y = BY0 + r * PY; b.flash = 0;
-    if (ch === '.') { b.alive = false; continue; }
-    b.t = ch === 'H' ? 'h' : ch === 'M' ? 'm' : ch === 'X' ? 'x' : 'n';
-    b.ch = ch; b.hp = b.max = BT[b.t].hp; b.alive = true; G.left++;
-  }
-  G.levelT = 0; G.levelPts = 0; G.clearInfo = null;
-  clearPowers();
-  G.paddle.w = PADW; G.paddle.vx = 0;
-  G.mode = 'play'; serve(); emit('level', G.lvl);
-}
-function clearPowers() {
-  G.wideT = G.slowT = G.laserT = 0; G.magnet = 0; G.fireCd = 0;
-  for (const d of G.drops) d.on = false;
-  for (const l of G.lasers) l.on = false;
-}
-function newGame(st) {
-  st = Math.max(0, st | 0);
-  G.score = 0; G.lives = 3; G.nextLife = 10000;
-  loadLevel(st % 20 + 1, Math.floor(st / 20) + 1);
-}
-function nextLevel() {
-  let n = G.lvl + 1, loop = G.loop;
-  if (n > LEVELS.length) { n = 1; loop++; }
-  loadLevel(n, loop);
-  if (n === 1 && loop > 1) emit('lap', loop);
-}
-function serve() {
-  for (const b of G.balls) b.on = false;
-  G.hits = 0; G.combo = 0; G.serveSide = -G.serveSide;
-  const b = G.balls[0];
-  b.on = true; b.stuck = true; b.serve = true; b.offN = 0.2 * G.serveSide; b.holdT = 0; b.idle = 0; b.tn = 0;
-  stickPos(b);
-}
-function stickPos(b) { b.x = clamp(G.paddle.x + b.offN * G.paddle.w / 2, R, FW - R); b.y = PADY - R - 0.5; }
-function aimDir(b) { const a = clamp(b.offN, -1, 1) * MAX_BOUNCE; b.dx = Math.sin(a); b.dy = -Math.cos(a); }
-function launch(b) { aimDir(b); b.stuck = false; b.serve = false; b.idle = 0; emit('launch'); }
-function fixAngle(b) {
-  if (Math.abs(b.dy) < MIN_SIN) { b.dy = (b.dy > 0 ? 1 : -1) * MIN_SIN; b.dx = (b.dx < 0 ? -1 : 1) * MIN_COS; }
-  else { const l = Math.hypot(b.dx, b.dy); b.dx /= l; b.dy /= l; }
-}
-function addScore(n) {
-  G.score += n;
-  while (G.score >= G.nextLife) {
-    G.nextLife += 10000;
-    if (G.lives < 5) { G.lives++; emit('life'); }
-  }
-}
-
-function update(dt) {
-  if (G.mode !== 'play') return;
-  G.levelT += dt;
-  const p = G.paddle;
-  p.w += (PADW * (G.wideT > 0 ? 1.5 : 1) - p.w) * Math.min(1, dt * 10);
-  const half = p.w / 2;
-  if (CTL.mode === 'vel') {
-    p.vx += (CTL.axis * KEY_V - p.vx) * Math.min(1, dt * 14);
-    p.x += p.vx * dt;
-  } else {
-    CTL.tx = clamp(CTL.tx, half, FW - half);
-    const d = CTL.tx - p.x, mx = ABS_V * dt;
-    p.x += clamp(d, -mx, mx); p.vx = 0;
-  }
-  if (p.x < half) { p.x = half; p.vx = 0; }
-  if (p.x > FW - half) { p.x = FW - half; p.vx = 0; }
-  if (CTL.mode === 'vel') CTL.tx = p.x;
-
-  let stuck = false;
-  for (const b of G.balls) if (b.on && b.stuck) stuck = true;
-  if (CTL.launch) {
-    CTL.launch = false;
-    if (stuck) { for (const b of G.balls) if (b.on && b.stuck) launch(b); stuck = false; G.fireCd = 0.25; }
-  }
-  G.fireCd -= dt;
-  if (G.laserT > 0 && !stuck && (CTL.fire || CTL.autoFire) && G.fireCd <= 0) {
-    G.fireCd = 0.24; let n = 0;
-    for (const l of G.lasers) if (!l.on) { l.on = true; l.x = p.x + (n ? 1 : -1) * (half - 9); l.y = PADY - 4; if (++n === 2) break; }
-    if (n) emit('laser');
-  }
-
-  const sp = ballSpeed();
-  let alive = 0;
-  for (const b of G.balls) {
-    if (!b.on) continue;
-    if (b.stuck) {
-      stickPos(b); b.holdT += dt;
-      if (b.holdT >= 3) launch(b);
-      alive++; continue;
-    }
-    moveBall(b, sp * dt);
-    if (!b.on) continue;
-    alive++;
-    b.idle += dt;
-    if (b.idle > 12) { // antiatasco
-      const a = Math.atan2(b.dy, b.dx) + (rnd() < 0.5 ? -10 : 10) * DEG;
-      b.dx = Math.cos(a); b.dy = Math.sin(a); fixAngle(b); b.idle = 0; emit('nudge');
-    }
-  }
-  if (!alive) { loseLife(); return; }
-
-  for (const d of G.drops) {
-    if (!d.on) continue;
-    d.y += DROP_V * dt; d.t += dt;
-    if (d.y + 9 >= PADY && d.y - 9 <= PADY + PADH && Math.abs(d.x - p.x) <= half + 20) { d.on = false; collect(d.k); }
-    else if (d.y > FH + 20) d.on = false;
-  }
-  for (const l of G.lasers) {
-    if (!l.on) continue;
-    l.y -= LASER_V * dt;
-    if (l.y < TOP) { l.on = false; continue; }
-    const k = brickAt(l.x, l.y) || brickAt(l.x, l.y + 8);
-    if (k) { l.on = false; hitBrick(k); }
-  }
-  if (G.wideT > 0) G.wideT = Math.max(0, G.wideT - dt);
-  if (G.slowT > 0) G.slowT = Math.max(0, G.slowT - dt);
-  if (G.laserT > 0) G.laserT = Math.max(0, G.laserT - dt);
-  if (G.left <= 0) levelClear();
-}
-function brickAt(x, y) {
-  const c = Math.floor((x - BX0) / PX), r = Math.floor((y - BY0) / PY);
-  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
-  const k = G.bricks[r * COLS + c];
-  return k.alive && x >= k.x && x <= k.x + BW && y >= k.y && y <= k.y + BH ? k : null;
-}
-const HITS = [null, null, null, null, null, null];
-function moveBall(b, dist) {
-  const n = Math.max(1, Math.ceil(dist / 4)), s = dist / n, p = G.paddle;
-  for (let i = 0; i < n; i++) {
-    b.x += b.dx * s; b.y += b.dy * s;
-    if (b.x < R) { b.x = R; b.dx = Math.abs(b.dx); fixAngle(b); emit('wall'); }
-    else if (b.x > FW - R) { b.x = FW - R; b.dx = -Math.abs(b.dx); fixAngle(b); emit('wall'); }
-    if (b.y < TOP + R) { b.y = TOP + R; b.dy = Math.abs(b.dy); fixAngle(b); emit('wall'); }
-    // paleta: el ángulo depende solo del punto de impacto
-    const half = p.w / 2;
-    if (b.dy > 0 && b.y + R >= PADY && b.y <= PADY + PADH * 0.5 + 2 && b.x + R >= p.x - half && b.x - R <= p.x + half) {
-      const cx = clamp(b.x, p.x - half, p.x + half), cy = clamp(b.y, PADY, PADY + PADH);
-      if ((b.x - cx) * (b.x - cx) + (b.y - cy) * (b.y - cy) <= R * R) {
-        b.offN = clamp((b.x - p.x) / half, -1, 1);
-        aimDir(b); b.y = PADY - R; b.idle = 0; G.hits++; G.combo = 0;
-        if (G.magnet > 0) { G.magnet--; b.stuck = true; b.holdT = 0; stickPos(b); emit('catch'); return; }
-        emit('paddle'); continue;
-      }
-    }
-    collideBricks(b);
-    if (b.y - R > FH) { b.on = false; emit('fall'); return; }
-  }
-}
-function collideBricks(b) {
-  const c0 = Math.max(0, Math.floor((b.x - R - BX0) / PX)), c1 = Math.min(COLS - 1, Math.floor((b.x + R - BX0) / PX));
-  const r0 = Math.max(0, Math.floor((b.y - R - BY0) / PY)), r1 = Math.min(ROWS - 1, Math.floor((b.y + R - BY0) / PY));
-  if (r1 < 0 || r0 > ROWS - 1 || c1 < 0 || c0 > COLS - 1) return;
-  let fx = 0, fy = 0, nh = 0, nx = b.x, ny = b.y;
-  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-    const k = G.bricks[r * COLS + c];
-    if (!k.alive) continue;
-    const cx = clamp(b.x, k.x, k.x + BW), cy = clamp(b.y, k.y, k.y + BH);
-    const ex = b.x - cx, ey = b.y - cy;
-    if (ex * ex + ey * ey >= R * R) continue;
-    // cara de impacto por la penetración mínima
-    const pl = b.x + R - k.x, pr = k.x + BW - (b.x - R), pt = b.y + R - k.y, pb = k.y + BH - (b.y - R);
-    const px = Math.min(pl, pr), py = Math.min(pt, pb);
-    let into = false;
-    if (px < py) {
-      if (pl < pr) { if (b.dx > 0) { fx = -1; into = true; } nx = Math.min(nx, k.x - R); }
-      else { if (b.dx < 0) { fx = 1; into = true; } nx = Math.max(nx, k.x + BW + R); }
-    } else {
-      if (pt < pb) { if (b.dy > 0) { fy = -1; into = true; } ny = Math.min(ny, k.y - R); }
-      else { if (b.dy < 0) { fy = 1; into = true; } ny = Math.max(ny, k.y + BH + R); }
-    }
-    if (into && nh < HITS.length) HITS[nh++] = k;
-  }
-  if (fx) b.dx = fx * Math.abs(b.dx);
-  if (fy) b.dy = fy * Math.abs(b.dy);
-  b.x = clamp(nx, R, FW - R); b.y = ny;
-  if (!nh) return;
-  b.idle = 0; G.hits++;
-  for (let i = 0; i < nh; i++) { const k = HITS[i]; HITS[i] = null; if (k.alive) hitBrick(k); }
-}
-function hitBrick(k) {
-  k.hp--; k.flash = 1;
-  if (k.hp > 0) { emit('hit', k); return; }
-  destroyBrick(k);
-}
-function destroyBrick(k) {
-  if (!k.alive) return;
-  k.alive = false; G.left--; G.combo++;
-  const pts = BT[k.t].pts * G.loop; G.levelPts += pts; addScore(pts);
-  emit('break', k, G.combo);
-  if (rnd() < 0.1) spawnDrop(k.x + BW / 2, k.y + BH / 2);
-  if (k.t === 'x') { // destruye a sus 8 vecinos
-    emit('boom', k);
-    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-      const r = k.r + dr, c = k.c + dc;
-      if ((dr || dc) && r >= 0 && r < ROWS && c >= 0 && c < COLS) destroyBrick(G.bricks[r * COLS + c]);
-    }
-  }
-}
-function spawnDrop(x, y) {
-  let d = null;
-  for (const o of G.drops) if (!o.on) { d = o; break; }
-  if (!d) return;
-  let balls = 0; for (const b of G.balls) if (b.on) balls++;
-  let k = PU[Math.floor(rnd() * PU.length)];
-  if (k === 'multi' && balls >= 4) k = 'slow';
-  d.on = true; d.x = x; d.y = y; d.k = k; d.t = 0;
-}
-function collect(k) {
-  if (k === 'wide') G.wideT = 20;
-  else if (k === 'slow') G.slowT = 12;
-  else if (k === 'laser') { G.laserT = 8; G.fireCd = 0; }
-  else if (k === 'magnet') G.magnet = 3;
-  else if (k === 'multi') {
-    let src = null;
-    for (const b of G.balls) if (b.on && !b.stuck) { src = b; break; }
-    if (!src) for (const b of G.balls) if (b.on) { src = b; launch(b); break; }
-    if (src) {
-      const a = Math.atan2(src.dy, src.dx);
-      for (const da of [-0.45, 0.45]) {
-        const nb = G.balls.find(o => !o.on); if (!nb) break;
-        nb.on = true; nb.stuck = false; nb.serve = false; nb.x = src.x; nb.y = src.y; nb.idle = 0; nb.tn = 0;
-        nb.dx = Math.cos(a + da); nb.dy = Math.sin(a + da); fixAngle(nb);
-      }
-    }
-  }
-  emit('pickup', k);
-}
-function loseLife() {
-  G.lives--; clearPowers(); G.paddle.w = PADW;
-  emit('lose');
-  if (G.lives <= 0) { G.lives = 0; G.mode = 'over'; emit('over'); return; }
-  serve();
-}
-function levelClear() {
-  G.mode = 'clear';
-  for (const b of G.balls) b.on = false;
-  const t = G.levelT;
-  const lvBonus = 1000 + 50 * G.lives;
-  const fast = t <= 30 ? 500 : t < 60 ? Math.round((60 - t) / 30 * 50) * 10 : 0;
-  G.clearInfo = { bricks: G.levelPts, lvBonus, fast, t, before: G.score };
-  addScore(lvBonus + fast);
-  G.clearInfo.total = G.score;
-  emit('clear');
-}
-/* @sim-end */
-
-/* ============================================================ sonido */
-const sfx = {
-  ctx: null, out: null, nbuf: null, muted: store('novabreaker-mute') === '1',
-  unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try {
-      this.ctx = new AC();
-      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : 0.25; this.out.connect(this.ctx.destination);
-      const len = this.ctx.sampleRate >> 1; this.nbuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    } catch (e) { this.ctx = null; }
-  },
-  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('novabreaker-mute', m ? '1' : '0'); updateSoundBtns(); },
-  tone(f, d, type, v, f2, at) {
-    const c = this.ctx; if (!c || this.muted) return;
-    const t = c.currentTime + (at || 0);
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v || 0.4, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.02);
-  },
-  thump(d, v) {
-    const c = this.ctx; if (!c || this.muted || !this.nbuf) return;
-    const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = this.nbuf; f.type = 'lowpass'; f.frequency.value = 380;
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    s.connect(f); f.connect(g); g.connect(this.out); s.start(t); s.stop(t + d + 0.02);
-  },
-};
-const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
-const SND = {
-  paddle() { sfx.tone(330, 0.11, 'triangle', 0.45); },
-  brick(combo) { const f = 392 * Math.pow(2, PENTA[Math.min(combo - 1, PENTA.length - 1)] / 12); sfx.tone(f, 0.16, 'sine', 0.38); sfx.tone(f * 2, 0.08, 'sine', 0.08); },
-  metal() { sfx.tone(880, 0.14, 'sine', 0.16); sfx.tone(1245, 0.11, 'sine', 0.1); sfx.tone(1870, 0.07, 'sine', 0.05); },
-  boom() { sfx.tone(150, 0.38, 'sine', 0.55, 48); sfx.thump(0.3, 0.35); },
-  pickup() { sfx.tone(1047, 0.45, 'sine', 0.28); sfx.tone(1568, 0.5, 'sine', 0.16, 0, 0.06); },
-  fall() { sfx.tone(440, 0.55, 'triangle', 0.35, 110); },
-  clear() { [523, 659, 784, 1047].forEach((f, i) => sfx.tone(f, i === 3 ? 0.5 : 0.18, 'triangle', 0.36, 0, i * 0.11)); },
-  life() { [659, 880, 1175].forEach((f, i) => sfx.tone(f, 0.2, 'sine', 0.3, 0, i * 0.08)); },
-  laser() { sfx.tone(1250, 0.06, 'sine', 0.1, 900); },
-  launch() { sfx.tone(520, 0.1, 'sine', 0.22, 700); },
-  tick() { sfx.tone(1400, 0.03, 'sine', 0.06); },
-};
-
-/* ============================================================ estado de la interfaz */
-const $ = id => document.getElementById(id);
-const cv = $('c'), ctx = cv.getContext('2d');
-const UI = { screen: 'title', noSave: false, banner: null, toast: null, shake: 0, pend: null, count: null, lastInput: 'key' };
-let reduced = false;
-try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* nada */ }
-let touchMode = false;
-try { touchMode = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch (e) { /* nada */ }
-
-/* partículas en reserva */
-const PARTS = []; for (let i = 0; i < 260; i++) PARTS.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, col: '#fff', w: 4, h: 4, rot: 0, vr: 0 });
-const RINGS = []; for (let i = 0; i < 8; i++) RINGS.push({ on: false, x: 0, y: 0, t: 0 });
-function spawnPart(x, y, vx, vy, life, col, w, h) {
-  for (const p of PARTS) if (!p.on) {
-    p.on = true; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.life = p.max = life; p.col = col; p.w = w; p.h = h;
-    p.rot = Math.random() * 6; p.vr = (Math.random() - 0.5) * 12; return;
-  }
-}
-
-const COLORS = { a: '#5FE3FF', b: '#8A96FF', c: '#C77DFF', d: '#FF7AC6', e: '#6CF2A2', f: '#FFD866', g: '#4FB3FF', H: '#7FA6C9', M: '#A7AFC0', X: '#FF8A3D' };
-const PU_COL = { wide: '#5FE3FF', multi: '#FFD866', slow: '#6CF2A2', laser: '#FF6B8A', magnet: '#C77DFF' };
-
-/* eventos que emite la simulación */
-function emit(ev, a, b) {
-  switch (ev) {
-    case 'paddle': SND.paddle(); break;
-    case 'catch': SND.paddle(); break;
-    case 'launch': SND.launch(); break;
-    case 'hit': SND.metal(); break;
-    case 'break': {
-      SND.brick(b || 1);
-      const n = reduced ? 4 : 6 + Math.floor(Math.random() * 5), col = COLORS[a.ch] || '#fff';
-      for (let i = 0; i < n; i++) spawnPart(a.x + Math.random() * BW, a.y + Math.random() * BH, (Math.random() - 0.5) * 260, -60 - Math.random() * 160, 0.6 + Math.random() * 0.4, col, 4 + Math.random() * 6, 3 + Math.random() * 4);
-      break;
-    }
-    case 'boom': {
-      SND.boom();
-      if (!reduced) UI.shake = Math.max(UI.shake, 0.18);
-      for (const r of RINGS) if (!r.on) { r.on = true; r.x = a.x + BW / 2; r.y = a.y + BH / 2; r.t = 0; break; }
-      break;
-    }
-    case 'laser': SND.laser(); break;
-    case 'pickup': {
-      SND.pickup();
-      const key = a === 'laser' && touchMode ? 'laser_t' : a;
-      const s = tr('pu')[key]; UI.toast = { a: s[0], b: s[1], t: 0, col: PU_COL[a] };
-      break;
-    }
-    case 'life': SND.life(); UI.toast = { a: tr('extra_life'), b: '', t: 0, col: '#6CF2A2' }; break;
-    case 'fall': { let any = false; for (const o of G.balls) if (o.on) any = true; if (any) sfx.tone(300, 0.2, 'triangle', 0.15, 200); break; }
-    case 'lose': SND.fall(); break;
-    case 'level': {
-      UI.banner = { t: 0 };
-      if (!UI.noSave) { const st = stage(); if (st > (+store('novabreaker-stage') || 0)) store('novabreaker-stage', String(st)); }
-      break;
-    }
-    case 'lap': UI.toast = { a: tr('lap', a), b: tr('lap_msg'), t: 0, col: '#FFD866' }; break;
-    case 'clear': SND.clear(); saveBest(); UI.pend = { t: 0.9, fn: showClear }; break;
-    case 'over': saveBest(); UI.pend = { t: 1.0, fn: showOver }; break;
-  }
-}
-function saveBest() {
-  if (UI.noSave) return false;
-  const best = +store('novabreaker-best') || 0;
-  if (G.score > best) { store('novabreaker-best', String(G.score)); return true; }
-  return false;
-}
-
-/* ============================================================ maquetación y dibujo */
-const L = { vw: 0, vh: 0, dpr: 1, s: 1, ox: 0, oy: 0 };
-let SPR = new Map(), BALLSPR = null;
-function safeInsets() {
-  const cs = getComputedStyle($('safe'));
-  return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
-}
-function layout() {
-  L.vw = window.innerWidth; L.vh = window.innerHeight; L.dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(L.vw * L.dpr); cv.height = Math.round(L.vh * L.dpr);
-  const sa = safeInsets();
-  const aw = L.vw - sa.l - sa.r - 8, ah = L.vh - sa.t - sa.b - 8;
-  let s = Math.min(aw / FW, ah / FH);
-  if ((L.vw - FW * s) / 2 < 56) { // los botones de las esquinas quedarían encima: se baja el campo
-    const top = Math.max(sa.t, 6) + 50;
-    s = Math.min(aw / FW, (L.vh - top - sa.b - 6) / FH);
-    L.oy = top;
-  } else L.oy = sa.t + (L.vh - sa.t - sa.b - FH * s) / 2;
-  L.s = s; L.ox = sa.l + (L.vw - sa.l - sa.r - FW * s) / 2;
-  SPR = new Map(); BALLSPR = null;
-}
-function rr(g, x, y, w, h, r) {
-  g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
-  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h);
-  g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
-}
-function shade(hex, k) { // k > 0 aclara, k < 0 oscurece
-  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
-  if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; }
-  return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
-}
-function crack(g, pts) { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); }
-function brickSprite(ch, hp) {
-  const key = ch + hp; let c = SPR.get(key); if (c) return c;
-  c = document.createElement('canvas'); const sc = L.s * L.dpr;
-  c.width = Math.max(1, Math.ceil(BW * sc)); c.height = Math.max(1, Math.ceil(BH * sc));
-  const g = c.getContext('2d'); g.scale(c.width / BW, c.height / BH);
-  const col = COLORS[ch] || '#fff';
-  const grd = g.createLinearGradient(0, 0, 0, BH);
-  if (ch === 'M') { grd.addColorStop(0, '#D9DEE8'); grd.addColorStop(0.45, '#9AA3B5'); grd.addColorStop(0.55, '#858EA2'); grd.addColorStop(1, '#5C6478'); }
-  else { grd.addColorStop(0, shade(col, 0.35)); grd.addColorStop(0.5, col); grd.addColorStop(1, shade(col, -0.35)); }
-  rr(g, 0, 0, BW, BH, 4); g.fillStyle = grd; g.fill();
-  // bisel
-  g.fillStyle = 'rgba(255,255,255,.42)'; g.fillRect(3, 1.5, BW - 6, 2);
-  g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(3, BH - 3, BW - 6, 1.6);
-  g.lineWidth = 1.2; g.strokeStyle = 'rgba(0,0,0,.45)'; rr(g, 0.6, 0.6, BW - 1.2, BH - 1.2, 4); g.stroke();
-  if (ch === 'H') { // duro: marco interior
-    g.strokeStyle = 'rgba(230,245,255,.85)'; g.lineWidth = 2; g.strokeRect(5, 5, BW - 10, BH - 10);
-    g.strokeStyle = 'rgba(20,40,70,.6)'; g.lineWidth = 1; g.strokeRect(7.5, 7.5, BW - 15, BH - 15);
-    if (hp < 2) { g.strokeStyle = 'rgba(15,25,45,.9)'; g.lineWidth = 1.6; crack(g, [14, 0, 19, 8, 16, 13, 23, 22]); crack(g, [19, 8, 28, 11, 33, 6]); }
-  } else if (ch === 'M') { // blindado: remaches
-    for (const [x, y] of [[5, 5], [BW - 5, 5], [5, BH - 5], [BW - 5, BH - 5]]) {
-      g.fillStyle = '#4A5163'; g.beginPath(); g.arc(x, y, 2.3, 0, 7); g.fill();
-      g.fillStyle = '#F2F5FA'; g.beginPath(); g.arc(x - 0.6, y - 0.6, 1, 0, 7); g.fill();
-    }
-    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(12, 10, BW - 24, 2);
-    g.strokeStyle = 'rgba(25,28,40,.9)'; g.lineWidth = 1.5;
-    if (hp < 3) crack(g, [10, 0, 15, 7, 12, 12, 18, 22]);
-    if (hp < 2) { crack(g, [36, 0, 31, 9, 35, 14, 30, 22]); crack(g, [15, 7, 24, 10]); }
-  } else if (ch === 'X') { // explosivo: símbolo de estallido
-    g.save(); g.translate(BW / 2, BH / 2);
-    g.fillStyle = '#5A1A05'; g.beginPath();
-    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rad = i % 2 ? 4 : 9; g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad * 0.85); }
-    g.closePath(); g.fill();
-    g.fillStyle = '#FFE2A8'; g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill();
-    g.restore();
-  } else { // normal: brillo
-    g.fillStyle = 'rgba(255,255,255,.32)'; g.beginPath(); g.ellipse(13, 7, 8, 3, -0.15, 0, 7); g.fill();
-  }
-  SPR.set(key, c); return c;
-}
-function ballSprite() {
-  if (BALLSPR) return BALLSPR;
-  const c = document.createElement('canvas'), sz = 40, sc = L.s * L.dpr;
-  c.width = c.height = Math.max(2, Math.ceil(sz * sc));
-  const g = c.getContext('2d'); g.scale(c.width / sz, c.height / sz);
-  const gl = g.createRadialGradient(20, 20, 2, 20, 20, 20);
-  gl.addColorStop(0, 'rgba(160,240,255,.55)'); gl.addColorStop(0.45, 'rgba(95,227,255,.22)'); gl.addColorStop(1, 'rgba(95,227,255,0)');
-  g.fillStyle = gl; g.fillRect(0, 0, sz, sz);
-  const core = g.createRadialGradient(17, 17, 1, 20, 20, R);
-  core.addColorStop(0, '#FFFFFF'); core.addColorStop(0.6, '#DFF8FF'); core.addColorStop(1, '#7FDDF5');
-  g.fillStyle = core; g.beginPath(); g.arc(20, 20, R, 0, 7); g.fill();
-  BALLSPR = c; return c;
-}
-/* fondo: nebulosas suaves que cambian de color cada 5 niveles */
-const NEB = [
-  ['#16306E', '#0E5A7A', '#3B1E6E'], ['#4A1A6A', '#7A1E5C', '#1E2A70'],
-  ['#0E5048', '#16406E', '#2E5A1E'], ['#6A2E14', '#5A1640', '#1E2E6A']];
-const NEBC = [];
-function nebula(i) {
-  if (NEBC[i]) return NEBC[i];
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#060818'; g.fillRect(0, 0, 256, 256);
-  const r = mulberry32(31 + i * 7);
-  for (let k = 0; k < 7; k++) {
-    const x = r() * 256, y = r() * 256, rad = 60 + r() * 110, col = NEB[i][k % 3];
-    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
-    gr.addColorStop(0, col + '88'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-  }
-  NEBC[i] = c; return c;
-}
-const STARS = []; { const r = mulberry32(7); for (let i = 0; i < 110; i++) STARS.push({ x: r(), y: r(), s: 0.5 + r() * 1.4, p: r() * 6 }); }
-let clock = 0;
-
-function render(rdt) {
-  rdt = rdt || 0; clock += rdt;
-  const d = L.dpr;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const ni = Math.floor((G.lvl - 1) / 5) % NEB.length;
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(nebula(ni), 0, 0, cv.width, cv.height);
-  ctx.fillStyle = '#fff';
-  for (const s of STARS) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(clock * 1.3 + s.p); ctx.fillRect(s.x * cv.width, s.y * cv.height, s.s * d, s.s * d); }
-  ctx.globalAlpha = 1;
-
-  let sx = 0, sy = 0;
-  if (UI.shake > 0) { UI.shake = Math.max(0, UI.shake - rdt); sx = (Math.random() - 0.5) * 8 * UI.shake / 0.18; sy = (Math.random() - 0.5) * 8 * UI.shake / 0.18; }
-  ctx.setTransform(d * L.s, 0, 0, d * L.s, d * (L.ox + sx * L.s), d * (L.oy + sy * L.s));
-
-  // campo
-  ctx.fillStyle = 'rgba(4,6,20,.62)'; rr(ctx, 0, 0, FW, FH, 14); ctx.fill();
-  ctx.strokeStyle = NEB[ni][1]; ctx.lineWidth = 3; ctx.globalAlpha = 0.9; ctx.stroke(); ctx.globalAlpha = 1;
-  ctx.strokeStyle = 'rgba(160,220,255,.25)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(8, TOP - 1); ctx.lineTo(FW - 8, TOP - 1); ctx.stroke();
-
-  // ladrillos
-  for (const k of G.bricks) {
-    if (!k.alive) continue;
-    ctx.drawImage(brickSprite(k.ch, k.hp), k.x, k.y, BW, BH);
-    if (k.flash > 0) { ctx.globalAlpha = k.flash * 0.6; ctx.fillStyle = '#fff'; rr(ctx, k.x, k.y, BW, BH, 4); ctx.fill(); ctx.globalAlpha = 1; k.flash = Math.max(0, k.flash - rdt * 6); }
-  }
-  // anillos de explosión
-  for (const r of RINGS) {
-    if (!r.on) continue; r.t += rdt; if (r.t > 0.35) { r.on = false; continue; }
-    const k = r.t / 0.35; ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#FFB070'; ctx.lineWidth = 6 * (1 - k) + 1;
-    ctx.beginPath(); ctx.arc(r.x, r.y, 20 + 60 * k, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
-  }
-  // fragmentos
-  for (const p of PARTS) {
-    if (!p.on) continue;
-    p.life -= rdt; if (p.life <= 0) { p.on = false; continue; }
-    p.vy += 900 * rdt; p.x += p.vx * rdt; p.y += p.vy * rdt; p.rot += p.vr * rdt;
-    ctx.globalAlpha = Math.min(1, p.life / p.max * 1.6); ctx.fillStyle = p.col;
-    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
-  }
-  ctx.globalAlpha = 1;
-  // cápsulas
-  for (const o of G.drops) if (o.on) drawDrop(o.x, o.y, o.k, o.t);
-  // láseres
-  ctx.fillStyle = '#FF9AB0';
-  for (const l of G.lasers) if (l.on) { ctx.fillRect(l.x - 1.5, l.y - 7, 3, 14); }
-  // paleta
-  drawPaddle();
-  // bolas con estela corta
-  const bs = ballSprite();
-  for (const b of G.balls) {
-    if (!b.on) continue;
-    if (G.mode === 'play' && UI.screen === 'play') { const i = (b.tn % 8) * 2; b.tr[i] = b.x; b.tr[i + 1] = b.y; b.tn++; }
-    const n = Math.min(b.tn, 8);
-    for (let j = 1; j < n; j++) {
-      const i = ((b.tn - 1 - j) % 8) * 2; if (i < 0) continue;
-      ctx.globalAlpha = 0.28 * (1 - j / 8); ctx.fillStyle = '#7FE6FF';
-      ctx.beginPath(); ctx.arc(b.tr[i], b.tr[i + 1], R * (1 - j / 10), 0, 7); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    ctx.drawImage(bs, b.x - 20, b.y - 20, 40, 40);
-    if (b.stuck) drawAim(b);
-  }
-  drawHUD(rdt);
-}
-function drawAim(b) {
-  const a = clamp(b.offN, -1, 1) * MAX_BOUNCE, dx = Math.sin(a), dy = -Math.cos(a);
-  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 7]); ctx.lineDashOffset = -clock * 30;
-  ctx.beginPath(); ctx.moveTo(b.x + dx * 14, b.y + dy * 14); ctx.lineTo(b.x + dx * 74, b.y + dy * 74); ctx.stroke(); ctx.setLineDash([]);
-  const tx = b.x + dx * 82, ty = b.y + dy * 82;
-  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath();
-  ctx.moveTo(tx + dx * 8, ty + dy * 8); ctx.lineTo(tx - dy * 6, ty + dx * 6); ctx.lineTo(tx + dy * 6, ty - dx * 6); ctx.fill();
-}
-function drawPaddle() {
-  const p = G.paddle, x = p.x - p.w / 2, y = PADY;
-  ctx.fillStyle = 'rgba(95,227,255,.16)'; rr(ctx, x - 6, y - 4, p.w + 12, PADH + 8, 12); ctx.fill();
-  const gr = ctx.createLinearGradient(0, y, 0, y + PADH);
-  gr.addColorStop(0, '#F2FDFF'); gr.addColorStop(0.45, '#8FE8FF'); gr.addColorStop(1, '#2C7FB8');
-  rr(ctx, x, y, p.w, PADH, 8); ctx.fillStyle = gr; ctx.fill();
-  ctx.fillStyle = '#1B2C5A'; rr(ctx, p.x - 14, y + 5, 28, 6, 3); ctx.fill();
-  ctx.fillStyle = G.magnet > 0 ? '#E2B0FF' : '#FF9AD5';
-  ctx.beginPath(); ctx.arc(x + 9, y + PADH / 2, 3.2, 0, 7); ctx.arc(x + p.w - 9, y + PADH / 2, 3.2, 0, 7); ctx.fill();
-  if (G.laserT > 0) { ctx.fillStyle = '#FF6B8A'; ctx.fillRect(x + 6, y - 7, 6, 8); ctx.fillRect(x + p.w - 12, y - 7, 6, 8); }
-  if (G.magnet > 0) { ctx.strokeStyle = 'rgba(199,125,255,.75)'; ctx.lineWidth = 2; rr(ctx, x - 2, y - 2, p.w + 4, PADH + 4, 9); ctx.stroke(); }
-}
-function puIcon(k, x, y, s, col) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (k === 'wide') { ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.moveTo(-5, -3.5); ctx.lineTo(-8.5, 0); ctx.lineTo(-5, 3.5); ctx.moveTo(5, -3.5); ctx.lineTo(8.5, 0); ctx.lineTo(5, 3.5); ctx.stroke(); }
-  else if (k === 'multi') { for (const dx of [-6, 0, 6]) { ctx.beginPath(); ctx.arc(dx, dx === 0 ? -2 : 2, 2.6, 0, 7); ctx.fill(); } }
-  else if (k === 'slow') { ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -4); ctx.moveTo(0, 0); ctx.lineTo(3, 1.5); ctx.stroke(); }
-  else if (k === 'laser') { ctx.beginPath(); ctx.moveTo(-4, 6); ctx.lineTo(-4, -6); ctx.moveTo(4, 6); ctx.lineTo(4, -6); ctx.stroke(); ctx.beginPath(); ctx.arc(-4, -6, 1.6, 0, 7); ctx.arc(4, -6, 1.6, 0, 7); ctx.fill(); }
-  else if (k === 'magnet') { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5, -6); ctx.lineTo(-5, 1); ctx.arc(0, 1, 5, Math.PI, 0, true); ctx.lineTo(5, -6); ctx.stroke(); }
-  ctx.restore();
-}
-function drawDrop(x, y, k, t) {
-  const col = PU_COL[k], wob = Math.sin(t * 5) * 1.5;
-  ctx.fillStyle = 'rgba(8,10,28,.85)'; rr(ctx, x - 22, y - 11 + wob, 44, 22, 11); ctx.fill();
-  ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
-  puIcon(k, x, y + wob, 1, col);
-}
-function drawHUD(rdt) {
-  if (G.mode === 'idle') return;
-  ctx.textBaseline = 'middle';
-  // vidas
-  for (let i = 0; i < G.lives; i++) { ctx.fillStyle = '#8FE8FF'; rr(ctx, 20 + i * 34, 25, 26, 9, 4.5); ctx.fill(); }
-  ctx.fillStyle = '#FFFFFF'; ctx.font = '800 28px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(fmt(G.score), FW / 2, 30);
-  ctx.textAlign = 'right'; ctx.font = '700 20px system-ui, sans-serif'; ctx.fillStyle = '#B8C6F0';
-  ctx.fillText(tr('level', G.lvl) + (G.loop > 1 ? ' · ' + tr('lap', G.loop) : ''), FW - 20, 30);
-  // power-ups activos (abajo)
-  let x = 30;
-  const act = [['wide', G.wideT / 20], ['slow', G.slowT / 12], ['laser', G.laserT / 8], ['magnet', G.magnet / 3]];
-  for (const [k, f] of act) {
-    if (f <= 0) continue;
-    puIcon(k, x, 838, 0.9, PU_COL[k]);
-    ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(x + 14, 835, 50, 6);
-    ctx.fillStyle = PU_COL[k]; ctx.fillRect(x + 14, 835, 50 * Math.min(1, f), 6);
-    x += 84;
-  }
-  // texto para lanzar
-  let serving = false; for (const b of G.balls) if (b.on && b.stuck && b.serve) serving = true;
-  if (serving && G.mode === 'play') {
-    ctx.globalAlpha = 0.6 + 0.3 * Math.sin(clock * 4); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.font = '600 22px system-ui, sans-serif';
-    ctx.fillText(tr(touchMode ? 'launch_touch' : UI.lastInput === 'pad' ? 'launch_pad' : 'launch_key'), FW / 2, PADY - 120);
-    ctx.globalAlpha = 1;
-  }
-  // cartel de nivel
-  if (UI.banner) {
-    if (UI.screen === 'play') UI.banner.t += rdt;
-    const t = UI.banner.t; if (t > 2.4) UI.banner = null;
-    else {
-      const a = t < 0.3 ? t / 0.3 : t > 1.8 ? (2.4 - t) / 0.6 : 1;
-      ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 52px "Arial Black", system-ui, sans-serif';
-      ctx.fillText(tr('level', G.lvl).toUpperCase(), FW / 2, 560);
-      ctx.font = '600 26px system-ui, sans-serif'; ctx.fillStyle = '#9FEFFF';
-      ctx.fillText(tr('lv')[G.lvl - 1], FW / 2, 606);
-      ctx.globalAlpha = 1;
-    }
-  }
-  if (UI.toast) {
-    if (UI.screen === 'play') UI.toast.t += rdt;
-    const t = UI.toast.t; if (t > 2.2) UI.toast = null;
-    else {
-      const a = t < 0.2 ? t / 0.2 : t > 1.7 ? (2.2 - t) / 0.5 : 1;
-      ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.font = '800 30px system-ui, sans-serif'; ctx.fillStyle = UI.toast.col;
-      ctx.fillText(UI.toast.a.toUpperCase(), FW / 2, 470);
-      if (UI.toast.b) { ctx.font = '500 22px system-ui, sans-serif'; ctx.fillStyle = '#E6ECFF'; ctx.fillText(UI.toast.b, FW / 2, 504); }
-      ctx.globalAlpha = 1;
-    }
-  }
-}
-
-/* ============================================================ entrada */
-const KEYS = new Set();
-const INP = { mouseFire: false, padFire: false, padPrevA: false, drag: null, tap: null };
-function fieldX(clientX) { return (clientX - L.ox) / L.s; }
-window.addEventListener('keydown', e => {
-  const k = e.key;
-  if (k === 'm' || k === 'M') { sfx.unlock(); sfx.setMuted(!sfx.muted); return; }
-  if (k === 'p' || k === 'P' || k === 'Escape') {
-    if (UI.screen === 'play' || UI.screen === 'pause') { togglePause(); e.preventDefault(); }
-    return;
-  }
-  if (UI.screen !== 'play') return;
-  sfx.unlock(); UI.lastInput = 'key';
-  if (['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(k)) { KEYS.add(k.toLowerCase()); CTL.mode = 'vel'; e.preventDefault(); }
-  if (k === ' ' || k === 'Spacebar' || k === 'ArrowUp' || k === 'w' || k === 'W') { if (!e.repeat) CTL.launch = true; KEYS.add('fire'); e.preventDefault(); }
-});
-window.addEventListener('keyup', e => {
-  const k = e.key;
-  KEYS.delete(k.toLowerCase());
-  if (k === ' ' || k === 'Spacebar' || k === 'ArrowUp' || k === 'w' || k === 'W') KEYS.delete('fire');
-});
-document.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'touch' && !touchMode) touchMode = true;
-  else if (e.pointerType === 'mouse' && touchMode) touchMode = false;
-}, true);
-cv.addEventListener('pointerdown', e => {
-  sfx.unlock();
-  if (UI.screen !== 'play') return;
-  if (e.pointerType === 'mouse') {
-    UI.lastInput = 'key'; CTL.mode = 'abs'; CTL.tx = fieldX(e.clientX); CTL.launch = true; INP.mouseFire = true;
-  } else {
-    INP.tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
-    if (e.clientY > L.vh * 0.5 && !INP.drag) { INP.drag = { id: e.pointerId, x: e.clientX }; CTL.mode = 'abs'; CTL.tx = G.paddle.x; }
-  }
-  try { cv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
-  e.preventDefault();
-});
-window.addEventListener('pointermove', e => {
-  if (UI.screen !== 'play') return;
-  if (e.pointerType === 'mouse') { CTL.mode = 'abs'; CTL.tx = fieldX(e.clientX); UI.lastInput = 'key'; return; }
-  if (INP.drag && INP.drag.id === e.pointerId) {
-    CTL.mode = 'abs'; CTL.tx += (e.clientX - INP.drag.x) / L.s * 1.15; INP.drag.x = e.clientX;
-  }
-});
-function endPointer(e) {
-  if (e.pointerType === 'mouse') INP.mouseFire = false;
-  if (INP.drag && INP.drag.id === e.pointerId) INP.drag = null;
-  if (INP.tap && INP.tap.id === e.pointerId) {
-    const tp = INP.tap; INP.tap = null;
-    if (UI.screen === 'play' && performance.now() - tp.t < 350 && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 14) CTL.launch = true;
-  }
-}
-window.addEventListener('pointerup', endPointer);
-window.addEventListener('pointercancel', endPointer);
-cv.addEventListener('contextmenu', e => e.preventDefault());
-
-function pads() { const a = navigator.getGamepads ? navigator.getGamepads() : []; return Array.from(a || []).filter(p => p && p.connected); }
-function readInput() {
-  let axis = 0;
-  if (KEYS.has('arrowleft') || KEYS.has('a')) axis -= 1;
-  if (KEYS.has('arrowright') || KEYS.has('d')) axis += 1;
-  let padA = false, padAxis = 0;
-  for (const pd of pads()) {
-    const b = i => pd.buttons[i] && pd.buttons[i].pressed;
-    let ax = pd.axes[0] || 0; if (Math.abs(ax) < 0.18) ax = 0;
-    if (b(14)) ax = -1; if (b(15)) ax = 1;
-    if (ax) padAxis = ax;
-    if (b(0) || b(2) || b(7)) padA = true;
-  }
-  if (padAxis) { CTL.mode = 'vel'; axis = padAxis; UI.lastInput = 'pad'; }
-  if (padA && !INP.padPrevA) { CTL.launch = true; UI.lastInput = 'pad'; }
-  INP.padPrevA = padA;
-  if (axis) CTL.mode = 'vel';
-  CTL.axis = clamp(axis, -1, 1);
-  CTL.fire = KEYS.has('fire') || INP.mouseFire || padA;
-  CTL.autoFire = touchMode;
-}
-
-/* ============================================================ pantallas */
-const SECTIONS = ['s-title', 's-help', 's-pause', 's-clear', 's-over'];
-function show(id) {
-  $('ov').hidden = !id; $('ov').classList.toggle('dim', id === 's-pause' || id === 's-clear' || id === 's-over');
-  for (const s of SECTIONS) $(s).hidden = s !== id;
-  $('pause-btn').hidden = !!id || UI.screen !== 'play';
-  if (id) { const f = $(id).querySelector('button.pri') || $(id).querySelector('button'); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { /* nada */ } }, 30); }
-  else { try { cv.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
-}
-function contLabel(st) { const n = st % 20 + 1, lp = Math.floor(st / 20) + 1; return lp > 1 ? tr('level_lap', n, lp) : String(n); }
-function toTitle() {
-  UI.screen = 'title'; UI.pend = null; UI.toast = null;
-  G.score = 0; loadLevel(1, 1); G.mode = 'idle'; UI.banner = null; // el nivel 1 de fondo, quieto
-  for (const b of G.balls) b.on = false;
-  const st = +store('novabreaker-stage') || 0;
-  $('go-cont').hidden = st < 1; $('go-cont').textContent = tr('cont', contLabel(st));
-  const best = +store('novabreaker-best') || 0;
-  $('title-best').innerHTML = best || st ? tr('best', fmt(best)) + '<br>' + tr('max_level', contLabel(st)) : '';
-  show('s-title');
-}
-function startGame(st) {
-  sfx.unlock(); UI.screen = 'play'; UI.toast = null; KEYS.clear();
-  for (const p of PARTS) p.on = false;
-  CTL.tx = G.paddle.x = FW / 2; CTL.launch = false;
-  newGame(st); show(null);
-}
-function togglePause() {
-  if (UI.screen === 'play') { UI.screen = 'pause'; KEYS.clear(); INP.mouseFire = false; show('s-pause'); }
-  else if (UI.screen === 'pause') { UI.screen = 'play'; show(null); }
-}
-function showClear() {
-  UI.screen = 'clear';
-  const ci = G.clearInfo;
-  $('clear-title').textContent = tr('clear', G.lvl);
-  UI.count = { t: 0, ci };
-  setCount(0);
-  show('s-clear');
-}
-function setCount(k) {
-  const ci = UI.count.ci, f = v => fmt(v * Math.min(1, k));
-  $('c-bricks').textContent = f(ci.bricks); $('c-level').textContent = f(ci.lvBonus); $('c-fast').textContent = f(ci.fast);
-  $('c-total').textContent = fmt(ci.before + (ci.total - ci.before) * Math.min(1, k));
-}
-function showOver() {
-  UI.screen = 'over';
-  const best = Math.max(+store('novabreaker-best') || 0, G.score);
-  $('o-score').textContent = fmt(G.score); $('o-best').textContent = fmt(best);
-  $('o-level').textContent = contLabel(stage());
-  $('o-rec').textContent = !UI.noSave && G.score > 0 && G.score >= best ? tr('new_record') : '';
-  $('over-cont').textContent = tr('cont', contLabel(stage()));
-  $('over-cont').hidden = stage() < 1;
-  $('over-new').classList.toggle('pri', stage() < 1);
-  show('s-over');
-}
-function updateSoundBtns() { document.querySelectorAll('.snd-btn').forEach(b => { b.textContent = tr(sfx.muted ? 'sound_off' : 'sound_on'); }); }
-function applyI18n() {
-  document.documentElement.lang = LANG;
-  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
-  $('help-list').innerHTML = tr('help').map(s => '<li>' + s + '</li>').join('');
-  const bl = $('back-link'); bl.setAttribute('aria-label', tr('back_aria')); bl.title = tr('back_aria');
-  $('pause-btn').setAttribute('aria-label', tr('pause_aria'));
-  updateSoundBtns();
-  if (UI.screen === 'title') toTitle();
-}
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('novabreaker-lang', LANG); applyI18n(); }));
-document.querySelectorAll('.snd-btn').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); }));
-document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'help') { UI.screen = 'help'; show('s-help'); } else toTitle(); }));
-$('go-new').addEventListener('click', () => { UI.noSave = false; startGame(0); });
-$('go-cont').addEventListener('click', () => { UI.noSave = false; startGame(+store('novabreaker-stage') || 0); });
-$('pause-resume').addEventListener('click', togglePause);
-$('pause-menu').addEventListener('click', () => { saveBest(); toTitle(); });
-$('pause-btn').addEventListener('click', () => { sfx.unlock(); if (UI.screen === 'play') togglePause(); });
-$('clear-next').addEventListener('click', () => { UI.screen = 'play'; UI.count = null; KEYS.clear(); CTL.launch = false; nextLevel(); show(null); });
-$('over-cont').addEventListener('click', () => startGame(stage()));
-$('over-new').addEventListener('click', () => startGame(0));
-$('over-menu').addEventListener('click', toTitle);
-window.addEventListener('blur', () => { if (UI.screen === 'play') togglePause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && UI.screen === 'play') togglePause(); });
-window.addEventListener('resize', layout);
-
-/* mando en menús */
-const PADNAV = { prev: {} };
-function padMenus() {
-  const ps = pads(); if (!ps.length) return;
-  const pressed = {};
-  for (const pd of ps) {
-    const b = i => pd.buttons[i] && pd.buttons[i].pressed;
-    if (b(12) || (pd.axes[1] || 0) < -0.6) pressed.up = 1;
-    if (b(13) || (pd.axes[1] || 0) > 0.6) pressed.down = 1;
-    if (b(0)) pressed.a = 1; if (b(1)) pressed.b = 1; if (b(9)) pressed.start = 1;
-  }
-  const edge = k => pressed[k] && !PADNAV.prev[k];
-  if (edge('start') && (UI.screen === 'play' || UI.screen === 'pause')) togglePause();
-  else if (!$('ov').hidden) {
-    const sec = SECTIONS.map($).find(s => !s.hidden);
-    if (sec) {
-      const items = Array.from(sec.querySelectorAll('button')).filter(el => el.offsetParent !== null);
-      const i = items.indexOf(document.activeElement);
-      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
-      if (edge('a') && items.includes(document.activeElement)) { sfx.unlock(); INP.padPrevA = true; document.activeElement.click(); }
-      if (edge('b')) { const back = sec.querySelector('[data-go="title"], #pause-resume, #over-menu'); if (back) back.click(); }
-    }
-  }
-  PADNAV.prev = pressed;
-}
-
-/* ============================================================ bucle */
-let last = performance.now(), acc = 0;
-const DT = 1 / 60;
-function uiTick(d) {
-  if (UI.pend) { UI.pend.t -= d; if (UI.pend.t <= 0) { const f = UI.pend.fn; UI.pend = null; f(); } }
-  if (UI.count && UI.screen === 'clear' && UI.count.t < 1.2) {
-    const before = Math.floor(UI.count.t * 12); UI.count.t += d;
-    if (Math.floor(UI.count.t * 12) !== before && UI.count.t < 1) SND.tick();
-    setCount(UI.count.t / 1);
-  }
-}
-function frame(now) {
-  requestAnimationFrame(frame);
-  let d = (now - last) / 1000; last = now; if (d > 0.25) d = 0.25;
-  if (UI.screen === 'play') {
-    acc += d; let n = 0;
-    while (acc >= DT && n < 8) { readInput(); update(DT); acc -= DT; n++; }
-    if (n >= 8) acc = 0;
-  } else acc = 0;
-  uiTick(d);
-  padMenus();
-  render(UI.screen === 'pause' ? 0 : d);
-}
-
-/* gancho de pruebas */
-window.NB = {
-  get state() { return G; }, ctl: CTL, levels: LEVELS,
-  update, render, setBallSpeed, ballSpeed,
-  loadLevel(n, loop) { UI.noSave = true; UI.screen = 'play'; show(null); if (G.mode === 'idle' || G.mode === 'over') { G.score = 0; G.lives = 3; G.nextLife = 10000; } loadLevel(n, loop || G.loop || 1); },
-  reset() { UI.noSave = false; toTitle(); },
-};
-
-layout(); applyI18n();
-const hm = /^#(?:nivel|level)-(\d{1,2})$/i.exec(location.hash);
-if (hm && +hm[1] >= 1 && +hm[1] <= LEVELS.length) { UI.noSave = true; startGame(+hm[1] - 1); }
-else toTitle();
-requestAnimationFrame(frame);
-</script>
+  </div>
+</footer>
 </body>
 </html>

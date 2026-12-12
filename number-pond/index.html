@@ -1,1531 +1,169 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bog-wrapper="1">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1B1835">
+<title>Number Pond — Play Free Online | Bright Orbit Games</title>
 <meta name="description" content="Number Pond: a free math game for kids. Hop Lali the frog across a sunset pond and catch the fireflies with the right answers: addition, subtraction, times tables, division and number sense. Free online math games for ages 6 to 12.">
 <link rel="canonical" href="https://brightorbitgames.com/number-pond/">
-<link rel="icon" href="/favicon.svg?v=2">
-<title>Number Pond | Bright Orbit Games</title>
-<style>
-  :root { color-scheme: dark; }
-  html, body { margin: 0; height: 100%; background: #1B1835; overflow: hidden; }
-  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #FFF6E2; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
-  #safe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
-          padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: auto; z-index: 5;
-        background: linear-gradient(180deg, rgba(20, 14, 40, .45), rgba(8, 26, 32, .8)); touch-action: pan-y; }
-  #ov.dim { background: rgba(10, 12, 24, .6); }
-  #ov[hidden], #ov [hidden] { display: none !important; }
-  .panel { width: min(30rem, 100%); margin: auto; box-sizing: border-box; background: rgba(22, 40, 48, .96);
-           border: 2px solid #3E7F63; border-radius: 18px; padding: 1.3rem 1.3rem 1.2rem;
-           box-shadow: 0 0 0 1px rgba(255, 230, 140, .12), 0 24px 70px rgba(0, 0, 0, .5); text-align: center; touch-action: pan-y; }
-  .panel.wide { width: min(40rem, 100%); }
-  .logo { font: 900 clamp(2rem, 10vw, 3.2rem)/1 "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; margin: .1rem 0 .5rem;
-          color: #FFF1B0; text-shadow: 0 0 20px rgba(255, 220, 100, .55), 0 3px 0 #3C8A4E, 0 6px 0 #1C4A2B; }
-  .tag { color: #CFE3D3; margin: 0 0 1.1rem; line-height: 1.45; }
-  h2 { margin: 0 0 .9rem; font: 900 1.4rem/1.15 "Trebuchet MS", system-ui, sans-serif; color: #FFE27A; }
-  .btns { display: grid; gap: .6rem; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-  button { font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; min-height: 48px;
-           padding: .7rem 1.1rem; border-radius: 12px; border: 2px solid #3E7F63; background: #1D4A3F; color: #FFF6E2; touch-action: manipulation; }
-  button:hover { background: #26604F; }
-  button:active { transform: translateY(1px); }
-  button.pri { background: #FFE27A; border-color: #FFF3BE; color: #2C2306; }
-  button.pri:hover { background: #FFEB9E; }
-  button.ghost { background: transparent; }
-  button:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: 1rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .35rem .7rem; font-size: .85rem; min-height: 40px; }
-  .langs button[aria-pressed="true"] { background: #FFE27A; color: #2C2306; border-color: #FFF3BE; }
-  .foot { color: #7FA593; font-size: .78rem; margin: .9rem 0 0; }
-  .help { text-align: left; line-height: 1.5; color: #E3F0E6; font-size: 1rem; margin: 0 0 1rem; padding-left: 1.2rem; }
-  .help li { margin: .25rem 0; }
-  #help-art { width: 180px; height: 120px; display: block; margin: 0 auto .6rem; }
-  .themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.6rem, 1fr)); gap: .6rem; margin: 0 0 1rem; }
-  .theme { display: grid; justify-items: center; gap: .2rem; padding: .6rem .4rem .7rem; text-transform: none; letter-spacing: 0; }
-  .theme svg { width: 64px; height: 64px; }
-  .theme .tn { font-size: 1.05rem; }
-  .theme .ti { font-size: .8rem; font-weight: 600; color: #CFE3D3; line-height: 1.3; }
-  .stats { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-size: .9rem; }
-  .stats th, .stats td { padding: .4rem .3rem; border-bottom: 1px solid rgba(255, 255, 255, .1); }
-  .stats th { color: #FFE27A; font-weight: 800; font-size: .78rem; }
-  .stats td { font-variant-numeric: tabular-nums; }
-  .stats td:first-child, .stats th:first-child { text-align: left; }
-  .opt { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 0 .6rem; text-align: left; }
-  .opt button { min-width: 7.5rem; }
-  .big { font: 900 2.2rem/1.1 "Trebuchet MS", system-ui, sans-serif; color: #FFF1B0; margin: .2rem 0 .3rem; }
-  .lines { margin: 0 0 1rem; line-height: 1.7; color: #E3F0E6; }
-  .lines b { color: #FFFFFF; }
-  .perfect { color: #FFE27A; font-weight: 900; font-size: 1.15rem; min-height: 1.4em; margin: 0 0 .6rem; }
-  .note { color: #FFD3A8; font-size: .85rem; margin: 0 0 .8rem; }
-  .corner { position: fixed; top: max(6px, env(safe-area-inset-top)); z-index: 6; display: grid; place-items: center; box-sizing: border-box;
-            width: 44px; height: 44px; min-height: 0; border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d12; color: #fff;
-            font: 700 18px/1 system-ui, sans-serif; touch-action: manipulation; padding: 0; }
-  .corner[hidden] { display: none; }
-  .corner:hover { background: #252a33; }
-  .corner:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #pause-btn { right: max(6px, env(safe-area-inset-right)); }
-  body.hc .panel { background: #000; border-color: #fff; }
-  body.hc button { background: #000; border-color: #fff; color: #fff; }
-  body.hc button.pri, body.hc .langs button[aria-pressed="true"] { background: #FFE27A; color: #000; }
-</style>
-<style>
-  .arcade-back {
-    position: fixed;
-    top: max(6px, env(safe-area-inset-top));
-    left: max(6px, env(safe-area-inset-left));
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #ffffff45;
-    border-radius: 8px;
-    background: #0a0d12;
-    color: #fff;
-    font: 700 24px/1 system-ui, sans-serif;
-    text-decoration: none;
-    touch-action: manipulation;
-  }
-  .arcade-back:hover { background: #252a33; }
-  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-</style>
+<link rel="alternate" hreflang="en" href="https://brightorbitgames.com/number-pond/">
+<link rel="alternate" hreflang="es" href="https://brightorbitgames.com/es/estanque-de-numeros/">
+<link rel="alternate" hreflang="pt" href="https://brightorbitgames.com/pt/lagoa-dos-numeros/">
+<link rel="alternate" hreflang="x-default" href="https://brightorbitgames.com/number-pond/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bright Orbit Games">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Number Pond — Play Free Online | Bright Orbit Games">
+<meta property="og:description" content="Number Pond: a free math game for kids. Hop Lali the frog across a sunset pond and catch the fireflies with the right answers: addition, subtraction, times tables, division and number sense. Free online math games for ages 6 to 12.">
+<meta property="og:url" content="https://brightorbitgames.com/number-pond/">
+<meta property="og:image" content="https://brightorbitgames.com/og/number-pond.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Number Pond — Play Free Online | Bright Orbit Games">
+<meta name="twitter:description" content="Number Pond: a free math game for kids. Hop Lali the frog across a sunset pond and catch the fireflies with the right answers: addition, subtraction, times tables, division and number sense. Free online math games for ages 6 to 12.">
+<meta name="twitter:image" content="https://brightorbitgames.com/og/number-pond.png">
+<link rel="stylesheet" href="/assets/game-shell.css">
+<link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/assets/game-shell.js"></script>
+<script defer src="/privacy-choices.js"></script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Number Pond","alternateName":["Estanque de Números","Lagoa dos Números"],"description":"Number Pond: a free math game for kids. Hop Lali the frog across a sunset pond and catch the fireflies with the right answers: addition, subtraction, times tables, division and number sense. Free online math games for ages 6 to 12.","url":"https://brightorbitgames.com/number-pond/","image":"https://brightorbitgames.com/og/number-pond.png","inLanguage":["en","es","pt"],"genre":["Math Games","Arcade Games"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"publisher":{"@type":"Organization","name":"Bright Orbit Games","url":"https://brightorbitgames.com"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://brightorbitgames.com/"},{"@type":"ListItem","position":2,"name":"Math Games","item":"https://brightorbitgames.com/math-games/"},{"@type":"ListItem","position":3,"name":"Number Pond","item":"https://brightorbitgames.com/number-pond/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I play Number Pond for free on mobile and desktop?","acceptedAnswer":{"@type":"Answer","text":"Yes. Number Pond runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required."}},{"@type":"Question","name":"Does Number Pond save my progress?","acceptedAnswer":{"@type":"Answer","text":"Yes, Number Pond automatically saves your best scores, unlocked stages, and language preference locally in your browser."}}]}]</script>
 </head>
-<body>
-<a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
-<button class="corner" id="pause-btn" type="button" hidden aria-label="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button>
-<canvas id="c" tabindex="0" aria-label="Number Pond"></canvas>
-<div id="safe"></div>
-<div id="ov">
-  <section class="panel" id="s-title">
-    <div class="logo" id="logo"></div>
-    <p class="tag" data-t="tagline"></p>
-    <div class="btns">
-      <button class="pri" data-go="themes" data-t="play"></button>
-      <div class="row2">
-        <button data-go="help" data-t="how_to"></button>
-        <button data-go="stats" data-t="stats"></button>
+<body style="--lamp:#ffd26a;--shell:#2f6b58;--ink:#1d2b3a">
+<header class="game-topbar">
+  <div class="topbar-left">
+    <a class="back-btn" href="/" aria-label="Arcade"><span aria-hidden="true">←</span><span class="back-label"> Arcade</span></a>
+    <a class="topbar-cat" href="/math-games/">Math</a>
+    <span class="topbar-title">Number Pond</span>
+  </div>
+  <div class="topbar-right">
+    <nav class="lang-switch" aria-label="Language"><span class="lang-pill is-active" aria-current="true">EN</span><a class="lang-pill" href="/es/estanque-de-numeros/" hreflang="es" data-set-lang="es">ES</a><a class="lang-pill" href="/pt/lagoa-dos-numeros/" hreflang="pt" data-set-lang="pt">PT</a></nav>
+    <button class="fs-btn" id="fs-btn" type="button" aria-pressed="false" aria-label="Fullscreen">
+      <span aria-hidden="true">⛶</span><span class="fs-label">Fullscreen</span>
+    </button>
+  </div>
+</header>
+
+<section class="stage-wrap" aria-label="Number Pond">
+  <div class="stage-frame-box" id="stage-box">
+    <button class="exit-fs-float" id="exit-fs-btn" type="button">✕ Exit Fullscreen</button>
+    <iframe class="game-iframe" id="game-frame" src="/number-pond/play.html?lang=en" title="Number Pond" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+  </div>
+  <div class="stage-bar">
+    <span class="stage-bar-name">Number Pond · Free</span>
+    <div class="stage-bar-actions">
+      <button class="bar-btn" id="share-btn" type="button" data-copied="Link copied!">↗ Share</button>
+      <a class="bar-link" href="#how-to-play">How to Play &amp; More Games ↓</a>
+    </div>
+  </div>
+</section>
+
+<main class="info-wrap" id="how-to-play">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-hidden="true">›</span>
+    <a href="/math-games/">Math Games</a>
+    <span aria-hidden="true">›</span>
+    <span>Number Pond</span>
+  </nav>
+
+  <div class="game-header">
+    <div>
+      <h1>Number Pond</h1>
+      <div class="meta-pills">
+        <a class="meta-pill is-cat" href="/math-games/">Math Games</a><a class="meta-pill is-cat" href="/arcade-games/">Arcade Games</a>
+        <span class="meta-pill">Players: 1</span>
+        <span class="meta-pill">Free · Instant Browser Play</span>
+        
+        
       </div>
-      <button class="ghost" data-go="opts" data-t="options"></button>
     </div>
-    <div class="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
-    </div>
-    <p class="foot">Bright Orbit Games</p>
-  </section>
+  </div>
 
-  <section class="panel wide" id="s-themes" hidden>
-    <h2 data-t="choose"></h2>
-    <div class="themes" id="theme-list"></div>
-    <div class="btns"><button class="ghost" data-go="title" data-back data-t="back"></button></div>
-  </section>
+  <p class="lead">Fun math arcade for kids (ages 6–12): hop Lali the frog across lily pads to catch right answers.</p>
 
-  <section class="panel" id="s-help" hidden>
-    <h2 data-t="how_to"></h2>
-    <canvas id="help-art" width="360" height="240" aria-hidden="true"></canvas>
-    <ul class="help" id="help-list"></ul>
-    <div class="btns"><button class="pri" data-go="back" data-back data-t="back"></button></div>
-  </section>
+  <div class="info-grid">
+    <section class="info-card">
+      <h2>How to Play</h2>
+      <ul><li>Read the math prompt at the top—addition, subtraction, times tables, division, or primes.</li><li>Hop Lali from lily pad to lily pad to catch fireflies carrying matching numbers.</li><li>Dodge patrolling turtles and splashing fish as you clear sunny pond rounds.</li></ul>
+    </section>
+    <section class="info-card">
+      <h2>Controls</h2>
+      <p>Arrow keys / WASD or tap lily pads to hop Lali the frog, Space/tap again to catch a firefly.</p>
+    </section>
+  </div>
 
-  <section class="panel" id="s-opts" hidden>
-    <h2 data-t="options"></h2>
-    <div class="opt"><span data-t="sound"></span><button type="button" class="snd-btn"></button></div>
-    <div class="opt"><span data-t="contrast"></span><button type="button" class="hc-btn"></button></div>
-    <div class="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
-    </div>
-    <div class="btns" style="margin-top:1rem"><button class="pri" data-go="back" data-back data-t="back"></button></div>
-  </section>
-
-  <section class="panel wide" id="s-stats" hidden>
-    <h2 data-t="stats"></h2>
-    <table class="stats"><thead><tr><th data-t="th_theme"></th><th data-t="th_level"></th><th data-t="th_best"></th><th data-t="th_perfect"></th><th data-t="th_acc"></th></tr></thead><tbody id="stats-body"></tbody></table>
-    <div class="btns"><button class="pri" data-go="title" data-back data-t="back"></button></div>
-  </section>
-
-  <section class="panel" id="s-pause" hidden>
-    <h2 data-t="paused"></h2>
-    <div class="btns">
-      <button class="pri" id="pause-resume" data-t="resume"></button>
-      <button type="button" class="snd-btn"></button>
-      <button data-go="help" data-t="how_to"></button>
-      <button class="ghost" id="pause-menu" data-t="to_themes"></button>
+  <section class="faq-section">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h3>Can I play Number Pond for free on mobile and desktop?</h3><p>Yes. Number Pond runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required.</p></div><div class="faq-item"><h3>Does Number Pond save my progress?</h3><p>Yes, Number Pond automatically saves your best scores, unlocked stages, and language preference locally in your browser.</p></div>
     </div>
   </section>
 
-  <section class="panel" id="s-level" hidden>
-    <h2 id="lv-title"></h2>
-    <p class="perfect" id="lv-perfect"></p>
-    <p class="lines" id="lv-lines"></p>
-    <div class="btns">
-      <button class="pri" id="lv-next" data-t="next"></button>
-      <button class="ghost" id="lv-menu" data-back data-t="to_themes"></button>
-    </div>
+  <section class="related-section" aria-labelledby="related-heading">
+    <h2 id="related-heading">More Games Like This</h2>
+    <div class="hall"><a class="cab" href="/factor-anvil/" style="--lamp:#f6ad55;--shell:#7b4728;--ink:#1e2028" data-search="factor anvil factor anvil fast prime-factorization math arcade: split incoming geodes by 2, 3, 5, 7 and seal prime gems. math arcade">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/factor-anvil.svg" alt="Factor Anvil" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Factor Anvil</h2></div>
+  </div>
+  <div class="panel"><p>Fast prime-factorization math arcade: split incoming geodes by 2, 3, 5, 7 and seal prime gems.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/sudoku/" data-search="sudoku sudoku calm, classic 9×9 sudoku in four difficulty levels with unique solutions, notes, undo and logical hints. puzzle math board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/sudoku.svg" alt="Sudoku" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Sudoku</h2></div>
+  </div>
+  <div class="panel"><p>Calm, classic 9×9 Sudoku in four difficulty levels with unique solutions, notes, undo and logical hints.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/sum-sleuth/" style="--lamp:#f3b54a;--shell:#3d2f4f;--ink:#1b1f33" data-search="sum sleuth sum sleuth crack the hidden daily math equation in six tries using valid sums and brass tile clues. math puzzle daily">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/sum-sleuth.svg" alt="Sum Sleuth" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-daily">Daily Puzzle</span></div>
+    <div class="marquee"><h2>Sum Sleuth</h2></div>
+  </div>
+  <div class="panel"><p>Crack the hidden daily math equation in six tries using valid sums and brass tile clues.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/number-fences/" style="--lamp:#d9f08f;--shell:#6b4e34;--ink:#2b231b" data-search="number fences number fences math logic puzzle with unique solutions: fill 1 to n per row/column so each fenced plot hits its target. math puzzle daily">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/number-fences.svg" alt="Number Fences" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-daily">Daily Puzzle</span></div>
+    <div class="marquee"><h2>Number Fences</h2></div>
+  </div>
+  <div class="panel"><p>Math logic puzzle with unique solutions: fill 1 to N per row/column so each fenced plot hits its target.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/tile-span/" style="--lamp:#3b6ea8;--shell:#b55b42;--ink:#242933" data-search="tile span tile span shikaku geometry &amp; area puzzle: partition the ceramic grid into rectangles matching every area clue. math puzzle">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/tile-span.svg" alt="Tile Span" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Tile Span</h2></div>
+  </div>
+  <div class="panel"><p>Shikaku geometry &amp; area puzzle: partition the ceramic grid into rectangles matching every area clue.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/weight-chimes/" style="--lamp:#e5b84b;--shell:#244845;--ink:#132423" data-search="weight chimes weight chimes daily visual algebra puzzle with live pendulum physics: deduce each shape’s weight to balance every beam. math puzzle daily">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/weight-chimes.svg" alt="Weight Chimes" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-daily">Daily Puzzle</span></div>
+    <div class="marquee"><h2>Weight Chimes</h2></div>
+  </div>
+  <div class="panel"><p>Daily visual algebra puzzle with live pendulum physics: deduce each shape’s weight to balance every beam.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a></div>
   </section>
+</main>
 
-  <section class="panel" id="s-over" hidden>
-    <h2 data-t="over"></h2>
-    <div class="big" id="ov-score"></div>
-    <p class="lines" id="ov-lines"></p>
-    <div class="btns">
-      <button class="pri" id="ov-cont"></button>
-      <button class="ghost" id="ov-menu" data-back data-t="to_themes"></button>
+<footer class="site-footer">
+  <div class="footer-cats"><a href="/puzzle-games/">Puzzle Games</a><a href="/card-games/">Card Games</a><a href="/board-games/">Board Games</a><a href="/math-games/">Math Games</a><a href="/arcade-games/">Arcade Games</a><a href="/sports-games/">Sports &amp; Racing</a><a href="/2-player-games/">2 Player Games</a><a href="/daily-games/">Daily Games</a></div>
+  <div class="footer-legal">
+    <span>© 2026 Bright Orbit Games</span>
+    <div class="footer-links">
+      <a href="/website-privacy.html">Privacy policy</a>
+      <button type="button" data-analytics-preferences hidden>Privacy choices</button>
     </div>
-  </section>
-</div>
-<script>
-'use strict';
-/*CORE-START*/
-/* =====================================================================
-   CORE: tableros, consignas, reglas y simulación de la partida, sin DOM.
-   tools/core.cjs lo carga en Node para las pruebas y los bots.
-   ===================================================================== */
-const NLEAF = 30, HOP = 0.15, CARTEL = 2, INV = 2, HINT_AFTER = 20, TONGUE = 0.18;
-const TURTLE_WARN = 1.5, FISH_WARN = 1.2, FISH_UP = 0.7, FISH_SAFE = 0.5;
-const THEMES = ['sum', 'sub', 'mul', 'div', 'num', 'mix']; // temas 1 a 6
-const DX = [0, -1, 0, 1], DY = [-1, 0, 1, 0]; // 0 arriba, 1 izquierda, 2 abajo, 3 derecha
-/* Ajustes de equilibrio medidos con los bots (ver README): corazón extra cada tantos puntos y niveles de práctica sin derrota. */
-const BAL = { heartEvery: 66, safeUpTo: 1, maxHearts: 5 };
-
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-function ri(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
-function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
-function shuffle(rng, arr) {
-  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
-  return arr;
-}
-/* Tramos de la tabla del plan: 1–5, 6–15, 16–30 y desde el 31 (tope). */
-function tierOf(level) { return level <= 5 ? 0 : level <= 15 ? 1 : level <= 30 ? 2 : 3; }
-/* Cercanía de las incorrectas: diferencia mínima con lo pedido (3, 2 y 1) y una ventana máxima que se achica. */
-function nearMin(level) { return level <= 5 ? 3 : level <= 15 ? 2 : 1; }
-function nearMax(level) { return level <= 5 ? 8 : level <= 15 ? 7 : level <= 30 ? 6 : 5; }
-function isPrime(n) { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; }
-const OPF = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => a / b };
-function leafVal(l) { return l.op ? OPF[l.op](l.a, l.b) : l.v; }
-function mkExpr(a, op, b) { return { t: '' + a + op + b, a, b, op, v: OPF[op](a, b) }; }
-function mkNum(v) { return { t: '' + v, a: 0, b: 0, op: '', v }; }
-
-function isCorrect(rule, leaf) {
-  const v = leafVal(leaf);
-  switch (rule.kind) {
-    case 'eq': return leaf.op === rule.op && v === rule.n;
-    case 'mult': return !leaf.op && v % rule.k === 0;
-    case 'even': return !leaf.op && v % 2 === 0;
-    case 'odd': return !leaf.op && v % 2 === 1;
-    case 'gt': return !leaf.op && v > rule.n;
-    case 'between': return !leaf.op && v > rule.a && v < rule.b;
-    case 'divof': return !leaf.op && v > 0 && rule.n % v === 0;
-    case 'prime': return !leaf.op && isPrime(v);
-  }
-  return false;
-}
-/* Cuánto le falta a un valor para cumplir la consigna (0 si la cumple). */
-function distOf(rule, v) {
-  switch (rule.kind) {
-    case 'eq': return Math.abs(v - rule.n);
-    case 'mult': { const r = ((v % rule.k) + rule.k) % rule.k; return Math.min(r, rule.k - r); }
-    case 'even': return v % 2 === 0 ? 0 : 1;
-    case 'odd': return v % 2 === 1 ? 0 : 1;
-    case 'gt': return v > rule.n ? 0 : rule.n + 1 - v;
-    case 'between': return v <= rule.a ? rule.a + 1 - v : v >= rule.b ? v - rule.b + 1 : 0;
-    case 'divof': { let m = 1e9; for (let d = 1; d <= rule.n; d++) if (rule.n % d === 0) m = Math.min(m, Math.abs(v - d)); return m; }
-    case 'prime': { for (let k = 0; k < 100; k++) if (isPrime(v - k) || isPrime(v + k)) return k; return 100; }
-  }
-  return 0;
-}
-/* Límites de cercanía de cada consigna. En las de conjunto (múltiplos, pares, divisores, primos)
-   la diferencia mínima se recorta a lo que la consigna permite: un impar nunca está a más de 1 de un par. */
-function nearBounds(rule, level) {
-  const mn = nearMin(level);
-  switch (rule.kind) {
-    case 'eq': return { min: mn, max: nearMax(level) };
-    case 'gt': return { min: mn, max: mn + 11 };
-    case 'between': return { min: mn, max: mn + 7 };
-    case 'mult': return { min: Math.min(mn, Math.floor(rule.k / 2)), max: Infinity };
-    default: return { min: 1, max: Infinity };
-  }
-}
-/* Rangos de cada tema y tramo. Los usan el generador y las pruebas. */
-const SPEC = {
-  sum: [
-    { n: [7, 10], a: [1, 9], b: [1, 9] },
-    { n: [11, 20], a: [1, 19], b: [1, 19] },
-    { n: [28, 50], a: [10, 49], b: [10, 49] },
-    { n: [40, 100], a: [10, 89], b: [10, 89], carry: true },
-  ],
-  sub: [
-    { n: [1, 4], a: [2, 10], b: [1, 9] },
-    { n: [3, 12], a: [2, 20], b: [1, 19] },
-    { n: [5, 35], a: [20, 50], b: [2, 49] },
-    { n: [11, 69], a: [20, 99], b: [10, 89], borrow: true },
-  ],
-  mul: [
-    { k: [2, 5, 10] },
-    { k: [3, 4], eqFrom: 10 },
-    { k: [6, 7, 8, 9] },
-    { k: [2, 3, 4, 5, 6, 7, 8, 9, 10] },
-  ],
-  div: [
-    { n: [1, 3], d: [1, 10], max: 20 },
-    { n: [2, 7], d: [2, 10], max: 50 },
-    { n: [4, 10], d: [2, 10], max: 100 },
-    { n: [6, 14], d: [2, 10], max: 100 },
-  ],
-  num: [
-    { kinds: ['even', 'odd'], max: 20 },
-    { kinds: ['gt', 'between'], max: 50 },
-    { kinds: ['divof'], ns: [12, 18, 20, 24, 28, 30, 32, 36], max: 40 },
-    { kinds: ['prime'], max: 50 },
-  ],
-};
-function inR(x, r) { return x >= r[0] && x <= r[1]; }
-function sumOk(P, a, b) { return inR(a, P.a) && inR(b, P.b) && (!P.carry || (a % 10) + (b % 10) >= 10); }
-function subOk(P, a, b) { return inR(a, P.a) && inR(b, P.b) && a - b >= 1 && (!P.borrow || (a % 10) < (b % 10)); }
-function signedNear(rng, nb) { return (rng() < 0.5 ? -1 : 1) * ri(rng, nb.min, nb.max); }
-
-/* Generadores: cada uno da la consigna, todas las correctas posibles y una función que sortea una incorrecta. */
-const GEN = {
-  1(t, level, rng) {
-    const P = SPEC.sum[t];
-    let N; do { N = ri(rng, P.n[0], P.n[1]); } while (P.carry && N % 10 === 9);
-    const correct = [];
-    for (let a = P.a[0]; a <= P.a[1]; a++) if (sumOk(P, a, N - a)) correct.push(mkExpr(a, '+', N - a));
-    const bad = nb => { const s = N + signedNear(rng, nb), a = ri(rng, P.a[0], P.a[1]), b = s - a; return sumOk(P, a, b) ? mkExpr(a, '+', b) : null; };
-    return { rule: { kind: 'eq', op: '+', n: N }, correct, bad };
-  },
-  2(t, level, rng) {
-    const P = SPEC.sub[t];
-    let N; do { N = ri(rng, P.n[0], P.n[1]); } while (P.borrow && N % 10 === 0);
-    const correct = [];
-    for (let b = P.b[0]; b <= P.b[1]; b++) if (subOk(P, N + b, b)) correct.push(mkExpr(N + b, '−', b));
-    const bad = nb => { const r = N + signedNear(rng, nb), b = ri(rng, P.b[0], P.b[1]), a = r + b; return subOk(P, a, b) ? mkExpr(a, '−', b) : null; };
-    return { rule: { kind: 'eq', op: '−', n: N }, correct, bad };
-  },
-  3(t, level, rng) {
-    const P = SPEC.mul[t];
-    const useEq = t === 0 ? false : t === 1 ? level >= P.eqFrom : rng() < 0.5;
-    const k = pick(rng, P.k);
-    if (!useEq) {
-      const correct = []; for (let m = 1; m <= 10; m++) correct.push(mkNum(k * m));
-      const bad = () => { const v = ri(rng, 1, 10 * k); return v % k ? mkNum(v) : null; };
-      return { rule: { kind: 'mult', k }, correct, bad };
-    }
-    const N = k * ri(rng, 2, 10);
-    const correct = [];
-    for (let a = 1; a <= 20; a++) if (N % a === 0 && N / a <= 20) correct.push(mkExpr(a, '×', N / a));
-    // primero las de la tabla (factores de 2 a 10), las de ×1 o factores grandes quedan para completar
-    correct.sort((x, y) => prio(x) - prio(y));
-    const bad = () => { const a = ri(rng, 2, 10), b = ri(rng, 2, 10); return mkExpr(a, '×', b); };
-    return { rule: { kind: 'eq', op: '×', n: N }, correct, bad, keepOrder: true };
-  },
-  4(t, level, rng) {
-    const P = SPEC.div[t];
-    const N = ri(rng, P.n[0], P.n[1]);
-    const correct = [];
-    for (let d = P.d[0]; d <= P.d[1]; d++) if (N * d <= P.max) correct.push(mkExpr(N * d, '÷', d));
-    const bad = nb => { const q = N + signedNear(rng, nb), d = ri(rng, P.d[0], P.d[1]); return q >= 1 && q * d <= P.max ? mkExpr(q * d, '÷', d) : null; };
-    return { rule: { kind: 'eq', op: '÷', n: N }, correct, bad };
-  },
-  5(t, level, rng) {
-    const P = SPEC.num[t];
-    const kind = pick(rng, P.kinds);
-    let rule, lo = 1, hi = P.max, cLo = 1, cHi = P.max;
-    if (kind === 'gt') { const n = ri(rng, 10, 38); rule = { kind, n }; cLo = n + 1; cHi = Math.min(P.max, n + 15); }
-    else if (kind === 'between') { const a = ri(rng, 5, 30), b = Math.min(P.max, a + ri(rng, 7, 12)); rule = { kind, a, b }; }
-    else if (kind === 'divof') { const n = pick(rng, P.ns); rule = { kind, n }; hi = Math.min(P.max, n + 8); }
-    else rule = { kind };
-    const correct = [];
-    for (let v = cLo; v <= cHi; v++) if (isCorrect(rule, mkNum(v))) correct.push(mkNum(v));
-    const bad = () => mkNum(ri(rng, lo, hi));
-    return { rule, correct, bad };
-  },
-};
-function prio(l) { const a = l.a, b = l.b; return (a >= 2 && a <= 10 && b >= 2 && b <= 10) ? 0 : (a === 1 || b === 1) ? 2 : 1; }
-
-/* Arma un tablero de 30 hojas: entre 11 y 13 correctas (35–45 %), cada cuenta como mucho dos veces. */
-function makeBoard(theme, level, seed) {
-  const rng = mulberry32(((seed >>> 0) ^ 0x51ED27) >>> 0);
-  for (let tries = 0; tries < 80; tries++) {
-    const src = theme === 6 ? ri(rng, 1, 5) : theme;
-    const g = GEN[src](tierOf(level), level, rng);
-    const rule = g.rule; rule.src = src;
-    const nb = nearBounds(rule, level);
-    const correct = g.correct.filter(l => l.t.length <= 5 && isCorrect(rule, l));
-    if (!g.keepOrder) shuffle(rng, correct);
-    else { // mezcla dentro de cada grupo de prioridad
-      const groups = [0, 1, 2].map(p => shuffle(rng, correct.filter(l => prio(l) === p)));
-      correct.length = 0; groups.forEach(gr => correct.push(...gr));
-    }
-    const K = Math.min(ri(rng, 11, 13), correct.length * 2);
-    if (K < 11) continue;
-    const need = NLEAF - K;
-    const bad = [], seen = new Set();
-    for (let i = 0; i < 1500 && bad.length < need; i++) {
-      const l = g.bad(nb);
-      if (!l || l.t.length > 5 || seen.has(l.t) || isCorrect(rule, l)) continue;
-      const d = distOf(rule, leafVal(l));
-      if (d < nb.min || d > nb.max) continue;
-      seen.add(l.t); bad.push(l);
-    }
-    if (bad.length * 2 < need) continue;
-    const leaves = [];
-    for (let i = 0; i < K; i++) leaves.push(Object.assign({}, correct[i % correct.length]));
-    for (let i = 0; i < need; i++) leaves.push(Object.assign({}, bad[i % bad.length]));
-    shuffle(rng, leaves);
-    return { theme, level, rule, leaves };
-  }
-  throw new Error('makeBoard: sin tablero para ' + theme + '/' + level);
-}
-function ruleFor(theme, level, seed) { return makeBoard(theme, level, seed).rule; }
-
-/* Textos de las consignas y de los cartelitos de error, en los tres idiomas. */
-const RTXT = {
-  es: { '+': 'Suma {n}', eq: 'Da {n}', mult: 'Múltiplos de {k}', even: 'Pares', odd: 'Impares', gt: 'Mayores que {n}', between: 'Entre {a} y {b}', divof: 'Divisores de {n}', prime: 'Primos',
-    xeq: '{e} = {v}, no {n}', xmult: '{v} no es múltiplo de {k}', xeven: '{v} es impar', xodd: '{v} es par', xgt: '{v} no es mayor que {n}', xbetween: '{v} no está entre {a} y {b}',
-    xdivof: '{v} no es divisor de {n}', xprime: '{v} = {f}, no es primo', xone: '1 no es primo' },
-  en: { '+': 'Sums to {n}', eq: 'Equals {n}', mult: 'Multiples of {k}', even: 'Even numbers', odd: 'Odd numbers', gt: 'Greater than {n}', between: 'Between {a} and {b}', divof: 'Divisors of {n}', prime: 'Prime numbers',
-    xeq: '{e} = {v}, not {n}', xmult: '{v} is not a multiple of {k}', xeven: '{v} is odd', xodd: '{v} is even', xgt: '{v} is not greater than {n}', xbetween: '{v} is not between {a} and {b}',
-    xdivof: '{v} is not a divisor of {n}', xprime: '{v} = {f}, not prime', xone: '1 is not prime' },
-  pt: { '+': 'Soma {n}', eq: 'Dá {n}', mult: 'Múltiplos de {k}', even: 'Pares', odd: 'Ímpares', gt: 'Maiores que {n}', between: 'Entre {a} e {b}', divof: 'Divisores de {n}', prime: 'Primos',
-    xeq: '{e} = {v}, não {n}', xmult: '{v} não é múltiplo de {k}', xeven: '{v} é ímpar', xodd: '{v} é par', xgt: '{v} não é maior que {n}', xbetween: '{v} não está entre {a} e {b}',
-    xdivof: '{v} não é divisor de {n}', xprime: '{v} = {f}, não é primo', xone: '1 não é primo' },
-};
-function fill(s, o) { return s.replace(/\{(\w)\}/g, (m, k) => (o[k] !== undefined ? o[k] : m)); }
-function ruleText(rule, lang) {
-  const T = RTXT[lang] || RTXT.en;
-  if (rule.kind === 'eq') return fill(rule.op === '+' ? T['+'] : T.eq, rule);
-  return fill(T[rule.kind], rule);
-}
-function explain(rule, leaf, lang) {
-  const T = RTXT[lang] || RTXT.en, v = leafVal(leaf);
-  switch (rule.kind) {
-    case 'eq': return fill(T.xeq, { e: leaf.op ? leaf.a + ' ' + leaf.op + ' ' + leaf.b : '' + v, v, n: rule.n });
-    case 'prime': { if (v === 1) return T.xone; let f = 2; while (v % f) f++; return fill(T.xprime, { v, f: f + ' × ' + (v / f) }); }
-    default: return fill(T['x' + rule.kind], { v, k: rule.k, n: rule.n, a: rule.a, b: rule.b });
-  }
-}
-
-/* ---------------------------------------------------------------- enemigos y partida */
-function enemyCfg(level) {
-  return {
-    turtles: level <= 2 ? 0 : level <= 5 ? 1 : 2,
-    step: level <= 5 ? 1.8 : level <= 10 ? 1.5 : level <= 20 ? 1.3 : 1.1,
-    first: level <= 5 ? [15] : [8, 16],
-    fish: level <= 10 ? 0 : level <= 20 ? 12 : 8,
-  };
-}
-function newLevel(theme, level, seed, o) {
-  o = o || {};
-  const cols = o.cols || 6, rows = o.rows || 5;
-  const b = makeBoard(theme, level, seed);
-  const rng = mulberry32(((seed >>> 0) ^ 0xA5A5A5) >>> 0);
-  const ec = enemyCfg(level);
-  const g = {
-    theme, level, seed, cols, rows, rule: b.rule, leaves: b.leaves, st: new Array(NLEAF).fill(0),
-    good: b.leaves.map(l => isCorrect(b.rule, l)), need: 0, got: 0, errors: 0, hits: 0,
-    hearts: o.hearts || 3, score: o.score || 0, startScore: o.score || 0, t: 0, idle: 0, hint: -1,
-    fc: 0, fr: 0, hfc: 0, hfr: 0, hop: 0, arrived: 9, inv: 0, qDir: -1, qCatch: false, path: null, dirFace: 2,
-    cartel: 0, cartelIdx: -1, tongue: 0, face: 0, ec, tur: [], fish: { st: 0, timer: ec.fish ? ec.fish - FISH_WARN : 0, c: -1, r: -1, id: 0 },
-    rng, status: 'play', perfect: false, events: [], nid: 0,
-  };
-  g.need = g.good.filter(Boolean).length;
-  g.fc = Math.floor((cols - 1) / 2) + (cols % 2 === 0 && rng() < 0.5 ? 1 : 0);
-  g.fr = Math.floor((rows - 1) / 2) + (rows % 2 === 0 && rng() < 0.5 ? 1 : 0);
-  g.hfc = g.fc; g.hfr = g.fr;
-  for (let i = 0; i < ec.turtles; i++) g.tur.push({ st: 0, timer: ec.first[i] - TURTLE_WARN, axis: 0, idx: 0, dir: 1, pos: -1, stepT: 0, hold: 0, id: 0, len: 0 });
-  return g;
-}
-function cellIdx(g, c, r) { return r * g.cols + c; }
-function tcell(g, T, pos) {
-  if (T.axis === 0) return { c: T.dir > 0 ? pos : g.cols - 1 - pos, r: T.idx };
-  return { c: T.idx, r: T.dir > 0 ? pos : g.rows - 1 - pos };
-}
-function pickLane(g, T) {
-  const cands = [];
-  for (let axis = 0; axis < 2; axis++) {
-    const n = axis === 0 ? g.rows : g.cols;
-    for (let idx = 0; idx < n; idx++) {
-      if (g.tur.some(o => o !== T && o.st > 0 && o.axis === axis && o.idx === idx)) continue;
-      for (const dir of [1, -1]) {
-        const tmp = { axis, idx, dir }, e = tcell(g, tmp, 0);
-        const d = Math.abs(e.c - g.fc) + Math.abs(e.r - g.fr);
-        if (d < 3) continue;
-        const near = Math.abs(idx - (axis === 0 ? g.fr : g.fc));
-        cands.push({ axis, idx, dir, d, near });
-      }
-    }
-  }
-  if (!cands.length) return false;
-  let pool = cands.filter(x => x.d >= 4);
-  if (!pool.length) pool = cands;
-  if (g.rng() < 0.6) { const close = pool.filter(x => x.near <= 1); if (close.length) pool = close; }
-  const p = pick(g.rng, pool);
-  T.axis = p.axis; T.idx = p.idx; T.dir = p.dir; T.len = p.axis === 0 ? g.cols : g.rows;
-  return true;
-}
-function stepTurtle(g, T, dt) {
-  if (T.st === 0) {
-    T.timer -= dt;
-    if (T.timer <= 0) {
-      if (pickLane(g, T)) { T.st = 1; T.timer = TURTLE_WARN; T.hold = 0; T.pos = -1; T.id = ++g.nid; g.events.push({ e: 'tWarn', id: T.id, t: g.t }); }
-      else T.timer = 0.5;
-    }
-    return;
-  }
-  if (T.st === 1) {
-    T.timer -= dt;
-    if (T.timer <= 0) {
-      const e = tcell(g, T, 0), d = Math.abs(e.c - g.fc) + Math.abs(e.r - g.fr);
-      if (d >= 3) { T.st = 2; T.pos = 0; T.stepT = g.ec.step; g.events.push({ e: 'tEnter', id: T.id, d, t: g.t }); }
-      else { T.hold += dt; if (T.hold > 1) { T.st = 0; T.timer = 0.2; g.events.push({ e: 'tCancel', id: T.id, t: g.t }); } }
-    }
-    return;
-  }
-  T.stepT -= dt;
-  if (T.stepT <= 0) {
-    T.pos++; T.stepT += g.ec.step;
-    if (T.pos >= T.len) { T.st = 0; T.pos = -1; T.timer = 4 + g.rng() * 4; g.events.push({ e: 'tExit', id: T.id, t: g.t }); }
-  }
-}
-function stepFish(g, dt) {
-  const F = g.fish;
-  if (F.st === 0) {
-    F.timer -= dt;
-    if (F.timer <= 0) {
-      const cands = [];
-      for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) { const d = Math.abs(c - g.fc) + Math.abs(r - g.fr); if (d === 1 || d === 2) cands.push({ c, r }); }
-      const p = pick(g.rng, cands);
-      F.c = p.c; F.r = p.r; F.st = 1; F.timer = FISH_WARN; F.id = ++g.nid;
-      g.events.push({ e: 'fWarn', id: F.id, c: F.c, r: F.r, t: g.t });
-    }
-    return;
-  }
-  if (F.st === 1) {
-    F.timer -= dt;
-    if (F.timer <= 0) {
-      const on = g.fc === F.c && g.fr === F.r;
-      if (on && (g.hop > 0 || g.arrived < FISH_SAFE)) { F.st = 0; F.timer = g.ec.fish - FISH_WARN; g.events.push({ e: 'fSkip', id: F.id, t: g.t }); }
-      else {
-        F.st = 2; F.timer = FISH_UP; g.events.push({ e: 'fJump', id: F.id, c: F.c, r: F.r, t: g.t });
-        if (on && g.inv <= 0) hit(g, 'fish');
-      }
-    }
-    return;
-  }
-  F.timer -= dt;
-  if (F.timer <= 0) { F.st = 0; F.timer = Math.max(1, g.ec.fish - FISH_WARN - FISH_UP); }
-}
-function addScore(g, pts) {
-  const before = g.score; g.score += pts;
-  if (BAL.heartEvery && Math.floor(g.score / BAL.heartEvery) > Math.floor(before / BAL.heartEvery) && g.hearts < BAL.maxHearts) { g.hearts++; g.events.push({ e: 'heart' }); }
-}
-function loseHeart(g) { if (g.level <= BAL.safeUpTo && g.hearts <= 1) { g.events.push({ e: 'spared' }); return; } g.hearts--; }
-function hit(g, src) {
-  loseHeart(g); g.hits++; g.inv = INV; g.face = 0.9;
-  g.events.push({ e: 'hit', src, t: g.t });
-  if (g.hearts <= 0) { g.status = 'lost'; g.events.push({ e: 'lost' }); }
-}
-function turtleNear(g, c, r) {
-  for (const T of g.tur) {
-    if (T.st === 1) { const e = tcell(g, T, 0); if (e.c === c && e.r === r) return true; }
-    if (T.st === 2) {
-      const a = tcell(g, T, T.pos); if (a.c === c && a.r === r) return true;
-      if (T.pos + 1 < T.len) { const b = tcell(g, T, T.pos + 1); if (b.c === c && b.r === r) return true; }
-    }
-  }
-  return false;
-}
-function move(g, dir, keepPath) {
-  if (g.status !== 'play') return false;
-  if (!keepPath) g.path = null;
-  if (g.hop > 0) { g.qDir = dir; g.qCatch = false; return true; }
-  const c = g.fc + DX[dir], r = g.fr + DY[dir];
-  if (c < 0 || r < 0 || c >= g.cols || r >= g.rows) return false;
-  g.hfc = g.fc; g.hfr = g.fr; g.fc = c; g.fr = r; g.hop = HOP; g.arrived = 0; g.dirFace = dir;
-  g.events.push({ e: 'hop' });
-  return true;
-}
-function pathStep(g) {
-  const p = g.path; if (!p) return;
-  if (p.c === g.fc && p.r === g.fr) { g.path = null; return; }
-  const dx = p.c - g.fc, dy = p.r - g.fr, opts = [];
-  if (dx) opts.push(dx > 0 ? 3 : 1);
-  if (dy) opts.push(dy > 0 ? 2 : 0);
-  if (Math.abs(dy) > Math.abs(dx)) opts.reverse();
-  for (const d of opts) { if (!turtleNear(g, g.fc + DX[d], g.fr + DY[d])) { move(g, d, true); return; } }
-  g.path = null; g.events.push({ e: 'stop' });
-}
-function goTo(g, c, r) {
-  if (g.status !== 'play' || c < 0 || r < 0 || c >= g.cols || r >= g.rows) return;
-  if (c === g.fc && r === g.fr && g.hop <= 0) { catchHere(g); return; }
-  g.path = { c, r }; g.qDir = -1; g.qCatch = false;
-  if (g.hop <= 0) pathStep(g);
-}
-function catchHere(g) {
-  if (g.status !== 'play') return;
-  if (g.hop > 0) { g.qCatch = true; g.qDir = -1; return; }
-  g.path = null;
-  const i = cellIdx(g, g.fc, g.fr);
-  g.tongue = TONGUE;
-  if (g.st[i] !== 0) { g.events.push({ e: 'empty', i }); return; }
-  g.idle = 0; g.hint = -1;
-  if (g.good[i]) {
-    g.st[i] = 1; g.got++; g.events.push({ e: 'ok', i, n: g.got }); addScore(g, 10);
-    if (g.got >= g.need) {
-      g.perfect = g.errors === 0 && g.hits === 0;
-      if (g.perfect) { g.perfectHeart = g.hearts < BAL.maxHearts; g.hearts = Math.min(BAL.maxHearts, g.hearts + 1); addScore(g, 50); }
-      g.status = 'won'; g.events.push({ e: 'won', perfect: g.perfect });
-    }
-  } else {
-    g.st[i] = 2; g.errors++; loseHeart(g); g.cartel = CARTEL; g.cartelIdx = i; g.face = 0.9;
-    g.events.push({ e: 'bad', i });
-    if (g.hearts <= 0) { g.status = 'lost'; g.events.push({ e: 'lost' }); }
-  }
-}
-function pickHint(g) {
-  let best = -1, bd = 1e9;
-  for (let i = 0; i < NLEAF; i++) if (g.good[i] && g.st[i] === 0) {
-    const c = i % g.cols, r = Math.floor(i / g.cols), d = Math.abs(c - g.fc) + Math.abs(r - g.fr);
-    if (d < bd) { bd = d; best = i; }
-  }
-  g.hint = best; if (best >= 0) g.events.push({ e: 'hint', i: best });
-}
-function land(g) {
-  if (g.qCatch) { g.qCatch = false; catchHere(g); return; }
-  if (g.qDir >= 0) { const d = g.qDir; g.qDir = -1; move(g, d, true); return; }
-  if (g.path) pathStep(g);
-}
-function stepGame(g, dt) {
-  if (g.status !== 'play') return;
-  g.t += dt;
-  if (g.tongue > 0) g.tongue = Math.max(0, g.tongue - dt);
-  if (g.face > 0) g.face = Math.max(0, g.face - dt);
-  if (g.inv > 0) g.inv = Math.max(0, g.inv - dt);
-  if (g.hop > 0) { g.hop -= dt; if (g.hop <= 0) { g.hop = 0; g.arrived = 0; land(g); } }
-  else g.arrived += dt;
-  if (g.status !== 'play') return;
-  g.idle += dt;
-  if (g.idle >= HINT_AFTER && g.hint < 0) pickHint(g);
-  if (g.cartel > 0) { g.cartel = Math.max(0, g.cartel - dt); return; } // con el cartelito los enemigos se quedan quietos
-  for (const T of g.tur) stepTurtle(g, T, dt);
-  if (g.ec.fish) stepFish(g, dt);
-  if (g.status !== 'play' || g.inv > 0) return;
-  for (const T of g.tur) if (T.st === 2) { const p = tcell(g, T, T.pos); if (p.c === g.fc && p.r === g.fr) { hit(g, 'turtle'); break; } }
-}
-/* Gira el tablero (6 × 5 ↔ 5 × 6) a mitad de nivel cuando el teléfono cambia de orientación. */
-function transposeGame(g) {
-  const oc = g.cols, or = g.rows, map = i => { const c = i % oc, r = Math.floor(i / oc); return c * or + r; };
-  const L = new Array(NLEAF), S = new Array(NLEAF), G2 = new Array(NLEAF);
-  for (let i = 0; i < NLEAF; i++) { const j = map(i); L[j] = g.leaves[i]; S[j] = g.st[i]; G2[j] = g.good[i]; }
-  g.leaves = L; g.st = S; g.good = G2;
-  if (g.hint >= 0) g.hint = map(g.hint);
-  if (g.cartelIdx >= 0) g.cartelIdx = map(g.cartelIdx);
-  g.cols = or; g.rows = oc;
-  let t = g.fc; g.fc = g.fr; g.fr = t; t = g.hfc; g.hfc = g.hfr; g.hfr = t;
-  if (g.path) g.path = { c: g.path.r, r: g.path.c };
-  g.dirFace = [1, 0, 3, 2][g.dirFace]; if (g.qDir >= 0) g.qDir = [1, 0, 3, 2][g.qDir];
-  for (const T of g.tur) T.axis = 1 - T.axis;
-  if (g.fish.c >= 0) { t = g.fish.c; g.fish.c = g.fish.r; g.fish.r = t; }
-}
-/*CORE-END*/
-
-/* ===================================================================== utilidades y guardado */
-const $ = id => document.getElementById(id);
-function store(k, v) {
-  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* nada */ }
-  return null;
-}
-function loadJSON(k, def) { try { const s = localStorage.getItem(k); if (s) { const o = JSON.parse(s); if (o && typeof o === 'object') return Object.assign(def, o); } } catch (e) { /* nada */ } return def; }
-function saveJSON(k, o) { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* nada */ } }
-const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-const STEP = 1 / 60;
-
-/* ===================================================================== idiomas */
-const LANGS = ['es', 'en', 'pt'];
-const STR = {
-  es: {
-    name: 'Estanque de Números', tagline: 'Ayudá a Lali a atrapar las luciérnagas con la respuesta correcta.',
-    play: 'Jugar', how_to: 'Cómo se juega', stats: 'Estadísticas', options: 'Opciones', choose: 'Elegí un tema', back: 'Volver',
-    sound: 'Sonido', contrast: 'Alto contraste', on: 'Sí', off: 'No', snd_on: 'Sonido: sí', snd_off: 'Sonido: no',
-    paused: 'Pausa', resume: 'Seguir', to_themes: 'Temas', next: 'Siguiente',
-    level_n: 'Nivel {0}', lv_done: '¡Nivel {0} superado!', lv_caught: 'Atrapaste <b>{0}</b> luciérnagas', lv_err: 'Errores: <b>{0}</b>', lv_hits: 'Golpes: <b>{0}</b>',
-    lv_score: 'Puntos: <b>{0}</b>', perfect: '¡Perfecto! +50 y un corazón', perfect_full: '¡Perfecto! +50',
-    over: 'Se acabaron los corazones', ov_level: 'Llegaste al nivel <b>{0}</b>', ov_best: 'Récord: <b>{0}</b>', new_record: '¡Nuevo récord!', cont: 'Seguir desde el nivel {0}',
-    themes: ['Sumas', 'Restas', 'Tablas', 'Divisiones', 'Números', 'Mezcla'], th_info: 'Nivel {0} · Récord {1}', th_new: 'Empezá en el nivel 1',
-    th_theme: 'Tema', th_level: 'Nivel', th_best: 'Récord', th_perfect: 'Perfectos', th_acc: 'Aciertos',
-    help: ['Arriba está la consigna. Atrapá las luciérnagas que la cumplen.', 'Si atrapás una que no la cumple, perdés un corazón.', 'Cuidado con las tortugas y el pez: avisan antes de llegar.',
-      'Teclado: flechas o WASD para saltar; Espacio o Enter para atrapar.', 'Táctil o ratón: tocá una hoja para ir; tocá a Lali para atrapar.', 'Mando: cruceta para saltar y A para atrapar. P pausa y M silencia.'],
-    test: 'Partida de prueba: no se guarda', back_aria: 'Volver a Bright Orbit Games', pause_aria: 'Pausa',
-  },
-  en: {
-    name: 'Number Pond', tagline: 'Help Lali the frog catch the fireflies with the right answer.',
-    play: 'Play', how_to: 'How to play', stats: 'Stats', options: 'Options', choose: 'Pick a topic', back: 'Back',
-    sound: 'Sound', contrast: 'High contrast', on: 'On', off: 'Off', snd_on: 'Sound: on', snd_off: 'Sound: off',
-    paused: 'Paused', resume: 'Resume', to_themes: 'Topics', next: 'Next',
-    level_n: 'Level {0}', lv_done: 'Level {0} cleared!', lv_caught: 'You caught <b>{0}</b> fireflies', lv_err: 'Mistakes: <b>{0}</b>', lv_hits: 'Bumps: <b>{0}</b>',
-    lv_score: 'Score: <b>{0}</b>', perfect: 'Perfect! +50 and a heart', perfect_full: 'Perfect! +50',
-    over: 'Out of hearts', ov_level: 'You reached level <b>{0}</b>', ov_best: 'Best: <b>{0}</b>', new_record: 'New record!', cont: 'Continue from level {0}',
-    themes: ['Addition', 'Subtraction', 'Times tables', 'Division', 'Numbers', 'Mix'], th_info: 'Level {0} · Best {1}', th_new: 'Start at level 1',
-    th_theme: 'Topic', th_level: 'Level', th_best: 'Best', th_perfect: 'Perfect', th_acc: 'Accuracy',
-    help: ['The goal is at the top. Catch the fireflies that match it.', 'Catch one that does not match and you lose a heart.', 'Watch out for the turtles and the fish: they warn you before they come.',
-      'Keyboard: arrows or WASD to hop; Space or Enter to catch.', 'Touch or mouse: tap a leaf to go there; tap Lali to catch.', 'Gamepad: D-pad to hop and A to catch. P pauses and M mutes.'],
-    test: 'Test game: not saved', back_aria: 'Back to Bright Orbit Games', pause_aria: 'Pause',
-  },
-  pt: {
-    name: 'Lagoa dos Números', tagline: 'Ajude a sapinha Lali a pegar os vaga-lumes com a resposta certa.',
-    play: 'Jogar', how_to: 'Como jogar', stats: 'Estatísticas', options: 'Opções', choose: 'Escolha um tema', back: 'Voltar',
-    sound: 'Som', contrast: 'Alto contraste', on: 'Sim', off: 'Não', snd_on: 'Som: ligado', snd_off: 'Som: desligado',
-    paused: 'Pausa', resume: 'Continuar', to_themes: 'Temas', next: 'Próximo',
-    level_n: 'Nível {0}', lv_done: 'Nível {0} concluído!', lv_caught: 'Você pegou <b>{0}</b> vaga-lumes', lv_err: 'Erros: <b>{0}</b>', lv_hits: 'Batidas: <b>{0}</b>',
-    lv_score: 'Pontos: <b>{0}</b>', perfect: 'Perfeito! +50 e um coração', perfect_full: 'Perfeito! +50',
-    over: 'Acabaram os corações', ov_level: 'Você chegou ao nível <b>{0}</b>', ov_best: 'Recorde: <b>{0}</b>', new_record: 'Novo recorde!', cont: 'Continuar do nível {0}',
-    themes: ['Somas', 'Subtrações', 'Tabuada', 'Divisões', 'Números', 'Mistura'], th_info: 'Nível {0} · Recorde {1}', th_new: 'Comece no nível 1',
-    th_theme: 'Tema', th_level: 'Nível', th_best: 'Recorde', th_perfect: 'Perfeitos', th_acc: 'Acertos',
-    help: ['A missão está no alto. Pegue os vaga-lumes que a cumprem.', 'Se pegar um que não cumpre, você perde um coração.', 'Cuidado com as tartarugas e o peixe: eles avisam antes de chegar.',
-      'Teclado: setas ou WASD para pular; Espaço ou Enter para pegar.', 'Toque ou mouse: toque numa folha para ir; toque na Lali para pegar.', 'Controle: direcional para pular e A para pegar. P pausa e M tira o som.'],
-    test: 'Partida de teste: não é salva', back_aria: 'Voltar para Bright Orbit Games', pause_aria: 'Pausar',
-  },
-};
-/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
-   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
-   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
-   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
-const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
-const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
-const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
-function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('numberpond-lang'); if (LANGS.includes(saved)) return saved;
-  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-  if (TZ_ES.test(tz)) return 'es';
-  if (TZ_PT.test(tz)) return 'pt';
-  if (TZ_EN.test(tz)) return 'en';
-  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
-  return 'en';
-}
-let LANG = detectLang();
-function tr(k, ...a) {
-  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
-  if (typeof s === 'string') a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
-  return s;
-}
-const fmt = n => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : 'es-ES');
-
-/* ===================================================================== guardado */
-const OPTS = loadJSON('numberpond-opts', { mute: false, hc: false });
-const PROG = loadJSON('numberpond-progress', {});
-function blankStats() { const th = {}; for (let t = 1; t <= 6; t++) th[t] = { lvl: 1, best: 0, perfect: 0, ok: 0, bad: 0, hits: 0, levels: 0 }; return { v: 1, th, caught: 0, levels: 0, perfect: 0, perfect7: 0, perfect21: 0 }; }
-const STATS = loadJSON('numberpond-stats', blankStats());
-for (let t = 1; t <= 6; t++) if (!STATS.th[t]) STATS.th[t] = blankStats().th[t];
-function saveStats() { if (!UI.noSave) saveJSON('numberpond-stats', STATS); }
-
-/* ===================================================================== sonido (suave: senoidales y triangulares, volumen 0,25) */
-const sfx = (() => {
-  let ac = null, master = null;
-  const S = { muted: !!OPTS.mute };
-  S.unlock = () => {
-    if (!ac) {
-      try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = S.muted ? 0 : 0.25; master.connect(ac.destination); }
-      catch (e) { ac = null; }
-    }
-    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
-  };
-  S.setMuted = m => { S.muted = m; OPTS.mute = m; saveJSON('numberpond-opts', OPTS); if (master) master.gain.setTargetAtTime(m ? 0 : 0.25, ac.currentTime, 0.02); updateToggles(); };
-  function tone(f, t0, dur, type, vol, f2) {
-    if (!ac || S.muted) return;
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
-    o.type = type; o.frequency.setValueAtTime(f, t);
-    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.025, dur * 0.3));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
-  }
-  const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31];
-  S.plip = () => tone(620, 0, 0.08, 'sine', 0.22, 1150);
-  S.ok = n => { const f = 523.25 * Math.pow(2, PENTA[Math.min(PENTA.length - 1, n - 1)] / 12); tone(f, 0, 0.2, 'triangle', 0.32); tone(f * 2, 0.01, 0.12, 'sine', 0.08); };
-  S.bad = () => { tone(262, 0, 0.17, 'sine', 0.32); tone(208, 0.16, 0.24, 'sine', 0.3); };
-  S.bonk = () => tone(210, 0, 0.2, 'sine', 0.42, 95);
-  S.heart = () => { tone(784, 0, 0.12, 'sine', 0.2); tone(1047, 0.09, 0.16, 'sine', 0.2); };
-  S.level = () => {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.09, 0.2, 'triangle', 0.3));
-    tone(150, 0.45, 0.08, 'triangle', 0.3, 120); tone(140, 0.57, 0.11, 'triangle', 0.3, 105); // croar
-  };
-  S.turtle = () => tone(190, 0, 0.14, 'sine', 0.14, 150);
-  S.bubble = () => { tone(320, 0, 0.09, 'sine', 0.12, 520); tone(380, 0.11, 0.09, 'sine', 0.1, 600); };
-  S.splash = () => tone(900, 0, 0.12, 'sine', 0.1, 400);
-  S.hint = () => tone(1318.5, 0, 0.18, 'sine', 0.1);
-  return S;
-})();
-
-/* ===================================================================== estado de la interfaz */
-const cv = $('c'), ctx = cv.getContext('2d');
-let W = 0, H = 0, DPR = 1, G = null;
-const L = { cell: 60, bx: 0, by: 0, cols: 6, rows: 5, side: false, sa: { t: 0, r: 0, b: 0, l: 0 }, font: 20 };
-const UI = { screen: 'title', ret: 'title', intro: 0, endT: 0, endKind: '', noSave: false, theme: 1, time: 0, shake: 0, wasRecord: false };
-const PAL = {};
-function setPalette() {
-  const hc = !!OPTS.hc;
-  Object.assign(PAL, hc ? {
-    hc, water1: '#000814', water2: '#001018', pond: '#00121C', padA: '#36B24C', padB: '#1E7A30', padRim: '#FFFFFF', vein: '#9AF0A6',
-    label: '#FFFFFF', labelRim: '#000000', text: '#000000', banner: '#000000', bannerRim: '#FFFFFF', bannerText: '#FFFFFF', hud: '#FFFFFF',
-  } : {
-    hc, water1: '#24496A', water2: '#123540', pond: 'rgba(8, 40, 48, .55)', padA: '#62BC68', padB: '#3B8C48', padRim: '#2A6A36', vein: 'rgba(170, 230, 160, .55)',
-    label: '#FFF4CF', labelRim: '#E2B54A', text: '#2B2108', banner: 'rgba(24, 16, 44, .8)', bannerRim: '#FFE27A', bannerText: '#FFF6DA', hud: '#FFF6E2',
-  });
-  document.body.classList.toggle('hc', hc);
-}
-setPalette();
-
-/* ===================================================================== efectos (reservas fijas, sin crear objetos por fotograma) */
-const PARTS = Array.from({ length: 90 }, () => ({ on: false, c: 0, r: 0, vc: 0, vr: 0, life: 0, max: 1, col: '#fff', s: 0.05 }));
-const POPS = Array.from({ length: 12 }, () => ({ on: false, c: 0, r: 0, t: 0, txt: '', col: '#fff' }));
-const RINGS = Array.from({ length: 12 }, () => ({ on: false, c: 0, r: 0, t: 0, max: 0.5, r1: 0.5 }));
-const ESC = Array.from({ length: 4 }, () => ({ on: false, c: 0, r: 0, t: 0, dir: 1 }));
-const BUGS = Array.from({ length: 7 }, (_, i) => ({ x: Math.random(), y: Math.random(), ph: i * 1.7, sp: 0.02 + Math.random() * 0.02 }));
-function freeOf(arr) { for (const p of arr) if (!p.on) return p; return arr[0]; }
-function spark(c, r, n, col) {
-  n = REDUCED ? Math.ceil(n / 2) : n;
-  for (let i = 0; i < n; i++) {
-    const p = freeOf(PARTS), a = Math.random() * Math.PI * 2, v = 0.6 + Math.random() * 1.2;
-    Object.assign(p, { on: true, c, r, vc: Math.cos(a) * v, vr: Math.sin(a) * v - 0.6, life: 0, max: 0.5 + Math.random() * 0.4, col, s: 0.035 + Math.random() * 0.035 });
-  }
-}
-function pop(c, r, txt, col) { const p = freeOf(POPS); Object.assign(p, { on: true, c, r, t: 0, txt, col }); }
-function ring(c, r, max, r1) { const p = freeOf(RINGS); Object.assign(p, { on: true, c, r, t: 0, max, r1 }); }
-function resetFx() { for (const a of [PARTS, POPS, RINGS, ESC]) for (const p of a) p.on = false; UI.shake = 0; }
-function updateFx(dt) {
-  for (const p of PARTS) if (p.on) { p.life += dt; if (p.life >= p.max) p.on = false; else { p.c += p.vc * dt; p.r += p.vr * dt; p.vr += 1.6 * dt; } }
-  for (const p of POPS) if (p.on) { p.t += dt; if (p.t > 1) p.on = false; }
-  for (const p of RINGS) if (p.on) { p.t += dt; if (p.t > p.max) p.on = false; }
-  for (const p of ESC) if (p.on) { p.t += dt; if (p.t > 1.1) p.on = false; }
-  if (UI.shake > 0) UI.shake = Math.max(0, UI.shake - dt);
-  for (const b of BUGS) { b.ph += dt; if (!REDUCED) { b.x += Math.cos(b.ph * 0.7) * b.sp * dt; b.y += Math.sin(b.ph * 0.9) * b.sp * dt * 0.6; } b.x = (b.x + 1) % 1; b.y = Math.min(1, Math.max(0, b.y)); }
-}
-
-/* ===================================================================== medidas */
-function layout() {
-  W = Math.max(1, innerWidth); H = Math.max(1, innerHeight); DPR = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  const cs = getComputedStyle($('safe'));
-  const sa = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
-  L.sa = sa;
-  const portrait = H >= W;
-  L.cols = portrait ? 5 : 6; L.rows = portrait ? 6 : 5;
-  if (G && G.cols !== L.cols) transposeGame(G);
-  L.side = !portrait && H < 560;
-  let ax, ay, aw, ah;
-  if (L.side) {
-    L.hw = Math.round(Math.min(200, Math.max(140, W * 0.24))); L.hx = sa.l + 8; L.hy = sa.t + 58;
-    ax = L.hx + L.hw + 8; aw = W - sa.r - 54 - ax; ay = sa.t + 6; ah = H - sa.b - 6 - ay;
-  } else {
-    L.hy = sa.t + 6; L.bannerY = L.hy + 50; L.bannerH = Math.round(Math.max(46, Math.min(64, H * 0.075)));
-    L.x0 = sa.l; L.x1 = W - sa.r;
-    ax = sa.l + 6; aw = W - sa.l - sa.r - 12; ay = L.bannerY + L.bannerH + 6; ah = H - sa.b - 6 - ay;
-  }
-  L.cell = Math.max(24, Math.floor(Math.min(aw / (L.cols + 0.4), ah / (L.rows + 0.4), 150)));
-  L.bx = Math.round(ax + (aw - L.cell * L.cols) / 2); L.by = Math.round(ay + (ah - L.cell * L.rows) / 2);
-  L.horizon = L.side ? Math.round(H * 0.2) : L.bannerY + L.bannerH + 2;
-  buildSprites(); fitFont();
-}
-function fitFont() {
-  const c = L.cell;
-  let size = Math.min(c * 0.34, 40);
-  if (G) {
-    ctx.font = '800 ' + size + 'px system-ui, sans-serif';
-    let w = 0; for (const l of G.leaves) w = Math.max(w, ctx.measureText(l.t).width);
-    if (w > c * 0.8) size *= (c * 0.8) / w;
-  }
-  L.font = Math.max(18, Math.floor(size));
-}
-const SPR = { pads: [], glow: null, flower: null, bg: null };
-function mkCanvas(w, h) { const k = document.createElement('canvas'); k.width = Math.max(1, Math.ceil(w)); k.height = Math.max(1, Math.ceil(h)); return k; }
-function buildSprites() {
-  const c = L.cell, px = Math.ceil(c * DPR);
-  SPR.pads = [0, 1, 2].map(v => {
-    const k = mkCanvas(px, px), g = k.getContext('2d');
-    g.scale(DPR, DPR); g.translate(c / 2, c / 2);
-    const R = c * 0.45, a0 = [0.6, 2.4, 4.3][v];
-    g.fillStyle = 'rgba(0, 0, 0, .25)'; g.beginPath(); g.ellipse(0, c * 0.04, R, R * 0.92, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a0 + 0.28, a0 + Math.PI * 2 - 0.28); g.closePath();
-    const gr = g.createRadialGradient(-R * 0.25, -R * 0.3, R * 0.1, 0, 0, R);
-    gr.addColorStop(0, PAL.padA); gr.addColorStop(1, PAL.padB);
-    g.fillStyle = gr; g.fill();
-    g.lineWidth = PAL.hc ? 2.5 : Math.max(1.5, c * 0.03); g.strokeStyle = PAL.padRim; g.stroke();
-    g.strokeStyle = PAL.vein; g.lineWidth = Math.max(1, c * 0.012);
-    for (let i = 1; i < 7; i++) { const a = a0 + 0.28 + i * (Math.PI * 2 - 0.56) / 7; g.beginPath(); g.moveTo(Math.cos(a) * R * 0.15, Math.sin(a) * R * 0.15); g.lineTo(Math.cos(a) * R * 0.85, Math.sin(a) * R * 0.85); g.stroke(); }
-    return k;
-  });
-  const gs = Math.ceil(c * 0.7 * DPR), gk = mkCanvas(gs, gs), gg = gk.getContext('2d');
-  const rg = gg.createRadialGradient(gs / 2, gs / 2, 0, gs / 2, gs / 2, gs / 2);
-  rg.addColorStop(0, 'rgba(255, 245, 150, .95)'); rg.addColorStop(0.25, 'rgba(255, 230, 110, .55)'); rg.addColorStop(1, 'rgba(255, 220, 90, 0)');
-  gg.fillStyle = rg; gg.fillRect(0, 0, gs, gs); SPR.glow = gk;
-  const fs = Math.ceil(c * 0.5 * DPR), fk = mkCanvas(fs, fs), fg = fk.getContext('2d');
-  fg.translate(fs / 2, fs / 2);
-  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 - Math.PI / 2; fg.fillStyle = PAL.hc ? '#FFFFFF' : '#FFB3CB'; fg.beginPath(); fg.ellipse(Math.cos(a) * fs * 0.2, Math.sin(a) * fs * 0.2, fs * 0.17, fs * 0.11, a, 0, Math.PI * 2); fg.fill(); }
-  fg.fillStyle = '#FFD54A'; fg.beginPath(); fg.arc(0, 0, fs * 0.12, 0, Math.PI * 2); fg.fill();
-  SPR.flower = fk;
-  buildBg();
-}
-function buildBg() {
-  const k = mkCanvas(W * DPR, H * DPR), g = k.getContext('2d');
-  g.scale(DPR, DPR);
-  const hz = L.horizon;
-  const sky = g.createLinearGradient(0, 0, 0, hz);
-  if (PAL.hc) { sky.addColorStop(0, '#000'); sky.addColorStop(1, '#101030'); }
-  else { sky.addColorStop(0, '#2C2156'); sky.addColorStop(0.55, '#7A3E68'); sky.addColorStop(1, '#F09A5E'); }
-  g.fillStyle = sky; g.fillRect(0, 0, W, hz);
-  if (!PAL.hc) { // sol que se pone y juncos lejanos
-    g.fillStyle = 'rgba(255, 214, 120, .9)'; g.beginPath(); g.arc(W * 0.68, hz, Math.min(W, H) * 0.07, Math.PI, 0); g.fill();
-    g.fillStyle = '#2A2546';
-    for (let x = 0; x < W; x += 9) { const h = 6 + ((x * 37) % 17); g.fillRect(x, hz - h, 3, h); }
-  }
-  const wat = g.createLinearGradient(0, hz, 0, H);
-  wat.addColorStop(0, PAL.water1); wat.addColorStop(1, PAL.water2);
-  g.fillStyle = wat; g.fillRect(0, hz, W, H - hz);
-  if (!PAL.hc) {
-    const refl = g.createLinearGradient(W * 0.68 - 60, 0, W * 0.68 + 60, 0);
-    refl.addColorStop(0, 'rgba(255, 170, 100, 0)'); refl.addColorStop(0.5, 'rgba(255, 170, 100, .16)'); refl.addColorStop(1, 'rgba(255, 170, 100, 0)');
-    g.fillStyle = refl; g.fillRect(W * 0.68 - 60, hz, 120, H - hz);
-    g.strokeStyle = 'rgba(255, 255, 255, .05)'; g.lineWidth = 2;
-    for (let y = hz + 14, i = 0; y < H; y += 22, i++) { g.beginPath(); const x0 = ((i * 97) % 200) - 100; for (let x = x0; x < W; x += 140) { g.moveTo(x, y); g.quadraticCurveTo(x + 25, y - 4, x + 50, y); } g.stroke(); }
-  }
-  // estanque detrás del tablero
-  const m = L.cell * 0.2, bw = L.cell * L.cols, bh = L.cell * L.rows;
-  g.fillStyle = PAL.pond; roundRect(g, L.bx - m, L.by - m, bw + 2 * m, bh + 2 * m, L.cell * 0.4); g.fill();
-  if (!PAL.hc) { // juncos con espigas en los costados
-    const reed = (x, base, h, lean) => {
-      g.strokeStyle = '#2E5A3C'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x + lean * 0.5, base - h * 0.6, x + lean, base - h); g.stroke();
-      g.fillStyle = '#6B4A2E'; g.beginPath(); g.ellipse(x + lean, base - h + 8, 4, 11, lean * 0.01, 0, Math.PI * 2); g.fill();
-    };
-    for (let i = 0; i < 4; i++) { reed(10 + i * 9, H, 70 + i * 22, 8 - i * 3); reed(W - 10 - i * 9, H, 80 + i * 18, -6 + i * 3); }
-  }
-  SPR.bg = k;
-}
-function roundRect(g, x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
-  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
-}
-const cxOf = c => L.bx + (c + 0.5) * L.cell, cyOf = r => L.by + (r + 0.5) * L.cell;
-
-/* ===================================================================== dibujos */
-function drawHeart(g, x, y, s, full) {
-  g.beginPath();
-  g.moveTo(x, y + s * 0.35);
-  g.bezierCurveTo(x - s * 0.6, y - s * 0.05, x - s * 0.3, y - s * 0.55, x, y - s * 0.2);
-  g.bezierCurveTo(x + s * 0.3, y - s * 0.55, x + s * 0.6, y - s * 0.05, x, y + s * 0.35);
-  g.closePath();
-  if (full) { g.fillStyle = '#FF6F86'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#FFE1E6'; g.stroke(); }
-  else { g.lineWidth = 2; g.strokeStyle = 'rgba(255, 225, 230, .6)'; g.stroke(); }
-}
-function drawFirefly(g, x, y, s, tw) {
-  const gs = s * 1.6 * (1 + tw * 0.12);
-  g.drawImage(SPR.glow, x - gs / 2, y - gs / 2, gs, gs);
-  g.fillStyle = 'rgba(255, 255, 255, .75)';
-  g.beginPath(); g.ellipse(x - s * 0.14, y - s * 0.16, s * 0.16, s * 0.08, -0.6, 0, Math.PI * 2); g.ellipse(x + s * 0.14, y - s * 0.16, s * 0.16, s * 0.08, 0.6, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#4A3A1C'; g.beginPath(); g.ellipse(x, y - s * 0.08, s * 0.08, s * 0.12, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#FFF59A'; g.beginPath(); g.ellipse(x, y + s * 0.1, s * 0.1, s * 0.12, 0, 0, Math.PI * 2); g.fill();
-}
-function drawLabel(g, x, y, text, alpha) {
-  const f = L.font;
-  g.font = '800 ' + f + 'px system-ui, sans-serif';
-  const tw = g.measureText(text).width, w = Math.max(tw + f * 0.6, f * 1.9), h = f * 1.32;
-  g.globalAlpha = alpha;
-  g.fillStyle = PAL.label; roundRect(g, x - w / 2, y - h / 2, w, h, h * 0.45); g.fill();
-  g.lineWidth = PAL.hc ? 2.5 : 2; g.strokeStyle = PAL.labelRim; g.stroke();
-  g.fillStyle = PAL.text; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, x, y + f * 0.04);
-  g.globalAlpha = 1;
-  return w;
-}
-function ell(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); g.fill(); }
-function drawFrog(g, x, y, s, o) {
-  g.save(); g.translate(x, y);
-  if (o.sq) g.scale(1 + o.sq, 1 - o.sq);
-  const body = '#9BDB6E', dark = '#5E9E45';
-  g.fillStyle = '#7CC456'; ell(g, -s * 0.36, s * 0.24, s * 0.2, s * 0.12); ell(g, s * 0.36, s * 0.24, s * 0.2, s * 0.12);
-  g.fillStyle = body; ell(g, 0, 0, s * 0.46, s * 0.38);
-  g.lineWidth = Math.max(1, s * 0.03); g.strokeStyle = dark; g.stroke();
-  g.fillStyle = '#E4F6C6'; ell(g, 0, s * 0.12, s * 0.27, s * 0.19);
-  for (const sx of [-1, 1]) {
-    g.fillStyle = body; ell(g, sx * s * 0.22, -s * 0.3, s * 0.16, s * 0.16); g.strokeStyle = dark; g.stroke();
-    g.fillStyle = '#FFFFFF'; ell(g, sx * s * 0.22, -s * 0.31, s * 0.11, s * 0.11);
-    if (o.blink) { g.strokeStyle = '#22331A'; g.lineWidth = s * 0.03; g.beginPath(); g.moveTo(sx * s * 0.22 - s * 0.07, -s * 0.31); g.lineTo(sx * s * 0.22 + s * 0.07, -s * 0.31); g.stroke(); }
-    else { g.fillStyle = '#1D2A14'; ell(g, sx * s * 0.22 + (o.lx || 0) * s * 0.03, -s * 0.3 + (o.ly || 0) * s * 0.03, s * 0.055, s * 0.06); g.fillStyle = '#FFFFFF'; ell(g, sx * s * 0.22 + s * 0.02, -s * 0.34, s * 0.018, s * 0.018); }
-  }
-  g.fillStyle = 'rgba(255, 130, 150, .5)'; ell(g, -s * 0.3, -s * 0.05, s * 0.06, s * 0.04); ell(g, s * 0.3, -s * 0.05, s * 0.06, s * 0.04);
-  g.strokeStyle = '#2A4A1E'; g.lineWidth = Math.max(1.2, s * 0.035); g.lineCap = 'round'; g.beginPath();
-  if (o.grimace) { g.moveTo(-s * 0.15, -s * 0.08); for (let i = 1; i <= 4; i++) g.lineTo(-s * 0.15 + i * s * 0.075, -s * 0.08 + (i % 2 ? -1 : 1) * s * 0.03); }
-  else { g.moveTo(-s * 0.16, -s * 0.11); g.quadraticCurveTo(0, -s * 0.0, s * 0.16, -s * 0.11); }
-  g.stroke();
-  // pañuelo amarillo
-  g.fillStyle = '#FFD23F'; g.beginPath();
-  g.moveTo(-s * 0.36, -s * 0.0); g.quadraticCurveTo(0, s * 0.1, s * 0.36, -s * 0.0); g.lineTo(s * 0.34, s * 0.08); g.quadraticCurveTo(0, s * 0.18, -s * 0.34, s * 0.08); g.closePath(); g.fill();
-  g.beginPath(); g.moveTo(s * 0.12, s * 0.1); g.lineTo(s * 0.3, s * 0.3); g.lineTo(s * 0.02, s * 0.24); g.closePath(); g.fill();
-  g.strokeStyle = '#C99512'; g.lineWidth = Math.max(1, s * 0.02); g.stroke();
-  if (o.tongue > 0) {
-    const k = Math.sin(Math.PI * (1 - o.tongue / TONGUE)), len = (o.reach || s) * k;
-    g.strokeStyle = '#FF6F91'; g.lineWidth = s * 0.07; g.beginPath(); g.moveTo(0, -s * 0.07); g.lineTo(0, -s * 0.07 - len); g.stroke();
-    g.fillStyle = '#FF6F91'; ell(g, 0, -s * 0.07 - len, s * 0.06, s * 0.06);
-  }
-  g.restore();
-}
-function drawTurtle(g, x, y, s, ang) {
-  g.save(); g.translate(x, y); g.rotate(ang);
-  g.fillStyle = '#6FA363';
-  for (const [fx, fy] of [[0.22, -0.3], [0.22, 0.3], [-0.24, -0.27], [-0.24, 0.27]]) ell(g, fx * s, fy * s, s * 0.13, s * 0.07, fy * (fx > 0 ? 1.4 : -1.4));
-  g.fillStyle = '#86BC74'; ell(g, s * 0.45, 0, s * 0.15, s * 0.13);
-  g.fillStyle = '#1C2A18'; ell(g, s * 0.52, -s * 0.065, s * 0.025, s * 0.025); ell(g, s * 0.52, s * 0.065, s * 0.025, s * 0.025);
-  g.strokeStyle = '#2E4A26'; g.lineWidth = Math.max(1, s * 0.02); g.beginPath(); g.arc(s * 0.5, 0, s * 0.05, -0.9 + Math.PI / 2, 0.9 + Math.PI / 2); g.stroke();
-  g.fillStyle = '#2F5D3A'; ell(g, 0, 0, s * 0.4, s * 0.33);
-  if (PAL.hc) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 2.5; g.stroke(); }
-  g.save(); g.beginPath(); g.ellipse(0, 0, s * 0.37, s * 0.3, 0, 0, Math.PI * 2); g.clip();
-  g.strokeStyle = '#1D3B25'; g.fillStyle = '#3F7C4C'; g.lineWidth = Math.max(1, s * 0.025);
-  const hex = (hx, hy, r) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.lineTo(hx + Math.cos(a) * r, hy + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke(); };
-  hex(0, 0, s * 0.11);
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; hex(Math.cos(a) * s * 0.2, Math.sin(a) * s * 0.2, s * 0.1); }
-  g.restore(); g.restore();
-}
-function drawFish(g, x, y, s, ang) {
-  g.save(); g.translate(x, y); g.rotate(ang);
-  g.fillStyle = '#F7913D';
-  g.beginPath(); g.moveTo(-s * 0.3, 0); g.lineTo(-s * 0.52, -s * 0.17); g.lineTo(-s * 0.5, s * 0.17); g.closePath(); g.fill();
-  g.beginPath(); g.moveTo(-s * 0.05, -s * 0.17); g.quadraticCurveTo(s * 0.05, -s * 0.33, s * 0.16, -s * 0.16); g.fill();
-  ell(g, 0, 0, s * 0.36, s * 0.2);
-  if (PAL.hc) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 2.5; g.stroke(); }
-  g.fillStyle = '#FFD7A8'; g.beginPath(); g.ellipse(0, s * 0.07, s * 0.28, s * 0.1, 0, 0, Math.PI); g.fill();
-  g.fillStyle = '#FFFFFF'; ell(g, s * 0.2, -s * 0.05, s * 0.06, s * 0.06);
-  g.fillStyle = '#20160E'; ell(g, s * 0.215, -s * 0.05, s * 0.03, s * 0.032);
-  g.strokeStyle = '#7A3A12'; g.lineWidth = Math.max(1, s * 0.025); g.beginPath(); g.arc(s * 0.27, s * 0.04, s * 0.05, 0.2, 1.6); g.stroke();
-  g.restore();
-}
-function drawCross(g, x, y, s) {
-  g.lineCap = 'round';
-  for (const [w, col] of [[s * 0.22, PAL.hc ? '#000' : '#FFE9E4'], [s * 0.12, '#C2362F']]) {
-    g.strokeStyle = col; g.lineWidth = w; g.beginPath();
-    g.moveTo(x - s * 0.22, y - s * 0.22); g.lineTo(x + s * 0.22, y + s * 0.22); g.moveTo(x + s * 0.22, y - s * 0.22); g.lineTo(x - s * 0.22, y + s * 0.22); g.stroke();
-  }
-}
-function wrapText(g, text, maxW) {
-  const words = String(text).split(' '), lines = []; let cur = '';
-  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
-  if (cur) lines.push(cur);
-  return lines;
-}
-function turtlePosF(T) {
-  if (T.st === 1) return -0.62 + (REDUCED ? 0 : Math.sin(UI.time * 5) * 0.05);
-  const step = G.ec.step, p = Math.min(1, Math.max(0, (0.32 - T.stepT / step) / 0.32));
-  return T.pos + p * p * (3 - 2 * p);
-}
-function turtleXY(T, pf) {
-  if (T.axis === 0) return { c: T.dir > 0 ? pf : G.cols - 1 - pf, r: T.idx };
-  return { c: T.idx, r: T.dir > 0 ? pf : G.rows - 1 - pf };
-}
-function frogPos() {
-  if (G.hop > 0) { const p = 1 - G.hop / HOP; return { c: G.hfc + (G.fc - G.hfc) * p, r: G.hfr + (G.fr - G.hfr) * p, lift: Math.sin(Math.PI * p) * 0.32, p }; }
-  return { c: G.fc, r: G.fr, lift: 0, p: 1 };
-}
-
-/* ===================================================================== dibujo principal */
-function render() {
-  const g = ctx;
-  g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (SPR.bg) g.drawImage(SPR.bg, 0, 0, W, H);
-  // luciérnagas del fondo
-  for (const b of BUGS) {
-    const a = REDUCED ? 0.5 : 0.35 + 0.35 * Math.sin(b.ph * 2.1);
-    g.globalAlpha = a; g.drawImage(SPR.glow, b.x * W - 9, L.horizon * 0.15 + b.y * (H - L.horizon * 0.15) - 9, 18, 18); g.globalAlpha = 1;
-  }
-  if (!G || UI.screen === 'title' || UI.screen === 'themes' || UI.screen === 'stats' || (UI.screen === 'opts' && UI.ret === 'title') || (UI.screen === 'help' && UI.ret === 'title')) { drawIdle(g); return; }
-  let sx = 0, sy = 0;
-  if (UI.shake > 0 && !REDUCED) { sx = (Math.random() - 0.5) * 6 * UI.shake; sy = (Math.random() - 0.5) * 6 * UI.shake; }
-  g.save(); g.translate(sx, sy);
-  drawBoard(g);
-  g.restore();
-  drawHud(g);
-  drawOverBoard(g);
-}
-function drawIdle(g) {
-  // estanque decorativo detrás de los menús
-  const c = L.cell;
-  for (let r = 0; r < L.rows; r++) for (let q = 0; q < L.cols; q++) {
-    const x = cxOf(q), y = cyOf(r);
-    g.drawImage(SPR.pads[(q * 7 + r * 3) % 3], x - c / 2, y - c / 2, c, c);
-  }
-}
-function drawBoard(g) {
-  const c = L.cell, t = UI.time, fp = frogPos(), frogIdx = cellIdx(G, G.fc, G.fr);
-  // hojas
-  for (let i = 0; i < NLEAF; i++) {
-    const q = i % G.cols, r = Math.floor(i / G.cols), x = cxOf(q), y = cyOf(r);
-    const bob = REDUCED ? 0 : Math.sin(t * 1.3 + i * 1.7) * c * 0.012;
-    g.drawImage(SPR.pads[(i * 7 + r) % 3], x - c / 2, y - c / 2 + bob, c, c);
-    if (G.st[i] === 1) g.drawImage(SPR.flower, x - c * 0.25, y - c * 0.25 + bob, c * 0.5, c * 0.5);
-    else if (G.st[i] === 2) drawCross(g, x, y + bob, c * 0.8);
-  }
-  // pista
-  if (G.hint >= 0 && G.st[G.hint] === 0) {
-    const q = G.hint % G.cols, r = Math.floor(G.hint / G.cols), k = REDUCED ? 0.6 : 0.5 + 0.5 * Math.sin(t * 4);
-    g.strokeStyle = 'rgba(255, 245, 150,' + (0.45 + 0.45 * k) + ')'; g.lineWidth = Math.max(3, c * 0.06);
-    g.beginPath(); g.arc(cxOf(q), cyOf(r), c * (0.47 + 0.02 * k), 0, Math.PI * 2); g.stroke();
-  }
-  // ondas del pez
-  const F = G.fish;
-  if (F.st === 1) {
-    const p = 1 - F.timer / FISH_WARN;
-    g.strokeStyle = 'rgba(255, 255, 255, .8)'; g.lineWidth = Math.max(2, c * 0.035);
-    for (let k = 0; k < 3; k++) { const rr = ((p * 1.5 + k / 3) % 1); g.globalAlpha = 1 - rr; g.beginPath(); g.ellipse(cxOf(F.c), cyOf(F.r) + c * 0.1, c * (0.15 + rr * 0.35), c * (0.08 + rr * 0.18), 0, 0, Math.PI * 2); g.stroke(); }
-    g.globalAlpha = 1;
-  }
-  // anillos de agua
-  for (const p of RINGS) if (p.on) {
-    const k = p.t / p.max; g.globalAlpha = 0.6 * (1 - k); g.strokeStyle = '#DFF6FF'; g.lineWidth = 2;
-    g.beginPath(); g.ellipse(cxOf(p.c), cyOf(p.r) + c * 0.2, c * p.r1 * (0.4 + k), c * p.r1 * 0.45 * (0.4 + k), 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
-  }
-  // luciérnagas con su cuenta
-  for (let i = 0; i < NLEAF; i++) {
-    if (G.st[i] !== 0 || i === frogIdx) continue;
-    const q = i % G.cols, r = Math.floor(i / G.cols), x = cxOf(q), y = cyOf(r) - c * 0.04;
-    const w = drawLabel(g, x, y, G.leaves[i].t, 1);
-    drawFirefly(g, x + w / 2 - c * 0.04, y - L.font * 0.62, c * 0.2, REDUCED ? 0 : Math.sin(t * 3 + i));
-  }
-  // tortugas
-  for (const T of G.tur) {
-    if (T.st === 0) continue;
-    const pf = turtlePosF(T), p = turtleXY(T, pf);
-    const ang = T.axis === 0 ? (T.dir > 0 ? 0 : Math.PI) : (T.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-    if (T.st === 1) { // asoma la cabeza en el borde
-      g.save(); g.beginPath(); g.rect(L.bx - c * 0.6, L.by - c * 0.6, c * (G.cols + 1.2), c * (G.rows + 1.2)); g.clip();
-      drawTurtle(g, cxOf(p.c), cyOf(p.r), c * 0.78, ang);
-      g.strokeStyle = 'rgba(255, 255, 255, .5)'; g.lineWidth = 2; const hx = cxOf(p.c) + Math.cos(ang) * c * 0.35, hy = cyOf(p.r) + Math.sin(ang) * c * 0.35;
-      const k = (t * 1.5) % 1; g.globalAlpha = 1 - k; g.beginPath(); g.arc(hx, hy, c * (0.15 + 0.2 * k), 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
-      g.restore();
-    } else drawTurtle(g, cxOf(p.c), cyOf(p.r), c * 0.78, ang);
-  }
-  // pez saltando
-  if (F.st === 2) {
-    const k = 1 - F.timer / FISH_UP, x = cxOf(F.c) + (k - 0.5) * c * 0.5, y = cyOf(F.r) + c * 0.1 - Math.sin(Math.PI * k) * c * 0.55;
-    drawFish(g, x, y, c * 0.8, (k - 0.5) * 2.2);
-  }
-  // Lali y la cuenta de su hoja (encima, para que se lea)
-  const fx = cxOf(fp.c), fy = cyOf(fp.r) + c * 0.2 - fp.lift * c, fs = c * 0.5;
-  if (G.st[frogIdx] === 0 && G.hop <= 0) {
-    const ly = cyOf(G.fr) - c * 0.3, w = drawLabel(g, cxOf(G.fc), ly, G.leaves[frogIdx].t, 1);
-    drawFirefly(g, cxOf(G.fc) + w / 2 - c * 0.04, ly - L.font * 0.62, c * 0.2, 0);
-  }
-  g.fillStyle = 'rgba(0, 0, 0, .22)'; ell(g, cxOf(fp.c), cyOf(fp.r) + c * 0.36, fs * 0.42 * (1 - fp.lift), fs * 0.1);
-  const blinkInv = G.inv > 0 && Math.floor(G.inv * 10) % 2 === 0;
-  if (!blinkInv) {
-    let sq = 0;
-    if (G.status === 'won') sq = REDUCED ? 0 : Math.sin(t * 12) * 0.06;
-    else if (G.hop > 0) sq = -Math.sin(Math.PI * fp.p) * 0.08;
-    const lift2 = G.status === 'won' && !REDUCED ? Math.abs(Math.sin(t * 6)) * c * 0.12 : 0;
-    drawFrog(g, fx, fy - lift2, fs, { tongue: G.tongue, reach: c * 0.36, grimace: G.face > 0, sq, blink: (t % 3.2) < 0.12, lx: [0, -1, 0, 1][G.dirFace], ly: [-1, 0, 1, 0][G.dirFace] });
-  }
-  // luciérnaga que se escapa
-  for (const e of ESC) if (e.on) {
-    const k = e.t / 1.1, x = cxOf(e.c) + Math.sin(k * 9) * c * 0.15 * e.dir + k * c * 0.6 * e.dir, y = cyOf(e.r) - c * 0.2 - k * c * 1.4;
-    g.globalAlpha = 1 - k * k; drawFirefly(g, x, y, c * 0.22, 0); g.globalAlpha = 1;
-  }
-  for (const p of PARTS) if (p.on) { g.globalAlpha = 1 - p.life / p.max; g.fillStyle = p.col; g.beginPath(); g.arc(cxOf(p.c), cyOf(p.r), Math.max(1.5, p.s * c), 0, Math.PI * 2); g.fill(); }
-  g.globalAlpha = 1;
-  for (const p of POPS) if (p.on) {
-    g.globalAlpha = Math.min(1, 2 - p.t * 2); g.font = '900 ' + Math.round(c * 0.3) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 4; g.strokeStyle = 'rgba(20, 20, 30, .8)'; g.strokeText(p.txt, cxOf(p.c), cyOf(p.r) - c * 0.5 - p.t * c * 0.5);
-    g.fillStyle = p.col; g.fillText(p.txt, cxOf(p.c), cyOf(p.r) - c * 0.5 - p.t * c * 0.5);
-  }
-  g.globalAlpha = 1;
-}
-function drawHud(g) {
-  const rule = ruleText(G.rule, LANG), lvl = tr('level_n', G.level), score = '★ ' + fmt(G.score);
-  g.textBaseline = 'middle';
-  const slots = Math.max(3, G.hearts);
-  if (L.side) {
-    const x = L.hx, w = L.hw; let y = L.hy;
-    g.fillStyle = PAL.banner; roundRect(g, x, y, w, H - y - L.sa.b - 8, 14); g.fill(); g.lineWidth = 2; g.strokeStyle = PAL.bannerRim; g.stroke();
-    g.fillStyle = PAL.hud; g.textAlign = 'center'; g.font = '800 17px system-ui, sans-serif'; g.fillText(lvl, x + w / 2, y + 20);
-    const hs = Math.min(22, (w - 16) / slots - 3);
-    for (let i = 0; i < slots; i++) drawHeart(g, x + w / 2 + (i - (slots - 1) / 2) * (hs + 4), y + 48, hs, i < G.hearts);
-    g.fillStyle = '#FFE27A'; g.font = '800 17px system-ui, sans-serif'; g.fillText(score, x + w / 2, y + 76);
-    let fs = 26; g.font = '900 ' + fs + 'px system-ui, sans-serif';
-    let lines = wrapText(g, rule, w - 18);
-    while ((lines.length > 3 || lines.some(l => g.measureText(l).width > w - 14)) && fs > 16) { fs -= 2; g.font = '900 ' + fs + 'px system-ui, sans-serif'; lines = wrapText(g, rule, w - 18); }
-    g.fillStyle = PAL.bannerText;
-    lines.forEach((l, i) => g.fillText(l, x + w / 2, y + 112 + i * fs * 1.15));
-    if (UI.noSave) { g.font = '600 12px system-ui, sans-serif'; g.fillStyle = '#FFD3A8'; wrapText(g, tr('test'), w - 12).forEach((l, i) => g.fillText(l, x + w / 2, H - L.sa.b - 44 + i * 14)); }
-    return;
-  }
-  const y1 = L.hy + 22, x0 = L.x0 + 58, x1 = L.x1 - 58;
-  g.font = '800 16px system-ui, sans-serif'; g.fillStyle = PAL.hud; g.textAlign = 'left'; g.fillText(lvl, x0, y1);
-  const lw = g.measureText(lvl).width;
-  g.textAlign = 'right'; g.fillStyle = '#FFE27A'; g.fillText(score, x1, y1);
-  const sw = g.measureText(score).width;
-  const a = x0 + lw + 8, b = x1 - sw - 8, hs = Math.max(10, Math.min(20, (b - a) / slots - 4));
-  for (let i = 0; i < slots; i++) drawHeart(g, (a + b) / 2 + (i - (slots - 1) / 2) * (hs + 4), y1 + 1, hs, i < G.hearts);
-  const bx = L.x0 + 8, bw = L.x1 - L.x0 - 16, by = L.bannerY, bh = L.bannerH;
-  g.fillStyle = PAL.banner; roundRect(g, bx, by, bw, bh, 14); g.fill(); g.lineWidth = 2; g.strokeStyle = PAL.bannerRim; g.stroke();
-  let fs = Math.round(bh * 0.6); g.font = '900 ' + fs + 'px system-ui, sans-serif';
-  while (g.measureText(rule).width > bw - 60 && fs > 16) { fs -= 1; g.font = '900 ' + fs + 'px system-ui, sans-serif'; }
-  g.fillStyle = PAL.bannerText; g.textAlign = 'center'; g.fillText(rule, bx + bw / 2, by + bh / 2 + 1);
-  const rw = g.measureText(rule).width;
-  drawFirefly(g, bx + bw / 2 - rw / 2 - 18, by + bh / 2, 18, 0);
-  if (UI.noSave) { g.font = '600 12px system-ui, sans-serif'; g.fillStyle = '#FFD3A8'; g.fillText(tr('test'), bx + bw / 2, by + bh + 9); }
-}
-function drawOverBoard(g) {
-  const c = L.cell, bw = c * G.cols;
-  // cartelito del error
-  if (G.cartel > 0 && G.cartelIdx >= 0 && UI.screen === 'play') {
-    const txt = explain(G.rule, G.leaves[G.cartelIdx], LANG), q = G.cartelIdx % G.cols, r = Math.floor(G.cartelIdx / G.cols);
-    let fs = Math.max(18, Math.min(26, Math.round(c * 0.3))); g.font = '800 ' + fs + 'px system-ui, sans-serif';
-    while (g.measureText(txt).width > bw - 30 && fs > 14) { fs--; g.font = '800 ' + fs + 'px system-ui, sans-serif'; }
-    const tw = g.measureText(txt).width, w = tw + 30, h = fs * 1.9;
-    let x = Math.min(Math.max(cxOf(q), L.bx + w / 2), L.bx + bw - w / 2);
-    const y = r < G.rows / 2 ? cyOf(r) + c * 0.75 : cyOf(r) - c * 0.75;
-    const a = Math.min(1, G.cartel * 4);
-    g.globalAlpha = a;
-    g.fillStyle = '#FFFFFF'; roundRect(g, x - w / 2, y - h / 2, w, h, 12); g.fill();
-    g.lineWidth = 3; g.strokeStyle = '#C2362F'; g.stroke();
-    g.fillStyle = '#3A1010'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y + 1);
-    g.globalAlpha = 1;
-  }
-  // presentación del nivel
-  if (UI.intro > 0 && UI.screen === 'play') {
-    const a = Math.min(1, UI.intro / 0.35);
-    const x = L.bx + bw / 2, y = L.by + c * G.rows / 2;
-    g.globalAlpha = a;
-    const rule = ruleText(G.rule, LANG);
-    let fs = Math.max(26, Math.min(44, Math.round(c * 0.5))); g.font = '900 ' + fs + 'px system-ui, sans-serif';
-    while (g.measureText(rule).width > bw - 40 && fs > 18) { fs--; g.font = '900 ' + fs + 'px system-ui, sans-serif'; }
-    const w = Math.min(bw - 10, Math.max(g.measureText(rule).width + 60, 220)), h = fs * 2.9;
-    g.fillStyle = PAL.banner; roundRect(g, x - w / 2, y - h / 2, w, h, 18); g.fill(); g.lineWidth = 3; g.strokeStyle = PAL.bannerRim; g.stroke();
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#FFE27A'; g.font = '800 ' + Math.round(fs * 0.55) + 'px system-ui, sans-serif'; g.fillText(tr('level_n', G.level), x, y - fs * 0.62);
-    g.fillStyle = PAL.bannerText; g.font = '900 ' + fs + 'px system-ui, sans-serif'; g.fillText(rule, x, y + fs * 0.4);
-    g.globalAlpha = 1;
-  }
-}
-
-/* ===================================================================== pantallas */
-const SECTIONS = ['s-title', 's-themes', 's-help', 's-opts', 's-stats', 's-pause', 's-level', 's-over'];
-function show(id) {
-  $('ov').hidden = !id;
-  $('ov').classList.toggle('dim', id === 's-pause' || id === 's-level' || id === 's-over' || ((id === 's-help' || id === 's-opts') && UI.ret === 'pause'));
-  for (const s of SECTIONS) $(s).hidden = s !== id;
-  $('pause-btn').hidden = !!id || UI.screen !== 'play';
-  if (id) { const f = $(id).querySelector('button.pri:not([hidden])') || $(id).querySelector('button:not([hidden])'); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { /* nada */ } }, 30); }
-  else { try { cv.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
-}
-function toTitle() { UI.screen = 'title'; UI.ret = 'title'; G = null; show('s-title'); }
-function themeIcon(t) {
-  const col = ['#58B368', '#3FA7A0', '#9A7BE0', '#F0954A', '#4D9BE6', '#E86FA4'][t - 1], sym = ['+', '−', '×', '÷', '123', '+×'][t - 1];
-  const fs = sym.length > 2 ? 17 : sym.length > 1 ? 21 : 28;
-  return '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="40" rx="27" ry="20" fill="' + col + '" stroke="#173B26" stroke-width="2"/>' +
-    '<path d="M32 40 L59 33 L58 47Z" fill="#1A3540"/><circle cx="50" cy="13" r="9" fill="#FFF27A" opacity=".35"/><circle cx="50" cy="13" r="4" fill="#FFF7B0"/>' +
-    '<text x="30" y="' + (47 - (28 - fs) * 0.25) + '" text-anchor="middle" font-size="' + fs + '" font-weight="900" fill="#fff" stroke="#173B26" stroke-width="3.5" paint-order="stroke" font-family="system-ui, sans-serif">' + sym + '</text></svg>';
-}
-function showThemes() {
-  UI.screen = 'themes';
-  const list = $('theme-list'); list.innerHTML = '';
-  for (let t = 1; t <= 6; t++) {
-    const p = PROG[t], b = document.createElement('button');
-    b.type = 'button'; b.className = 'theme';
-    b.innerHTML = themeIcon(t) + '<span class="tn">' + tr('themes')[t - 1] + '</span><span class="ti">' +
-      (p && (p.level > 1 || STATS.th[t].best > 0) ? tr('th_info', p.level, fmt(STATS.th[t].best)) : tr('th_new')) + '</span>';
-    b.addEventListener('click', () => { UI.noSave = false; UI.theme = t; const q = PROG[t] || { level: 1, score: 0 }; startLevel(t, q.level || 1, q.score || 0, 3); });
-    list.appendChild(b);
-  }
-  show('s-themes');
-}
-function showStats() {
-  UI.screen = 'stats';
-  const body = $('stats-body'); body.innerHTML = '';
-  for (let t = 1; t <= 6; t++) {
-    const s = STATS.th[t], tot = s.ok + s.bad, tr2 = document.createElement('tr');
-    tr2.innerHTML = '<td>' + tr('themes')[t - 1] + '</td><td>' + s.lvl + '</td><td>' + fmt(s.best) + '</td><td>' + s.perfect + '</td><td>' + (tot ? Math.round(100 * s.ok / tot) + ' %' : '—') + '</td>';
-    body.appendChild(tr2);
-  }
-  show('s-stats');
-}
-function showHelp(from) { UI.ret = from || UI.screen; UI.screen = 'help'; drawHelpArt(); show('s-help'); }
-function showOpts(from) { UI.ret = from || UI.screen; UI.screen = 'opts'; show('s-opts'); }
-function goBack() {
-  if (UI.ret === 'pause' && G) { UI.screen = 'pause'; show('s-pause'); }
-  else toTitle();
-}
-function startLevel(theme, level, score, hearts, seed) {
-  sfx.unlock();
-  G = newLevel(theme, level, seed === undefined ? (Math.random() * 4294967296) >>> 0 : seed >>> 0, { cols: L.cols, rows: L.rows, hearts, score });
-  UI.theme = theme; UI.screen = 'play'; UI.intro = 1.4; UI.endT = 0; UI.wasRecord = false; resetFx(); fitFont();
-  if (!UI.noSave) {
-    PROG[theme] = { level, score }; saveJSON('numberpond-progress', PROG);
-    const s = STATS.th[theme]; s.lvl = Math.max(s.lvl, level); saveStats();
-  }
-  show(null);
-}
-function togglePause() {
-  if (UI.screen === 'play') { UI.screen = 'pause'; UI.ret = 'pause'; show('s-pause'); }
-  else if (UI.screen === 'pause') { UI.screen = 'play'; show(null); }
-}
-function showLevelEnd() {
-  UI.screen = 'level';
-  $('lv-title').textContent = tr('lv_done', G.level);
-  $('lv-perfect').textContent = G.perfect ? tr(G.perfectHeart ? 'perfect' : 'perfect_full') : '';
-  $('lv-lines').innerHTML = [tr('lv_caught', G.got), tr('lv_err', G.errors), tr('lv_hits', G.hits), tr('lv_score', fmt(G.score))].join('<br>');
-  show('s-level');
-}
-function showOver() {
-  UI.screen = 'over';
-  $('ov-score').textContent = '★ ' + fmt(G.score);
-  const best = UI.noSave ? G.score : STATS.th[G.theme].best;
-  $('ov-lines').innerHTML = [tr('ov_level', G.level), tr('ov_best', fmt(best)), UI.wasRecord ? '<b>' + tr('new_record') + '</b>' : ''].filter(Boolean).join('<br>');
-  $('ov-cont').textContent = tr('cont', G.level);
-  show('s-over');
-}
-function updateToggles() {
-  document.querySelectorAll('.snd-btn').forEach(b => { b.textContent = b.closest('.opt') ? tr(sfx.muted ? 'off' : 'on') : tr(sfx.muted ? 'snd_off' : 'snd_on'); b.setAttribute('aria-pressed', String(!sfx.muted)); });
-  document.querySelectorAll('.hc-btn').forEach(b => { b.textContent = tr(OPTS.hc ? 'on' : 'off'); b.setAttribute('aria-pressed', String(!!OPTS.hc)); });
-}
-function applyI18n() {
-  document.documentElement.lang = LANG;
-  document.title = tr('name') + ' | Bright Orbit Games';
-  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
-  $('logo').textContent = tr('name');
-  $('help-list').innerHTML = tr('help').map(s => '<li>' + s + '</li>').join('');
-  const bl = $('back-link'); bl.setAttribute('aria-label', tr('back_aria')); bl.title = tr('back_aria');
-  $('pause-btn').setAttribute('aria-label', tr('pause_aria'));
-  cv.setAttribute('aria-label', tr('name'));
-  updateToggles();
-  if (UI.screen === 'themes') showThemes();
-  else if (UI.screen === 'stats') showStats();
-  else if (UI.screen === 'help') drawHelpArt();
-}
-function drawHelpArt() {
-  const k = $('help-art'), g = k.getContext('2d'), s = k.width / 180;
-  g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, 180, 120);
-  const save = { cell: L.cell, font: L.font };
-  L.font = 18;
-  const pad = SPR.pads[0];
-  if (pad) g.drawImage(pad, 40, 22, 100, 100);
-  const w = drawLabel(g, 90, 44, '3+4', 1);
-  drawFirefly(g, 90 + w / 2 - 4, 33, 20, 0);
-  drawFrog(g, 90, 92, 48, { tongue: TONGUE * 0.5, reach: 40 });
-  g.font = '900 15px system-ui, sans-serif'; g.fillStyle = '#FFE27A'; g.textAlign = 'center'; g.fillText(fill(RTXT[LANG]['+'], { n: 7 }), 90, 12);
-  L.font = save.font;
-}
-
-/* ===================================================================== eventos de la partida */
-function handleEvents() {
-  if (!G) return;
-  for (const ev of G.events) {
-    const th = STATS.th[G.theme];
-    switch (ev.e) {
-      case 'hop': sfx.plip(); ring(G.hfc, G.hfr, 0.45, 0.45); break;
-      case 'ok': {
-        const q = ev.i % G.cols, r = Math.floor(ev.i / G.cols);
-        sfx.ok(ev.n); spark(q, r - 0.1, 10, '#FFF27A'); pop(q, r, '+10', '#FFF4B0');
-        if (!UI.noSave) { th.ok++; STATS.caught++; if (G.score > th.best) { th.best = G.score; UI.wasRecord = true; } saveStats(); }
-        break;
-      }
-      case 'bad': {
-        const q = ev.i % G.cols, r = Math.floor(ev.i / G.cols), e = freeOf(ESC);
-        Object.assign(e, { on: true, c: q, r, t: 0, dir: Math.random() < 0.5 ? -1 : 1 });
-        sfx.bad(); if (!UI.noSave) { th.bad++; saveStats(); }
-        break;
-      }
-      case 'hit': sfx.bonk(); UI.shake = 0.35; pop(G.fc, G.fr, '−1', '#FF9DAE'); if (!UI.noSave) { th.hits++; saveStats(); } break;
-      case 'heart': sfx.heart(); pop(G.fc, G.fr - 0.4, '+1 ♥', '#FF9DAE'); break;
-      case 'tWarn': sfx.turtle(); break;
-      case 'fWarn': sfx.bubble(); break;
-      case 'fJump': sfx.splash(); spark(ev.c, ev.r + 0.1, 8, '#CFEFFF'); break;
-      case 'hint': sfx.hint(); break;
-      case 'won':
-        sfx.level(); UI.endT = 1.2; UI.endKind = 'won';
-        if (G.perfect) pop(G.fc, G.fr - 0.5, '+50', '#FFE27A');
-        if (!UI.noSave) {
-          th.levels++; STATS.levels++; th.lvl = Math.max(th.lvl, G.level + 1);
-          if (G.score > th.best) { th.best = G.score; UI.wasRecord = true; }
-          if (G.perfect) {
-            th.perfect++; STATS.perfect++;
-            if (G.rule.src === 3 && (G.rule.k === 7 || (G.rule.op === '×' && G.rule.n % 7 === 0))) STATS.perfect7++;
-            if (G.level >= 21) STATS.perfect21++;
-          }
-          saveStats();
-          PROG[G.theme] = { level: G.level + 1, score: G.score }; saveJSON('numberpond-progress', PROG);
-        }
-        break;
-      case 'lost': UI.endT = 1.9; UI.endKind = 'lost'; break;
-    }
-  }
-  G.events.length = 0;
-}
-function tick(dt) {
-  UI.time += dt;
-  updateFx(dt);
-  if (!G || UI.screen !== 'play') return;
-  if (UI.intro > 0) { UI.intro = Math.max(0, UI.intro - dt); return; }
-  if (G.status === 'play') stepGame(G, dt);
-  else { G.tongue = Math.max(0, G.tongue - dt); G.face = Math.max(0, G.face - dt); G.cartel = Math.max(0, G.cartel - dt); if (G.hop > 0) G.hop = Math.max(0, G.hop - dt); G.inv = Math.max(0, G.inv - dt); }
-  handleEvents();
-  if (UI.endT > 0) { UI.endT -= dt; if (UI.endT <= 0) { if (UI.endKind === 'won') showLevelEnd(); else showOver(); } }
-}
-
-/* ===================================================================== entrada */
-function playable() { return G && UI.screen === 'play' && G.status === 'play'; }
-function doMove(dir) { if (!playable()) return; sfx.unlock(); UI.intro = 0; move(G, dir); }
-function doCatch() { if (!playable()) return; sfx.unlock(); UI.intro = 0; catchHere(G); handleEvents(); }
-function doGoTo(c, r) { if (!playable()) return; sfx.unlock(); UI.intro = 0; goTo(G, c, r); handleEvents(); }
-const KEYDIR = { ArrowUp: 0, ArrowLeft: 1, ArrowDown: 2, ArrowRight: 3, w: 0, a: 1, s: 2, d: 3, W: 0, A: 1, S: 2, D: 3 };
-addEventListener('keydown', e => {
-  const k = e.key;
-  if (k === 'm' || k === 'M') { sfx.unlock(); sfx.setMuted(!sfx.muted); return; }
-  if (UI.screen === 'play') {
-    if (k in KEYDIR) { e.preventDefault(); doMove(KEYDIR[k]); return; }
-    if (k === ' ' || k === 'Enter') { e.preventDefault(); if (!e.repeat) doCatch(); return; }
-    if (k === 'p' || k === 'P' || k === 'Escape') { e.preventDefault(); togglePause(); }
-    return;
-  }
-  if (UI.screen === 'pause' && (k === 'p' || k === 'P' || k === 'Escape')) { e.preventDefault(); togglePause(); return; }
-  if (k === 'Escape') { const b = visiblePanel() && visiblePanel().querySelector('[data-back]'); if (b) { e.preventDefault(); b.click(); } return; }
-  if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); focusMove(k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1); }
-});
-function visiblePanel() { if ($('ov').hidden) return null; for (const s of SECTIONS) if (!$(s).hidden) return $(s); return null; }
-function focusMove(d) {
-  const p = visiblePanel(); if (!p) return;
-  const bs = Array.from(p.querySelectorAll('button')).filter(b => !b.hidden && b.offsetParent !== null);
-  if (!bs.length) return;
-  const i = bs.indexOf(document.activeElement);
-  const n = bs[(i < 0 ? 0 : i + d + bs.length) % bs.length];
-  try { n.focus(); } catch (e) { /* nada */ }
-}
-const PTR = { id: -1, x: 0, y: 0, sw: false };
-cv.addEventListener('pointerdown', e => {
-  sfx.unlock();
-  if (UI.screen !== 'play') return;
-  e.preventDefault();
-  PTR.id = e.pointerId; PTR.x = e.clientX; PTR.y = e.clientY; PTR.sw = false;
-  try { cv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
-});
-cv.addEventListener('pointermove', e => {
-  if (e.pointerId !== PTR.id) return;
-  const dx = e.clientX - PTR.x, dy = e.clientY - PTR.y, th = Math.max(24, L.cell * 0.45);
-  if (Math.max(Math.abs(dx), Math.abs(dy)) >= th) {
-    PTR.sw = true; doMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 1) : (dy > 0 ? 2 : 0));
-    PTR.x = e.clientX; PTR.y = e.clientY;
-  }
-});
-cv.addEventListener('pointerup', e => {
-  if (e.pointerId !== PTR.id) return;
-  PTR.id = -1;
-  if (PTR.sw || !G) return;
-  const c = Math.floor((e.clientX - L.bx) / L.cell), r = Math.floor((e.clientY - L.by) / L.cell);
-  if (c < 0 || r < 0 || c >= G.cols || r >= G.rows) return;
-  if (c === G.fc && r === G.fr) doCatch(); else doGoTo(c, r);
-});
-cv.addEventListener('pointercancel', () => { PTR.id = -1; });
-cv.addEventListener('contextmenu', e => e.preventDefault());
-const PAD = { prev: [], dir: -1, rep: 0 };
-function pollPad(dt) {
-  const ps = navigator.getGamepads ? navigator.getGamepads() : [];
-  let p = null; for (const q of ps || []) if (q && q.connected) { p = q; break; }
-  if (!p) return;
-  const b = i => !!(p.buttons[i] && p.buttons[i].pressed), edge = i => b(i) && !PAD.prev[i];
-  let dir = b(12) ? 0 : b(14) ? 1 : b(13) ? 2 : b(15) ? 3 : -1;
-  if (dir < 0) { const ax = p.axes[0] || 0, ay = p.axes[1] || 0; if (Math.max(Math.abs(ax), Math.abs(ay)) > 0.5) dir = Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 3 : 1) : (ay > 0 ? 2 : 0); }
-  let fire = false;
-  if (dir !== PAD.dir) { PAD.dir = dir; PAD.rep = 0.3; fire = dir >= 0; }
-  else if (dir >= 0) { PAD.rep -= dt; if (PAD.rep <= 0) { PAD.rep = 0.16; fire = true; } }
-  if (UI.screen === 'play') {
-    if (fire) doMove(dir);
-    if (edge(0)) doCatch();
-    if (edge(9)) togglePause();
-  } else if (!$('ov').hidden) {
-    if (fire) focusMove(dir === 0 || dir === 1 ? -1 : 1);
-    if (edge(0) && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.click();
-    if (edge(1)) { if (UI.screen === 'pause') togglePause(); else { const bk = visiblePanel() && visiblePanel().querySelector('[data-back]'); if (bk) bk.click(); } }
-    if (edge(9) && UI.screen === 'pause') togglePause();
-  }
-  PAD.prev = p.buttons.map(x => x.pressed);
-}
-
-/* ===================================================================== botones */
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('numberpond-lang', LANG); applyI18n(); }));
-document.querySelectorAll('.snd-btn').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); }));
-document.querySelectorAll('.hc-btn').forEach(b => b.addEventListener('click', () => { OPTS.hc = !OPTS.hc; saveJSON('numberpond-opts', OPTS); setPalette(); buildSprites(); updateToggles(); }));
-document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
-  sfx.unlock();
-  const go = b.dataset.go;
-  if (go === 'themes') showThemes();
-  else if (go === 'help') showHelp(UI.screen === 'pause' ? 'pause' : 'title');
-  else if (go === 'opts') showOpts('title');
-  else if (go === 'stats') showStats();
-  else if (go === 'back') goBack();
-  else toTitle();
-}));
-$('pause-btn').addEventListener('click', () => { sfx.unlock(); if (UI.screen === 'play') togglePause(); });
-$('pause-resume').addEventListener('click', togglePause);
-$('pause-menu').addEventListener('click', () => { G = null; showThemes(); });
-$('lv-next').addEventListener('click', () => startLevel(G.theme, G.level + 1, G.score, G.hearts));
-$('lv-menu').addEventListener('click', () => { G = null; showThemes(); });
-$('ov-cont').addEventListener('click', () => startLevel(G.theme, G.level, G.startScore, 3));
-$('ov-menu').addEventListener('click', () => { G = null; showThemes(); });
-function autoPause() { if (UI.screen === 'play') togglePause(); }
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-addEventListener('resize', layout);
-addEventListener('orientationchange', () => setTimeout(layout, 60));
-
-/* ===================================================================== bucle */
-let acc = 0, last = performance.now();
-function frame(now) {
-  requestAnimationFrame(frame);
-  let dt = (now - last) / 1000; last = now;
-  if (dt > 0.25) dt = 0.25; if (dt < 0) dt = 0;
-  pollPad(dt);
-  acc += dt;
-  while (acc >= STEP) { tick(STEP); acc -= STEP; }
-  render();
-}
-
-/* ===================================================================== gancho de pruebas */
-window.PD = {
-  get state() { return G; }, get ui() { return UI; }, get layout() { return L; },
-  update(dt) { let t = dt === undefined ? STEP : dt; while (t > 1e-9) { const s = Math.min(STEP, t); tick(s); t -= s; } },
-  render,
-  reset(tema, nivel, semilla) { UI.noSave = true; startLevel(tema || 1, nivel || 1, 0, 3, semilla === undefined ? 12345 : semilla); UI.intro = 0; return G; },
-  move(d) { doMove(typeof d === 'string' ? { up: 0, left: 1, down: 2, right: 3 }[d] : d); },
-  goTo(c, r) { doGoTo(c, r); },
-  catch() { doCatch(); },
-  makeBoard, ruleFor, isCorrect, explain, ruleText,
-  cellCenter(c, r) { return { x: cxOf(c), y: cyOf(r) }; },
-};
-
-/* ===================================================================== arranque */
-layout();
-applyI18n();
-(function boot() {
-  const m = /^#tema-([1-6])-nivel-(\d{1,3})$/.exec(location.hash || '');
-  if (m) { UI.noSave = true; startLevel(+m[1], Math.max(1, +m[2]), 0, 3); }
-  else toTitle();
-})();
-requestAnimationFrame(frame);
-</script>
+  </div>
+</footer>
 </body>
 </html>

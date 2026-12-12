@@ -1,1479 +1,169 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bog-wrapper="1">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1a2e">
+<title>Dock Shift — Play Free Online | Bright Orbit Games</title>
 <meta name="description" content="Dock Shift: push the crates onto the marks to load the ship. 24 hand-made harbor puzzles with unlimited undo and hints. A free game by Bright Orbit Games.">
 <link rel="canonical" href="https://brightorbitgames.com/dock-shift/">
-<link rel="icon" href="/favicon.svg?v=2">
-<title>Dock Shift | Bright Orbit Games</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #0a1a2e; overflow: hidden; }
-  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
-  #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-</style>
-<style>
-  .arcade-back {
-    position: fixed;
-    top: max(6px, env(safe-area-inset-top));
-    left: max(6px, env(safe-area-inset-left));
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #ffffff45;
-    border-radius: 8px;
-    background: #0a0d12;
-    color: #fff;
-    font: 700 24px/1 system-ui, sans-serif;
-    text-decoration: none;
-    touch-action: manipulation;
-  }
-  .arcade-back:hover { background: #252a33; }
-  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-</style>
-
+<link rel="alternate" hreflang="en" href="https://brightorbitgames.com/dock-shift/">
+<link rel="alternate" hreflang="es" href="https://brightorbitgames.com/es/mudanza-en-el-muelle/">
+<link rel="alternate" hreflang="pt" href="https://brightorbitgames.com/pt/mudanca-no-cais/">
+<link rel="alternate" hreflang="x-default" href="https://brightorbitgames.com/dock-shift/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bright Orbit Games">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Dock Shift — Play Free Online | Bright Orbit Games">
+<meta property="og:description" content="Dock Shift: push the crates onto the marks to load the ship. 24 hand-made harbor puzzles with unlimited undo and hints. A free game by Bright Orbit Games.">
+<meta property="og:url" content="https://brightorbitgames.com/dock-shift/">
+<meta property="og:image" content="https://brightorbitgames.com/og/dock-shift.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dock Shift — Play Free Online | Bright Orbit Games">
+<meta name="twitter:description" content="Dock Shift: push the crates onto the marks to load the ship. 24 hand-made harbor puzzles with unlimited undo and hints. A free game by Bright Orbit Games.">
+<meta name="twitter:image" content="https://brightorbitgames.com/og/dock-shift.png">
+<link rel="stylesheet" href="/assets/game-shell.css">
 <link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/assets/game-shell.js"></script>
 <script defer src="/privacy-choices.js"></script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Dock Shift","alternateName":["Mudanza en el Muelle","Mudança no Cais"],"description":"Dock Shift: push the crates onto the marks to load the ship. 24 hand-made harbor puzzles with unlimited undo and hints. A free game by Bright Orbit Games.","url":"https://brightorbitgames.com/dock-shift/","image":"https://brightorbitgames.com/og/dock-shift.png","inLanguage":["en","es","pt"],"genre":["Puzzle Games"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"publisher":{"@type":"Organization","name":"Bright Orbit Games","url":"https://brightorbitgames.com"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://brightorbitgames.com/"},{"@type":"ListItem","position":2,"name":"Puzzle Games","item":"https://brightorbitgames.com/puzzle-games/"},{"@type":"ListItem","position":3,"name":"Dock Shift","item":"https://brightorbitgames.com/dock-shift/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I play Dock Shift for free on mobile and desktop?","acceptedAnswer":{"@type":"Answer","text":"Yes. Dock Shift runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required."}},{"@type":"Question","name":"Does Dock Shift save my progress?","acceptedAnswer":{"@type":"Answer","text":"Yes, Dock Shift automatically saves your best scores, unlocked stages, and language preference locally in your browser."}}]}]</script>
 </head>
 <body>
-<a class="arcade-back" id="arcadeBack" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
-<canvas id="c" tabindex="0" aria-label="Dock Shift: crate-pushing puzzle"></canvas>
-<div id="sa"></div>
-<script>
-'use strict';
-/* =====================================================================
-   Dock Shift — Bright Orbit Games
-   Empujar cajones hasta las marcas para cargar el barco. 24 muelles.
-   Un solo archivo, sin dependencias. El bloque CORE no toca el DOM:
-   lo usan también tools/tests.cjs y tools/bot.cjs (lo extraen y lo ejecutan en Node).
-   ===================================================================== */
+<header class="game-topbar">
+  <div class="topbar-left">
+    <a class="back-btn" href="/" aria-label="Arcade"><span aria-hidden="true">←</span><span class="back-label"> Arcade</span></a>
+    <a class="topbar-cat" href="/puzzle-games/">Puzzles</a>
+    <span class="topbar-title">Dock Shift</span>
+  </div>
+  <div class="topbar-right">
+    <nav class="lang-switch" aria-label="Language"><span class="lang-pill is-active" aria-current="true">EN</span><a class="lang-pill" href="/es/mudanza-en-el-muelle/" hreflang="es" data-set-lang="es">ES</a><a class="lang-pill" href="/pt/mudanca-no-cais/" hreflang="pt" data-set-lang="pt">PT</a></nav>
+    <button class="fs-btn" id="fs-btn" type="button" aria-pressed="false" aria-label="Fullscreen">
+      <span aria-hidden="true">⛶</span><span class="fs-label">Fullscreen</span>
+    </button>
+  </div>
+</header>
 
-/*CORE-START*/
-/* Lógica pura (sin DOM). La usan el juego, tools/tests.cjs y tools/bot.cjs.
-   Terreno (muro/piso), destinos y ocupantes (jugador y cajones) van separados. */
-const DIRS = ['up', 'right', 'down', 'left'];
-const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
-function dirIndex(d) {
-  if (typeof d === 'number') return d >= 0 && d < 4 ? d | 0 : -1;
-  return DIRS.indexOf(String(d).toLowerCase());
-}
+<section class="stage-wrap" aria-label="Dock Shift">
+  <div class="stage-frame-box" id="stage-box">
+    <button class="exit-fs-float" id="exit-fs-btn" type="button">✕ Exit Fullscreen</button>
+    <iframe class="game-iframe" id="game-frame" src="/dock-shift/play.html?lang=en" title="Dock Shift" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+  </div>
+  <div class="stage-bar">
+    <span class="stage-bar-name">Dock Shift · Free</span>
+    <div class="stage-bar-actions">
+      <button class="bar-btn" id="share-btn" type="button" data-copied="Link copied!">↗ Share</button>
+      <a class="bar-link" href="#how-to-play">How to Play &amp; More Games ↓</a>
+    </div>
+  </div>
+</section>
 
-/* 24 muelles hechos a mano. # muro/agua · . marca · $ cajón · * cajón sobre marca · @ jugador · + jugador sobre marca */
-const LEVELS = [
-  /* 1-4: piso de 5x5 como máximo, un cajón y de 1 a 4 empujes */
-  ['#######',
-   '#@  $.#',
-   '#######'],
-  ['#####',
-   '#@  #',
-   '# $ #',
-   '#  .#',
-   '#####'],
-  ['######',
-   '#@   #',
-   '#  $ #',
-   '# #  #',
-   '# .  #',
-   '######'],
-  ['#######',
-   '#@    #',
-   '# $#  #',
-   '#    .#',
-   '#######'],
-  /* 5-9: dos cajones (y un recorrido largo con uno) */
-  ['#######',
-   '#@    #',
-   '# $ $ #',
-   '#     #',
-   '# . . #',
-   '#######'],
-  ['########',
-   '#@  #  #',
-   '# $ # .#',
-   '#   #  #',
-   '#      #',
-   '#      #',
-   '########'],
-  ['########',
-   '#@     #',
-   '# ## # #',
-   '# $ .  #',
-   '# #$ . #',
-   '#      #',
-   '########'],
-  ['########',
-   '#  #   #',
-   '#   .  #',
-   '##$##$ #',
-   '#@   . #',
-   '#   ####',
-   '#####'],
-  ['#########',
-   '#@  #   #',
-   '#  $. # #',
-   '## #    #',
-   '# $  .  #',
-   '#   #   #',
-   '#########'],
-  /* 10-24: hasta tres cajones en 8x8 */
-  ['########',
-   '#@     #',
-   '# #$ # #',
-   '# $. . #',
-   '# #$.# #',
-   '#      #',
-   '########'],
-  ['########',
-   '#@     #',
-   '#  #$$ #',
-   '# ...  #',
-   '#  # $ #',
-   '#      #',
-   '########'],
-  ['##########',
-   '#    #   #',
-   '# ##   # #',
-   '# . .#.  #',
-   '#  #   $ #',
-   '##$# ##$##',
-   '#@       #',
-   '##########'],
-  ['#########',
-   '#   #   #',
-   '# . $ . #',
-   '###$# ###',
-   '#   . $ #',
-   '# ## ## #',
-   '#@      #',
-   '#########'],
-  ['##########',
-   '#@ #     #',
-   '# $  ##  #',
-   '# #.  .# #',
-   '#  #.    #',
-   '## $$# ###',
-   ' #       #',
-   ' #########'],
-  ['########',
-   '#  #   #',
-   '# . .  #',
-   '# $##  #',
-   '# $.$  #',
-   '#@   # #',
-   '########'],
-  ['##########',
-   '#   ##   #',
-   '# .    . #',
-   '# $#  #  #',
-   '##  $.  ##',
-   '# $#  #  #',
-   '#@       #',
-   '##########'],
-  ['########',
-   '#   #  #',
-   '# .  $.#',
-   '### ## #',
-   '# $$.  #',
-   '# #  @ #',
-   '#      #',
-   '########'],
-  ['#########',
-   '#@  #   #',
-   '#  $.   #',
-   '###$# # #',
-   '#  .$.  #',
-   '#   #   #',
-   '#########'],
-  ['##########',
-   '#@   #   #',
-   '# ##   # #',
-   '#  .  .  #',
-   '## ## # ##',
-   '# $ . $  #',
-   '# #$  ## #',
-   '#    #   #',
-   '##########'],
-  ['##########',
-   '#@   #   #',
-   '# ## $ # #',
-   '#  . .$  #',
-   '## # ##$##',
-   '#    .   #',
-   '#  #   # #',
-   '##########'],
-  ['##########',
-   '#  #   # #',
-   '# $ $.   #',
-   '# ## ## ##',
-   '#  .$  . #',
-   '## # #   #',
-   '#@   #   #',
-   '##########'],
-  ['#########',
-   '#   #   #',
-   '#  . .  #',
-   '# ## ## #',
-   '# $ . $ #',
-   '#@$#  # #',
-   '#       #',
-   '#########'],
-  ['#########',
-   '#   #   #',
-   '# .   . #',
-   '## # ## #',
-   '# $#.   #',
-   '# $ $ # #',
-   '#@  #   #',
-   '#########'],
-  ['##########',
-   '#   #    #',
-   '#  .  .  #',
-   '### # ## #',
-   '#   .  $ #',
-   '# # $##$##',
-   '#@       #',
-   '##########'],
-];
+<main class="info-wrap" id="how-to-play">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-hidden="true">›</span>
+    <a href="/puzzle-games/">Puzzle Games</a>
+    <span aria-hidden="true">›</span>
+    <span>Dock Shift</span>
+  </nav>
 
-/* Convierte un mapa en terreno, destinos y ocupantes iniciales.
-   El piso es lo alcanzable desde el jugador; todo lo demás cuenta como muro.
-   water: muros unidos al borde (se dibujan como agua); los demás son pilas de carga. */
-function parseLevel(rows) {
-  const h = rows.length, w = Math.max.apply(null, rows.map(r => r.length)), n = w * h;
-  const wall = new Uint8Array(n), target = new Uint8Array(n), floor = new Uint8Array(n);
-  const boxes = []; let player = -1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const c = rows[y][x] || ' ', i = y * w + x;
-    if (c === '#') wall[i] = 1;
-    if (c === '.' || c === '*' || c === '+') target[i] = 1;
-    if (c === '$' || c === '*') boxes.push(i);
-    if (c === '@' || c === '+') player = i;
-  }
-  const st = [player]; floor[player] = 1;
-  while (st.length) {
-    const c = st.pop(), x = c % w, y = (c / w) | 0;
-    for (let d = 0; d < 4; d++) {
-      const nx = x + DX[d], ny = y + DY[d];
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      const j = ny * w + nx;
-      if (!wall[j] && !floor[j]) { floor[j] = 1; st.push(j); }
-    }
-  }
-  for (let i = 0; i < n; i++) if (!floor[i]) { wall[i] = 1; target[i] = 0; }
-  /* agua: muros conectados con el borde del mapa */
-  const water = new Uint8Array(n), wq = [];
-  for (let i = 0; i < n; i++) {
-    const x = i % w, y = (i / w) | 0;
-    if (wall[i] && (x === 0 || y === 0 || x === w - 1 || y === h - 1)) { water[i] = 1; wq.push(i); }
-  }
-  while (wq.length) {
-    const c = wq.pop(), x = c % w, y = (c / w) | 0;
-    for (let d = 0; d < 4; d++) {
-      const nx = x + DX[d], ny = y + DY[d];
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      const j = ny * w + nx;
-      if (wall[j] && !water[j]) { water[j] = 1; wq.push(j); }
-    }
-  }
-  /* casillas vivas: desde donde un cajón todavía puede llegar a alguna marca (tirando hacia atrás) */
-  const live = new Uint8Array(n), lq = [];
-  for (let i = 0; i < n; i++) if (target[i]) { live[i] = 1; lq.push(i); }
-  while (lq.length) {
-    const c = lq.pop(), x = c % w, y = (c / w) | 0;
-    for (let d = 0; d < 4; d++) {
-      const px = x - DX[d], py = y - DY[d], qx = x - 2 * DX[d], qy = y - 2 * DY[d];
-      if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue;
-      const p = py * w + px, q = qy * w + qx;
-      if (floor[p] && floor[q] && !live[p]) { live[p] = 1; lq.push(p); }
-    }
-  }
-  let x0 = w, y0 = h, x1 = -1, y1 = -1, nT = 0;
-  for (let i = 0; i < n; i++) {
-    if (target[i]) nT++;
-    if (!floor[i]) continue;
-    const x = i % w, y = (i / w) | 0;
-    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-  }
-  return { w, h, n, wall, target, floor, water, live, nTargets: nT, boxes0: boxes, player0: player,
-    floorW: x1 - x0 + 1, floorH: y1 - y0 + 1 };
-}
+  <div class="game-header">
+    <div>
+      <h1>Dock Shift</h1>
+      <div class="meta-pills">
+        <a class="meta-pill is-cat" href="/puzzle-games/">Puzzle Games</a>
+        <span class="meta-pill">Players: 1</span>
+        <span class="meta-pill">Free · Instant Browser Play</span>
+        
+        
+      </div>
+    </div>
+  </div>
 
-function neighbor(L, c, d) {
-  const x = c % L.w + DX[d], y = ((c / L.w) | 0) + DY[d];
-  if (x < 0 || y < 0 || x >= L.w || y >= L.h) return -1;
-  return y * L.w + x;
-}
+  <p class="lead">Classic Sokoban harbor puzzles: push crates onto target marks across 24 handcrafted stages.</p>
 
-/* ---------- partida ---------- */
-function newGame(lv) {
-  const L = parseLevel(LEVELS[lv]);
-  return { lv, L, player: L.player0, boxes: L.boxes0.slice(), hist: [], moves: 0, pushes: 0, facing: 2, won: false };
-}
-function snapshot(G) { return { player: G.player, boxes: G.boxes.slice(), moves: G.moves, pushes: G.pushes, facing: G.facing }; }
-function restore(G, s) {
-  G.player = s.player; G.boxes = s.boxes.slice(); G.moves = s.moves; G.pushes = s.pushes; G.facing = s.facing;
-  G.won = isSolved(G);
-}
-function isSolved(G) {
-  for (const b of G.boxes) if (!G.L.target[b]) return false;
-  return true;
-}
-function boxesOnTarget(G) { let k = 0; for (const b of G.boxes) if (G.L.target[b]) k++; return k; }
-/* Una pulsación: mueve un casillero o empuja un único cajón. Guarda el estado previo de cada paso. */
-function step(G, dir) {
-  const d = dirIndex(dir);
-  if (d < 0 || G.won) return null;
-  const L = G.L, to = neighbor(L, G.player, d);
-  if (to < 0 || L.wall[to]) return { type: 'blocked', dir: d, from: G.player };
-  const bi = G.boxes.indexOf(to);
-  if (bi < 0) {
-    G.hist.push(snapshot(G));
-    const from = G.player; G.player = to; G.moves++; G.facing = d;
-    return { type: 'move', dir: d, from, to };
-  }
-  const bto = neighbor(L, to, d);
-  if (bto < 0 || L.wall[bto] || G.boxes.indexOf(bto) >= 0) return { type: 'blocked', dir: d, from: G.player, box: bi };
-  G.hist.push(snapshot(G));
-  const from = G.player;
-  G.boxes[bi] = bto; G.player = to; G.moves++; G.pushes++; G.facing = d;
-  G.won = isSolved(G);
-  return { type: 'push', dir: d, from, to, box: bi, boxFrom: to, boxTo: bto, onTarget: !!L.target[bto], won: G.won };
-}
-function undo(G) {
-  if (!G.hist.length) return false;
-  restore(G, G.hist.pop());
-  return true;
-}
-/* Reiniciar también se puede deshacer. */
-function restart(G) {
-  if (!G.moves && G.player === G.L.player0) return false;
-  G.hist.push(snapshot(G));
-  restore(G, { player: G.L.player0, boxes: G.L.boxes0.slice(), moves: 0, pushes: 0, facing: 2 });
-  return true;
-}
+  <div class="info-grid">
+    <section class="info-card">
+      <h2>How to Play</h2>
+      <ul><li>Push wooden cargo crates onto every glowing dock mark to load the ship.</li><li>Crates can only be pushed—never pulled—so avoid wedging them into dead corners.</li><li>Use unlimited undo or quick restart whenever you want to try a cleaner route.</li></ul>
+    </section>
+    <section class="info-card">
+      <h2>Controls</h2>
+      <p>Arrow keys, WASD, or swipe/tap to walk and push crates. Unlimited Undo and Hints included.</p>
+    </section>
+  </div>
 
-/* ---------- búsqueda ---------- */
-let RSTAMP = 1, RMARK = new Int32Array(0), RQUEUE = new Int32Array(0);
-function ensureScratch(n) { if (RMARK.length < n) { RMARK = new Int32Array(n); RQUEUE = new Int32Array(n); RSTAMP = 1; } }
-/* Zona alcanzable del jugador (marca RMARK con RSTAMP). Devuelve la casilla mínima (posición normalizada). */
-function reach(L, player, boxAt) {
-  ensureScratch(L.n);
-  const s = ++RSTAMP; let head = 0, tail = 0, min = player;
-  RMARK[player] = s; RQUEUE[tail++] = player;
-  while (head < tail) {
-    const c = RQUEUE[head++];
-    if (c < min) min = c;
-    for (let d = 0; d < 4; d++) {
-      const j = neighbor(L, c, d);
-      if (j < 0 || L.wall[j] || boxAt[j] || RMARK[j] === s) continue;
-      RMARK[j] = s; RQUEUE[tail++] = j;
-    }
-  }
-  return min;
-}
-function stateKey(L, sorted, norm) {
-  if (sorted.length > 4) return norm + ':' + sorted.join(',');
-  let k = norm;
-  for (let i = 0; i < sorted.length; i++) k = k * L.n + sorted[i];
-  return k;
-}
-/* Cuatro casillas en cuadrado ocupadas por muros o cajones, con algún cajón fuera de marca: trabado. */
-function frozenSquare(L, boxAt, c) {
-  const x = c % L.w, y = (c / L.w) | 0;
-  for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) {
-    const ax = x + dx, ay = y + dy;
-    if (ax < 0 || ay < 0 || ax + 1 >= L.w || ay + 1 >= L.h) continue;
-    let full = true, loose = false;
-    for (let k = 0; k < 4 && full; k++) {
-      const i = (ay + (k >> 1)) * L.w + ax + (k & 1);
-      if (boxAt[i]) { if (!L.target[i]) loose = true; } else if (!L.wall[i]) full = false;
-    }
-    if (full && loose) return true;
-  }
-  return false;
-}
-/* Búsqueda en anchura por posiciones de cajas y zona alcanzable del jugador.
-   Devuelve { pushes: [{box: casilla, dir}] | null, states, complete }, con el mínimo de empujes. */
-function solve(L, player, boxes, limit) {
-  limit = limit || 400000;
-  const k = boxes.length, boxAt = new Uint8Array(L.n);
-  const start = boxes.slice().sort((a, b) => a - b);
-  const isGoal = bs => { for (const b of bs) if (!L.target[b]) return false; return true; };
-  if (isGoal(start)) return { pushes: [], states: 1, complete: true };
-  for (const b of start) if (!L.live[b]) return { pushes: null, states: 1, complete: true };
-  for (const b of start) boxAt[b] = 1;
-  for (const b of start) if (frozenSquare(L, boxAt, b)) return { pushes: null, states: 1, complete: true };
-  const norm0 = reach(L, player, boxAt);
-  for (const b of start) boxAt[b] = 0;
-  const SB = [start], SP = [player], PAR = [-1], PB = [-1], PD = [-1];
-  const seen = new Set([stateKey(L, start, norm0)]);
-  let head = 0;
-  while (head < SB.length) {
-    if (SB.length > limit) return { pushes: null, states: SB.length, complete: false };
-    const cur = SB[head], pl = SP[head];
-    for (const b of cur) boxAt[b] = 1;
-    reach(L, pl, boxAt);
-    const s = RSTAMP, pending = [];
-    for (let bi = 0; bi < k; bi++) {
-      const b = cur[bi];
-      for (let d = 0; d < 4; d++) {
-        const stand = neighbor(L, b, (d + 2) & 3), dest = neighbor(L, b, d);
-        if (stand < 0 || dest < 0 || RMARK[stand] !== s) continue;
-        if (L.wall[dest] || boxAt[dest] || !L.live[dest]) continue;
-        pending.push(bi, d, dest);
-      }
-    }
-    for (let i = 0; i < pending.length; i += 3) {
-      const bi = pending[i], d = pending[i + 1], dest = pending[i + 2], b = cur[bi];
-      const nb = cur.slice(); nb[bi] = dest; nb.sort((a, c) => a - c);
-      boxAt[b] = 0; boxAt[dest] = 1;
-      const dead = frozenSquare(L, boxAt, dest);
-      const key = dead ? 0 : stateKey(L, nb, reach(L, b, boxAt));
-      boxAt[dest] = 0; boxAt[b] = 1;
-      if (dead || seen.has(key)) continue;
-      seen.add(key);
-      SB.push(nb); SP.push(b); PAR.push(head); PB.push(b); PD.push(d);
-      if (isGoal(nb)) {
-        for (const c of cur) boxAt[c] = 0;
-        const out = [];
-        for (let t = SB.length - 1; PAR[t] >= 0; t = PAR[t]) out.push({ box: PB[t], dir: PD[t] });
-        out.reverse();
-        return { pushes: out, states: SB.length, complete: true };
-      }
-    }
-    for (const b of cur) boxAt[b] = 0;
-    head++;
-  }
-  return { pushes: null, states: SB.length, complete: true };
-}
-/* Camino del jugador (lista de direcciones) hasta `goal` sin mover cajones, o null. */
-function pathTo(L, player, boxes, goal) {
-  if (player === goal) return [];
-  const boxAt = new Uint8Array(L.n); for (const b of boxes) boxAt[b] = 1;
-  if (goal < 0 || L.wall[goal] || boxAt[goal]) return null;
-  const prev = new Int32Array(L.n).fill(-1), pdir = new Int8Array(L.n), q = [player];
-  prev[player] = player;
-  for (let h = 0; h < q.length; h++) {
-    const c = q[h];
-    for (let d = 0; d < 4; d++) {
-      const j = neighbor(L, c, d);
-      if (j < 0 || L.wall[j] || boxAt[j] || prev[j] >= 0) continue;
-      prev[j] = c; pdir[j] = d;
-      if (j === goal) {
-        const out = [];
-        for (let t = j; t !== player; t = prev[t]) out.push(pdir[t]);
-        return out.reverse();
-      }
-      q.push(j);
-    }
-  }
-  return null;
-}
-/* Pista del próximo empuje: {box (índice), cell, dir, stand, path, left}; {stuck:true} si ya no hay
-   solución; null si ya está resuelto. */
-function hintFor(G) {
-  if (G.won) return null;
-  const r = solve(G.L, G.player, G.boxes);
-  if (!r.pushes) return { stuck: r.complete, unknown: !r.complete };
-  if (!r.pushes.length) return null;
-  const p = r.pushes[0], stand = neighbor(G.L, p.box, (p.dir + 2) & 3);
-  return { box: G.boxes.indexOf(p.box), cell: p.box, dir: p.dir, stand, path: pathTo(G.L, G.player, G.boxes, stand), left: r.pushes.length };
-}
-function solvable(G) { const r = solve(G.L, G.player, G.boxes); return r.pushes !== null || !r.complete; }
-/* Deshace hasta el último estado con solución. Devuelve cuántos pasos deshizo. */
-function backToSolvable(G) {
-  let n = 0;
-  while (G.hist.length && !solvable(G)) { undo(G); n++; }
-  return n;
-}
-/*CORE-END*/
+  <section class="faq-section">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h3>Can I play Dock Shift for free on mobile and desktop?</h3><p>Yes. Dock Shift runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required.</p></div><div class="faq-item"><h3>Does Dock Shift save my progress?</h3><p>Yes, Dock Shift automatically saves your best scores, unlocked stages, and language preference locally in your browser.</p></div>
+    </div>
+  </section>
 
-/* ============================================================ textos */
-const LANGS = ['es', 'en', 'pt'];
-const STR = {
-  es: {
-    name: 'Mudanza en el Muelle', aria: 'Mudanza en el Muelle: puzle de empujar cajones', backAria: 'Volver a Bright Orbit Games',
-    goal: 'Empuja los cajones hasta las marcas para cargar el barco.',
-    ctrlKeys: 'Flechas o WASD · Z deshacer · R reiniciar · H pista', ctrlTouch: 'Cruceta o desliza el dedo · ↶ deshace',
-    play: 'Jugar', cont: 'Continuar · nivel {0}', levels: 'Niveles', lang: 'Idioma: Español', soundOn: 'Sonido: sí', soundOff: 'Sonido: no',
-    level: 'Nivel {0} / {1}', counters: 'Pasos {0} · Empujes {1}',
-    undo: 'Deshacer', restart: 'Reiniciar', hint: 'Pista', menu: 'Menú',
-    paused: 'Pausa', resume: 'Continuar', back: 'Volver',
-    tip1: 'Empuja el cajón hasta la marca amarilla.', tip4: 'Si un cajón se traba, deshaz con ↶.',
-    stuck: 'Ese cajón ya no puede llegar a una marca.', stuckBtn: 'Volver atrás',
-    hintOn: 'Empuja el cajón resaltado hacia la flecha.',
-    won: '¡Barco cargado!', stats: 'Empujes {0} · Pasos {1}', perfect: '¡Con el mínimo de empujes!', next: 'Siguiente', replay: 'Repetir',
-    allDone: '¡Cargaste los 24 barcos!', allSub: 'Puedes repetir cualquier muelle desde Niveles.',
-    pick: 'Elige un muelle', test: 'Modo de prueba: no se guarda',
-  },
-  en: {
-    name: 'Dock Shift', aria: 'Dock Shift: crate-pushing puzzle', backAria: 'Back to Bright Orbit Games',
-    goal: 'Push the crates onto the marks to load the ship.',
-    ctrlKeys: 'Arrows or WASD · Z undo · R restart · H hint', ctrlTouch: 'D-pad or swipe · ↶ undoes',
-    play: 'Play', cont: 'Continue · level {0}', levels: 'Levels', lang: 'Language: English', soundOn: 'Sound: on', soundOff: 'Sound: off',
-    level: 'Level {0} / {1}', counters: 'Moves {0} · Pushes {1}',
-    undo: 'Undo', restart: 'Restart', hint: 'Hint', menu: 'Menu',
-    paused: 'Paused', resume: 'Resume', back: 'Back',
-    tip1: 'Push the crate onto the yellow mark.', tip4: 'If a crate gets stuck, undo with ↶.',
-    stuck: 'That crate can no longer reach a mark.', stuckBtn: 'Go back',
-    hintOn: 'Push the highlighted crate toward the arrow.',
-    won: 'Ship loaded!', stats: 'Pushes {0} · Moves {1}', perfect: 'Fewest pushes possible!', next: 'Next', replay: 'Replay',
-    allDone: 'All 24 ships loaded!', allSub: 'Replay any dock from Levels.',
-    pick: 'Choose a dock', test: 'Test mode: progress not saved',
-  },
-  pt: {
-    name: 'Mudança no Cais', aria: 'Mudança no Cais: quebra-cabeça de empurrar caixotes', backAria: 'Voltar para Bright Orbit Games',
-    goal: 'Empurre os caixotes até as marcas para carregar o navio.',
-    ctrlKeys: 'Setas ou WASD · Z desfaz · R reinicia · H dica', ctrlTouch: 'Direcional ou deslize o dedo · ↶ desfaz',
-    play: 'Jogar', cont: 'Continuar · nível {0}', levels: 'Níveis', lang: 'Idioma: Português', soundOn: 'Som: sim', soundOff: 'Som: não',
-    level: 'Nível {0} / {1}', counters: 'Passos {0} · Empurrões {1}',
-    undo: 'Desfazer', restart: 'Reiniciar', hint: 'Dica', menu: 'Menu',
-    paused: 'Pausa', resume: 'Continuar', back: 'Voltar',
-    tip1: 'Empurre o caixote até a marca amarela.', tip4: 'Se um caixote travar, desfaça com ↶.',
-    stuck: 'Esse caixote não chega mais a uma marca.', stuckBtn: 'Voltar atrás',
-    hintOn: 'Empurre o caixote destacado na direção da seta.',
-    won: 'Navio carregado!', stats: 'Empurrões {0} · Passos {1}', perfect: 'Com o mínimo de empurrões!', next: 'Próximo', replay: 'Repetir',
-    allDone: 'Os 24 navios estão carregados!', allSub: 'Repita qualquer cais em Níveis.',
-    pick: 'Escolha um cais', test: 'Modo de teste: não salva',
-  },
-};
-function store(k, v) {
-  try {
-    if (v === undefined) return localStorage.getItem(k);
-    localStorage.setItem(k, v);
-  } catch (e) { /* sin almacenamiento */ }
-  return null;
-}
-/* Idioma por zona horaria (igual que Blast Maze): países hispanohablantes → español,
-   Brasil/Portugal/PALOP → portugués, resto de América y países angloparlantes → inglés.
-   En el resto del mundo, el idioma del navegador si es uno de los tres; si no, inglés. */
-const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
-const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
-const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
-function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('dockshift-lang'); if (LANGS.includes(saved)) return saved;
-  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-  if (TZ_ES.test(tz)) return 'es';
-  if (TZ_PT.test(tz)) return 'pt';
-  if (TZ_EN.test(tz)) return 'en';
-  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
-  return 'en';
-}
-let LANG = detectLang();
-function tr(k, ...a) {
-  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
-  a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
-  return s;
-}
-const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-const backLink = document.getElementById('arcadeBack');
-function applyLang() {
-  document.documentElement.lang = LANG;
-  document.title = tr('name') + ' | Bright Orbit Games';
-  backLink.setAttribute('aria-label', tr('backAria'));
-  backLink.setAttribute('title', tr('backAria'));
-  canvas.setAttribute('aria-label', tr('aria'));
-}
-function cycleLang() {
-  LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length];
-  store('dockshift-lang', LANG);
-  applyLang();
-}
+  <section class="related-section" aria-labelledby="related-heading">
+    <h2 id="related-heading">More Games Like This</h2>
+    <div class="hall"><a class="cab" href="/block-drop/" data-search="block drop block drop fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle. puzzle arcade">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/block-drop.svg" alt="Block Drop" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Block Drop</h2></div>
+  </div>
+  <div class="panel"><p>Fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/mine-hunt/" data-search="mine hunt mine hunt no-guess minesweeper in a cozy night garden: every single board can be solved by pure logic. puzzle board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/mine-hunt.svg" alt="Mine Hunt" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Mine Hunt</h2></div>
+  </div>
+  <div class="panel"><p>No-guess Minesweeper in a cozy night garden: every single board can be solved by pure logic.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/sudoku/" data-search="sudoku sudoku calm, classic 9×9 sudoku in four difficulty levels with unique solutions, notes, undo and logical hints. puzzle math board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/sudoku.svg" alt="Sudoku" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Sudoku</h2></div>
+  </div>
+  <div class="panel"><p>Calm, classic 9×9 Sudoku in four difficulty levels with unique solutions, notes, undo and logical hints.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/mahjong-garden/" data-search="mahjong garden mahjong garden relaxing mahjong solitaire in a sunset garden with 12 layouts and every deal guaranteed winnable. puzzle board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/mahjong-garden.svg" alt="Mahjong Garden" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Mahjong Garden</h2></div>
+  </div>
+  <div class="panel"><p>Relaxing Mahjong Solitaire in a sunset garden with 12 layouts and every deal guaranteed winnable.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/word-burrow/" style="--lamp:#7fe3f2;--shell:#5b4232;--ink:#231811" data-search="word burrow word burrow guess the hidden 5-letter word in six tries—daily puzzle plus unlimited practice in en, es &amp; pt. puzzle daily">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/word-burrow.svg" alt="Word Burrow" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-daily">Daily Puzzle</span></div>
+    <div class="marquee"><h2>Word Burrow</h2></div>
+  </div>
+  <div class="panel"><p>Guess the hidden 5-letter word in six tries—daily puzzle plus unlimited practice in EN, ES &amp; PT.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/tangram/" style="--lamp:#efd394;--shell:#6d4c31;--ink:#33261c" data-search="tangram tangram arrange seven wooden tangram pieces to fill 150 silhouettes plus a fresh daily tangram puzzle. puzzle daily">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/tangram.svg" alt="Tangram" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-daily">Daily Puzzle</span></div>
+    <div class="marquee"><h2>Tangram</h2></div>
+  </div>
+  <div class="panel"><p>Arrange seven wooden Tangram pieces to fill 150 silhouettes plus a fresh Daily Tangram puzzle.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a></div>
+  </section>
+</main>
 
-/* ============================================================ sonido (suave: senoidales y triangulares, volumen 0,25) */
-const SND = { ctx: null, master: null, muted: store('dockshift-mute') === '1' };
-function audioInit() {
-  if (SND.ctx) { if (SND.ctx.state === 'suspended') SND.ctx.resume().catch(() => {}); return; }
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    SND.ctx = new AC();
-    SND.master = SND.ctx.createGain(); SND.master.gain.value = SND.muted ? 0 : 0.25;
-    SND.master.connect(SND.ctx.destination);
-  } catch (e) { SND.ctx = null; }
-}
-function tone(freq, dur, type, vol, delay, slideTo) {
-  const c = SND.ctx; if (!c || SND.muted || c.state !== 'running') return;
-  const t0 = c.currentTime + (delay || 0);
-  const o = c.createOscillator(), g = c.createGain();
-  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.02, dur * 0.3));
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(SND.master); o.start(t0); o.stop(t0 + dur + 0.02);
-}
-const sfx = {
-  step() { tone(540, 0.05, 'sine', 0.05); },
-  push() { tone(160, 0.13, 'triangle', 0.32, 0, 110); },
-  bump() { tone(110, 0.08, 'sine', 0.12); },
-  target() { tone(660, 0.18, 'sine', 0.2); tone(990, 0.28, 'sine', 0.14, 0.08); },
-  undo() { tone(440, 0.07, 'sine', 0.08, 0, 330); },
-  ui() { tone(720, 0.05, 'sine', 0.08); },
-  stuck() { tone(330, 0.16, 'sine', 0.13, 0, 260); tone(262, 0.24, 'sine', 0.11, 0.16, 210); },
-  win() {
-    tone(147, 0.8, 'triangle', 0.26, 0.25); tone(220, 0.8, 'triangle', 0.18, 0.25);
-    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, 'sine', 0.12, 1.15 + i * 0.11));
-  },
-};
-function toggleMute() {
-  SND.muted = !SND.muted; store('dockshift-mute', SND.muted ? '1' : '0');
-  if (SND.master) SND.master.gain.value = SND.muted ? 0 : 0.25;
-  if (!SND.muted) { audioInit(); sfx.ui(); }
-}
-
-/* ============================================================ progreso */
-const SAVE_KEY = 'dockshift-progress';
-function loadProg() {
-  try {
-    const o = JSON.parse(store(SAVE_KEY) || 'null');
-    if (o && typeof o === 'object') {
-      const done = {};
-      if (o.done && typeof o.done === 'object') for (const k in o.done) {
-        const i = k | 0, v = o.done[k];
-        if (i >= 0 && i < LEVELS.length && v && typeof v.p === 'number') done[i] = { p: v.p | 0, m: v.m | 0 };
-      }
-      return { done, cur: Math.max(0, Math.min(LEVELS.length - 1, o.cur | 0)) };
-    }
-  } catch (e) { /* datos rotos: se empieza de cero */ }
-  return { done: {}, cur: 0 };
-}
-let PROG = loadProg();
-
-/* ============================================================ estado de la app */
-const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-const A = {
-  screen: 'title', paused: false, test: false, G: null, minPushes: 0,
-  vis: null, hint: null, hintT: 0, stuck: false, idle: 0, winT: 0, card: false,
-  focus: 0, kbNav: false, t: 0, touchUI: false, buttons: [], lay: null,
-  bumpT: 0, bumpDir: 0, hold: null, swipe: null, press: null,
-  W: 0, H: 0, dpr: 1, safe: { t: 0, r: 0, b: 0, l: 0 },
-};
-try { if (matchMedia('(pointer: coarse)').matches) A.touchUI = true; } catch (e) { /* nada */ }
-const PARTS = []; for (let i = 0; i < 48; i++) PARTS.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, c: '' });
-const WIN_CARD_T = RM ? 1.0 : 2.3;
-
-function saveProg() { if (!A.test) store(SAVE_KEY, JSON.stringify(PROG)); }
-function unlocked(i) { return A.test || i === 0 || !!PROG.done[i - 1] || !!PROG.done[i]; }
-function cellXY(L, c) { return { x: c % L.w, y: (c / L.w) | 0 }; }
-
-function startLevel(lv) {
-  lv = Math.max(0, Math.min(LEVELS.length - 1, lv | 0));
-  const G = newGame(lv);
-  A.G = G; A.screen = 'play'; A.paused = false;
-  const r = solve(G.L, G.player, G.boxes); A.minPushes = r.pushes ? r.pushes.length : 0;
-  A.hint = null; A.stuck = false; A.idle = 0; A.winT = 0; A.card = false; A.focus = 0; A.hold = null; A.swipe = null;
-  syncVis(true);
-  if (!A.test) { PROG.cur = lv; saveProg(); }
-}
-/* Posiciones visuales (en casillas) que persiguen a las lógicas. */
-function syncVis(snap) {
-  const G = A.G, L = G.L;
-  if (snap || !A.vis || A.vis.boxes.length !== G.boxes.length) {
-    const p = cellXY(L, G.player);
-    A.vis = { px: p.x, py: p.y, boxes: G.boxes.map(b => { const q = cellXY(L, b); return { x: q.x, y: q.y }; }) };
-  }
-}
-function approach(o, kx, ky, tx, ty, sp) {
-  const dx = tx - o[kx], dy = ty - o[ky], d = Math.abs(dx) + Math.abs(dy);
-  if (d > 1.6 || d <= sp) { o[kx] = tx; o[ky] = ty; return; }
-  o[kx] += dx / d * sp; o[ky] += dy / d * sp;
-}
-function spawnSparks(cx, cy) {
-  if (RM) return;
-  let n = 0;
-  for (const p of PARTS) {
-    if (p.on) continue;
-    const a = Math.random() * Math.PI * 2, s = 1.2 + Math.random() * 1.6;
-    p.on = true; p.x = cx; p.y = cy; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s; p.life = 0.5 + Math.random() * 0.3;
-    p.c = Math.random() < 0.5 ? '#ffe27a' : '#fff6cf';
-    if (++n >= 12) break;
-  }
-}
-
-/* ---------- acciones de juego ---------- */
-function playing() { return A.screen === 'play' && !A.paused && A.G && !A.G.won; }
-function doStep(d) {
-  if (!playing()) return;
-  const G = A.G, r = step(G, d);
-  if (!r) return;
-  A.idle = 0;
-  if (r.type === 'blocked') { sfx.bump(); A.bumpT = 0.12; A.bumpDir = d; return; }
-  if (r.type === 'move') { sfx.step(); return; }
-  sfx.push();
-  A.hint = null; A.hintT = 0;
-  if (r.onTarget) {
-    sfx.target();
-    const q = cellXY(G.L, r.boxTo); spawnSparks(q.x + 0.5, q.y + 0.5);
-  }
-  if (r.won) { onWin(); return; }
-  const was = A.stuck;
-  A.stuck = !solvable(G);
-  if (A.stuck && !was) sfx.stuck();
-}
-function undoAction() {
-  if (!A.G || A.screen !== 'play' || A.paused || A.G.won) return;
-  if (undo(A.G)) { sfx.undo(); A.idle = 0; A.hint = null; A.stuck = !solvable(A.G); }
-}
-function restartAction() {
-  if (!A.G || A.screen !== 'play' || A.paused || A.G.won) return;
-  if (restart(A.G)) { sfx.undo(); A.idle = 0; A.hint = null; A.stuck = false; syncVis(true); }
-}
-function hintAction() {
-  if (!playing()) return;
-  A.idle = 0;
-  const h = hintFor(A.G);
-  if (!h) return;
-  if (h.stuck) { if (!A.stuck) sfx.stuck(); A.stuck = true; A.hint = null; return; }
-  if (h.unknown) return;
-  A.hint = h; A.hintT = 12; sfx.ui();
-}
-function backAction() {
-  if (!A.G || A.screen !== 'play' || A.paused || A.G.won) return;
-  if (backToSolvable(A.G) > 0) sfx.undo();
-  A.stuck = false; A.hint = null; A.idle = 0;
-}
-function onWin() {
-  const G = A.G;
-  A.winT = 0.0001; A.card = false; A.hint = null; A.stuck = false; A.focus = 0;
-  if (!A.test) {
-    const d = PROG.done[G.lv];
-    if (!d || G.pushes < d.p || (G.pushes === d.p && G.moves < d.m)) PROG.done[G.lv] = { p: G.pushes, m: G.moves };
-    PROG.cur = Math.min(G.lv + 1, LEVELS.length - 1);
-    saveProg();
-  }
-  sfx.win();
-}
-function pause(on) {
-  if (A.screen !== 'play' || !A.G) return;
-  if (on && A.G.won) return;
-  A.paused = on; A.focus = 0; A.hold = null; A.swipe = null;
-  sfx.ui();
-}
-function autoPause() { if (A.screen === 'play' && A.G && !A.G.won && !A.paused) { A.paused = true; A.focus = 0; A.hold = null; A.swipe = null; } }
-function goTitle() { A.screen = 'title'; A.paused = false; A.focus = 0; }
-function goLevels() {
-  A.screen = 'levels'; A.paused = false;
-  A.focus = A.G ? A.G.lv : PROG.cur;
-}
-function lastPlayable() { let i = PROG.cur; while (i > 0 && !unlocked(i)) i--; return i; }
-
-/* ============================================================ disposición */
-function readSafe() {
-  const cs = getComputedStyle(document.getElementById('sa'));
-  A.safe = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
-}
-function resize() {
-  A.W = window.innerWidth; A.H = window.innerHeight;
-  A.dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(A.W * A.dpr); canvas.height = Math.round(A.H * A.dpr);
-  readSafe();
-}
-function playLayout() {
-  const W = A.W, H = A.H, S = A.safe, G = A.G, L = G.L;
-  const top = Math.max(6, S.t);
-  const lay = { top };
-  const left = S.l + 8, right = W - S.r - 8, bottom = H - Math.max(8, S.b) - 6;
-  const land = W > H * 1.15 && H < 620;
-  const dp = A.touchUI;
-  const D = Math.round(Math.max(46, Math.min(62, Math.min(W, H) * 0.14)));
-  lay.D = D; lay.land = land;
-  const gap = 8;
-  let ax0 = left, ax1 = right, ay0, ay1 = bottom;
-  if (land) {
-    // horizontal y bajo: botones en columna a la izquierda, cruceta a la derecha
-    lay.counterY = top + 40;
-    const bw = 86, by0 = top + 56, bh = Math.max(40, Math.min(54, (bottom - by0 - 3 * 6) / 4));
-    lay.btns = [0, 1, 2, 3].map(k => ({ x: left, y: by0 + k * (bh + 6), w: bw, h: bh }));
-    ax0 = left + bw + 10; ay0 = top + 52;
-    if (dp) { ax1 = right - (3 * D + 14); lay.dpad = { cx: right - 1.5 * D, cy: (ay0 + bottom) / 2 + D * 0.2, D }; }
-  } else {
-    lay.counterY = top + 50;
-    const bw = Math.min(right - left, 460), bx0 = (W - bw) / 2, bh = 46, by0 = top + 44 + 22;
-    const w4 = (bw - 3 * gap) / 4;
-    lay.btns = [0, 1, 2, 3].map(k => ({ x: bx0 + k * (w4 + gap), y: by0, w: w4, h: bh }));
-    ay0 = by0 + bh + 8;
-    if (dp) { lay.dpad = { cx: W / 2, cy: ay1 - 1.5 * D, D }; ay1 -= 3 * D + 10; }
-  }
-  const bannerH = 44;
-  ay1 -= bannerH + 4;
-  const shipBand = 0.75;
-  let T = Math.floor(Math.min((ax1 - ax0) / L.w, (ay1 - ay0) / (L.h + shipBand)));
-  T = Math.max(12, Math.min(68, T));
-  const pw = L.w * T, ph = L.h * T;
-  lay.T = T;
-  lay.bx = Math.round(ax0 + (ax1 - ax0 - pw) / 2);
-  lay.by = Math.round(ay0 + shipBand * T + Math.max(0, (ay1 - ay0 - ph - shipBand * T) / 2));
-  const bnw = Math.min(440, ax1 - ax0);
-  lay.banner = { x: (ax0 + ax1) / 2 - bnw / 2, y: lay.by + ph + 4, w: bnw, h: bannerH };
-  return lay;
-}
-
-/* ============================================================ botones */
-function btn(id, x, y, w, h, label, act, opt) {
-  const b = Object.assign({ id, x, y, w, h, label, act, focusable: true, enabled: true }, opt || {});
-  A.buttons.push(b);
-  return b;
-}
-function hitButton(x, y) {
-  for (let i = A.buttons.length - 1; i >= 0; i--) {
-    const b = A.buttons[i];
-    if (b.enabled && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b;
-  }
-  return null;
-}
-function focusables() { return A.buttons.filter(b => b.focusable && b.enabled); }
-function moveFocus(d) {
-  const fs = focusables(); if (!fs.length) return;
-  if (A.focus >= fs.length) A.focus = 0;
-  const cur = fs[A.focus], cx = cur.x + cur.w / 2, cy = cur.y + cur.h / 2;
-  let best = -1, bestS = Infinity;
-  fs.forEach((b, i) => {
-    if (i === A.focus) return;
-    const dx = b.x + b.w / 2 - cx, dy = b.y + b.h / 2 - cy;
-    const along = d === 0 ? -dy : d === 1 ? dx : d === 2 ? dy : -dx;
-    const across = d === 0 || d === 2 ? Math.abs(dx) : Math.abs(dy);
-    if (along <= 2) return;
-    const s = along + across * 2.5;
-    if (s < bestS) { bestS = s; best = i; }
-  });
-  if (best >= 0) { A.focus = best; sfx.ui(); }
-}
-function activateFocus() {
-  const fs = focusables(); const b = fs[A.focus] || fs[0];
-  if (b) { sfx.ui(); b.act(); render(); }
-}
-
-/* ============================================================ dibujo */
-function rr(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-}
-function text(s, x, y, size, color, align, weight) {
-  ctx.font = (weight || 600) + ' ' + size + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  ctx.fillStyle = color; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(s, x, y);
-}
-function fitText(s, x, y, size, maxW, color, align, weight) {
-  let sz = size;
-  ctx.font = (weight || 600) + ' ' + sz + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  while (sz > 10 && ctx.measureText(s).width > maxW) { sz--; ctx.font = (weight || 600) + ' ' + sz + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'; }
-  text(s, x, y, sz, color, align, weight);
-}
-function drawButton(b) {
-  const focused = A.kbNav && focusables()[A.focus] === b;
-  const glow = b.glow ? 0.5 + 0.5 * Math.sin(A.t * 4) : 0;
-  ctx.globalAlpha = b.enabled ? 1 : 0.38;
-  rr(b.x, b.y, b.w, b.h, 10);
-  ctx.fillStyle = b.primary ? '#2d6aa3' : '#16304e'; ctx.fill();
-  ctx.lineWidth = focused ? 3 : 1.5;
-  ctx.strokeStyle = focused ? '#ffffff' : glow ? 'rgba(255,214,90,' + (0.45 + glow * 0.55) + ')' : '#3d6390';
-  if (glow && !focused) ctx.lineWidth = 2.5;
-  ctx.stroke();
-  if (b.icon) {
-    const small = b.h < 60;
-    const iy = b.label ? b.y + b.h * (small ? 0.36 : 0.4) : b.y + b.h / 2;
-    drawIcon(b.icon, b.x + b.w / 2, iy, Math.min(b.h, b.w) * (b.label ? 0.36 : 0.5));
-    if (b.label) fitText(b.label, b.x + b.w / 2, b.y + b.h * 0.78, 12, b.w - 6, '#d6e4f5', 'center', 600);
-  } else fitText(b.label, b.x + b.w / 2, b.y + b.h / 2, b.size || 17, b.w - 16, '#eef5ff', 'center', 650);
-  if (b.check) drawCheck(b.x + b.w - 13, b.y + 13, 7, '#7fe08a');
-  if (b.lock) drawLock(b.x + b.w / 2, b.y + b.h / 2, b.h * 0.22);
-  ctx.globalAlpha = 1;
-}
-function drawIcon(kind, x, y, s) {
-  ctx.save(); ctx.translate(x, y);
-  ctx.strokeStyle = '#eef5ff'; ctx.fillStyle = '#eef5ff'; ctx.lineWidth = Math.max(2, s * 0.16); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (kind === 'undo') {
-    ctx.beginPath(); ctx.arc(s * 0.08, s * 0.12, s * 0.55, Math.PI * 1.05, Math.PI * 2.25); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-s * 0.75, -s * 0.3); ctx.lineTo(-s * 0.5, s * 0.22); ctx.lineTo(-s * 0.05, -s * 0.12); ctx.stroke();
-  } else if (kind === 'restart') {
-    ctx.beginPath(); ctx.arc(0, 0, s * 0.6, -Math.PI * 0.35, Math.PI * 1.45); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(s * 0.1, -s * 0.86); ctx.lineTo(s * 0.45, -s * 0.52); ctx.lineTo(s * 0.02, -s * 0.3); ctx.stroke();
-  } else if (kind === 'hint') {
-    ctx.beginPath(); ctx.arc(0, -s * 0.18, s * 0.5, Math.PI * 0.8, Math.PI * 2.2); ctx.lineTo(s * 0.22, s * 0.45); ctx.lineTo(-s * 0.22, s * 0.45); ctx.closePath(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.72); ctx.lineTo(s * 0.2, s * 0.72); ctx.stroke();
-  } else if (kind === 'menu') {
-    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(-s * 0.6, i * s * 0.42); ctx.lineTo(s * 0.6, i * s * 0.42); ctx.stroke(); }
-  } else if (kind === 'arrow') {
-    // flecha hacia arriba; se gira desde fuera
-    ctx.beginPath(); ctx.moveTo(0, -s * 0.6); ctx.lineTo(s * 0.62, s * 0.3); ctx.lineTo(-s * 0.62, s * 0.3); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
-}
-function drawCheck(x, y, s, color) {
-  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, s * 0.35); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x - s * 0.25, y + s * 0.75); ctx.lineTo(x + s, y - s * 0.8); ctx.stroke(); ctx.restore();
-}
-function drawLock(x, y, s) {
-  ctx.save(); ctx.strokeStyle = '#9fb3cc'; ctx.fillStyle = '#9fb3cc'; ctx.lineWidth = Math.max(2, s * 0.22);
-  ctx.beginPath(); ctx.arc(x, y - s * 0.3, s * 0.55, Math.PI, 0); ctx.stroke();
-  rr(x - s * 0.85, y - s * 0.3, s * 1.7, s * 1.3, s * 0.2); ctx.fill(); ctx.restore();
-}
-
-/* Fondo: agua del puerto con olas suaves. */
-function drawWater() {
-  const g = ctx.createLinearGradient(0, 0, 0, A.H);
-  g.addColorStop(0, '#0b2038'); g.addColorStop(1, '#08162a');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, A.W, A.H);
-  ctx.strokeStyle = 'rgba(120,180,230,0.08)'; ctx.lineWidth = 2;
-  const t = RM ? 0 : A.t;
-  for (let y = 20, k = 0; y < A.H; y += 34, k++) {
-    ctx.beginPath();
-    for (let x = -20; x <= A.W + 20; x += 20) {
-      const yy = y + Math.sin(x * 0.03 + t * 0.8 + k) * 3;
-      if (x === -20) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
-    }
-    ctx.stroke();
-  }
-}
-const CARGO_COLORS = ['#3f6f9a', '#a4493d', '#3f8a6a', '#6b7487'];
-function hash(i) { let h = (i * 2654435761) >>> 0; h ^= h >>> 13; return h >>> 0; }
-function drawFloor(L, lay) {
-  const T = lay.T;
-  for (let i = 0; i < L.n; i++) {
-    if (!L.floor[i]) continue;
-    const x = lay.bx + (i % L.w) * T, y = lay.by + ((i / L.w) | 0) * T;
-    // costado del muelle sobre el agua
-    const below = i + L.w < L.n ? i + L.w : -1;
-    if (below < 0 || L.water[below]) { ctx.fillStyle = '#4a3220'; ctx.fillRect(x, y + T, T, Math.max(3, T * 0.16)); }
-  }
-  for (let i = 0; i < L.n; i++) {
-    if (!L.floor[i]) continue;
-    const x = lay.bx + (i % L.w) * T, y = lay.by + ((i / L.w) | 0) * T;
-    ctx.fillStyle = (hash(i) & 1) ? '#9b7853' : '#93714d';
-    ctx.fillRect(x, y, T + 0.5, T + 0.5);
-    ctx.fillStyle = 'rgba(70,45,25,0.45)';
-    ctx.fillRect(x, y + T / 3 - 0.5, T, 1); ctx.fillRect(x, y + 2 * T / 3 - 0.5, T, 1);
-    const off = (hash(i) % 3) * T / 3;
-    ctx.fillRect(x + off, y, 1, T / 3); ctx.fillRect(x + (off + T / 2) % T, y + T / 3, 1, T / 3);
-  }
-  // bordes contra el agua
-  ctx.strokeStyle = '#3a2616'; ctx.lineWidth = Math.max(1.5, T * 0.05);
-  for (let i = 0; i < L.n; i++) {
-    if (!L.floor[i]) continue;
-    const cx = i % L.w, cy = (i / L.w) | 0, x = lay.bx + cx * T, y = lay.by + cy * T;
-    for (let d = 0; d < 4; d++) {
-      const j = neighbor(L, i, d);
-      if (j >= 0 && !L.water[j]) continue;
-      ctx.beginPath();
-      if (d === 0) { ctx.moveTo(x, y); ctx.lineTo(x + T, y); }
-      if (d === 1) { ctx.moveTo(x + T, y); ctx.lineTo(x + T, y + T); }
-      if (d === 2) { ctx.moveTo(x, y + T); ctx.lineTo(x + T, y + T); }
-      if (d === 3) { ctx.moveTo(x, y); ctx.lineTo(x, y + T); }
-      ctx.stroke();
-    }
-  }
-}
-function drawCargo(L, lay) {
-  const T = lay.T, p = Math.max(1, T * 0.05);
-  for (let i = 0; i < L.n; i++) {
-    if (!L.wall[i] || L.water[i]) continue;
-    const x = lay.bx + (i % L.w) * T, y = lay.by + ((i / L.w) | 0) * T;
-    ctx.fillStyle = '#4a3220'; ctx.fillRect(x, y + T, T, Math.max(3, T * 0.16));
-    ctx.fillStyle = '#93714d'; ctx.fillRect(x, y, T, T);
-    rr(x + p, y + p, T - 2 * p, T - 2 * p, T * 0.08);
-    ctx.fillStyle = CARGO_COLORS[hash(i) % CARGO_COLORS.length]; ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    for (let k = 1; k < 5; k++) ctx.fillRect(x + p + k * (T - 2 * p) / 5 - 0.75, y + p + T * 0.12, 1.5, T - 2 * p - T * 0.24);
-    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x + p, y + p, T - 2 * p, T * 0.1);
-  }
-}
-function drawTargets(L, lay, glowK) {
-  const T = lay.T;
-  for (let i = 0; i < L.n; i++) {
-    if (!L.target[i]) continue;
-    const x = lay.bx + (i % L.w) * T, y = lay.by + ((i / L.w) | 0) * T;
-    if (glowK > 0) { ctx.fillStyle = 'rgba(255,214,90,' + (0.55 * glowK) + ')'; ctx.fillRect(x, y, T, T); }
-    const m = T * 0.14, a = T * 0.22;
-    ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = Math.max(2, T * 0.07); ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x + m, y + m + a); ctx.lineTo(x + m, y + m); ctx.lineTo(x + m + a, y + m);
-    ctx.moveTo(x + T - m - a, y + m); ctx.lineTo(x + T - m, y + m); ctx.lineTo(x + T - m, y + m + a);
-    ctx.moveTo(x + T - m, y + T - m - a); ctx.lineTo(x + T - m, y + T - m); ctx.lineTo(x + T - m - a, y + T - m);
-    ctx.moveTo(x + m + a, y + T - m); ctx.lineTo(x + m, y + T - m); ctx.lineTo(x + m, y + T - m - a);
-    ctx.stroke();
-    ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(x + T / 2, y + T / 2, T * 0.08, 0, Math.PI * 2); ctx.fill();
-  }
-}
-function drawCrate(x, y, T, on) {
-  const p = T * 0.08;
-  if (on) { ctx.fillStyle = 'rgba(255,220,90,0.35)'; rr(x, y, T, T, T * 0.15); ctx.fill(); }
-  rr(x + p, y + p, T - 2 * p, T - 2 * p, T * 0.1);
-  ctx.fillStyle = on ? '#f2c443' : '#c98a4b'; ctx.fill();
-  ctx.lineWidth = Math.max(1.5, T * 0.06); ctx.strokeStyle = on ? '#8f6a12' : '#6e431d'; ctx.stroke();
-  const q = T * 0.2;
-  ctx.strokeStyle = on ? 'rgba(143,106,18,0.6)' : '#8a5a2c'; ctx.lineWidth = Math.max(1, T * 0.04);
-  ctx.strokeRect(x + q, y + q, T - 2 * q, T - 2 * q);
-  if (on) drawCheck(x + T / 2, y + T / 2, T * 0.2, '#2c4a1c');
-  else {
-    ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = Math.max(1.5, T * 0.06);
-    ctx.beginPath(); ctx.moveTo(x + q, y + q); ctx.lineTo(x + T - q, y + T - q); ctx.moveTo(x + T - q, y + q); ctx.lineTo(x + q, y + T - q); ctx.stroke();
-  }
-}
-function drawWorker(x, y, T, dir) {
-  const cx = x + T / 2, cy = y + T / 2;
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(dir * Math.PI / 2);
-  // sombra
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(T * 0.04, T * 0.08, T * 0.36, T * 0.3, 0, 0, Math.PI * 2); ctx.fill();
-  // brazos hacia adelante
-  ctx.fillStyle = '#e8b48a';
-  ctx.beginPath(); ctx.arc(-T * 0.22, -T * 0.3, T * 0.08, 0, Math.PI * 2); ctx.arc(T * 0.22, -T * 0.3, T * 0.08, 0, Math.PI * 2); ctx.fill();
-  // cuerpo (chaleco)
-  ctx.fillStyle = '#ff7a3d'; ctx.strokeStyle = '#4a2410'; ctx.lineWidth = Math.max(1.2, T * 0.04);
-  ctx.beginPath(); ctx.ellipse(0, 0, T * 0.33, T * 0.26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff3a8'; ctx.fillRect(-T * 0.33, -T * 0.03, T * 0.66, T * 0.06);
-  // casco con visera hacia adelante
-  ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(0, -T * 0.02, T * 0.17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(0, -T * 0.17, T * 0.13, T * 0.06, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.restore();
-}
-/* Barco amarrado arriba del muelle: lleva un contenedor por cada cajón en su marca. */
-function drawShip(lay, L, loaded, total, depart) {
-  const T = lay.T, bw = L.w * T;
-  const len = Math.min(bw * 0.78, T * 7.5), hh = T * 0.62;
-  let x = lay.bx + (bw - len) / 2, y = lay.by + T * 0.22;
-  let alpha = 1;
-  if (depart > 0) { if (RM) alpha = Math.max(0, 1 - depart); else x += depart * depart * (A.W + len); }
-  ctx.save(); ctx.globalAlpha = alpha;
-  // estela
-  if (depart > 0 && !RM) { ctx.fillStyle = 'rgba(200,230,255,0.25)'; ctx.fillRect(x - T * 1.2 * depart, y + hh * 0.75, T * 1.2 * depart, 2); }
-  // casco
-  ctx.beginPath();
-  ctx.moveTo(x, y + hh * 0.15); ctx.lineTo(x + len - hh * 0.6, y + hh * 0.15); ctx.lineTo(x + len, y + hh * 0.05);
-  ctx.lineTo(x + len - hh * 0.5, y + hh); ctx.lineTo(x + hh * 0.2, y + hh); ctx.closePath();
-  ctx.fillStyle = '#25344a'; ctx.fill();
-  ctx.fillStyle = '#c84a3a'; ctx.fillRect(x + hh * 0.2, y + hh * 0.72, len - hh * 0.75, hh * 0.18);
-  ctx.fillStyle = '#e9eef5'; ctx.fillRect(x + 2, y + hh * 0.15, len - hh * 0.7, hh * 0.1);
-  // puente
-  const bx = x + T * 0.25;
-  ctx.fillStyle = '#e9eef5'; ctx.fillRect(bx, y - hh * 0.75, T * 0.9, hh * 0.9);
-  ctx.fillStyle = '#2b3f5c'; for (let k = 0; k < 3; k++) ctx.fillRect(bx + T * 0.1 + k * T * 0.26, y - hh * 0.55, T * 0.16, hh * 0.18);
-  ctx.fillStyle = '#c84a3a'; ctx.fillRect(bx + T * 0.32, y - hh * 1.2, T * 0.26, hh * 0.5);
-  // contenedores cargados
-  const slots = Math.max(1, total), sx = bx + T * 1.1, sw = Math.min(T * 0.9, (x + len - hh * 0.8 - sx) / slots);
-  for (let k = 0; k < slots; k++) {
-    const cx = sx + k * sw;
-    if (k < loaded) {
-      rr(cx + 1, y - hh * 0.62, sw - 3, hh * 0.72, 3); ctx.fillStyle = '#f2c443'; ctx.fill();
-      ctx.strokeStyle = '#8f6a12'; ctx.lineWidth = 1.5; ctx.stroke();
-    } else {
-      ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(233,238,245,0.55)'; ctx.lineWidth = 1.5;
-      ctx.strokeRect(cx + 1.5, y - hh * 0.6, sw - 4, hh * 0.68); ctx.setLineDash([]);
-    }
-  }
-  ctx.restore();
-}
-function drawHint(lay, L) {
-  const h = A.hint; if (!h) return;
-  const T = lay.T, pulse = RM ? 1 : 0.65 + 0.35 * Math.sin(A.t * 6);
-  ctx.save();
-  // camino del jugador
-  if (h.path && h.path.length) {
-    ctx.fillStyle = 'rgba(94,224,255,' + (0.6 * pulse) + ')';
-    let c = A.G.player;
-    for (const d of h.path) {
-      c = neighbor(L, c, d);
-      const q = cellXY(L, c);
-      ctx.beginPath(); ctx.arc(lay.bx + (q.x + 0.5) * T, lay.by + (q.y + 0.5) * T, T * 0.08, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-  const s = cellXY(L, h.stand);
-  ctx.strokeStyle = 'rgba(94,224,255,' + pulse + ')'; ctx.lineWidth = Math.max(2, T * 0.06);
-  ctx.beginPath(); ctx.arc(lay.bx + (s.x + 0.5) * T, lay.by + (s.y + 0.5) * T, T * 0.3, 0, Math.PI * 2); ctx.stroke();
-  const b = cellXY(L, h.cell);
-  rr(lay.bx + b.x * T + 2, lay.by + b.y * T + 2, T - 4, T - 4, T * 0.14); ctx.lineWidth = Math.max(3, T * 0.09); ctx.stroke();
-  // flecha en la dirección del empuje
-  const ax = lay.bx + (b.x + 0.5 + DX[h.dir] * 0.78) * T, ay = lay.by + (b.y + 0.5 + DY[h.dir] * 0.78) * T;
-  ctx.translate(ax, ay); ctx.rotate(h.dir * Math.PI / 2);
-  ctx.fillStyle = 'rgba(94,224,255,' + pulse + ')';
-  ctx.beginPath(); ctx.moveTo(0, -T * 0.28); ctx.lineTo(T * 0.24, T * 0.1); ctx.lineTo(-T * 0.24, T * 0.1); ctx.closePath(); ctx.fill();
-  ctx.restore();
-}
-function drawPanel(x, y, w, h) {
-  rr(x, y, w, h, 16); ctx.fillStyle = 'rgba(12,28,50,0.96)'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = '#3d6390'; ctx.stroke();
-}
-function drawDpad(dp) {
-  const D = dp.D, defs = [[0, 0, -1], [1, 1, 0], [2, 0, 1], [3, -1, 0]];
-  for (const [d, ox, oy] of defs) {
-    const b = btn('dpad' + d, dp.cx + ox * D - D / 2 + 2, dp.cy + oy * D - D / 2 + 2, D - 4, D - 4, '', null, { dpad: true, dir: d, focusable: false });
-    const held = A.hold && A.hold.dir === d;
-    rr(b.x, b.y, b.w, b.h, 12); ctx.fillStyle = held ? '#2d6aa3' : 'rgba(22,48,78,0.92)'; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = '#3d6390'; ctx.stroke();
-    ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.rotate(d * Math.PI / 2);
-    ctx.fillStyle = '#eef5ff'; ctx.beginPath(); ctx.moveTo(0, -D * 0.2); ctx.lineTo(D * 0.18, D * 0.08); ctx.lineTo(-D * 0.18, D * 0.08); ctx.closePath(); ctx.fill();
-    ctx.restore();
-  }
-  ctx.fillStyle = 'rgba(22,48,78,0.6)'; ctx.beginPath(); ctx.arc(dp.cx, dp.cy, D * 0.18, 0, Math.PI * 2); ctx.fill();
-}
-
-function renderPlay() {
-  const G = A.G, L = G.L, lay = A.lay = playLayout(), T = lay.T;
-  const won = G.won, wt = A.winT;
-  drawWater();
-  // encabezado
-  const S = A.safe, top = lay.top;
-  fitText(tr('level', G.lv + 1, LEVELS.length), A.W / 2, top + 22, 19, A.W - 2 * (S.l + 64), '#eef5ff', 'center', 700);
-  text(tr('counters', G.moves, G.pushes), A.W / 2, lay.counterY, 13, '#9fb3cc', 'center', 500);
-  if (A.test) text(tr('test'), S.l + 10, A.H - Math.max(8, S.b) - 8, 11, '#ffb27a', 'left', 600);
-  // botones
-  const R = lay.btns;
-  const canUndo = G.hist.length > 0 && !won;
-  btn('undo', R[0].x, R[0].y, R[0].w, R[0].h, tr('undo'), undoAction, { icon: 'undo', focusable: false, enabled: canUndo && !A.paused });
-  btn('restart', R[1].x, R[1].y, R[1].w, R[1].h, tr('restart'), restartAction, { icon: 'restart', focusable: false, enabled: !won && !A.paused && (G.moves > 0) });
-  btn('hint', R[2].x, R[2].y, R[2].w, R[2].h, tr('hint'), hintAction, { icon: 'hint', focusable: false, enabled: !won && !A.paused, glow: A.idle > 25 && !A.hint && !won });
-  btn('menu', R[3].x, R[3].y, R[3].w, R[3].h, tr('menu'), () => pause(true), { icon: 'menu', focusable: false, enabled: !won && !A.paused });
-  for (const b of A.buttons) drawButton(b);
-  // tablero
-  const glowK = won ? Math.min(1, wt / 0.6) : 0;
-  drawFloor(L, lay);
-  drawTargets(L, lay, glowK);
-  drawCargo(L, lay);
-  const depart = won ? Math.max(0, Math.min(1, (wt - 0.6) / 1.5)) : 0;
-  drawShip(lay, L, boxesOnTarget(G), G.boxes.length, depart);
-  if (!won) drawHint(lay, L);
-  const V = A.vis;
-  G.boxes.forEach((b, i) => {
-    const v = V.boxes[i];
-    drawCrate(lay.bx + v.x * T, lay.by + v.y * T, T, !!L.target[b] && Math.abs(v.x - b % L.w) + Math.abs(v.y - ((b / L.w) | 0)) < 0.05);
-  });
-  let ox = 0, oy = 0;
-  if (A.bumpT > 0 && !RM) { const k = Math.sin((A.bumpT / 0.12) * Math.PI) * T * 0.08; ox = DX[A.bumpDir] * k; oy = DY[A.bumpDir] * k; }
-  drawWorker(lay.bx + V.px * T + ox, lay.by + V.py * T + oy, T, A.bumpT > 0 ? A.bumpDir : G.facing);
-  // chispas
-  for (const p of PARTS) {
-    if (!p.on) continue;
-    ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.c;
-    ctx.fillRect(lay.bx + p.x * T - 2, lay.by + p.y * T - 2, 4, 4);
-  }
-  ctx.globalAlpha = 1;
-  // cartel inferior
-  const bn = lay.banner;
-  if (!won && !A.paused) {
-    if (A.stuck) {
-      drawPanel(bn.x, bn.y, bn.w, bn.h);
-      const bw2 = Math.min(150, bn.w * 0.38);
-      fitText(tr('stuck'), bn.x + 12, bn.y + bn.h / 2, 14, bn.w - bw2 - 30, '#ffd6c2', 'left', 600);
-      const b = btn('back', bn.x + bn.w - bw2 - 6, bn.y + 5, bw2, bn.h - 10, tr('stuckBtn'), backAction, { primary: true, focusable: false, size: 14 });
-      drawButton(b);
-    } else if (A.hint) {
-      fitText(tr('hintOn'), bn.x + bn.w / 2, bn.y + bn.h / 2, 14, bn.w - 12, '#9fe9ff', 'center', 600);
-    } else if (G.lv === 0) {
-      fitText(tr('tip1'), bn.x + bn.w / 2, bn.y + 12, 15, bn.w - 12, '#ffe9a6', 'center', 650);
-      fitText(A.touchUI ? tr('ctrlTouch') : tr('ctrlKeys'), bn.x + bn.w / 2, bn.y + 32, 12, bn.w - 12, '#9fb3cc', 'center', 500);
-    } else if (G.lv === 3) {
-      fitText(tr('tip4'), bn.x + bn.w / 2, bn.y + bn.h / 2, 14, bn.w - 12, '#ffe9a6', 'center', 600);
-    }
-  }
-  if (lay.dpad && !won && !A.paused) drawDpad(lay.dpad);
-  // tarjeta de nivel completado
-  if (won && A.card) renderWinCard();
-  if (A.paused) renderPause();
-}
-function renderWinCard() {
-  const G = A.G, last = G.lv === LEVELS.length - 1;
-  A.buttons = [];
-  ctx.fillStyle = 'rgba(4,10,20,0.55)'; ctx.fillRect(0, 0, A.W, A.H);
-  const w = Math.min(360, A.W - 32), h = 250, x = (A.W - w) / 2, y = (A.H - h) / 2;
-  drawPanel(x, y, w, h);
-  fitText(last ? tr('allDone') : tr('won'), A.W / 2, y + 40, 24, w - 24, '#ffe27a', 'center', 800);
-  text(tr('stats', G.pushes, G.moves), A.W / 2, y + 80, 15, '#d6e4f5', 'center', 500);
-  if (last) fitText(tr('allSub'), A.W / 2, y + 108, 14, w - 24, '#9fe9a6', 'center', 600);
-  else if (G.pushes <= A.minPushes) text(tr('perfect'), A.W / 2, y + 108, 14, '#9fe9a6', 'center', 600);
-  const bw = (w - 48) / 2;
-  if (last) btn('levels', x + 16, y + h - 74, bw, 52, tr('levels'), goLevels, { primary: true });
-  else btn('next', x + 16, y + h - 74, bw, 52, tr('next'), () => startLevel(G.lv + 1), { primary: true });
-  btn('replay', x + 32 + bw, y + h - 74, bw, 52, tr('replay'), () => startLevel(G.lv));
-  for (const b of A.buttons) drawButton(b);
-}
-function renderPause() {
-  A.buttons = [];
-  ctx.fillStyle = 'rgba(4,10,20,0.6)'; ctx.fillRect(0, 0, A.W, A.H);
-  const w = Math.min(320, A.W - 32), h = 330, x = (A.W - w) / 2, y = (A.H - h) / 2;
-  drawPanel(x, y, w, h);
-  text(tr('paused'), A.W / 2, y + 36, 22, '#eef5ff', 'center', 800);
-  const bx = x + 20, bw = w - 40, bh = 48;
-  btn('resume', bx, y + 70, bw, bh, tr('resume'), () => pause(false), { primary: true });
-  btn('levels', bx, y + 70 + 58, bw, bh, tr('levels'), goLevels);
-  btn('lang', bx, y + 70 + 116, bw, bh, tr('lang'), cycleLang);
-  btn('sound', bx, y + 70 + 174, bw, bh, SND.muted ? tr('soundOff') : tr('soundOn'), toggleMute);
-  for (const b of A.buttons) drawButton(b);
-}
-function renderTitle() {
-  drawWater();
-  const W = A.W, H = A.H, S = A.safe;
-  const cw = Math.min(420, W - 32), x = (W - cw) / 2;
-  // dibujo: barco y muelle
-  const T = Math.min(46, cw / 8);
-  const lay = { T, bx: W / 2 - 4 * T, by: Math.max(S.t + 70, H * 0.12) + T };
-  const fakeL = { w: 8 };
-  drawShip({ T, bx: lay.bx, by: lay.by - T * 0.8 }, fakeL, 2, 3, 0);
-  ctx.fillStyle = '#93714d'; ctx.fillRect(lay.bx, lay.by + T * 0.45, 8 * T, T * 1.1);
-  ctx.fillStyle = '#4a3220'; ctx.fillRect(lay.bx, lay.by + T * 1.55, 8 * T, T * 0.16);
-  drawCrate(lay.bx + T * 1.2, lay.by + T * 0.5, T, true);
-  drawCrate(lay.bx + T * 3.6, lay.by + T * 0.5, T, false);
-  drawWorker(lay.bx + T * 2.4, lay.by + T * 0.5, T, 1);
-  let y = lay.by + T * 2.4;
-  fitText(tr('name'), W / 2, y + 10, 34, cw, '#ffe27a', 'center', 800);
-  y += 46;
-  fitText(tr('goal'), W / 2, y, 16, cw, '#d6e4f5', 'center', 500);
-  y += 34;
-  const bh = 52, gap = 10;
-  const anyProgress = PROG.cur > 0 || Object.keys(PROG.done).length > 0;
-  const cur = lastPlayable();
-  btn('play', x, y, cw, bh, anyProgress ? tr('cont', cur + 1) : tr('play'), () => startLevel(anyProgress ? cur : 0), { primary: true });
-  y += bh + gap;
-  btn('levels', x, y, cw, bh, tr('levels'), goLevels);
-  y += bh + gap;
-  const hw = (cw - gap) / 2;
-  btn('lang', x, y, hw, 46, tr('lang'), cycleLang, { size: 15 });
-  btn('sound', x + hw + gap, y, hw, 46, SND.muted ? tr('soundOff') : tr('soundOn'), toggleMute, { size: 15 });
-  y += 46 + 20;
-  for (const b of A.buttons) drawButton(b);
-  fitText(A.touchUI ? tr('ctrlTouch') : tr('ctrlKeys'), W / 2, Math.min(y + 4, H - S.b - 18), 13, cw, '#9fb3cc', 'center', 500);
-}
-function renderLevels() {
-  drawWater();
-  const W = A.W, H = A.H, S = A.safe, top = Math.max(6, S.t);
-  text(tr('pick'), W / 2, top + 22, 20, '#eef5ff', 'center', 700);
-  const cols = W < 520 ? 4 : 6, rows = Math.ceil(LEVELS.length / cols);
-  const availW = Math.min(560, W - S.l - S.r - 24), availH = H - top - 60 - 80 - S.b;
-  const gap = 8;
-  const size = Math.max(40, Math.min(76, (availW - (cols - 1) * gap) / cols, (availH - (rows - 1) * gap) / rows));
-  const gw = cols * size + (cols - 1) * gap, x0 = (W - gw) / 2, y0 = top + 56;
-  for (let i = 0; i < LEVELS.length; i++) {
-    const c = i % cols, r = (i / cols) | 0, ok = unlocked(i);
-    btn('lv' + i, x0 + c * (size + gap), y0 + r * (size + gap), size, size, ok ? String(i + 1) : '', () => { if (unlocked(i)) startLevel(i); },
-      { enabled: true, check: !!PROG.done[i], lock: !ok, size: 20, primary: A.G ? A.G.lv === i : PROG.cur === i });
-  }
-  const by = y0 + rows * (size + gap) + 8;
-  btn('back', (W - Math.min(240, W - 32)) / 2, Math.min(by, H - S.b - 60), Math.min(240, W - 32), 48, tr('back'), goTitle);
-  for (const b of A.buttons) drawButton(b);
-}
-function render() {
-  ctx.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
-  A.buttons = [];
-  if (A.screen === 'play' && A.G) renderPlay();
-  else if (A.screen === 'levels') renderLevels();
-  else renderTitle();
-}
-
-/* ============================================================ simulación (60 Hz fijos) */
-function update(dt) {
-  A.t += dt;
-  pollPad(dt);
-  for (const p of PARTS) {
-    if (!p.on) continue;
-    p.life -= dt; if (p.life <= 0) { p.on = false; continue; }
-    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92;
-  }
-  if (A.screen !== 'play' || !A.G) return;
-  const G = A.G, L = G.L;
-  syncVis(false);
-  const sp = dt / 0.1;
-  const p = cellXY(L, G.player);
-  approach(A.vis, 'px', 'py', p.x, p.y, sp);
-  G.boxes.forEach((b, i) => { const q = cellXY(L, b); approach(A.vis.boxes[i], 'x', 'y', q.x, q.y, sp); });
-  if (A.bumpT > 0) A.bumpT = Math.max(0, A.bumpT - dt);
-  if (A.paused) return;
-  if (G.won) {
-    A.winT += dt;
-    if (A.winT >= WIN_CARD_T && !A.card) { A.card = true; A.focus = 0; }
-    return;
-  }
-  A.idle += dt;
-  if (A.hint) { A.hintT -= dt; if (A.hintT <= 0) A.hint = null; }
-  if (A.hold) {
-    A.hold.t -= dt;
-    if (A.hold.t <= 0) { doStep(A.hold.dir); A.hold.t = 0.14; }
-  }
-}
-
-/* ============================================================ entrada */
-function uiMode() {
-  if (A.screen === 'play' && A.G && !A.paused) {
-    if (!A.G.won) return 'play';
-    return A.card ? 'menu' : 'anim';
-  }
-  return 'menu';
-}
-function skipWinAnim() { if (A.G && A.G.won && !A.card) { A.winT = WIN_CARD_T; A.card = true; A.focus = 0; } }
-function escAction() {
-  if (A.screen === 'play') { if (A.paused) pause(false); else if (!A.G.won) pause(true); }
-  else if (A.screen === 'levels') goTitle();
-}
-const KEYDIR = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 };
-window.addEventListener('keydown', e => {
-  audioInit();
-  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (k in KEYDIR || k === ' ' || k === 'Backspace') e.preventDefault();
-  if (e.ctrlKey || e.metaKey) { if (k === 'z' && uiMode() === 'play') { e.preventDefault(); undoAction(); } return; }
-  if (e.altKey) return;
-  if (k === 'm') { toggleMute(); return; }
-  const mode = uiMode();
-  if (mode === 'play') {
-    A.kbNav = false;
-    if (k in KEYDIR) doStep(KEYDIR[k]);
-    else if (k === 'z' || k === 'u' || k === 'Backspace') undoAction();
-    else if (k === 'r') restartAction();
-    else if (k === 'h') hintAction();
-    else if (k === 'p' || k === 'Escape') pause(true);
-    else if ((k === 'Enter' || k === 'b') && A.stuck) backAction();
-    return;
-  }
-  if (mode === 'anim') { if (!e.repeat) skipWinAnim(); return; }
-  if (e.repeat && (k === 'Enter' || k === ' ')) return;
-  A.kbNav = true;
-  if (k in KEYDIR) moveFocus(KEYDIR[k]);
-  else if (k === 'Enter' || k === ' ') activateFocus();
-  else if (k === 'Escape' || k === 'p' || k === 'Backspace') escAction();
-});
-/* Tras una tecla se redibuja enseguida: así las zonas de toque quedan al día aunque el navegador vaya lento. */
-window.addEventListener('keydown', () => render());
-function pt(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-canvas.addEventListener('pointerdown', e => {
-  audioInit();
-  if (e.pointerType === 'touch') A.touchUI = true;
-  A.kbNav = false;
-  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
-  const q = pt(e), b = hitButton(q.x, q.y), mode = uiMode();
-  if (mode === 'anim') { skipWinAnim(); return; }
-  if (b) {
-    if (b.dpad) { doStep(b.dir); A.hold = { dir: b.dir, t: 0.32, pid: e.pointerId }; return; }
-    A.press = { id: b.id, pid: e.pointerId };
-    return;
-  }
-  if (mode === 'play') A.swipe = { x: q.x, y: q.y, pid: e.pointerId, moved: false };
-});
-canvas.addEventListener('pointermove', e => {
-  const s = A.swipe; if (!s || s.pid !== e.pointerId || uiMode() !== 'play') return;
-  const q = pt(e), dx = q.x - s.x, dy = q.y - s.y;
-  const th = Math.max(22, (A.lay ? A.lay.T : 40) * 0.6);
-  if (Math.abs(dx) < th && Math.abs(dy) < th) return;
-  const d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
-  doStep(d); s.x = q.x; s.y = q.y; s.moved = true;
-});
-function endPointer(e, cancel) {
-  if (A.hold && A.hold.pid === e.pointerId) A.hold = null;
-  const q = pt(e);
-  if (A.press && A.press.pid === e.pointerId) {
-    const b = hitButton(q.x, q.y);
-    if (!cancel && b && b.id === A.press.id && b.act) { sfx.ui(); b.act(); render(); }
-    A.press = null;
-  }
-  const s = A.swipe;
-  if (s && s.pid === e.pointerId) {
-    A.swipe = null;
-    if (!cancel && !s.moved && uiMode() === 'play' && A.lay) {
-      // tocar una casilla vecina al jugador = un paso hacia ella
-      const L = A.G.L, T = A.lay.T, cx = Math.floor((q.x - A.lay.bx) / T), cy = Math.floor((q.y - A.lay.by) / T);
-      const p = cellXY(L, A.G.player), dx = cx - p.x, dy = cy - p.y;
-      if (Math.abs(dx) + Math.abs(dy) === 1) doStep(dx === 1 ? 1 : dx === -1 ? 3 : dy === 1 ? 2 : 0);
-    }
-  }
-}
-canvas.addEventListener('pointerup', e => endPointer(e, false));
-canvas.addEventListener('pointercancel', e => endPointer(e, true));
-canvas.addEventListener('contextmenu', e => e.preventDefault());
-['pointerdown', 'pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => render()));
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
-window.addEventListener('resize', resize);
-
-/* Mando: cruceta o stick para mover (con repetición), A aceptar, B deshacer/volver, X reiniciar, Y pista, Start pausa. */
-const PAD = { prev: [], dir: -1, rep: 0 };
-function pollPad(dt) {
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  let p = null;
-  for (const q of pads) if (q && q.connected) { p = q; break; }
-  if (!p) return;
-  const on = i => !!(p.buttons[i] && p.buttons[i].pressed);
-  const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
-  const dir = on(12) || ay < -0.6 ? 0 : on(15) || ax > 0.6 ? 1 : on(13) || ay > 0.6 ? 2 : on(14) || ax < -0.6 ? 3 : -1;
-  const press = i => on(i) && !PAD.prev[i];
-  const mode = uiMode();
-  if (dir !== PAD.dir) {
-    PAD.dir = dir;
-    if (dir >= 0) { audioInit(); PAD.rep = 0.3; if (mode === 'play') doStep(dir); else if (mode === 'menu') { A.kbNav = true; moveFocus(dir); } }
-  } else if (dir >= 0) {
-    PAD.rep -= dt;
-    if (PAD.rep <= 0) { PAD.rep = 0.14; if (mode === 'play') doStep(dir); else if (mode === 'menu') moveFocus(dir); }
-  }
-  if (press(0) || press(1) || press(2) || press(3) || press(9)) audioInit();
-  if (mode === 'play') {
-    if (press(1)) undoAction();
-    if (press(2)) restartAction();
-    if (press(3)) hintAction();
-    if (press(0) && A.stuck) backAction();
-    if (press(9)) pause(true);
-  } else if (mode === 'anim') {
-    if (press(0) || press(1) || press(9)) skipWinAnim();
-  } else {
-    if (press(0)) { A.kbNav = true; activateFocus(); }
-    if (press(1) || press(9)) escAction();
-  }
-  for (let i = 0; i < p.buttons.length; i++) PAD.prev[i] = on(i);
-}
-
-/* ============================================================ arranque */
-let last = performance.now(), acc = 0;
-const STEP = 1 / 60;
-function frame(now) {
-  let dt = (now - last) / 1000; last = now;
-  if (dt > 0.25) dt = 0.25;
-  acc += dt;
-  while (acc >= STEP) { update(STEP); acc -= STEP; }
-  render();
-  requestAnimationFrame(frame);
-}
-applyLang();
-resize();
-/* Atajo de pruebas: #nivel-8 o #level-8 abre ese nivel sin guardar progreso. */
-(function hashStart() {
-  const m = /^#(?:nivel|level|nivel)-(\d+)$/i.exec(location.hash || '');
-  if (m) { A.test = true; startLevel((m[1] | 0) - 1); }
-})();
-requestAnimationFrame(frame);
-
-/* ============================================================ gancho de pruebas */
-window.DS = {
-  get state() {
-    const G = A.G;
-    return {
-      screen: A.screen, paused: A.paused, lang: LANG, muted: SND.muted, test: A.test,
-      level: G ? G.lv + 1 : 0, player: G ? G.player : -1, boxes: G ? G.boxes.slice() : [],
-      moves: G ? G.moves : 0, pushes: G ? G.pushes : 0, won: G ? G.won : false, card: A.card,
-      stuck: A.stuck, hint: A.hint ? { cell: A.hint.cell, dir: DIRS[A.hint.dir], left: A.hint.left } : null,
-      undoDepth: G ? G.hist.length : 0, minPushes: A.minPushes, progress: JSON.parse(JSON.stringify(PROG)),
-      buttons: A.buttons.map(b => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, enabled: b.enabled })),
-      T: A.lay ? A.lay.T : 0, touchUI: A.touchUI,
-    };
-  },
-  get G() { return A.G; },
-  core: { LEVELS, DIRS, parseLevel, newGame, step, undo, restart, solve, hintFor, solvable, backToSolvable, pathTo, isSolved },
-  update(dt) { update(dt || STEP); },
-  render,
-  reset(lv) { startLevel((lv || 1) - 1); },
-  loadLevel(n) { startLevel(n - 1); },
-  step(d) { doStep(dirIndex(d)); return this.state; },
-  undo() { undoAction(); }, restart() { restartAction(); }, hint() { hintAction(); return A.hint; }, back() { backAction(); },
-  action(name) {
-    const b = A.buttons.find(x => x.id === name);
-    if (b && b.enabled && b.act) { b.act(); return true; }
-    return false;
-  },
-  skipWin() { skipWinAnim(); },
-  title: goTitle, levels: goLevels, pause, cycleLang, toggleMute,
-  setTouch(on) { A.touchUI = !!on; },
-};
-</script>
+<footer class="site-footer">
+  <div class="footer-cats"><a href="/puzzle-games/">Puzzle Games</a><a href="/card-games/">Card Games</a><a href="/board-games/">Board Games</a><a href="/math-games/">Math Games</a><a href="/arcade-games/">Arcade Games</a><a href="/sports-games/">Sports &amp; Racing</a><a href="/2-player-games/">2 Player Games</a><a href="/daily-games/">Daily Games</a></div>
+  <div class="footer-legal">
+    <span>© 2026 Bright Orbit Games</span>
+    <div class="footer-links">
+      <a href="/website-privacy.html">Privacy policy</a>
+      <button type="button" data-analytics-preferences hidden>Privacy choices</button>
+    </div>
+  </div>
+</footer>
 </body>
 </html>

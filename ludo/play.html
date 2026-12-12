@@ -1,0 +1,1723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, follow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f6ecdb">
+<meta name="description" content="Play free online Ludo and Parchís, the classic dice board games. Race to the center with up to four players on one device or against the computer.">
+<link rel="canonical" href="https://brightorbitgames.com/ludo/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Ludo | Bright Orbit Games</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #252c22;
+    --sub: #625846;
+    --paper: #fff9ee;
+    --line: #dfcfb3;
+    --pine: #214a39;
+    --gold: #b08043;
+    font: 16px/1.4 system-ui, sans-serif;
+    color: var(--ink);
+    background: #f6ecdb;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(ellipse at 40% 0, #fffbf1, #f0e2cc 93%);
+  }
+  button, select, input { font: inherit; }
+  button, select {
+    color: var(--ink); background: #fffcf4; border: 1px solid var(--line); border-radius: 6px;
+    min-height: 42px; padding: 7px 12px; cursor: pointer; touch-action: manipulation;
+  }
+  button:hover:not(:disabled), select:hover { background: #f4ebd8; }
+  :focus-visible { outline: 3px solid #27654e; outline-offset: 3px; }
+  :disabled { cursor: default; opacity: .55; }
+  h1, h2, h3, p { margin: 0; }
+  .arcade-back {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff45;
+    border-radius: 8px;
+    background: #0a0d12;
+    color: #fff;
+    font: 700 24px/1 system-ui, sans-serif;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .arcade-back:hover { background: #252a33; }
+  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .header {
+    width: min(1140px, 100%); min-height: 68px; margin: auto; padding: 10px 22px 10px 64px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .wordmark { display: flex; align-items: center; gap: 12px; }
+  .wordmark h1 { font: 700 clamp(24px, 3.6vw, 40px)/1 Georgia, serif; letter-spacing: -.045em; }
+  .buttons, .langs { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .langs { flex-wrap: nowrap; gap: 0; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: #fff9ee; }
+  .langs button { border: 0; min-height: 34px; min-width: 38px; border-radius: 4px; padding: 5px 7px; font-weight: 700; font-size: .75rem; }
+  .langs button[aria-pressed="true"], .primary { background: var(--pine); color: #fffaf0; border-color: var(--pine); }
+  .langs button[aria-pressed="true"]:hover, .primary:hover:not(:disabled) { background: #32634e; }
+  .primary { font-weight: 750; }
+  .layout {
+    display: grid; align-items: start; justify-items: center; gap: 15px; margin: 0 auto;
+    width: min(100%, 1140px); padding-bottom: 18px;
+  }
+  .table {
+    width: min(100%, 640px); aspect-ratio: 1; overflow: hidden; position: relative;
+    border-radius: 14px; isolation: isolate; box-shadow: 0 9px 32px #5c3d202b;
+    background-color: #ede1c5;
+    background-image: repeating-linear-gradient(0deg, #65826634 0 21px, transparent 21px 42px),
+      repeating-linear-gradient(90deg, #52705136 0 21px, transparent 21px 42px);
+  }
+  #board { display: block; width: 100%; height: 100%; touch-action: none; }
+  .panel {
+    width: min(calc(100% - 24px), 640px); padding: clamp(15px, 2.3vw, 28px);
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 5px 20px #57402412;
+  }
+  .panel h2, dialog h2 { font: 700 clamp(24px, 3vw, 35px)/1.08 Georgia, serif; letter-spacing: -.035em; }
+  .panel h2 + p { margin-top: 8px; color: var(--sub); font-size: .88rem; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 15px 0; }
+  label, legend { font-weight: 720; font-size: .86rem; }
+  .fields select { display: block; width: 100%; margin-top: 4px; }
+  select { max-width: 100%; padding-inline: 8px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { margin-bottom: 4px; padding: 0; }
+  .seat { display: grid; grid-template-columns: 1fr 1.18fr; align-items: center; gap: 8px; padding: 4px 0; }
+  .chip { --piece: #a64a38; display: inline-flex; align-items: center; min-width: 0; gap: 8px; }
+  .mark {
+    border-radius: 50%; font-size: .82rem; background: var(--piece); color: #fffdf7;
+    width: 27px; height: 27px; display: inline-grid; flex: 0 0 27px; place-items: center;
+    box-shadow: inset 0 -2px 0 #29201036;
+  }
+  .p2 .mark, .p2.mark { color: #292015; }
+  .p0 { --piece: #ae4138; } .p1 { --piece: #296483; } .p2 { --piece: #dea438; } .p3 { --piece: #47734a; }
+  .launch { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 14px 0 10px; }
+  .launch button { min-height: 46px; }
+  .quiet { background: transparent; border-color: transparent; color: var(--pine); font-weight: 680; }
+  .warning { color: #8c322a; font-size: .82rem; margin: 7px 0; }
+  .turn { display: flex; align-items: center; gap: 10px; }
+  .turn .mark { width: 38px; height: 38px; flex-basis: 38px; font-size: 1rem; }
+  .turn-caption { font-size: .81rem; font-weight: 700; color: var(--sub); margin-bottom: 3px; }
+  .action { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; margin: 12px 0; }
+  #die-btn { width: 84px; height: 78px; padding: 0; background: #eadbbe; overflow: hidden; }
+  #die { width: 100%; height: 100%; display: block; touch-action: none; }
+  .action .primary { width: 100%; }
+  .last { padding: 10px 0; min-height: 46px; border-block: 1px solid var(--line); color: var(--sub); font-size: .89rem; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .choices button { min-width: 43px; font-weight: 720; }
+  .choices button[aria-pressed="true"] { background: #e4ecdf; border-color: var(--pine); }
+  .preview-tip { font-size: .86rem; color: var(--sub); min-height: 1.25em; margin-bottom: 9px; }
+  .roster { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 0; list-style: none; margin: 14px 0 0; }
+  .roster li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 8px; padding: 7px; border: 1px solid var(--line); border-radius: 6px; font-size: .78rem; }
+  .roster li[aria-current="true"] { border-color: var(--piece); box-shadow: inset 0 -2px var(--piece); }
+  .roster .mark { width: 21px; height: 21px; flex-basis: 21px; font-size: .66rem; }
+  .status-name { font-weight: 720; }
+  .podium { list-style: none; padding: 0; margin: 15px 0; display: grid; gap: 6px; }
+  .podium li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 7px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; }
+  .podium li:first-child { background: #f1e2be; border-color: #d4b978; }
+  .podium li > span:first-child { font: bold 1.3rem Georgia, serif; color: #664725; text-align: center; }
+  dialog {
+    color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    width: min(calc(100% - 24px), 460px); padding: 24px; box-shadow: 0 16px 55px #35291f49;
+    max-height: calc(100dvh - 36px);
+  }
+  dialog::backdrop { background: #231f16aa; }
+  dialog h2 { margin-bottom: 15px; }
+  dialog p { margin-bottom: 10px; }
+  dialog .buttons { margin-top: 14px; }
+  .option { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; align-items: center; border-bottom: 1px solid var(--line); }
+  .option input { width: 20px; height: 20px; accent-color: var(--pine); }
+  .stats { width: 100%; border-collapse: collapse; }
+  .stats th, .stats td { padding: 8px 5px; text-align: right; border-bottom: 1px solid var(--line); font-size: .85rem; }
+  .stats tbody th { text-align: left; }
+  @media (min-width: 700px) and (orientation: landscape), (min-width: 860px) {
+    .layout { grid-template-columns: minmax(0, 1.5fr) minmax(290px, .92fr); gap: clamp(14px, 2.5vw, 36px); padding-inline: 24px; }
+    .table { width: min(100%, max(420px, calc(100dvh - 86px))); }
+    .panel { width: 100%; align-self: center; }
+  }
+  @media (max-width: 520px) {
+    .header { min-height: 58px; padding: 7px 10px 7px 60px; }
+    .header .buttons { gap: 5px; }
+    .header .quiet { padding: 4px 7px; min-height: 35px; font-size: .8rem; }
+    .table { border-radius: 0; }
+    .layout { gap: 11px; }
+    .panel { padding: 13px; }
+    #menu { grid-row: 1; }
+    #menu .seat select { min-height: 38px; }
+    .roster { margin-top: 9px; }
+  }
+  @media (orientation: landscape) and (max-height: 465px) and (min-width: 570px) {
+    .header { min-height: 54px; }
+    .layout { grid-template-columns: minmax(0, 1fr) minmax(250px, .9fr); padding-inline: 14px; gap: 12px; }
+    .table { width: min(100%, max(270px, calc(100dvh - 68px))); }
+    .panel { width: 100%; padding: 12px; }
+    .roster { margin-top: 7px; }
+  }
+</style>
+<link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/privacy-choices.js"></script>
+</head>
+<body>
+<a class="arcade-back" id="arcade-back" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<header class="header">
+  <div class="wordmark"><h1 id="title"></h1></div>
+  <div class="buttons">
+    <div class="langs" role="group" data-aria="language">
+      <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+      <button type="button" data-lang="es" lang="es" aria-label="Español">ES</button>
+      <button type="button" data-lang="pt" lang="pt" aria-label="Português">PT</button>
+    </div>
+    <button class="quiet" id="pause" type="button" data-t="pause" hidden></button>
+  </div>
+</header>
+<main id="layout" class="layout">
+  <div class="table"><canvas id="board" role="img" data-aria="board"></canvas></div>
+  <section class="panel" id="menu" aria-labelledby="setup-heading">
+    <h2 id="setup-heading" data-t="setup"></h2>
+    <p data-t="intro"></p>
+    <div class="fields">
+      <label><span data-t="rule"></span><select id="rule"><option value="parchis">Parchís</option><option value="ludo">Ludo</option></select></label>
+      <label><span data-t="pieces"></span><select id="count"><option value="4">4</option><option value="2">2</option></select></label>
+    </div>
+    <fieldset><legend data-t="seats"></legend><div id="seats"></div></fieldset>
+    <p class="warning" id="invalid" data-t="invalid" hidden></p>
+    <div class="launch">
+      <button id="play" class="primary" type="button" data-t="play"></button>
+      <button id="continue" type="button" data-t="resume" hidden></button>
+    </div>
+    <div class="buttons">
+      <button id="help" type="button" class="quiet" data-t="help"></button>
+      <button id="options" type="button" class="quiet" data-t="options"></button>
+      <button id="stats" type="button" class="quiet" data-t="stats"></button>
+    </div>
+  </section>
+  <section class="panel" id="game" aria-labelledby="turn-name" hidden>
+    <div class="turn"><span id="turn-mark" class="mark" aria-hidden="true"></span><div>
+      <p id="turn-caption" class="turn-caption"></p><h2 id="turn-name"></h2>
+    </div></div>
+    <div class="action">
+      <button id="die-btn" type="button" data-aria="throw"><canvas id="die" aria-hidden="true"></canvas></button>
+      <button id="action" class="primary" type="button"></button>
+    </div>
+    <p class="last" id="last" role="status" aria-live="polite"></p>
+    <div id="choices" class="choices" role="group" data-aria="pick" hidden></div>
+    <p id="preview" class="preview-tip" hidden></p>
+    <ul id="roster" class="roster"></ul>
+  </section>
+  <section class="panel" id="finish" aria-labelledby="winner" hidden>
+    <h2 id="winner"></h2><p data-t="podium"></p>
+    <ol id="podium" class="podium"></ol>
+    <div class="buttons">
+      <button id="rematch" type="button" class="primary" data-t="rematch"></button>
+      <button id="change" type="button" data-t="change"></button>
+    </div>
+  </section>
+</main>
+<dialog id="modal" aria-labelledby="modal-title">
+  <h2 id="modal-title"></h2><div id="modal-body"></div>
+  <div class="buttons">
+    <button id="modal-close" class="primary" type="button" data-t="close"></button>
+    <button id="modal-menu" type="button" data-t="menu" hidden></button>
+    <button id="modal-help" type="button" data-t="help" hidden></button>
+  </div>
+</dialog>
+<script id="engine">
+const LudoGame = (() => {
+  'use strict';
+  function board(arm, exitOffset) {
+    const size = arm * 2 + 3;
+    const rotate = ([x, y], quarter) => quarter ? rotate([size - 1 - y, x], quarter - 1) : [x, y];
+    const segment = [[arm + 1, 0]];
+    for (let y = 0; y < arm; y++) segment.push([arm + 2, y]);
+    for (let x = arm + 3; x < size; x++) segment.push([x, arm]);
+    const colors = [0, 1, 2, 3];
+    const track = colors.flatMap(p => segment.map(cell => rotate(cell, p)));
+    const starts = colors.map(p => p * segment.length + exitOffset);
+    const safe = track.map((_, i) => {
+      const pos = i % segment.length;
+      return pos === exitOffset || pos === segment.length - 3 || (arm === 8 && pos === 0);
+    });
+    const lane = colors.map(p => Array.from({ length: arm - 1 }, (_, i) => rotate([arm + 1, i + 1], p)));
+    const homes = colors.map(p => rotate([arm / 2 - .5, arm / 2 - .5], p));
+    const goals = colors.map(p => rotate([arm + 1, arm + .25], p));
+    const entry = track.length - exitOffset;
+    return { size, track, starts, safe, lane, homes, goals, entry, goal: entry + arm };
+  }
+  const boards = { ludo: board(6, 2), parchis: board(8, 5) };
+  const speeds = { rollWait: .5, shake: .6, cpuChoice: .26, hop: .12, automatic: .6, captureFlight: .38, pauseAfter: .22 };
+  const colors = [0, 1, 2, 3];
+  const seatTypes = ['human', 'easy', 'normal', 'hard', 'empty'];
+  const defaults = { rule: 'ludo', count: 4, seats: ['human', 'easy', 'easy', 'easy'] };
+
+  function create(config = defaults, seed = Date.now()) {
+    const rule = config.rule || defaults.rule;
+    const count = config.count ?? defaults.count;
+    const seats = (config.seats || defaults.seats).slice();
+    if (!Object.hasOwn(boards, rule) || ![2, 4].includes(count) || seats.length !== 4
+        || seats.some(seat => !seatTypes.includes(seat)) || seats.filter(seat => seat !== 'empty').length < 2) {
+      throw new RangeError('Invalid table');
+    }
+    return {
+      version: 1, config: { rule, count, seats }, turn: seats.findIndex(seat => seat !== 'empty'),
+      pieces: seats.map(seat => seat === 'empty' ? [] : Array(count).fill(-1)),
+      arrived: colors.map(() => Array(count).fill(0)),
+      random: (seed >>> 0) || 0x9e3779b9, choiceRandom: ((seed >>> 0) ^ 0xa533d3af) >>> 0 || 1,
+      phase: 'roll', die: 0, sixes: 0, bonus: 0, lastPiece: -1, extra: false,
+      standings: [], plies: 0, turns: 1, ticks: 0, captures: colors.map(() => 0), losses: colors.map(() => 0),
+      event: null
+    };
+  }
+
+  function rnd(state, key) {
+    let x = state[key];
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    state[key] = x >>> 0;
+    return state[key] / 4294967296;
+  }
+  const dice = state => 1 + Math.floor(rnd(state, 'random') * 6);
+  const info = state => boards[state.config.rule];
+  function tile(state, player, progress) {
+    const b = info(state);
+    return progress < 0 || progress > b.entry ? -1 : (b.starts[player] + progress) % b.track.length;
+  }
+  function progressAt(state, player, square) {
+    const b = info(state);
+    const p = (square - b.starts[player] + b.track.length) % b.track.length;
+    return p <= b.entry ? p : -1;
+  }
+  function squareAt(b, player, progress) {
+    return progress <= b.entry ? (b.starts[player] + progress) % b.track.length
+      : b.track.length + player * b.lane[0].length + progress - b.entry - 1;
+  }
+  function occupancy(state, b) {
+    const cells = [];
+    for (const p of colors) {
+      const pawns = state.pieces[p];
+      for (let i = 0; i < pawns.length; i++) {
+        const progress = pawns[i];
+        if (progress < 0 || progress >= b.goal) continue;
+        const cell = squareAt(b, p, progress);
+        const value = p * 4 + i;
+        if (cells[cell]) cells[cell].push(value);
+        else cells[cell] = [value];
+      }
+    }
+    return cells;
+  }
+  const owner = pawn => pawn >> 2;
+  const isBarrier = cell => cell?.length === 2 && owner(cell[0]) === owner(cell[1]);
+
+  function victimOn(state, cell, player) {
+    let victim = -1, arrival = -1;
+    for (const pawn of cell || []) {
+      const p = owner(pawn);
+      if (p === player) continue;
+      const tick = state.arrived[p][pawn % 4];
+      if (tick >= arrival) {
+        victim = pawn;
+        arrival = tick;
+      }
+    }
+    return victim;
+  }
+
+  function clearPath(b, player, from, to, cells) {
+    for (let step = from + 1; step <= to && step < b.goal; step++) {
+      const cell = cells[squareAt(b, player, step)];
+      if (isBarrier(cell) || (step === to && cell?.length >= 2)) return false;
+    }
+    return true;
+  }
+
+  function options(state, die, parchis, player = state.turn, cells = occupancy(state, info(state)), prize = 0) {
+    const b = info(state), pawns = state.pieces[player], moves = [];
+    const home = pawns.indexOf(-1);
+    const start = b.starts[player];
+    const onStart = cells[start];
+    if (!prize && home !== -1 && die === (parchis ? 5 : 6)) {
+      const capture = parchis && onStart?.length === 2 ? victimOn(state, onStart, player) : -1;
+      if (!parchis || !onStart || onStart.length < 2 || capture !== -1) {
+        const entries = pawns.flatMap((p, i) => p === -1
+          ? [{ piece: i, from: -1, to: 0, capture, opens: false }] : []);
+        if (parchis) return entries;
+        moves.push(...entries);
+      }
+    }
+    const steps = prize || (parchis && die === 6 && home === -1 ? 7 : die);
+    for (let i = 0; i < pawns.length; i++) {
+      const from = pawns[i], to = from + steps;
+      if (from < 0 || from === b.goal || to > b.goal) continue;
+      if (parchis && !clearPath(b, player, from, to, cells)) continue;
+      const dest = to <= b.entry ? squareAt(b, player, to) : -1;
+      const capture = dest >= 0 && !b.safe[dest] ? victimOn(state, cells[dest], player) : -1;
+      const opens = parchis && isBarrier(cells[squareAt(b, player, from)]);
+      moves.push({ piece: i, from, to, capture, opens: !!opens });
+    }
+    if (parchis && !prize && die === 6 && moves.some(m => m.opens)) return moves.filter(m => m.opens);
+    return moves;
+  }
+
+  function finishThrow(state) {
+    state.bonus = 0;
+    state.phase = 'roll';
+    if (state.extra) {
+      state.extra = false;
+      return;
+    }
+    do { state.turn = (state.turn + 1) % 4; } while (state.config.seats[state.turn] === 'empty');
+    state.turns++;
+    state.lastPiece = -1;
+    state.sixes = 0;
+  }
+
+  const rules = {
+    ludo: {
+      legalMoves(state, die) { return options(state, die, false); },
+      apply(state, choice) { return apply(state, choice, false); }
+    },
+    parchis: {
+      legalMoves(state, die) { return options(state, die, true, state.turn, undefined, state.bonus); },
+      apply(state, choice) { return apply(state, choice, true); }
+    }
+  };
+  function legal(state) {
+    return state.phase === 'move' ? rules[state.config.rule].legalMoves(state, state.die) : [];
+  }
+
+  function roll(state, value) {
+    if (state.phase !== 'roll' || (value !== undefined && (!Number.isInteger(value) || value < 1 || value > 6))) return false;
+    const die = value ?? dice(state);
+    state.die = die;
+    state.plies++;
+    state.sixes = die === 6 ? state.sixes + 1 : 0;
+    state.extra = die === 6;
+    const p = state.turn;
+    const event = { type: 'roll', p, die };
+    if (state.sixes === 3) {
+      event.type = 'third';
+      const i = state.lastPiece;
+      if (state.config.rule === 'parchis' && i >= 0 && state.pieces[p][i] <= info(state).entry) {
+        event.returned = { p, i, from: state.pieces[p][i] };
+        state.pieces[p][i] = -1;
+      }
+      state.extra = false;
+      finishThrow(state);
+    } else {
+      state.phase = 'move';
+      if (!legal(state).length) {
+        event.type = 'blocked';
+        finishThrow(state);
+      }
+    }
+    state.event = event;
+    return event;
+  }
+
+  function ranking(state, b) {
+    const total = pawns => pawns.reduce((sum, p) => sum + p + 1, 0);
+    const finished = pawns => pawns.filter(p => p === b.goal).length;
+    return colors.filter(p => state.pieces[p].length).sort((a, z) => {
+      const first = state.pieces[a], last = state.pieces[z];
+      return finished(last) - finished(first) || total(last) - total(first) || a - z;
+    });
+  }
+
+  function apply(state, choice, parchis) {
+    const action = legal(state).find(m => m.piece === choice?.piece);
+    if (!action) return false;
+    const p = state.turn, b = info(state);
+    const { piece, from, to, capture } = action;
+    state.lastPiece = piece;
+    state.pieces[p][piece] = to;
+    state.arrived[p][piece] = ++state.ticks;
+    const goal = to === b.goal;
+    const event = { type: 'move', p, piece, from, to, goal, award: 0, skipped: false };
+    if (capture >= 0) {
+      const rival = owner(capture), i = capture % 4;
+      event.returned = { p: rival, i, from: state.pieces[rival][i] };
+      state.pieces[rival][i] = -1;
+      state.captures[p]++;
+      state.losses[rival]++;
+    }
+    if (goal && state.pieces[p].every(progress => progress === b.goal)) {
+      state.phase = 'over';
+      state.bonus = 0;
+      state.standings = ranking(state, b);
+    } else if (parchis && (goal || capture >= 0)) {
+      state.bonus = event.award = goal ? 10 : 20;
+      if (!legal(state).length) {
+        event.skipped = true;
+        finishThrow(state);
+      }
+    } else {
+      state.extra ||= !parchis && (goal || capture >= 0);
+      finishThrow(state);
+    }
+    state.event = event;
+    return event;
+  }
+
+  const move = (state, piece) => rules[state.config.rule].apply(state, { piece });
+
+  function after(state, player, action) {
+    const pieces = state.pieces.map(pawns => pawns.slice());
+    pieces[player][action.piece] = action.to;
+    if (action.capture >= 0) pieces[owner(action.capture)][action.capture % 4] = -1;
+    return { ...state, pieces };
+  }
+
+  function exposure(state, player, progress, cells, includeBonus) {
+    const b = info(state), dest = tile(state, player, progress);
+    if (dest === -1 || b.safe[dest] || isBarrier(cells[dest])) return 0;
+    const parchis = state.config.rule === 'parchis';
+    let survives = 1;
+    for (const rival of colors) {
+      if (rival === player || !state.pieces[rival].length) continue;
+      const to = progressAt(state, rival, dest);
+      if (to < 1) continue;
+      const runners = state.pieces[rival];
+      const allOut = !runners.includes(-1);
+      let mask = 0, onTwenty = false;
+      for (const from of runners) {
+        const gap = to - from;
+        if (from < 0 || gap < 1 || gap > (parchis && includeBonus ? 20 : 7)) continue;
+        if (parchis && !clearPath(b, rival, from, to, cells)) continue;
+        if (gap === 20) onTwenty = true;
+        else {
+          const die = parchis && allOut ? (gap === 7 ? 6 : gap === 6 ? 0 : gap) : (gap <= 6 ? gap : 0);
+          if (die) mask |= 1 << die;
+        }
+      }
+      if (parchis && (mask || onTwenty)) {
+        for (let die = 1; die <= 6; die++) {
+          if (!(mask & (1 << die)) && !onTwenty) continue;
+          const replies = options(state, die, true, rival, cells);
+          if (replies.some(m => m.capture >= 0 && squareAt(b, rival, m.to) === dest)) {
+            mask |= 1 << die;
+          } else {
+            mask &= ~(1 << die);
+            if (onTwenty && replies.some(m => {
+              if (m.capture < 0) return false;
+              const result = after(state, rival, m);
+              return options(result, die, true, rival, undefined, 20).some(next => next.to === to);
+            })) mask |= 1 << die;
+          }
+        }
+      }
+      let misses = 6;
+      for (let die = 1; die <= 6; die++) if (mask & (1 << die)) misses--;
+      survives *= misses / 6;
+    }
+    return 1 - survives;
+  }
+
+  function danger(state, action) {
+    const result = after(state, state.turn, action);
+    return exposure(result, state.turn, action.to, occupancy(result, info(state)), true);
+  }
+
+  function barrierValue(state, player, progress, cells) {
+    const b = info(state), dest = tile(state, player, progress);
+    if (dest < 0 || !isBarrier(cells[dest])) return 0;
+    let value = 0;
+    for (const rival of colors) {
+      if (rival === player) continue;
+      const to = progressAt(state, rival, dest);
+      for (const from of state.pieces[rival]) {
+        if (from >= 0 && to > from && to - from <= 7) value += .35 + from / b.goal;
+      }
+    }
+    return value;
+  }
+
+  function scoreMove(state, m, level, cells) {
+    const b = info(state), p = state.turn;
+    const parchis = state.config.rule === 'parchis';
+    const score = m.to === b.goal ? 1 : 0;
+    const eat = m.capture >= 0 ? 1 : 0;
+    const exit = m.from < 0 ? 1 : 0;
+    const dest = tile(state, p, m.to);
+    const safe = dest >= 0 && b.safe[dest] ? 1 : 0;
+    const result = after(state, p, m);
+    const newCells = occupancy(result, b);
+    const risk = exposure(result, p, m.to, newCells, level === 'hard');
+    const oldRisk = exposure(state, p, m.from, cells, false);
+    if (level === 'normal') {
+      const runners = state.pieces[p].filter(x => x >= 0 && x < b.goal).length;
+      const exitScore = runners < 1 ? 100 : !parchis && runners === 1 ? 3.1 : 0;
+      return eat * 1000 + score * 500 + exit * exitScore
+        + safe * 2 + oldRisk * 3 - risk * 3 + m.to / b.goal * 45;
+    }
+    const victimProgress = eat ? state.pieces[owner(m.capture)][m.capture % 4] : 0;
+    const blocks = parchis ? barrierValue(result, p, m.to, newCells) - barrierValue(state, p, m.from, cells) : 0;
+    const anyHome = result.pieces[p].includes(-1);
+    const nextDie = state.sixes >= 2 ? 5 : 6;
+    let future = 0;
+    for (let die = 1; die <= nextDie; die++) {
+      const replies = options(result, die, parchis, p, newCells);
+      let best = 0;
+      for (const next of replies) {
+        const gain = (next.to - next.from) * .12 + (next.to === b.goal ? 4 : 0)
+          + (next.capture >= 0 ? 4 : 0) + (next.from < 0 ? 2 : 0);
+        if (gain > best) best = gain;
+      }
+      future += best / 6;
+    }
+    if (parchis && (score || eat)) {
+      if (score) result.lastPiece = m.piece;
+      const rewards = options(result, state.die, true, p, newCells, score ? 10 : 20);
+      for (const next of rewards) {
+        const bonusGain = (next.to - next.from) * .13 + (next.to === b.goal ? 5 : 0) + (next.capture >= 0 ? 5 : 0);
+        future = Math.max(future, bonusGain);
+      }
+    }
+    const exitValue = parchis ? 5 : anyHome ? 2.5 : 4;
+    return eat * (7 + victimProgress * .22) + score * 14 + exit * exitValue + safe * .65
+      + (m.to - Math.max(0, m.from)) * .23 + (m.to / b.goal) * (parchis ? 1 : 7) + blocks * 1.6 + future * 1.25
+      + oldRisk * (3 + Math.max(0, m.from) * .22) - risk * (5 + m.to * .34);
+  }
+
+  function cpuDecide(level, state, moves = legal(state)) {
+    if (moves.length < 2) return moves[0]?.piece ?? null;
+    if (level === 'learner') {
+      return moves.reduce((best, m) =>
+        (m.capture >= 0 ? 1000 : 0) + m.from > (best.capture >= 0 ? 1000 : 0) + best.from ? m : best).piece;
+    }
+    if (level === 'easy') {
+      const captures = moves.filter(m => m.capture >= 0);
+      const pool = captures.length && rnd(state, 'choiceRandom') < .5
+        ? captures : moves.filter(m => m.capture < 0);
+      const choices = pool.length ? pool : moves;
+      const r = rnd(state, 'choiceRandom');
+      if (state.config.rule === 'ludo') return choices[Math.floor(r * choices.length)].piece;
+      const weight = m => (1 + Math.max(0, m.from) / 10) ** 3;
+      let ticket = r * choices.reduce((sum, m) => sum + weight(m), 0);
+      return choices.find(m => (ticket -= weight(m)) < 0).piece;
+    }
+    const cells = occupancy(state, info(state));
+    let best = moves[0].piece, high = -Infinity;
+    for (const m of moves) {
+      const score = scoreMove(state, m, level, cells);
+      if (score > high) { high = score; best = m.piece; }
+    }
+    return best;
+  }
+
+  return { boards, speeds, create, dice, tile, progressAt, legal, roll, move, rules, cpuDecide, danger };
+})();
+if (typeof module !== 'undefined') module.exports = LudoGame;
+</script>
+<script>
+(() => {
+  'use strict';
+  const G = LudoGame;
+  const $ = id => document.getElementById(id);
+  const STR = {
+    en: {
+      title: 'Ludo', back: 'Back to Bright Orbit Games', language: 'Language', board: 'Game board',
+      setup: 'Set the table', intro: 'Bring all your pawns home before the other colors.', rule: 'Rule set',
+      pieces: 'Pawns per color', seats: 'Seats', invalid: 'Choose at least two active seats.',
+      human: 'Player', easy: 'CPU · Easy', normal: 'CPU · Normal', hard: 'CPU · Hard', empty: 'Empty',
+      names: ['Red', 'Blue', 'Yellow', 'Green'],
+      play: 'Play', resume: 'Continue', help: 'How to play', options: 'Options', stats: 'Stats',
+      pause: 'Pause', paused: 'Game paused', close: 'Close', menu: 'Main menu',
+      sound: 'Sound', fast: 'Fast CPU', automatic: 'Move a lone choice automatically',
+      throw: 'Roll', move: 'Move', pick: 'Choose a pawn', waiting: 'Thinking…', turn: '{0}’s turn',
+      pawn: 'Pawn {0}', roll: '{0} rolled {1}.', blocked: '{0} rolled {1}. No move available.',
+      seven: '{0} rolled 6. Move 7 squares.', third: '{0} rolled a third 6 and passes.',
+      penalty: '{0} rolled a third 6. Pawn {1} goes home.', exit: '{0} enters the board.',
+      step: '{0} moves pawn {1}.', capture: '{0} captures {1}.', home: '{0} reaches the goal.',
+      award: 'Move {0} extra squares.', skipped: 'The {0}-square bonus could not be used.',
+      bonus: 'Bonus · {0} squares', willEat: '🍴 Captures {0}', risky: '⚠ A rival could capture this pawn',
+      pickHint: 'Select again to confirm.', dice: 'Die showing {0}', podium: 'Final standings',
+      wins: '{0} wins!', rematch: 'Rematch', change: 'Change table', games: 'Games',
+      victories: 'Wins', fed: 'Pawns captured', lost: 'Pawns lost', finished: '{0}/{1} at the goal',
+      helpGoal: 'Get every pawn to the center with exact rolls.',
+      helpInput: 'Tap the board or die to roll. Tap a pawn to preview and tap again to move.',
+      helpKeys: 'Space rolls, 1–4 or arrows choose, Enter moves. On a controller, use the D-pad and A. P or Esc pauses. M mutes.',
+      helpLudo: 'Exit on 6. Sixes, captures and arrivals grant another roll. A third consecutive 6 ends your turn. Stars and exits are safe.',
+      helpParchis: 'Common Spanish rules. Exit on 5, break a barrier on 6 when possible, and use bonuses of 20 for a capture or 10 for a goal. Two matching pawns block the path.',
+      confirm: 'Start a new game?', replace: 'Your saved game will be replaced.', start: 'Start new game'
+    },
+    es: {
+      title: 'Parchís', back: 'Volver a Bright Orbit Games', language: 'Idioma', board: 'Tablero de juego',
+      setup: 'Armá la mesa', intro: 'Llevá todas tus fichas a la meta antes que los demás.', rule: 'Reglamento',
+      pieces: 'Fichas por color', seats: 'Asientos', invalid: 'Elegí al menos dos asientos activos.',
+      human: 'Jugador', easy: 'CPU · Fácil', normal: 'CPU · Normal', hard: 'CPU · Difícil', empty: 'Vacío',
+      names: ['Rojo', 'Azul', 'Amarillo', 'Verde'],
+      play: 'Jugar', resume: 'Continuar', help: 'Cómo jugar', options: 'Opciones', stats: 'Estadísticas',
+      pause: 'Pausa', paused: 'Partida en pausa', close: 'Cerrar', menu: 'Menú principal',
+      sound: 'Sonido', fast: 'CPU rápida', automatic: 'Mover solo si hay una opción',
+      throw: 'Tirar', move: 'Mover', pick: 'Elegí una ficha', waiting: 'Pensando…', turn: 'Turno de {0}',
+      pawn: 'Ficha {0}', roll: '{0} saca {1}.', blocked: '{0} saca {1}. No puede mover.',
+      seven: '{0} saca 6 y cuenta 7.', third: '{0} saca un tercer 6 y pierde el turno.',
+      penalty: '{0} saca un tercer 6. La ficha {1} vuelve a casa.', exit: '{0} sale de casa.',
+      step: '{0} mueve la ficha {1}.', capture: '{0} come a {1}.', home: '{0} llega a la meta.',
+      award: 'Cuenta {0}.', skipped: 'Pierde el premio de {0}.',
+      bonus: 'Premio · {0} casillas', willEat: '🍴 Come a {0}', risky: '⚠ Un rival podría comer esta ficha',
+      pickHint: 'Tocá de nuevo para confirmar.', dice: 'Dado con {0}', podium: 'Puestos finales',
+      wins: '¡Gana {0}!', rematch: 'Revancha', change: 'Cambiar mesa', games: 'Partidas',
+      victories: 'Victorias', fed: 'Fichas comidas', lost: 'Fichas perdidas', finished: '{0}/{1} en la meta',
+      helpGoal: 'Llevá todas tus fichas al centro con tiradas exactas.',
+      helpInput: 'Tocá el tablero o el dado para tirar. Tocá una ficha para ver su destino y otra vez para moverla.',
+      helpKeys: 'Espacio tira, 1–4 o flechas eligen y Enter mueve. En el mando, usá la cruceta y A. P o Esc pausa. M silencia.',
+      helpLudo: 'Salí con 6. Tirás otra vez al sacar 6, comer o llegar. El tercer 6 seguido termina tu turno. Las estrellas y las salidas son seguras.',
+      helpParchis: 'Reglamento más común de España. Salí con 5, abrí una barrera con 6 si podés y contá 20 al comer o 10 al llegar. Dos fichas del mismo color bloquean el paso.',
+      confirm: '¿Iniciar una partida nueva?', replace: 'Se reemplazará tu partida guardada.', start: 'Iniciar partida nueva'
+    },
+    pt: {
+      title: 'Ludo', back: 'Voltar para Bright Orbit Games', language: 'Idioma', board: 'Tabuleiro do jogo',
+      setup: 'Monte a mesa', intro: 'Leve todos os seus peões à chegada antes das outras cores.', rule: 'Regulamento',
+      pieces: 'Peões por cor', seats: 'Lugares', invalid: 'Escolha pelo menos dois lugares ativos.',
+      human: 'Jogador', easy: 'CPU · Fácil', normal: 'CPU · Normal', hard: 'CPU · Difícil', empty: 'Vazio',
+      names: ['Vermelho', 'Azul', 'Amarelo', 'Verde'],
+      play: 'Jogar', resume: 'Continuar', help: 'Como jogar', options: 'Opções', stats: 'Estatísticas',
+      pause: 'Pausa', paused: 'Jogo em pausa', close: 'Fechar', menu: 'Menu principal',
+      sound: 'Som', fast: 'CPU rápida', automatic: 'Mover automaticamente se houver uma opção',
+      throw: 'Rolar', move: 'Mover', pick: 'Escolha um peão', waiting: 'Pensando…', turn: 'Vez de {0}',
+      pawn: 'Peão {0}', roll: '{0} tirou {1}.', blocked: '{0} tirou {1}. Sem jogadas.',
+      seven: '{0} tirou 6 e anda 7.', third: '{0} tirou o terceiro 6 e passa a vez.',
+      penalty: '{0} tirou o terceiro 6. O peão {1} volta para casa.', exit: '{0} saiu de casa.',
+      step: '{0} moveu o peão {1}.', capture: '{0} capturou {1}.', home: '{0} chegou ao centro.',
+      award: 'Ande mais {0} casas.', skipped: 'O bônus de {0} casas foi perdido.',
+      bonus: 'Bônus · {0} casas', willEat: '🍴 Captura {0}', risky: '⚠ Um adversário pode capturar este peão',
+      pickHint: 'Toque de novo para confirmar.', dice: 'Dado mostrando {0}', podium: 'Classificação final',
+      wins: '{0} venceu!', rematch: 'Revanche', change: 'Trocar mesa', games: 'Partidas',
+      victories: 'Vitórias', fed: 'Peões capturados', lost: 'Peões perdidos', finished: '{0}/{1} na chegada',
+      helpGoal: 'Leve todos os peões ao centro com números exatos.',
+      helpInput: 'Toque no tabuleiro ou no dado para rolar. Toque num peão para ver o destino e toque de novo para mover.',
+      helpKeys: 'Espaço rola, 1–4 ou setas escolhem, Enter move. No controle, use o direcional e A. P ou Esc pausa. M silencia.',
+      helpLudo: 'Saia com 6. Use o dado novamente ao tirar 6, capturar ou chegar ao centro. O terceiro 6 seguido encerra sua vez. Estrelas e saídas são seguras.',
+      helpParchis: 'Regulamento mais comum na Espanha. Saia com 5, abra uma barreira com 6 se puder e ande 20 ao capturar ou 10 ao chegar. Dois peões da mesma cor bloqueiam o caminho.',
+      confirm: 'Iniciar outra partida?', replace: 'Sua partida salva será substituída.', start: 'Iniciar nova partida'
+    }
+  };
+  const langs = Object.keys(STR);
+  const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+  const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+  const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+  function store(key, data) {
+    try {
+      if (data === undefined) return localStorage.getItem(key);
+      localStorage.setItem(key, data);
+    } catch { /* Storage can be disabled. */ }
+    return null;
+  }
+  function read(key) {
+    try { return JSON.parse(store(key)); } catch { return null; }
+  }
+  function detectLang() {
+    try { const q = new URLSearchParams(location.search).get('lang'); if (langs.includes(q)) return q; } catch { /* no query */ }
+    const saved = store('ludo-lang');
+    if (langs.includes(saved)) return saved;
+    let tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* no time zone */ }
+    if (TZ_ES.test(tz)) return 'es';
+    if (TZ_PT.test(tz)) return 'pt';
+    if (TZ_EN.test(tz)) return 'en';
+    const nl = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
+    for (const l of nl) {
+      const b = String(l).slice(0, 2).toLowerCase();
+      if (langs.includes(b)) return b;
+    }
+    return 'en';
+  }
+  let lang = detectLang();
+  const tr = (key, ...values) => STR[lang][key].replace(/\{(\d+)\}/g, (_, index) => values[index]);
+  const color = p => STR[lang].names[p];
+  const titleOf = page => tr(page);
+  const colors = [0, 1, 2, 3];
+  const types = ['human', 'easy', 'normal', 'hard', 'empty'];
+  const names = ['Pipa', 'Nilo', 'Miga', 'Tilo'];
+  const glyphs = ['●', '■', '▲', '★'];
+  const palette = [
+    ['#ae4138', '#f1876b', '#642922', '#e0a191', '#f8e0d1', '#fff3df'],
+    ['#296483', '#7bbbd6', '#1c4258', '#8ab7c7', '#dbe9e8', '#f3f9ec'],
+    ['#dea438', '#ffdc7e', '#81521b', '#e5bf71', '#f5e8bd', '#482d1b'],
+    ['#47734a', '#91be78', '#294630', '#91ac7f', '#e3ead1', '#f2f7dd']
+  ];
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+  const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const savedData = object(read('ludo-game'));
+  const stats = object(read('ludo-stats'));
+  let draft = validConfig(savedData.config) ? savedData.config : { rule: lang === 'es' ? 'parchis' : 'ludo', count: 4,
+    seats: ['human', 'easy', 'easy', 'easy'] };
+  let saved = validSave(savedData.saved) ? savedData.saved : null;
+  let options = { sound: true, fast: false, automatic: true, ...(savedData.options || {}) };
+  let state = null, screen = 'menu', testGame = false, modalMode = '', selection = -1, preview = null;
+  let choices = [], shownDie = 0, stage = '', stageTime = 0, visual = null, boost = 1, elapsed = 0;
+  let lastFocus = null, pauseHelp = false;
+  let backdropDirty = true, frameDirty = true;
+  const nameOf = (p, game = state) => game.config.seats[p] === 'human' ? color(p) : names[p];
+
+  function validConfig(config) {
+    if (!config) return false;
+    try { G.create(config, 1); return !!config.rule && !!config.seats && !!config.count; } catch { return false; }
+  }
+  function validSave(game) {
+    return game?.version === 1 && validConfig(game.config) && ['roll', 'move', 'over'].includes(game.phase)
+      && Number.isInteger(game.turn) && game.config.seats[game.turn] && game.config.seats[game.turn] !== 'empty'
+      && Array.isArray(game.pieces) && game.pieces.length === 4 && Array.isArray(game.arrived)
+      && Array.isArray(game.captures) && Array.isArray(game.losses) && Array.isArray(game.standings)
+      && game.pieces.every((pieces, p) => Array.isArray(pieces) && pieces.length === (game.config.seats[p] === 'empty' ? 0 : game.config.count)
+        && pieces.every(n => Number.isInteger(n) && n >= -1 && n <= G.boards[game.config.rule].goal));
+  }
+  function writeGame() { store('ludo-game', JSON.stringify({ config: draft, options, saved })); }
+  function rowFor(rule) {
+    if (!stats[rule] || typeof stats[rule] !== 'object') {
+      stats[rule] = { games: 0, wins: 0, captures: 0, losses: 0, threeCaptures: 0, cleanWins: 0,
+        winsVsThreeHard: 0, lastWinTurns: null, bestWinTurns: null, lastGameId: null };
+    }
+    return stats[rule];
+  }
+  function record(game) {
+    const row = rowFor(game.config.rule);
+    const humans = colors.filter(p => game.config.seats[p] === 'human');
+    if (!humans.length || row.lastGameId === game.id) return;
+    row.lastGameId = game.id;
+    row.games++;
+    row.captures += humans.reduce((n, p) => n + game.captures[p], 0);
+    row.losses += humans.reduce((n, p) => n + game.losses[p], 0);
+    if (humans.some(p => game.captures[p] >= 3)) row.threeCaptures++;
+    const winner = game.standings[0];
+    if (humans.includes(winner)) {
+      row.wins++;
+      if (!game.losses[winner]) row.cleanWins++;
+      if (game.config.seats.filter(s => s === 'hard').length === 3) row.winsVsThreeHard++;
+      row.lastWinTurns = game.turns;
+      row.bestWinTurns = Math.min(game.turns, row.bestWinTurns ?? Infinity);
+    }
+    store('ludo-stats', JSON.stringify(stats));
+  }
+  if (saved?.phase === 'over') { record(saved); saved = null; writeGame(); }
+  function persist() {
+    if (testGame || !state) return;
+    saved = state;
+    writeGame();
+    if (state.phase === 'over') {
+      record(state);
+      saved = null;
+      writeGame();
+    }
+  }
+  function el(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text !== undefined) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function chip(p, label) {
+    const node = el('span', undefined, 'chip p' + p);
+    const mark = el('span', glyphs[p], 'mark');
+    mark.setAttribute('aria-hidden', 'true');
+    node.append(mark, el('span', label, 'status-name'));
+    return node;
+  }
+  function seatsUI() {
+    $('seats').replaceChildren(...colors.map(p => {
+      const label = el('label', undefined, 'seat');
+      const select = el('select');
+      select.id = 'seat-' + p;
+      select.replaceChildren(...types.map(type => new Option(tr(type), type)));
+      select.value = draft.seats[p];
+      select.addEventListener('change', () => {
+        draft.seats[p] = select.value;
+        setupChanged();
+      });
+      label.append(chip(p, color(p)), select);
+      return label;
+    }));
+  }
+  function setupChanged() {
+    $('invalid').hidden = validConfig(draft);
+    $('play').disabled = !validConfig(draft);
+    backdropDirty = frameDirty = true;
+    writeGame();
+  }
+  function menuUI() {
+    $('rule').value = draft.rule;
+    $('count').value = draft.count;
+    $('continue').hidden = !saved;
+    $('invalid').hidden = validConfig(draft);
+    $('play').disabled = !validConfig(draft);
+  }
+  function i18n() {
+    document.documentElement.lang = lang;
+    document.title = tr('title') + ' | Bright Orbit Games';
+    $('title').textContent = tr('title');
+    const back = $('arcade-back');
+    back.setAttribute('aria-label', tr('back'));
+    back.title = tr('back');
+    document.querySelectorAll('[data-t]').forEach(node => { node.textContent = tr(node.dataset.t); });
+    document.querySelectorAll('[data-aria]').forEach(node => { node.setAttribute('aria-label', tr(node.dataset.aria)); });
+    document.querySelectorAll('[data-lang]').forEach(node => {
+      node.setAttribute('aria-pressed', String(node.dataset.lang === lang));
+    });
+    seatsUI();
+    menuUI();
+    if (screen === 'game') refresh();
+    if (screen === 'finish') finishUI();
+    if (modalMode) paintModal();
+  }
+  function openScreen(next) {
+    screen = next;
+    for (const id of ['menu', 'game', 'finish']) $(id).hidden = id !== next;
+    $('pause').hidden = next !== 'game';
+    backdropDirty = frameDirty = true;
+    if (next === 'menu') menuUI();
+  }
+  function paintModal() {
+    const body = $('modal-body');
+    body.replaceChildren();
+    $('modal-help').hidden = modalMode !== 'paused';
+    $('modal-menu').hidden = modalMode !== 'paused';
+    $('modal-close').textContent = tr(modalMode === 'paused' ? 'resume' : 'close');
+    $('modal-title').textContent = titleOf(modalMode);
+    if (modalMode === 'help') {
+      const rule = screen === 'game' ? state.config.rule : draft.rule;
+      body.append(...['helpGoal', 'helpInput', 'helpKeys', rule === 'ludo' ? 'helpLudo' : 'helpParchis'].map(k => el('p', tr(k))));
+    } else if (modalMode === 'options' || modalMode === 'paused') {
+      for (const key of ['sound', 'fast', 'automatic']) {
+        const label = el('label', tr(key), 'option'), input = el('input');
+        input.type = 'checkbox';
+        input.checked = !!options[key];
+        input.addEventListener('change', () => {
+          options[key] = input.checked;
+          writeGame();
+          if (key === 'sound') setVolume();
+          if (key === 'automatic' && stage === 'auto' && !input.checked) stage = '';
+          if (key === 'automatic' && input.checked && stage === '' && screen === 'game'
+              && state.config.seats[state.turn] === 'human' && choices.length === 1) setStage('auto', G.speeds.automatic);
+        });
+        label.append(input);
+        body.append(label);
+      }
+    } else if (modalMode === 'stats') {
+      const table = el('table', undefined, 'stats');
+      const head = table.createTHead().insertRow();
+      [' ', 'Parchís', 'Ludo'].forEach(label => { const th = el('th', label); th.scope = 'col'; head.append(th); });
+      const tbody = table.createTBody();
+      for (const [label, prop] of [['games', 'games'], ['victories', 'wins'], ['fed', 'captures'], ['lost', 'losses']]) {
+        const row = tbody.insertRow(), th = el('th', tr(label));
+        th.scope = 'row';
+        row.append(th);
+        for (const id of ['parchis', 'ludo']) row.insertCell().textContent = rowFor(id)[prop];
+      }
+      body.append(table);
+    } else if (modalMode === 'confirm') {
+      const button = el('button', tr('start'), 'primary');
+      button.addEventListener('click', () => { closeModal(); start(draft); });
+      body.append(el('p', tr('replace')), button);
+    }
+  }
+  function openModal(mode) {
+    modalMode = mode;
+    paintModal();
+    if (!$('modal').open) {
+      lastFocus = document.activeElement;
+      $('modal').showModal();
+    }
+    $('modal-close').focus();
+  }
+  function closeModal() {
+    if (!$('modal').open) return;
+    if (pauseHelp) {
+      pauseHelp = false;
+      openModal('paused');
+      return;
+    }
+    $('modal').close();
+    modalMode = '';
+    if (lastFocus?.isConnected) lastFocus.focus({ preventScroll: true });
+  }
+  function finishUI() {
+    const b = G.boards[state.config.rule];
+    $('winner').textContent = tr('wins', nameOf(state.standings[0]));
+    $('podium').replaceChildren(...state.standings.map((p, rank) => {
+      const li = el('li');
+      const finished = state.pieces[p].filter(pos => pos === b.goal).length;
+      li.append(el('span', rank + 1), chip(p, nameOf(p)), el('span', tr('finished', finished, state.config.count)));
+      return li;
+    }));
+  }
+  function describe(e) {
+    if (!e) return '';
+    const p = nameOf(e.p);
+    if (e.type === 'third') return e.returned ? tr('penalty', p, e.returned.i + 1) : tr('third', p);
+    if (e.type === 'blocked') return tr('blocked', p, e.die);
+    if (e.type === 'roll') return state.config.rule === 'parchis' && e.die === 6 && !state.pieces[e.p].includes(-1)
+      ? tr('seven', p) : tr('roll', p, e.die);
+    const message = e.returned ? tr('capture', p, nameOf(e.returned.p)) : e.goal ? tr('home', p)
+      : e.from === -1 ? tr('exit', p) : tr('step', p, e.piece + 1);
+    return message + (e.award ? ' ' + tr(e.skipped ? 'skipped' : 'award', e.award) : '');
+  }
+  const isCPU = () => state.config.seats[state.turn] !== 'human';
+  function refresh() {
+    if (screen !== 'game') return;
+    const p = state.turn, busy = !!visual || stage === 'shake' || stage === 'handover';
+    const canRoll = !isCPU() && state.phase === 'roll' && !busy;
+    const canPick = !isCPU() && state.phase === 'move' && !busy;
+    const marker = $('turn-mark');
+    marker.className = 'mark p' + p;
+    marker.textContent = glyphs[p];
+    $('turn-caption').textContent = state.bonus ? tr('bonus', state.bonus)
+      : state.config.seats[p] === 'human' ? tr('turn', color(p)) : tr(state.config.seats[p]);
+    $('turn-name').textContent = nameOf(p);
+    $('die-btn').disabled = !canRoll;
+    $('die-btn').setAttribute('aria-label', shownDie ? tr('dice', shownDie) + ' · ' + tr('throw') : tr('throw'));
+    $('action').textContent = isCPU() ? tr('waiting') : state.phase === 'roll' ? tr('throw')
+      : selection >= 0 ? tr('move') : tr('pick');
+    $('action').disabled = !canRoll && !(canPick && selection >= 0);
+    const label = describe(state.event) || (!isCPU() ? tr('throw') : tr('waiting'));
+    if ($('last').textContent !== label) $('last').textContent = label;
+    $('choices').hidden = !canPick;
+    const tokens = canPick ? choices.map(m => m.piece).join(',') : '';
+    if ($('choices').dataset.tokens !== tokens || $('choices').dataset.language !== lang) {
+      $('choices').dataset.tokens = tokens;
+      $('choices').dataset.language = lang;
+      $('choices').replaceChildren(...(canPick ? choices.map(m => {
+        const button = el('button', String(m.piece + 1));
+        button.type = 'button';
+        button.dataset.piece = m.piece;
+        button.setAttribute('aria-label', tr('pawn', m.piece + 1));
+        button.addEventListener('click', () => selectPawn(m.piece, true));
+        return button;
+      }) : []));
+    }
+    $('choices').querySelectorAll('button').forEach(button => {
+      button.setAttribute('aria-pressed', String(+button.dataset.piece === selection));
+    });
+    $('preview').hidden = !preview;
+    if (preview) {
+      const hints = [];
+      if (preview.action.capture >= 0) hints.push(tr('willEat', nameOf(preview.action.capture >> 2)));
+      if (preview.danger) hints.push(tr('risky'));
+      $('preview').textContent = hints.join(' · ') || tr('pickHint');
+    }
+    const roster = $('roster'), b = G.boards[state.config.rule];
+    roster.replaceChildren(...colors.filter(i => state.config.seats[i] !== 'empty').map(i => {
+      const li = el('li', undefined, 'p' + i);
+      if (p === i) li.setAttribute('aria-current', 'true');
+      const goals = state.pieces[i].filter(pos => pos === b.goal).length;
+      li.append(chip(i, nameOf(i)), el('span', goals + '/' + state.config.count));
+      return li;
+    }));
+    frameDirty = true;
+  }
+
+  const canvas = $('board'), ctx = canvas.getContext('2d');
+  const dieCanvas = $('die'), dieCtx = dieCanvas.getContext('2d');
+  const layer = document.createElement('canvas'), background = layer.getContext('2d');
+  const locations = colors.map(() => colors.map(() => ({ x: 0, y: 0, p: 0, i: 0, progress: -1 })));
+  const activeLocations = [];
+  let width = 0, px = 1, inset = 0, unit = 0, drawRule = '';
+  const point = { x: 0, y: 0 };
+  const particles = Array.from({ length: 12 }, () => ({ x: 0, y: 0, dx: 0, dy: 0, size: 0 }));
+  let puffTime = 0;
+
+  function circle(c, x, y, r) {
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+  }
+  function rounded(c, x, y, w, h, r, fill, stroke) {
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.stroke(); }
+  }
+  function symbol(c, type, x, y, r, fill) {
+    c.fillStyle = fill;
+    if (type === 0) { circle(c, x, y, r * .83); return; }
+    if (type === 1) { c.fillRect(x - r * .69, y - r * .69, r * 1.38, r * 1.38); return; }
+    c.beginPath();
+    const corners = type === 2 ? 3 : 10;
+    for (let i = 0; i < corners; i++) {
+      const a = i * Math.PI * 2 / corners - Math.PI / 2;
+      const d = type === 3 && i % 2 ? r * .47 : r;
+      if (!i) c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+      else c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    }
+    c.closePath();
+    c.fill();
+  }
+  function drawBoard(rule) {
+    const b = G.boards[rule], c = background, d = b.size;
+    inset = width < 430 ? 6 : 16;
+    unit = (width - inset * 2) / d;
+    const arm = (d - 3) / 2, edge = inset + .5;
+    c.setTransform(px, 0, 0, px, 0, 0);
+    c.clearRect(0, 0, width, width);
+    const grain = c.createLinearGradient(0, 0, width, width);
+    grain.addColorStop(0, '#e5b879');
+    grain.addColorStop(.5, '#f8dba4');
+    grain.addColorStop(1, '#bf864c');
+    rounded(c, 1.5, 2.5, width - 3, width - 4, width * .018, '#75502e');
+    rounded(c, 2, 1.5, width - 4, width - 6, width * .018, grain);
+    rounded(c, edge - 2, edge - 2, width - 2 * edge + 4, width - 2 * edge + 4, 5, null, '#80522eb0');
+    rounded(c, edge, edge, width - 2 * edge, width - 2 * edge, 4, '#eccb94', '#ffedc8');
+    const boxes = [[0, 0], [arm + 3, 0], [arm + 3, arm + 3], [0, arm + 3]];
+    for (const p of colors) {
+      const [i, j] = boxes[p];
+      const x = inset + i * unit, y = inset + j * unit, dim = arm * unit;
+      const m = unit * .34;
+      rounded(c, x + m, y + m, dim - 2 * m, dim - 2 * m, unit * .35, palette[p][3], palette[p][2] + 'a8');
+      rounded(c, x + m * 1.66, y + m * 1.66, dim - 3.32 * m, dim - 3.32 * m, unit * .25, null, palette[p][5] + '77');
+      const mx = x + dim / 2, my = y + dim / 2;
+      const base = unit * (arm === 8 ? 3.95 : 3.65);
+      const house = c.createLinearGradient(mx - base, my - base, mx + base, my + base);
+      house.addColorStop(0, '#ffebc6');
+      house.addColorStop(1, '#d9ae74');
+      rounded(c, mx - base / 2, my - base / 2, base, base, base * .23, house, palette[p][2] + '95');
+      rounded(c, mx - base / 2 + 3, my - base / 2 + 3, base - 6, base - 6, base * .2, null, '#fff1ccbb');
+      symbol(c, p, mx, my - unit * 1.39, unit * .37, palette[p][2]);
+      const count = screen === 'menu' ? draft.count : state.config.count;
+      for (let i = 0; i < count; i++) {
+        position(b, p, i, -1, point);
+        c.fillStyle = '#8f603c38';
+        circle(c, point.x, point.y, unit * .36);
+        c.fillStyle = '#a26e461c';
+        circle(c, point.x, point.y, unit * .26);
+      }
+    }
+    function paintCell(cell, fill, outline) {
+      const [i, j] = cell, x = inset + i * unit, y = inset + j * unit;
+      c.fillStyle = fill;
+      c.fillRect(x + .43, y + .43, unit - .86, unit - .86);
+      c.strokeStyle = outline;
+      c.strokeRect(x + .43, y + .43, unit - .86, unit - .86);
+    }
+    b.track.forEach((pt, i) => {
+      const start = b.starts.indexOf(i);
+      const fill = start >= 0 ? palette[start][0] : b.safe[i] ? '#efdfb7' : (i % 4 < 2 ? '#f9e8ca' : '#f1dbb6');
+      paintCell(pt, fill, '#a3784c');
+      if (start >= 0) symbol(c, start, inset + (pt[0] + .5) * unit, inset + (pt[1] + .5) * unit, unit * .29, palette[start][5]);
+      else if (b.safe[i]) symbol(c, 3, inset + (pt[0] + .5) * unit, inset + (pt[1] + .5) * unit, unit * .30, '#786442');
+    });
+    b.lane.forEach((cells, p) => cells.forEach((pt, i) => {
+      paintCell(pt, palette[p][i % 2 === 0 ? 3 : 4], palette[p][2] + '8d');
+    }));
+    const mid = width / 2, center = unit * 1.5;
+    const ring = [[mid - center, mid - center], [mid + center, mid - center],
+      [mid + center, mid + center], [mid - center, mid + center]];
+    for (const p of colors) {
+      c.beginPath();
+      c.moveTo(mid, mid);
+      c.lineTo(...ring[p]);
+      c.lineTo(...ring[(p + 1) % 4]);
+      c.closePath();
+      c.fillStyle = palette[p][0]; c.fill();
+      c.strokeStyle = '#f0ce9277'; c.stroke();
+      position(b, p, 0, b.goal, point);
+      symbol(c, p, point.x, point.y, unit * .27, palette[p][5]);
+    }
+    c.save();
+    c.globalCompositeOperation = 'multiply';
+    for (let i = 0; i < 270; i++) {
+      const y = (i * 102.1976) % width, x = (i * 87.123) % width;
+      const length = Math.min(width - x - 3, 9 + (i * 17 % 150) * width / 620);
+      if (length < 3) continue;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.bezierCurveTo(x + length * .38, y + Math.sin(i) * 3, x + length * .72, y + Math.cos(i) * 2, x + length, y + .6);
+      c.strokeStyle = i % 3 ? '#6f462315' : '#6f46232b';
+      c.lineWidth = i % 5 === 0 ? .76 : .37;
+      c.stroke();
+    }
+    c.restore();
+    const light = c.createLinearGradient(0, 0, width, width);
+    light.addColorStop(0, '#fff9df45'); light.addColorStop(.5, '#fff9df00'); light.addColorStop(1, '#6f3a0d19');
+    rounded(c, 2, 1.5, width - 4, width - 6, width * .018, light);
+  }
+  function position(b, p, i, progress, out) {
+    let point;
+    if (progress < 0) point = b.homes[p];
+    else if (progress === b.goal) point = b.goals[p];
+    else if (progress > b.entry) point = b.lane[p][progress - b.entry - 1];
+    else point = b.track[(b.starts[p] + progress) % b.track.length];
+    out.x = inset + (point[0] + .5) * unit;
+    out.y = inset + (point[1] + .5) * unit;
+    if (progress < 0) {
+      const count = screen === 'menu' ? draft.count : state.config.count;
+      out.x += (i % 2 ? .76 : -.76) * unit;
+      out.y += (count === 2 ? .18 : i < 2 ? -.5 : .92) * unit;
+    }
+    return out;
+  }
+  function pawn(p, x, y, size, lift, lit, ghost) {
+    const [base, top, shade, , , mark] = palette[p];
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    if (!ghost) {
+      ctx.fillStyle = '#3d291f38';
+      ctx.beginPath();
+      ctx.ellipse(.04, .28, .44 - lift * .11, .17, 0, 0, Math.PI * 2); ctx.fill();
+    } else ctx.globalAlpha = .57;
+    ctx.translate(0, -lift);
+    if (lit) {
+      const beat = REDUCED.matches ? 0 : Math.sin(elapsed * 7) * .055;
+      ctx.strokeStyle = lit === 2 ? '#174b36' : '#fff9db';
+      ctx.lineWidth = .09;
+      ctx.beginPath(); ctx.arc(0, -.02, .53 + beat, 0, Math.PI * 2); ctx.stroke();
+    }
+    const paint = ctx.createLinearGradient(-.37, -.26, .37, .24);
+    paint.addColorStop(0, top); paint.addColorStop(.43, base); paint.addColorStop(1, shade);
+    ctx.beginPath();
+    ctx.moveTo(-.34, .26); ctx.bezierCurveTo(-.44, .14, -.25, .08, -.21, -.13);
+    ctx.bezierCurveTo(-.42, -.46, -.19, -.60, 0, -.60);
+    ctx.bezierCurveTo(.19, -.60, .42, -.46, .21, -.13);
+    ctx.bezierCurveTo(.25, .08, .44, .14, .34, .26);
+    ctx.quadraticCurveTo(0, .42, -.34, .26);
+    ctx.closePath(); ctx.fillStyle = paint; ctx.fill(); ctx.strokeStyle = shade; ctx.lineWidth = .045; ctx.stroke();
+    ctx.fillStyle = '#fffde143'; circle(ctx, -.10, -.45, .09);
+    symbol(ctx, p, .015, -.33, .18, mark);
+    ctx.restore();
+  }
+  function findLocations(b) {
+    activeLocations.length = 0;
+    for (const p of colors) {
+      const count = screen === 'menu' ? (draft.seats[p] === 'empty' ? 0 : draft.count) : state.pieces[p].length;
+      for (let i = 0; i < count; i++) {
+        const progress = screen === 'menu' ? -1 : state.pieces[p][i];
+        const loc = locations[p][i];
+        position(b, p, i, progress, loc);
+        loc.p = p; loc.i = i; loc.progress = progress;
+        if (progress === b.goal) {
+          loc.x += (i % 2 ? .17 : -.17) * unit;
+          loc.y += (i < 2 ? -.15 : .15) * unit;
+        }
+        activeLocations.push(loc);
+      }
+    }
+    for (let n = 0; n < activeLocations.length; n++) {
+      const loc = activeLocations[n];
+      const square = loc.progress < 0 ? -1 : G.tile(state, loc.p, loc.progress);
+      if (loc.progress < 0 || loc.progress >= b.goal) continue;
+      let prior = 0, later = 0;
+      for (let j = 0; j < activeLocations.length; j++) {
+        if (j === n) continue;
+        const other = activeLocations[j];
+        const overlap = square >= 0 ? G.tile(state, other.p, other.progress) === square
+          : loc.p === other.p && loc.progress === other.progress;
+        if (overlap) { if (j < n) prior++; else later++; }
+      }
+      if (prior || later) {
+        loc.x += (prior - later) * unit * Math.min(.19, .43 / (prior + later));
+        loc.y += (prior - later) * unit * Math.min(.14, .32 / (prior + later));
+      }
+    }
+  }
+  function renderBoard() {
+    if (!width) return;
+    const rule = screen === 'menu' ? draft.rule : state.config.rule, b = G.boards[rule];
+    if (backdropDirty || drawRule !== rule) { drawBoard(rule); drawRule = rule; backdropDirty = false; }
+    ctx.setTransform(px, 0, 0, px, 0, 0);
+    ctx.clearRect(0, 0, width, width);
+    ctx.drawImage(layer, 0, 0, width, width);
+    if (screen === 'game') {
+      const p = visual?.p ?? state.turn;
+      const [x, y] = b.homes[p], r = (b.size - 3) * unit / 4;
+      const glow = ctx.createRadialGradient(inset + (x + .5) * unit, inset + (y + .5) * unit, r * .20,
+        inset + (x + .5) * unit, inset + (y + .5) * unit, r * 1.35);
+      glow.addColorStop(0, '#ffe39691'); glow.addColorStop(1, '#fff5ba00');
+      ctx.fillStyle = glow; circle(ctx, inset + (x + .5) * unit, inset + (y + .5) * unit, r * 1.28);
+    }
+    findLocations(b);
+    if (preview) {
+      position(b, state.turn, preview.action.piece, preview.action.to, point);
+      pawn(state.turn, point.x, point.y, unit, 0, 2, true);
+      const markers = (preview.action.capture >= 0 ? '🍴' : '') + (preview.danger ? '⚠' : '');
+      if (markers) {
+        ctx.font = 'bold ' + Math.max(13, unit * .57) + 'px system-ui';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        rounded(ctx, point.x - unit * .63, point.y - unit * 1.07, unit * 1.26, unit * .57, 4, '#fff8dc', '#6b542f');
+        ctx.fillStyle = '#664214'; ctx.fillText(markers, point.x, point.y - unit * .78);
+      }
+    }
+    const canGlow = screen === 'game' && !isCPU() && !visual && stage !== 'shake' && stage !== 'handover';
+    for (const loc of activeLocations) {
+      if (visual && visual.event.p === loc.p && visual.event.piece === loc.i) continue;
+      const caught = visual?.event.returned;
+      if (caught && caught.p === loc.p && caught.i === loc.i) continue;
+      const lit = canGlow && state.turn === loc.p && choices.some(m => m.piece === loc.i) ? (selection === loc.i ? 2 : 1) : 0;
+      const size = unit * (loc.progress === b.goal ? .57 : loc.progress < 0 ? 1.11 : .9);
+      pawn(loc.p, loc.x, loc.y, size, 0, lit, false);
+    }
+    if (visual) renderMovement(b);
+    if (puffTime > 0) {
+      ctx.save();
+      const age = .34 - puffTime;
+      ctx.globalAlpha = puffTime / .34 * .72;
+      ctx.fillStyle = '#f8e5b8';
+      for (const dust of particles) circle(ctx, dust.x + dust.dx * age, dust.y + dust.dy * age, dust.size * (1 + 2 * age));
+      ctx.restore();
+    }
+  }
+  const aPoint = { x: 0, y: 0 }, zPoint = { x: 0, y: 0 };
+  function renderMovement(b) {
+    const e = visual.event;
+    if (e.type === 'move') {
+      const h = Math.min(visual.steps - .0001, visual.time / G.speeds.hop);
+      const n = Math.floor(h), part = h - n;
+      position(b, e.p, e.piece, e.from + n, aPoint);
+      position(b, e.p, e.piece, e.from + n + 1, zPoint);
+      pawn(e.p, aPoint.x + (zPoint.x - aPoint.x) * part, aPoint.y + (zPoint.y - aPoint.y) * part,
+        unit, Math.sin(part * Math.PI) * .33, 0, false);
+    }
+    if (e.returned) {
+      const { p, i, from } = e.returned;
+      const part = Math.max(0, Math.min(1, (visual.time - visual.flightAt) / G.speeds.captureFlight));
+      position(b, p, i, from, aPoint);
+      position(b, p, i, -1, zPoint);
+      pawn(p, aPoint.x + (zPoint.x - aPoint.x) * part, aPoint.y + (zPoint.y - aPoint.y) * part,
+        unit, Math.sin(part * Math.PI) * 1.55, 0, false);
+    }
+  }
+  const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+  let tumble = 0, pip = 1, pipAt = 0;
+  function renderDie() {
+    if (screen !== 'game') return;
+    const c = dieCtx, w = dieCanvas.width / px, h = dieCanvas.height / px;
+    c.setTransform(px, 0, 0, px, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const size = Math.min(w, h) * .57, half = size / 2;
+    let x = w / 2, y = h / 2, rotate = 0;
+    if (tumble && !REDUCED.matches) {
+      const u = Math.min(1, (1 - tumble / G.speeds.shake) / .8);
+      x += (1 - u) ** 2 * size * .7;
+      y -= Math.abs(Math.sin(u * Math.PI * 2.5)) * (1 - u) * size * .9;
+      rotate = -((1 - u) ** 2) * 5;
+    }
+    const value = tumble ? pip : shownDie;
+    c.save(); c.translate(x, y); c.rotate(rotate);
+    c.globalAlpha = value ? 1 : .60;
+    c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = size * .12; c.shadowOffsetY = size * .06;
+    const wood = c.createLinearGradient(-half, -half, half, half);
+    wood.addColorStop(0, '#FBEBC8'); wood.addColorStop(1, '#E2C08A');
+    rounded(c, -half, -half, size, size, size * .2, wood);
+    c.shadowBlur = c.shadowOffsetY = 0;
+    c.strokeStyle = 'rgba(160,110,60,0.22)'; c.lineWidth = Math.max(1, size * .02);
+    for (let i = -1; i <= 1; i++) {
+      c.beginPath(); c.moveTo(-half * .8, i * size * .28 - size * .05);
+      c.quadraticCurveTo(0, i * size * .28 + size * .06, half * .8, i * size * .28 - size * .03); c.stroke();
+    }
+    c.lineWidth = Math.max(1, size * .035);
+    rounded(c, -half, -half, size, size, size * .2, null, '#A97C48');
+    if (value) {
+      c.fillStyle = '#3A2414';
+      const r = size * (value === 1 ? .155 : .095);
+      for (const [x, y] of PIPS[value]) circle(c, x * size * .26, y * size * .26, r);
+    }
+    c.restore();
+  }
+  function resize() {
+    px = Math.min(devicePixelRatio || 1, 2);
+    width = canvas.getBoundingClientRect().width;
+    layer.width = canvas.width = Math.round(width * px);
+    layer.height = canvas.height = Math.round(width * px);
+    const die = dieCanvas.getBoundingClientRect();
+    dieCanvas.width = Math.round(die.width * px);
+    dieCanvas.height = Math.round(die.height * px);
+    backdropDirty = frameDirty = true;
+  }
+  function render() {
+    renderBoard();
+    renderDie();
+    frameDirty = false;
+  }
+
+  let audio = null, master = null, noise = null;
+  function setVolume() { if (master) master.gain.value = options.sound ? .25 : 0; }
+  function unlock() {
+    try {
+      if (!audio) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audio = new AC();
+        master = audio.createGain();
+        master.connect(audio.destination);
+        setVolume();
+        noise = audio.createBuffer(1, Math.floor(audio.sampleRate * .2), audio.sampleRate);
+        const wave = noise.getChannelData(0);
+        for (let i = 0; i < wave.length; i++) wave[i] = Math.random() * 2 - 1;
+      }
+      if (audio.state === 'suspended') audio.resume().catch(() => {});
+    } catch { /* Audio may be unavailable. */ }
+  }
+  function tone(frequency, duration, gain, offset = 0, end = frequency, type = 'sine') {
+    if (!audio || !options.sound || audio.state !== 'running' || document.hidden) return;
+    const t = audio.currentTime + offset, wave = audio.createOscillator(), volume = audio.createGain();
+    wave.type = type;
+    wave.frequency.setValueAtTime(frequency, t);
+    wave.frequency.exponentialRampToValueAtTime(end, t + duration);
+    volume.gain.setValueAtTime(.0001, t);
+    volume.gain.exponentialRampToValueAtTime(gain, t + Math.min(.015, duration * .3));
+    volume.gain.exponentialRampToValueAtTime(.0001, t + duration);
+    wave.connect(volume); volume.connect(master); wave.start(t); wave.stop(t + duration + .03);
+    wave.onended = () => { wave.disconnect(); volume.disconnect(); };
+  }
+  function woodenDie(index) {
+    if (!audio || !options.sound || audio.state !== 'running' || document.hidden) return;
+    const t = audio.currentTime, source = audio.createBufferSource(), f = audio.createBiquadFilter(), volume = audio.createGain();
+    source.buffer = noise;
+    f.type = 'bandpass'; f.frequency.value = 900 + index * 90; f.Q.value = 1.4;
+    volume.gain.setValueAtTime(.0001, t);
+    volume.gain.exponentialRampToValueAtTime(.05, t + .004);
+    volume.gain.exponentialRampToValueAtTime(.0001, t + .06);
+    source.connect(f); f.connect(volume); volume.connect(master); source.start(t); source.stop(t + .08);
+    source.onended = () => { source.disconnect(); f.disconnect(); volume.disconnect(); };
+    tone(330 + index * 18, .07, .07, 0, 250, 'triangle');
+  }
+  function endAudio() {
+    [523, 659, 784, 1047].forEach((note, i) => tone(note, .29, .067, i * .13));
+  }
+
+  function resetChoice() { selection = -1; preview = null; }
+  function setStage(name, time) { stage = name; stageTime = time; }
+  function awaitAction() {
+    choices = G.legal(state);
+    if (state.phase === 'over') {
+      setStage('', 0);
+      openScreen('finish');
+      finishUI();
+      endAudio();
+      $('rematch').focus({ preventScroll: true });
+      return;
+    }
+    if (isCPU()) {
+      setStage(state.phase === 'roll' ? 'cpu-roll' : 'cpu-move',
+        state.phase === 'roll' ? G.speeds.rollWait : G.speeds.cpuChoice);
+    } else if (choices.length === 1 && options.automatic) setStage('auto', G.speeds.automatic);
+    else setStage('', 0);
+    refresh();
+  }
+  function enterGame(game, fixture = false) {
+    state = game;
+    testGame = fixture;
+    shownDie = state.die;
+    resetChoice();
+    boost = 1;
+    visual = null;
+    tumble = puffTime = 0;
+    openScreen('game');
+    resize();
+    awaitAction();
+    persist();
+    window.scrollTo(0, 0);
+  }
+  function start(config, seed, fixture = false) {
+    const game = G.create(config, seed);
+    game.id = globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random();
+    enterGame(game, fixture);
+    return state;
+  }
+  function switchMenu() {
+    closeModal();
+    visual = null;
+    tumble = puffTime = 0;
+    resetChoice();
+    openScreen('menu');
+    menuUI();
+    $('rule').focus({ preventScroll: true });
+  }
+  function requestRoll(value) {
+    if (screen !== 'game' || state.phase !== 'roll' || visual || stage === 'shake' || stage === 'handover') return false;
+    if (value !== undefined && (!Number.isInteger(value) || value < 1 || value > 6)) return false;
+    const duration = REDUCED.matches ? .3 : G.speeds.shake;
+    tumble = duration;
+    pipAt = 0;
+    visualDie = value;
+    setStage('shake', duration);
+    woodenDie(0);
+    refresh();
+    return true;
+  }
+  let visualDie;
+  function settleDie() {
+    tumble = 0;
+    const event = G.roll(state, visualDie);
+    shownDie = event.die;
+    woodenDie(1);
+    changed(event);
+  }
+  function commit(i) {
+    if (screen !== 'game' || state.phase !== 'move' || visual || stage === 'shake' || stage === 'handover') return false;
+    const event = G.move(state, i);
+    if (event) changed(event);
+    return event !== false;
+  }
+  function changed(event) {
+    resetChoice();
+    persist();
+    const motion = !REDUCED.matches;
+    const steps = event.type === 'move' ? event.to - event.from : 0;
+    const flightAt = steps * G.speeds.hop;
+    const time = motion ? flightAt + (event.returned ? G.speeds.captureFlight : 0) : 0;
+    if (time) visual = { event, p: event.p, time: 0, steps, until: time, flightAt, puff: false, hop: 0,
+      cpu: state.config.seats[event.p] !== 'human' };
+    else {
+      playResult(event);
+      if (event.p !== state.turn) boost = 1;
+    }
+    setStage('handover', G.speeds.pauseAfter);
+    refresh();
+  }
+  function playResult(event) {
+    if (event.returned) tone(440, .18, .10, 0, 172, 'triangle');
+    if (event.goal) {
+      tone(587, .22, .08, 0, 870);
+      tone(1047, .22, .038, .10);
+    }
+  }
+  function sprinkle() {
+    const { p, i } = visual.event.returned;
+    position(G.boards[state.config.rule], p, i, -1, point);
+    for (const dust of particles) {
+      dust.x = point.x; dust.y = point.y;
+      dust.dx = (Math.random() - .5) * unit * 3;
+      dust.dy = (Math.random() - .68) * unit * 3;
+      dust.size = (Math.random() * .063 + .045) * unit;
+    }
+    puffTime = .34;
+  }
+  function update(dt) {
+    if (screen !== 'game' || $('modal').open || !(dt > 0)) return;
+    const cpuMotion = visual?.cpu ?? isCPU();
+    const speed = cpuMotion ? (options.fast ? 2 : 1) * boost : 1;
+    const step = dt * speed;
+    elapsed += dt;
+    puffTime = Math.max(0, puffTime - dt);
+    if (visual) {
+      visual.time += step;
+      const hop = Math.min(visual.steps, Math.floor(visual.time / G.speeds.hop));
+      if (hop > visual.hop) {
+        visual.hop = hop;
+        tone(470 + (hop % 4) * 54, .047, .032, 0, 350, 'triangle');
+      }
+      if (!visual.puff && visual.event.returned && visual.time >= visual.flightAt) {
+        visual.puff = true;
+        playResult(visual.event);
+      }
+      if (visual.time >= visual.until) {
+        if (visual.event.returned) sprinkle();
+        else playResult(visual.event);
+        if (visual.p !== state.turn) boost = 1;
+        visual = null;
+      }
+      frameDirty = true;
+      return;
+    }
+    if (stage) {
+      stageTime -= step;
+      if (stage === 'shake') {
+        tumble = Math.max(0, stageTime);
+        pipAt -= step;
+        if (pipAt <= 0) { pip = 1 + Math.floor(Math.random() * 6); pipAt = .07; }
+      }
+      if (stageTime <= 0) {
+        switch (stage) {
+          case 'cpu-roll': requestRoll(); break;
+          case 'cpu-move': commit(G.cpuDecide(state.config.seats[state.turn], state, choices)); break;
+          case 'shake': settleDie(); break;
+          case 'auto': commit(choices[0].piece); break;
+          case 'handover': awaitAction(); break;
+        }
+      }
+      frameDirty = true;
+    } else if (puffTime || (choices.length && !isCPU() && !REDUCED.matches)) frameDirty = true;
+  }
+  function selectPawn(i, confirm = false) {
+    if (screen !== 'game' || isCPU() || visual || stage === 'shake' || stage === 'handover') return;
+    const action = choices.find(choice => choice.piece === i);
+    if (!action) return;
+    if (i === selection && confirm) { commit(i); return; }
+    selection = i;
+    preview = { action, danger: G.danger(state, action) > 0 };
+    if (stage === 'auto') setStage('', 0);
+    refresh();
+  }
+  function hitTest(x, y) {
+    if (!state || screen !== 'game') return null;
+    let nearest = null, minimum = 22 ** 2;
+    for (const loc of activeLocations) {
+      if (loc.p !== state.turn || !choices.some(m => m.piece === loc.i)) continue;
+      const distance = (loc.x - x) ** 2 + (loc.y - unit * .22 - y) ** 2;
+      if (distance <= minimum) { minimum = distance; nearest = loc.i; }
+    }
+    return nearest;
+  }
+  function mainAction() {
+    if (screen !== 'game' || $('modal').open) return;
+    if (isCPU() || visual?.cpu) { boost = 3; return; }
+    if (state.phase === 'roll') requestRoll();
+    else if (selection >= 0) commit(selection);
+  }
+  function nextPawn(direction) {
+    if (!choices.length || isCPU()) return;
+    const index = choices.findIndex(m => m.piece === selection);
+    const next = index < 0 ? (direction > 0 ? 0 : choices.length - 1)
+      : (index + direction + choices.length) % choices.length;
+    selectPawn(choices[next].piece);
+  }
+  function togglePause() {
+    if ($('modal').open) closeModal();
+    else if (screen === 'game') openModal('paused');
+  }
+  function toggleSound() { options.sound = !options.sound; setVolume(); writeGame(); }
+
+  document.querySelectorAll('[data-lang]').forEach(button => {
+    button.addEventListener('click', () => {
+      const previousDefault = lang === 'es' ? 'parchis' : 'ludo';
+      lang = button.dataset.lang;
+      store('ludo-lang', lang);
+      if (screen === 'menu' && !saved && draft.rule === previousDefault) draft.rule = lang === 'es' ? 'parchis' : 'ludo';
+      backdropDirty = frameDirty = true;
+      i18n();
+    });
+  });
+  $('rule').addEventListener('change', () => { draft.rule = $('rule').value; setupChanged(); });
+  $('count').addEventListener('change', () => { draft.count = +$('count').value; setupChanged(); });
+  $('play').addEventListener('click', () => { if (saved) openModal('confirm'); else start(draft); });
+  $('continue').addEventListener('click', () => { if (saved) enterGame(saved); });
+  $('pause').addEventListener('click', togglePause);
+  $('rematch').addEventListener('click', () => start(state.config, undefined, testGame));
+  $('change').addEventListener('click', switchMenu);
+  $('modal-close').addEventListener('click', closeModal);
+  $('modal-menu').addEventListener('click', switchMenu);
+  $('modal-help').addEventListener('click', () => { pauseHelp = true; openModal('help'); });
+  $('modal').addEventListener('cancel', e => { e.preventDefault(); closeModal(); });
+  for (const mode of ['help', 'options', 'stats']) $(mode).addEventListener('click', () => openModal(mode));
+  $('action').addEventListener('click', mainAction);
+  $('die-btn').addEventListener('click', mainAction);
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || screen !== 'game' || $('modal').open) return;
+    if (isCPU() || visual?.cpu || state.phase === 'roll') { mainAction(); return; }
+    const rect = canvas.getBoundingClientRect();
+    const i = hitTest(event.clientX - rect.left, event.clientY - rect.top);
+    if (i !== null) selectPawn(i, true);
+  });
+  document.addEventListener('pointerdown', e => {
+    unlock();
+    if (screen !== 'game' || $('modal').open || e.target.closest('button, a, dialog, canvas')) return;
+    if (isCPU() || state.phase === 'roll') mainAction();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.metaKey || event.altKey || event.ctrlKey || event.repeat) return;
+    unlock();
+    if (event.code === 'KeyM') { toggleSound(); return; }
+    if (event.code === 'KeyP' || event.code === 'Escape') {
+      if (screen === 'game' || $('modal').open) {
+        event.preventDefault();
+        togglePause();
+      }
+      return;
+    }
+    if (screen !== 'game' || $('modal').open) return;
+    if (event.code === 'Space') {
+      event.preventDefault();
+      if (isCPU() || state.phase === 'roll') mainAction();
+    } else if (event.key === 'Enter') {
+      if (event.target === $('pause') || event.target.closest('[data-lang]')) return;
+      if (event.target.closest('[data-piece]') && selection < 0) return;
+      event.preventDefault();
+      mainAction();
+    } else if (/^[1-4]$/.test(event.key)) selectPawn(+event.key - 1);
+    else if (['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(event.key)) {
+      event.preventDefault();
+      nextPawn(event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1);
+    }
+  });
+  function automaticPause() { if (screen === 'game' && !$('modal').open && !testGame) openModal('paused'); }
+  window.addEventListener('blur', automaticPause);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) automaticPause(); });
+  window.addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(canvas);
+
+  const padLast = new Uint8Array(16);
+  function pollPad() {
+    const pads = navigator.getGamepads?.();
+    if (!pads) return;
+    let pad = null;
+    for (const candidate of pads) if (candidate?.connected) { pad = candidate; break; }
+    if (!pad) { padLast.fill(0); return; }
+    const edge = i => {
+      const down = !!pad.buttons[i]?.pressed, fresh = down && !padLast[i];
+      padLast[i] = +down;
+      return fresh;
+    };
+    const accept = edge(0), back = edge(1), pause = edge(9);
+    const up = edge(12), down = edge(13), left = edge(14), right = edge(15);
+    if (pause || back) { togglePause(); return; }
+    if (screen === 'game' && !$('modal').open) {
+      if (up || left) nextPawn(-1);
+      if (down || right) nextPawn(1);
+      if (accept) mainAction();
+      return;
+    }
+    if (!(up || down || left || right || accept)) return;
+    const scope = $('modal').open ? $('modal') : document;
+    const controls = [...scope.querySelectorAll('button:not(:disabled), select, input')].filter(node => node.getClientRects().length);
+    const current = controls.indexOf(document.activeElement);
+    if (accept && current >= 0) {
+      const active = controls[current];
+      if (active.tagName === 'SELECT') {
+        active.selectedIndex = (active.selectedIndex + 1) % active.options.length;
+        active.dispatchEvent(new Event('change'));
+      } else active.click();
+    } else if (controls.length) controls[(current + (up || left ? -1 : 1) + controls.length) % controls.length].focus();
+  }
+  let previous = performance.now(), accumulator = 0;
+  function loop(now) {
+    accumulator += Math.min(.12, (now - previous) / 1000);
+    previous = now;
+    pollPad();
+    while (accumulator >= 1 / 60) {
+      update(1 / 60);
+      accumulator -= 1 / 60;
+    }
+    if (frameDirty) render();
+    requestAnimationFrame(loop);
+  }
+  window.LU = {
+    get state() { return state; },
+    get screen() { return screen; },
+    get selected() { return selection; },
+    get ready() { return screen === 'game' && !$('modal').open && !visual && stage !== 'shake' && stage !== 'handover'; },
+    update, render, reset: (config = draft, seed) => start(config, seed, true),
+    roll: requestRoll, move: commit, legal: () => state ? G.legal(state) : [], cpuDecide: G.cpuDecide, rules: G.rules,
+    get geometry() {
+      return { tile: unit, size: width, pawns: activeLocations.map(({ p, i, x, y }) => ({ p, i, x, y })) };
+    },
+    hitTest
+  };
+  if (location.port === '8830' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+    const icon = document.querySelector('link[rel="icon"]');
+    icon.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="6" fill="#e8c086"/><circle cx="10" cy="10" r="3" fill="#583f28"/><circle cx="16" cy="16" r="3" fill="#583f28"/><circle cx="22" cy="22" r="3" fill="#583f28"/></svg>');
+  }
+  i18n();
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script data-bog-embed="1">
+(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);})();
+</script>
+</body>
+</html>

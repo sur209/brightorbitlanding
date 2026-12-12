@@ -1,1119 +1,169 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bog-wrapper="1">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B1A14">
+<title>Mine Hunt — Play Free Online | Bright Orbit Games</title>
 <meta name="description" content="Mine Hunt: uncover the night garden without touching a hedgehog mine. Every board can be solved with pure logic, no guessing. A minesweeper game by Bright Orbit Games.">
 <link rel="canonical" href="https://brightorbitgames.com/mine-hunt/">
-<link rel="icon" href="/favicon.svg?v=2">
-<title>Mine Hunt | Bright Orbit Games</title>
-<style>
-  :root { color-scheme: dark; }
-  html, body { margin: 0; height: 100%; background: #0B1A14; overflow: hidden; }
-  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #EEF7EE; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
-  #sa { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
-        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  [hidden] { display: none !important; }
-  #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px 16px; box-sizing: border-box; overflow: auto; z-index: 5;
-        background: linear-gradient(180deg, rgba(6, 16, 11, .45), rgba(6, 16, 11, .85)); }
-  #ov.dim { background: rgba(6, 16, 11, .86); }
-  #ov.end { background: rgba(6, 16, 11, .38); }
-  .panel { width: min(27rem, 100%); margin: auto; box-sizing: border-box; background: rgba(15, 36, 26, .96);
-           border: 2px solid #2E5C42; border-radius: 16px; padding: 1.3rem 1.4rem;
-           box-shadow: 0 0 0 1px rgba(255, 216, 107, .10), 0 24px 70px rgba(0, 0, 0, .6); text-align: center; touch-action: auto; }
-  .logo { font: 900 clamp(2.3rem, 12vw, 3.6rem)/1 "Trebuchet MS", "Arial Black", system-ui, sans-serif; letter-spacing: .02em; margin: .1rem 0 .6rem;
-          color: #F4FFE9; text-shadow: 0 0 16px rgba(255, 216, 107, .55), 0 3px 0 #3D8F47, 0 6px 0 #1C4A28; }
-  .tag { color: #BFD8C4; margin: 0 0 1rem; line-height: 1.45; }
-  h2 { margin: 0 0 .9rem; font: 900 1.5rem/1.1 "Trebuchet MS", "Arial Black", system-ui, sans-serif; color: #FFD86B; }
-  .btns { display: grid; gap: .55rem; }
-  .row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
-  button { font: inherit; font-weight: 800; font-size: .95rem; cursor: pointer; padding: .75rem 1.15rem; border-radius: 10px;
-           border: 2px solid #3A6E50; background: #1B3D2B; color: #EEF7EE; box-shadow: 0 3px 0 #06120C; }
-  button:hover { background: #24503A; }
-  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #06120C; }
-  button.pri { background: #FFD86B; border-color: #FFF0B8; color: #241A00; }
-  button.pri:hover { background: #FFE38E; }
-  button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
-  button.size { display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: left; gap: .1rem .8rem; padding: .7rem 1rem; }
-  button.size b { font-size: 1.1rem; }
-  button.size span { grid-column: 1; font-weight: 600; font-size: .82rem; color: #A8C8B0; }
-  button.size.pri span { color: #5A4510; }
-  button.size.pri em { color: #241A00; }
-  button.size em {grid-column: 2; grid-row: 1 / span 2; font-style: normal; color: #FFD86B; font-size: 1rem; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: 1rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .4rem .7rem; font-size: .8rem; }
-  .langs button[aria-pressed="true"] { background: #7BE0A0; color: #062012; border-color: #C4F5D5; }
-  .foot { color: #6F9479; font-size: .78rem; margin: .8rem 0 0; }
-  .help { text-align: left; line-height: 1.5; color: #D7E9DA; font-size: .95rem; }
-  .help h3 { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: #7BE0A0; margin: .9rem 0 .2rem; }
-  .help h3:first-child { margin-top: 0; }
-  .help p { margin: 0; }
-  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; margin: .3rem 0 .5rem; }
-  .stat { background: rgba(255, 255, 255, .05); border-radius: 10px; padding: .6rem .3rem; }
-  .stat b { display: block; font-size: 1.5rem; color: #F4FFE9; }
-  .stat span { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #9CBFA5; }
-  .rec { color: #FFD86B; font-weight: 800; min-height: 1.2em; margin: .5rem 0; }
-  .note { color: #BFD8C4; margin: 0 0 .4rem; }
-  .corner { position: fixed; top: max(6px, env(safe-area-inset-top)); z-index: 6; display: grid; place-items: center; box-sizing: border-box;
-            width: 44px; height: 44px; border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d12; color: #fff;
-            font: 700 18px/1 system-ui, sans-serif; touch-action: manipulation; padding: 0; box-shadow: none; }
-  .corner:hover { background: #252a33; }
-  #pause-btn { right: max(6px, env(safe-area-inset-right)); }
-  #hud { position: fixed; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 4; display: flex; gap: .5rem; pointer-events: none; }
-  .pill { display: flex; align-items: center; gap: .4rem; height: 44px; box-sizing: border-box; padding: 0 .85rem; border-radius: 22px;
-          background: rgba(10, 24, 17, .88); border: 1px solid #2E5C42; font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
-  .pill svg { width: 22px; height: 22px; flex: none; }
-  #bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4;
-         display: flex; gap: .6rem; width: min(30rem, calc(100% - 20px)); }
-  #bar button { height: 58px; padding: 0 .8rem; display: flex; align-items: center; justify-content: center; gap: .45rem; touch-action: manipulation; }
-  #bar svg { width: 26px; height: 26px; flex: none; }
-  #hint-btn { flex: 0 0 34%; }
-  #mode-btn { flex: 1; padding: 4px; gap: 4px; background: #0F2219; }
-  #mode-btn > span { flex: 1; height: 100%; display: flex; align-items: center; justify-content: center; gap: .4rem; border-radius: 7px; color: #9CBFA5; }
-  #mode-btn[data-mode="dig"] .mo-dig, #mode-btn[data-mode="flag"] .mo-flag { background: #FFD86B; color: #241A00; }
-  #busy { position: fixed; top: calc(max(6px, env(safe-area-inset-top)) + 54px); left: 50%; transform: translateX(-50%); z-index: 4;
-          padding: .45rem .9rem; border-radius: 18px; background: rgba(10, 24, 17, .9); border: 1px solid #2E5C42; font-weight: 700; font-size: .9rem; }
-</style>
-<style>
-  .arcade-back {
-    position: fixed;
-    top: max(6px, env(safe-area-inset-top));
-    left: max(6px, env(safe-area-inset-left));
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #ffffff45;
-    border-radius: 8px;
-    background: #0a0d12;
-    color: #fff;
-    font: 700 24px/1 system-ui, sans-serif;
-    text-decoration: none;
-    touch-action: manipulation;
-  }
-  .arcade-back:hover { background: #252a33; }
-  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-</style>
-
+<link rel="alternate" hreflang="en" href="https://brightorbitgames.com/mine-hunt/">
+<link rel="alternate" hreflang="es" href="https://brightorbitgames.com/es/buscaminas/">
+<link rel="alternate" hreflang="pt" href="https://brightorbitgames.com/pt/campo-minado/">
+<link rel="alternate" hreflang="x-default" href="https://brightorbitgames.com/mine-hunt/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bright Orbit Games">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Mine Hunt — Play Free Online | Bright Orbit Games">
+<meta property="og:description" content="Mine Hunt: uncover the night garden without touching a hedgehog mine. Every board can be solved with pure logic, no guessing. A minesweeper game by Bright Orbit Games.">
+<meta property="og:url" content="https://brightorbitgames.com/mine-hunt/">
+<meta property="og:image" content="https://brightorbitgames.com/og/mine-hunt.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mine Hunt — Play Free Online | Bright Orbit Games">
+<meta name="twitter:description" content="Mine Hunt: uncover the night garden without touching a hedgehog mine. Every board can be solved with pure logic, no guessing. A minesweeper game by Bright Orbit Games.">
+<meta name="twitter:image" content="https://brightorbitgames.com/og/mine-hunt.png">
+<link rel="stylesheet" href="/assets/game-shell.css">
 <link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/assets/game-shell.js"></script>
 <script defer src="/privacy-choices.js"></script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"VideoGame","name":"Mine Hunt","alternateName":["Buscaminas","Campo Minado"],"description":"Mine Hunt: uncover the night garden without touching a hedgehog mine. Every board can be solved with pure logic, no guessing. A minesweeper game by Bright Orbit Games.","url":"https://brightorbitgames.com/mine-hunt/","image":"https://brightorbitgames.com/og/mine-hunt.png","inLanguage":["en","es","pt"],"genre":["Puzzle Games","Board Games"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"publisher":{"@type":"Organization","name":"Bright Orbit Games","url":"https://brightorbitgames.com"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://brightorbitgames.com/"},{"@type":"ListItem","position":2,"name":"Puzzle Games","item":"https://brightorbitgames.com/puzzle-games/"},{"@type":"ListItem","position":3,"name":"Mine Hunt","item":"https://brightorbitgames.com/mine-hunt/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I play Mine Hunt for free on mobile and desktop?","acceptedAnswer":{"@type":"Answer","text":"Yes. Mine Hunt runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required."}},{"@type":"Question","name":"Does Mine Hunt save my progress?","acceptedAnswer":{"@type":"Answer","text":"Yes, Mine Hunt automatically saves your best scores, unlocked stages, and language preference locally in your browser."}}]}]</script>
 </head>
 <body>
-<a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
-<button class="corner" id="pause-btn" type="button" hidden aria-label="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button>
-<div id="sa"></div>
-<canvas id="c" tabindex="0"></canvas>
-<div id="hud" hidden>
-  <div class="pill" id="hud-mines"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#B89BE0"><circle cx="12" cy="12.5" r="6.5"/><path d="M12 2.5l1.6 4h-3.2zM12 22.5l-1.6-4h3.2zM2 12.5l4-1.6v3.2zM22 12.5l-4 1.6v-3.2zM4.9 5.4l4 1.8-2.2 2.2zM19.1 19.6l-4-1.8 2.2-2.2zM19.1 5.4l-1.8 4-2.2-2.2zM4.9 19.6l1.8-4 2.2 2.2z"/></g><circle cx="9.8" cy="10.3" r="1.6" fill="#fff" opacity=".6"/></svg><b id="mines-val">0</b></div>
-  <div class="pill" id="hud-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5" fill="none" stroke="#7BE0A0" stroke-width="2.4"/><path d="M12 8.5V13l3 2" fill="none" stroke="#7BE0A0" stroke-width="2.4" stroke-linecap="round"/><path d="M9.5 2.5h5" stroke="#7BE0A0" stroke-width="2.4" stroke-linecap="round"/></svg><b id="time-val">0:00</b></div>
-</div>
-<div id="busy" hidden data-t="busy"></div>
-<div id="bar" hidden>
-  <button type="button" id="hint-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5 1 1.2 1 2V17h5.6v-.7c0-.8.4-1.5 1-2A6.5 6.5 0 0 0 12 2.5z" fill="#FFD86B"/><path d="M9.4 19h5.2M10.2 21.3h3.6" stroke="#FFD86B" stroke-width="2" stroke-linecap="round"/></svg><span data-t="hint"></span></button>
-  <button type="button" id="mode-btn" data-mode="dig" aria-pressed="false">
-    <span class="mo-dig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.2l4.3 4.3-1.6 1.6-1.3-1.3-4.6 4.6 1.1 1.1-6.3 6.3c-1.3 1.3-3.6 1.3-4.9 0s-1.3-3.6 0-4.9l6.3-6.3 1.1 1.1 4.6-4.6-1.3-1.3z" fill="currentColor"/></svg><i data-t="dig" style="font-style:normal"></i></span>
-    <span class="mo-flag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.8v18.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M8 3.5l12 4.6L8 12.8z" fill="currentColor"/></svg><i data-t="flagw" style="font-style:normal"></i></span>
-  </button>
-</div>
-<div id="ov">
-  <section class="panel" id="s-title">
-    <div class="logo" data-t="title"></div>
-    <p class="tag" data-t="tagline"></p>
-    <div class="btns">
-      <button class="size pri" data-size="easy"><b data-t="easy"></b><span data-t="easy_d"></span><em id="best-easy"></em></button>
-      <button class="size" data-size="medium"><b data-t="medium"></b><span data-t="medium_d"></span><em id="best-medium"></em></button>
-      <button class="size" data-size="hard"><b data-t="hard"></b><span data-t="hard_d"></span><em id="best-hard"></em></button>
+<header class="game-topbar">
+  <div class="topbar-left">
+    <a class="back-btn" href="/" aria-label="Arcade"><span aria-hidden="true">←</span><span class="back-label"> Arcade</span></a>
+    <a class="topbar-cat" href="/puzzle-games/">Puzzles</a>
+    <span class="topbar-title">Mine Hunt</span>
+  </div>
+  <div class="topbar-right">
+    <nav class="lang-switch" aria-label="Language"><span class="lang-pill is-active" aria-current="true">EN</span><a class="lang-pill" href="/es/buscaminas/" hreflang="es" data-set-lang="es">ES</a><a class="lang-pill" href="/pt/campo-minado/" hreflang="pt" data-set-lang="pt">PT</a></nav>
+    <button class="fs-btn" id="fs-btn" type="button" aria-pressed="false" aria-label="Fullscreen">
+      <span aria-hidden="true">⛶</span><span class="fs-label">Fullscreen</span>
+    </button>
+  </div>
+</header>
+
+<section class="stage-wrap" aria-label="Mine Hunt">
+  <div class="stage-frame-box" id="stage-box">
+    <button class="exit-fs-float" id="exit-fs-btn" type="button">✕ Exit Fullscreen</button>
+    <iframe class="game-iframe" id="game-frame" src="/mine-hunt/play.html?lang=en" title="Mine Hunt" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+  </div>
+  <div class="stage-bar">
+    <span class="stage-bar-name">Mine Hunt · Free</span>
+    <div class="stage-bar-actions">
+      <button class="bar-btn" id="share-btn" type="button" data-copied="Link copied!">↗ Share</button>
+      <a class="bar-link" href="#how-to-play">How to Play &amp; More Games ↓</a>
     </div>
-    <div class="row">
-      <button type="button" data-go="s-help" data-t="help"></button>
-      <button type="button" id="snd-btn"></button>
+  </div>
+</section>
+
+<main class="info-wrap" id="how-to-play">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-hidden="true">›</span>
+    <a href="/puzzle-games/">Puzzle Games</a>
+    <span aria-hidden="true">›</span>
+    <span>Mine Hunt</span>
+  </nav>
+
+  <div class="game-header">
+    <div>
+      <h1>Mine Hunt</h1>
+      <div class="meta-pills">
+        <a class="meta-pill is-cat" href="/puzzle-games/">Puzzle Games</a><a class="meta-pill is-cat" href="/board-games/">Board Games</a>
+        <span class="meta-pill">Players: 1</span>
+        <span class="meta-pill">Free · Instant Browser Play</span>
+        
+        
+      </div>
     </div>
-    <div class="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
+  </div>
+
+  <p class="lead">No-guess Minesweeper in a cozy night garden: every single board can be solved by pure logic.</p>
+
+  <div class="info-grid">
+    <section class="info-card">
+      <h2>How to Play</h2>
+      <ul><li>Tap any tile to open a safe starting patch—your first move is always safe.</li><li>Each number tells you how many hidden mines touch that square across all 8 neighbors.</li><li>Flag confirmed mines and uncover every safe tile using pure deduction—never 50/50 guessing.</li></ul>
+    </section>
+    <section class="info-card">
+      <h2>Controls</h2>
+      <p>Click/tap to reveal tiles, right-click or toggle Flag mode on mobile to mark mines.</p>
+    </section>
+  </div>
+
+  <section class="faq-section">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h3>Can I play Mine Hunt for free on mobile and desktop?</h3><p>Yes. Mine Hunt runs directly in your browser on phones, tablets, and desktop computers with no downloads, installs, or sign-up required.</p></div><div class="faq-item"><h3>Does Mine Hunt save my progress?</h3><p>Yes, Mine Hunt automatically saves your best scores, unlocked stages, and language preference locally in your browser.</p></div>
     </div>
-    <p class="foot">Bright Orbit Games</p>
   </section>
 
-  <section class="panel" id="s-help" hidden>
-    <h2 data-t="help"></h2>
-    <div class="help" id="help-body"></div>
-    <div class="row"><button class="pri" data-go="s-title" data-t="back"></button></div>
+  <section class="related-section" aria-labelledby="related-heading">
+    <h2 id="related-heading">More Games Like This</h2>
+    <div class="hall"><a class="cab" href="/sudoku/" data-search="sudoku sudoku calm, classic 9×9 sudoku in four difficulty levels with unique solutions, notes, undo and logical hints. puzzle math board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/sudoku.svg" alt="Sudoku" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Sudoku</h2></div>
+  </div>
+  <div class="panel"><p>Calm, classic 9×9 Sudoku in four difficulty levels with unique solutions, notes, undo and logical hints.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/mahjong-garden/" data-search="mahjong garden mahjong garden relaxing mahjong solitaire in a sunset garden with 12 layouts and every deal guaranteed winnable. puzzle board">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/mahjong-garden.svg" alt="Mahjong Garden" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Mahjong Garden</h2></div>
+  </div>
+  <div class="panel"><p>Relaxing Mahjong Solitaire in a sunset garden with 12 layouts and every deal guaranteed winnable.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/block-drop/" data-search="block drop block drop fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle. puzzle arcade">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/block-drop.svg" alt="Block Drop" width="320" height="320" loading="lazy" decoding="async">
+    
+    <div class="marquee"><h2>Block Drop</h2></div>
+  </div>
+  <div class="panel"><p>Fit falling neon blocks, clear full rows and climb the levels in a smooth, relaxed puzzle.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/word-burrow/" style="--lamp:#7fe3f2;--shell:#5b4232;--ink:#231811" data-search="word burrow word burrow guess the hidden 5-letter word in six tries—daily puzzle plus unlimited practice in en, es &amp; pt. puzzle daily">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/word-burrow.svg" alt="Word Burrow" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-daily">Daily Puzzle</span></div>
+    <div class="marquee"><h2>Word Burrow</h2></div>
+  </div>
+  <div class="panel"><p>Guess the hidden 5-letter word in six tries—daily puzzle plus unlimited practice in EN, ES &amp; PT.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/tangram/" style="--lamp:#efd394;--shell:#6d4c31;--ink:#33261c" data-search="tangram tangram arrange seven wooden tangram pieces to fill 150 silhouettes plus a fresh daily tangram puzzle. puzzle daily">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/tangram.svg" alt="Tangram" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-daily">Daily Puzzle</span></div>
+    <div class="marquee"><h2>Tangram</h2></div>
+  </div>
+  <div class="panel"><p>Arrange seven wooden Tangram pieces to fill 150 silhouettes plus a fresh Daily Tangram puzzle.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a>
+<a class="cab" href="/sum-sleuth/" style="--lamp:#f3b54a;--shell:#3d2f4f;--ink:#1b1f33" data-search="sum sleuth sum sleuth crack the hidden daily math equation in six tries using valid sums and brass tile clues. math puzzle daily">
+  <div class="glass">
+    <img class="card-art" src="/thumbs/sum-sleuth.svg" alt="Sum Sleuth" width="320" height="320" loading="lazy" decoding="async">
+    <div class="card-badges"><span class="badge-tag is-daily">Daily Puzzle</span></div>
+    <div class="marquee"><h2>Sum Sleuth</h2></div>
+  </div>
+  <div class="panel"><p>Crack the hidden daily math equation in six tries using valid sums and brass tile clues.</p><span class="play"><span aria-hidden="true">▶</span> Play</span></div>
+</a></div>
   </section>
+</main>
 
-  <section class="panel" id="s-pause" hidden>
-    <h2 data-t="pause"></h2>
-    <div class="btns">
-      <button class="pri" id="pause-resume" data-t="resume"></button>
-      <button id="pause-quit" data-t="quit"></button>
+<footer class="site-footer">
+  <div class="footer-cats"><a href="/puzzle-games/">Puzzle Games</a><a href="/card-games/">Card Games</a><a href="/board-games/">Board Games</a><a href="/math-games/">Math Games</a><a href="/arcade-games/">Arcade Games</a><a href="/sports-games/">Sports &amp; Racing</a><a href="/2-player-games/">2 Player Games</a><a href="/daily-games/">Daily Games</a></div>
+  <div class="footer-legal">
+    <span>© 2026 Bright Orbit Games</span>
+    <div class="footer-links">
+      <a href="/website-privacy.html">Privacy policy</a>
+      <button type="button" data-analytics-preferences hidden>Privacy choices</button>
     </div>
-  </section>
-
-  <section class="panel" id="s-win" hidden>
-    <h2 data-t="win_t"></h2>
-    <div class="stats">
-      <div class="stat"><b id="win-time">0:00</b><span data-t="time"></span></div>
-      <div class="stat"><b id="win-best">—</b><span data-t="best_l"></span></div>
-    </div>
-    <p class="rec" id="win-rec"></p>
-    <div class="row"><button class="pri" id="win-again" data-t="again"></button><button id="win-menu" data-t="menu"></button></div>
-  </section>
-
-  <section class="panel" id="s-lose" hidden>
-    <h2 data-t="lose_t"></h2>
-    <p class="note" id="lose-note"></p>
-    <div class="btns">
-      <button class="pri" id="lose-undo" data-t="undo"></button>
-      <button id="lose-again" data-t="again"></button>
-      <button id="lose-menu" data-t="menu"></button>
-    </div>
-  </section>
-</div>
-<script>
-'use strict';
-/* =====================================================================
-   Mine Hunt · Buscaminas · Campo Minado — Bright Orbit Games
-   Buscaminas sin adivinar en un jardín de noche. Un solo archivo, sin dependencias.
-   ===================================================================== */
-
-const $ = id => document.getElementById(id);
-function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
-function vibe(ms) { try { const ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(ms); } catch (e) { /* nada */ } }
-const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-let TOUCH = false;
-try { TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch (e) { /* nada */ }
-
-/* ============================================================ núcleo
-   El bloque CORE no toca el DOM: lo usan también las herramientas de Node (tools/solver.cjs y tools/test.cjs). */
-/*CORE-START*/
-function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const SIZES = { easy: { w: 9, h: 9, m: 10 }, medium: { w: 16, h: 16, m: 40 }, hard: { w: 30, h: 16, m: 99 } };
-const GEN_BUDGET = 1500; // ms: tope de la generación; después se usa la lista de semillas comprobadas
-const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-
-/* Vecinos (3 × 3) y ventana de pares (5 × 5) de cada casilla, cacheados por tamaño. */
-const NBC = {};
-function nbrs(w, h) {
-  const key = w + 'x' + h; if (NBC[key]) return NBC[key];
-  const n = w * h, off = new Int32Array(n + 1), off2 = new Int32Array(n + 1), l1 = [], l2 = [];
-  for (let i = 0; i < n; i++) {
-    const x = i % w, y = (i / w) | 0; off[i] = l1.length; off2[i] = l2.length;
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      if (!dx && !dy) continue;
-      const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-      const j = yy * w + xx; l2.push(j); if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1) l1.push(j);
-    }
-  }
-  off[n] = l1.length; off2[n] = l2.length;
-  return (NBC[key] = { n, off, lst: Int32Array.from(l1), off2, lst2: Int32Array.from(l2), stamp: new Int32Array(n), sc: 0, inA: new Int32Array(n), ac: 0 });
-}
-
-/* Minas al azar, nunca en la casilla del primer toque ni en sus vecinas. */
-function placeMines(w, h, m, fx, fy, aSeed) {
-  const n = w * h, rnd = mulberry32(aSeed >>> 0), cand = [];
-  for (let i = 0; i < n; i++) { const x = i % w, y = (i / w) | 0; if (Math.abs(x - fx) <= 1 && Math.abs(y - fy) <= 1) continue; cand.push(i); }
-  const mine = new Uint8Array(n);
-  for (let k = 0; k < m; k++) { const j = k + Math.floor(rnd() * (cand.length - k)); const t = cand[k]; cand[k] = cand[j]; cand[j] = t; mine[cand[k]] = 1; }
-  return mine;
-}
-function countNums(w, h, mine) {
-  const N = nbrs(w, h), num = new Int8Array(N.n);
-  for (let i = 0; i < N.n; i++) {
-    if (mine[i]) { num[i] = 9; continue; }
-    let c = 0; for (let p = N.off[i]; p < N.off[i + 1]; p++) c += mine[N.lst[p]]; num[i] = c;
-  }
-  return num;
-}
-
-/* Solucionador lógico. K: -1 tapada, 0..8 número visible. M: minas ya deducidas (se va completando).
-   Reglas, en este orden: casilla individual → pares de números (subconjuntos y solapes) → recuento global.
-   Devuelve en `out` casillas seguras todavía tapadas (vacío = trabado). `log`, si se da, recibe cada
-   deducción en orden: +(i+1) segura, -(i+1) mina. */
-function deduce(w, h, total, K, M, out, log) {
-  const N = nbrs(w, h), n = N.n, off = N.off, L = N.lst, off2 = N.off2, L2 = N.lst2, stamp = N.stamp, inA = N.inA;
-  const sc = ++N.sc;
-  out.length = 0;
-  const free = j => K[j] === -1 && !M[j] && stamp[j] !== sc;
-  const safe = j => { if (stamp[j] !== sc) { stamp[j] = sc; out.push(j); if (log) log.push(j + 1); } };
-  const mine = j => { M[j] = 1; if (log) log.push(-(j + 1)); };
-  for (;;) {
-    let nm = 0;
-    for (let i = 0; i < n; i++) {
-      const k = K[i]; if (k <= 0) continue;
-      let u = 0, f = 0;
-      for (let p = off[i]; p < off[i + 1]; p++) { const j = L[p]; if (K[j] === -1) { if (M[j]) f++; else if (stamp[j] !== sc) u++; } }
-      if (!u) continue;
-      const r = k - f;
-      if (r === 0) { for (let p = off[i]; p < off[i + 1]; p++) { const j = L[p]; if (free(j)) safe(j); } }
-      else if (r === u) { for (let p = off[i]; p < off[i + 1]; p++) { const j = L[p]; if (free(j)) { mine(j); nm++; } } }
-    }
-    if (out.length) return out;
-    if (nm) continue;
-    // pares: A y B cercanos con casillas libres en común. Si rB − rA = |soloB|, soloB son minas y soloA seguras.
-    let found = false;
-    pairs: for (let a = 0; a < n; a++) {
-      const ka = K[a]; if (ka <= 0) continue;
-      let ua = 0, fa = 0; const ac = ++N.ac;
-      for (let p = off[a]; p < off[a + 1]; p++) { const j = L[p]; if (K[j] === -1) { if (M[j]) fa++; else if (stamp[j] !== sc) { inA[j] = ac; ua++; } } }
-      if (!ua) continue;
-      const ra = ka - fa;
-      for (let q = off2[a]; q < off2[a + 1]; q++) {
-        const b = L2[q], kb = K[b]; if (kb <= 0) continue;
-        let ub = 0, fb = 0, both = 0;
-        for (let p = off[b]; p < off[b + 1]; p++) { const j = L[p]; if (K[j] === -1) { if (M[j]) fb++; else if (stamp[j] !== sc) { ub++; if (inA[j] === ac) both++; } } }
-        if (!both) continue;
-        const rb = kb - fb, onlyB = ub - both, onlyA = ua - both;
-        if ((onlyA || onlyB) && rb - ra === onlyB) {
-          for (let p = off[b]; p < off[b + 1]; p++) { const j = L[p]; if (free(j) && inA[j] !== ac) mine(j); }
-          for (let p = off[a]; p < off[a + 1]; p++) { const j = L[p]; if (free(j) && inA[j] === ac) { let inB = false; for (let r = off[b]; r < off[b + 1]; r++) if (L[r] === j) { inB = true; break; } if (!inB) safe(j); } }
-          found = true; break pairs;
-        }
-      }
-    }
-    if (out.length) return out;
-    if (found) continue;
-    // recuento global de minas
-    let unk = 0, mk = 0;
-    for (let i = 0; i < n; i++) if (K[i] === -1) { if (M[i]) mk++; else if (stamp[i] !== sc) unk++; }
-    if (unk && mk === total) { for (let i = 0; i < n; i++) if (free(i)) safe(i); }
-    else if (unk && total - mk === unk) { for (let i = 0; i < n; i++) if (free(i)) mine(i); }
-    return out;
-  }
-}
-/* Abre como lo haría el jugador (los ceros se expanden). Solo lee el número de la casilla abierta. */
-function viewOpen(N, K, num, i, stack) {
-  let c = 0; stack.length = 0; stack.push(i);
-  while (stack.length) {
-    const j = stack.pop(); if (K[j] !== -1) continue;
-    K[j] = num[j]; c++;
-    if (num[j] === 0) for (let p = N.off[j]; p < N.off[j + 1]; p++) if (K[N.lst[p]] === -1) stack.push(N.lst[p]);
-  }
-  return c;
-}
-/* ¿Se resuelve solo con lógica desde `start`? El solucionador nunca mira las minas: solo los números que abre. */
-function solveFrom(w, h, m, mine, num, start, log) {
-  const N = nbrs(w, h), n = N.n, K = new Int8Array(n).fill(-1), M = new Uint8Array(n), out = [], st = [];
-  if (mine[start]) return false;
-  let left = n - m - viewOpen(N, K, num, start, st);
-  while (left > 0) {
-    deduce(w, h, m, K, M, out, log);
-    if (!out.length) return false;
-    for (let k = 0; k < out.length; k++) { const s = out[k]; if (K[s] !== -1) continue; if (mine[s]) return false; left -= viewOpen(N, K, num, s, st); }
-  }
-  return true;
-}
-/* Generador sin adivinar: tablero al azar → solucionador → si se traba, otro. Se puede ejecutar por tramos
-   (step(ms)) para no congelar la pantalla. Pasado el tope, usa un tablero de la lista de semillas. */
-function makeGen(w, h, m, fx, fy, seed, budget) {
-  const rnd = mulberry32(seed >>> 0), t0 = nowMs(), start = fy * w + fx, lim = budget == null ? GEN_BUDGET : budget;
-  let attempts = 0;
-  return {
-    get attempts() { return attempts; },
-    step(slice) {
-      const s = nowMs();
-      for (;;) {
-        const aSeed = (rnd() * 4294967296) >>> 0; attempts++;
-        const mine = placeMines(w, h, m, fx, fy, aSeed), num = countNums(w, h, mine);
-        if (solveFrom(w, h, m, mine, num, start)) return { mine, num, aSeed, attempts, ms: nowMs() - t0, src: 'gen' };
-        const t = nowMs();
-        if (t - t0 > lim) { const r = fromSeeds(w, h, m, fx, fy, rnd); r.attempts = attempts; r.ms = nowMs() - t0; return r; }
-        if (t - s > slice) return null;
-      }
-    },
-  };
-}
-function generate(w, h, m, fx, fy, seed, budget) { return makeGen(w, h, m, fx, fy, seed, budget).step(Infinity); }
-
-/* Tablero de la lista pre-generada: cada entrada [aSeed, inicio] es un tablero comprobado con su primer toque.
-   Se prueba con giros y reflejos hasta que el toque del jugador caiga en la misma zona de ceros que el inicio:
-   así se abre exactamente la misma zona y el tablero sigue siendo sin adivinar. */
-const SEEDS = /*SEEDS-START*/{"easy":[1061095714,64,3011283109,60,3529906056,15,2643503401,32,1982141316,55,1803401237,31,325066188,34,508713570,34,1349518825,31,2233365395,29,1557971467,50,2312679079,12,2991496917,25,550399842,67,3079764074,41,3621282221,49,2823365895,28,2875238986,29,3996457212,30,1630092505,47,40658548,51,2783545825,22,2085351481,32,2980623406,23,1966870231,58,3955109465,28,3810941618,46,3736523343,59,1457964834,57,1515980731,37,1226950963,34,3373444105,37,1800290198,16,526382413,34,3102720149,50,527894052,32,3948413031,48,2103362461,20,329843017,19,4177155945,43,113903721,37,1305871475,11,3881094813,51,230597723,40,2608689192,66,73276198,31,3520266796,68,3849831908,24,387372723,65,612838280,56,2282939097,48,3640295350,64,1303282997,21,2949080217,25,2092277443,49,4137221913,21,3613838422,52,2843472225,68,1969278001,58,2977818754,55,2459062877,22,3561871228,69,1646344484,37,840540798,10,2883519558,56,2134312442,56,2957649905,51,3567635437,33,3141572447,65,2793291963,67,1138539844,21,374333520,34,2863598674,58,2336776259,16,3211428085,41,2271245989,32,4291558011,48,3565186189,55,2099978668,70,2086802236,68,2619959104,31,1045465402,68,2216970456,37,1691741365,58,3799168795,65,1633874106,59,4145267942,52,19225010,61,1370665248,25,1162141474,39,4102989906,58,2704941981,30,1165432806,32,692816895,50,2284923354,30,1590454354,28,1116516822,70,3992640093,57,3303110564,39,2174032315,65,3427403454,39,2758205815,38,3165166493,57,217429485,56,128465410,69,4260637898,30,2108291660,66,3775583927,57,2709841718,42,2267311503,38,302605221,10,1371688051,67,3075705671,10,4197225594,15,3462121131,70,4248356346,34,11179618,66,4102609769,25,10399536,50,127134253,16,3316538132,20,2007682523,61,3541917963,43,2775357303,65,3594304468,55,2569461564,19,417923042,56,3032284790,41,148657699,34,3329631322,60,617617993,25,3856753566,59,2336261054,59,3547804452,11,3847997102,70,3836137126,48,1924189851,66,3283680628,22,3681759672,23,2961493391,28,2083987029,11,2317712325,66,3494974053,14,35794055,20,1929073097,43,2953637398,34,2065584561,58,1885783277,10,1874058860,39,2578162143,56,1779016414,40,3109127402,33,3614050859,39,407195919,15,4157395409,69,1512701508,13,1126401622,15,747474204,22,4052168389,43,3877038815,55,3017066216,15,317427934,20,4221896036,66,1236321154,21,1491874330,52,1623139916,52,3221966277,43,2572652615,31,3278410136,33,2846578544,12,2088312676,57,1330973084,47,3431690933,58,1364456577,16,1969158691,56,1425222233,67,1068259024,37,1865915361,52,3881102187,41,1068840970,14,631223249,40,677693744,31,2073682996,15,265058928,22,2982578631,11,1540910408,32,2894033754,33,3918722867,21,426408214,10,2712112725,39,4129895927,56,2899749390,23,453032284,57,1393394760,10,2249939732,56,2247873831,13,1128997296,57,302765821,55,1330438825,59,1455601326,68],"medium":[3542888826,133,4128289047,173,3795152142,169,2916640590,172,3142454002,82,885634087,120,907173520,170,2085420067,131,2803755689,197,3982525616,187,153871222,21,3752151373,148,2201277635,34,233325118,94,750178947,23,2120341972,140,304157441,222,1028482531,71,3865875162,163,4181679061,106,4143710465,44,298556188,152,3036986521,17,4070745374,169,2782672870,97,1885059911,199,3073664388,221,3277988361,188,4148691517,17,3292434075,164,3907331266,87,139025256,78,802117653,198,3343806757,131,4038558523,225,2446200658,237,2142532067,158,3121137942,193,1379689296,186,3699918714,121,3187423436,194,1578039131,40,521060366,135,4009933441,55,4161136632,209,3127109279,167,1078013269,174,333288260,106,3754145498,230,3790598682,42,1873339126,200,1807216135,119,745050684,85,1464240842,202,199604468,164,1984042569,52,804170962,81,1217278088,211,3469368207,17,3145325824,215,550840535,104,660770537,204,1616588974,117,1004164052,228,3112966381,219,2817492076,149,224038296,156,566723300,118,1472534366,236,100718493,51,4048773070,67,3664564347,120,4160933843,166,367255465,197,459610143,58,3021527859,229,647641808,117,1840611778,107,943701460,212,3453994519,73,3691511898,214,407015807,166,3910918620,90,152557090,237,9923582,135,2104486213,123,457381124,103,256881075,75,347084775,46,1643526751,170,3155455370,78,187143994,100,174774528,161,193644363,26,1056922079,106,2715654153,156,1301011900,73,4179717193,219,889757264,129,4204797162,173,85194228,225,283382346,43,1355847980,121,1772084884,30,2048558095,229,943321584,46,2716353261,117,1921401861,187,4181644186,45,2119324310,99,2199215953,17,3954923129,104,3764554870,34,2152574785,100,2197095577,139,349921253,145,313205753,21,356647859,125,842697579,161,2134926948,135,2837493953,53,2117815095,138,4228933444,118,3962628423,173,512818585,205,2102422129,87,2427995881,222,692667744,20,3221656295,163,2063832054,202,1123556630,197,4158995664,83,1233673815,229,2572362854,45,3895832021,237,2009125126,233,1940854997,238,829739664,167,1186530173,177,277053770,129,1989781098,86,185555160,200,901306200,178,660373264,81,97192766,161,1922418978,209,1102756970,194,2997843848,53,2537569761,180,3905210115,36,3381643577,105,3421663797,106,863433449,237,884909541,156,1137261499,20,3628099933,101,1992404636,30,1891068196,188,2427855249,173,886117993,196,2952747174,39,3862912099,161,1248124031,228,104392558,52,2743113115,212,3580316384,126,1987332910,222,1800610157,115,715793079,132,4075142202,119,4121081850,114,2481218982,188,2866835588,33,2986272950,178,452645172,142,3695711486,148,2694100788,199,4175849330,20,3081515638,107,4259208965,201,3552088212,118,1190333487,118,4241857167,26,4044538424,145,1614358064,105,299846673,213,2590980153,133,2338113637,233,2881275608,237,1045022847,232,3607159397,49,1800021466,148,968890066,206,2109554579,227,3272441192,23,3427446558,25,1253778348,215,971823992,150,1468771921,158,739492608,86],"hard":[1061095714,391,2711955760,353,873303355,84,2643503401,169,4066773581,361,2528744022,194,3642059695,207,3553182949,207,4213542078,193,1674419914,186,2892686300,289,2981013547,69,2991496917,147,365102807,433,153863379,228,1995920126,284,1806684154,182,2608139718,188,3541862135,162,1139379742,278,2685604416,291,4071205059,105,2251928561,198,510529429,107,3100023851,374,3999665725,183,2933193487,271,3543413085,348,1996488324,370,2012348637,211,4047256405,207,3853688060,211,910794838,85,3292786587,208,4223060012,287,527894052,168,3948413031,280,2602035967,128,4228548608,93,4055473182,237,1325935254,243,1817788238,38,137056937,321,1261407340,254,620726642,401,673344108,196,3272615756,410,612938022,113,103746501,396,1253060586,337,1153851903,280,1985992590,394,3393241546,130,1028130605,118,437537257,283,916400174,102,4290778067,328,1215985065,409,1029480084,375,1622078873,331,3406368800,133,2394281930,414,900058705,241,1721873795,64,2547733190,365,536484553,338,1888437183,324,978568635,202,1737873902,398,2793291963,405,2717506320,130,227391124,208,2863598674,344,3496447145,85,3211428085,258,3178986416,198,1067183185,311,4087993010,334,4258554272,445,3968391883,438,2308659938,193,2715654543,409,449245336,213,1288649345,344,853958487,398,3038988659,350,4145267942,325,2764562636,357,1292167336,117,2078334171,249,2095810434,344,1131578717,191,1165432806,200,2763884236,317,3384862903,190,4211161227,182,138667539,417,2008726182,342,4024099861,251,1539532007,396,1559260418,219,1164012157,245,865034504,341,988023897,365,420301940,443,2442057150,162,990613863,401,3345182446,342,121147218,261,531777057,245,902674634,33,2770633767,436,4196000597,61,1891517901,54,3944271643,417,1124725724,208,3831147255,400,1070731569,115,10399536,287,3518479968,87,3316538132,97,174704791,388,1011742647,265,1756174490,428,1953370817,362,1809903280,94,417923042,338,782335341,229,3329500368,208,2613510685,383,3052397746,116,277206397,379,1180482834,378,3547804452,65,3766323754,417,4288891774,310,3225526082,400,4229675540,136,772459897,107,1058209458,182,2625882408,65,1892913345,401,3494974053,79,248584128,127,3155457083,265,83938179,207,2065584561,346,1575871008,31,1874058860,219,3315271704,335,3014872334,226,2321208031,202,3959068756,251,2226532117,51,4157395409,412,145689683,44,1728802413,51,2309157606,136,887110391,235,1416826837,334,3055660718,52,2881706287,95,2273937183,430,2442726925,131,719726941,325,1954366570,325,3221966277,238,1950517323,194,709317080,203,206897935,42,2088312676,342,3053141854,275,101469630,344,1875994351,88,31940620,338,1768245458,436,3206994958,243,3585664005,328,3129028992,259,3385843921,79,2517791849,223,1173663914,194,905790084,52,762288241,106,2123608645,67,2082773057,169,3564058938,202,1357481733,102,3204884894,34,1209822764,252,4129895927,365,280945104,109,2099068937,369,1921853409,33,3571299308,366,550630723,74,278836953,372,1716948895,361,2405597474,377,4141711024,410]}/*SEEDS-END*/;
-function symMap(t, fx, fy, w, h, bw, bh) {
-  // transforma (x, y) del tablero destino (w × h) al tablero fuente (bw × bh); null si las medidas no encajan
-  const tr = t & 4; if (tr ? (w !== bh || h !== bw) : (w !== bw || h !== bh)) return null;
-  return (x, y) => { let a = tr ? y : x, b = tr ? x : y; if (t & 1) a = bw - 1 - a; if (t & 2) b = bh - 1 - b; return b * bw + a; };
-}
-function fromSeeds(w, h, m, fx, fy, rnd) {
-  let key = null;
-  for (const k in SIZES) { const S = SIZES[k]; if (S.m === m && ((S.w === w && S.h === h) || (S.w === h && S.h === w))) key = k; }
-  const list = key && SEEDS[key];
-  if (!list || !list.length) return generate(w, h, m, fx, fy, (rnd() * 4294967296) >>> 0, Infinity);
-  const S = SIZES[key], bw = S.w, bh = S.h, cnt = list.length / 2, k0 = Math.floor(rnd() * cnt), s0 = Math.floor(rnd() * 8);
-  const NB = nbrs(bw, bh);
-  for (let c = 0; c < cnt; c++) {
-    const k = (k0 + c) % cnt, aSeed = list[2 * k], st = list[2 * k + 1], sx = st % bw, sy = (st / bw) | 0;
-    const src = placeMines(bw, bh, m, sx, sy, aSeed), num = countNums(bw, bh, src);
-    const zone = new Uint8Array(bw * bh), stack = [st];
-    while (stack.length) { const j = stack.pop(); if (zone[j] || num[j] !== 0) continue; zone[j] = 1; for (let p = NB.off[j]; p < NB.off[j + 1]; p++) stack.push(NB.lst[p]); }
-    for (let d = 0; d < 8; d++) {
-      const t = (s0 + d) & 7, f = symMap(t, fx, fy, w, h, bw, bh); if (!f || !zone[f(fx, fy)]) continue;
-      const mine = new Uint8Array(w * h);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) mine[y * w + x] = src[f(x, y)];
-      return { mine, num: countNums(w, h, mine), aSeed, src: 'seed', seedIdx: k, sym: t };
-    }
-  }
-  return generate(w, h, m, fx, fy, (rnd() * 4294967296) >>> 0, Infinity);
-}
-
-/* ---------------- partida (estado puro) ----------------
-   st: 0 tapada, 1 destapada, 2 bandera. over: '' | 'win' | 'lose'. */
-function createGame(size, portrait) {
-  const S = SIZES[size]; let w = S.w, h = S.h;
-  if (portrait && w > h) { const t = w; w = h; h = t; }
-  return { size, w, h, m: S.m, n: w * h, mine: null, num: null, st: new Uint8Array(w * h), opened: 0, flags: 0, over: '', boom: -1, src: '' };
-}
-function setBoard(g, res) { g.mine = res.mine; g.num = res.num; g.src = res.src; }
-function revealIdx(g, i, out) {
-  if (g.over || g.st[i] !== 0) return;
-  if (g.mine[i]) { g.st[i] = 1; g.over = 'lose'; g.boom = i; return; }
-  const N = nbrs(g.w, g.h), stack = [i];
-  while (stack.length) {
-    const j = stack.pop(); if (g.st[j] === 1) continue;
-    if (g.st[j] === 2) { if (j === i) continue; g.st[j] = 0; g.flags--; } // un cero abre también banderas puestas por error
-    g.st[j] = 1; g.opened++; out.push(j);
-    if (g.num[j] === 0) for (let p = N.off[j]; p < N.off[j + 1]; p++) { const k = N.lst[p]; if (g.st[k] !== 1 && !g.mine[k]) stack.push(k); }
-  }
-  if (g.opened === g.n - g.m) g.over = 'win';
-}
-function reveal(g, x, y) { const out = []; revealIdx(g, y * g.w + x, out); return out; }
-/* Acorde: un número con tantas banderas alrededor como su valor destapa las vecinas restantes. */
-function chordIdx(g, i, out) {
-  if (g.over || g.st[i] !== 1 || !(g.num[i] > 0) || g.mine[i]) return false;
-  const N = nbrs(g.w, g.h); let f = 0, hidden = 0;
-  for (let p = N.off[i]; p < N.off[i + 1]; p++) { const s = g.st[N.lst[p]]; if (s === 2) f++; else if (s === 0) hidden++; }
-  if (f !== g.num[i] || !hidden) return false;
-  let boom = -1;
-  for (let p = N.off[i]; p < N.off[i + 1]; p++) {
-    const j = N.lst[p]; if (g.st[j] !== 0) continue;
-    if (g.mine[j]) { if (boom < 0) boom = j; continue; }
-    revealIdx(g, j, out);
-  }
-  if (boom >= 0) { g.st[boom] = 1; g.over = 'lose'; g.boom = boom; }
-  return true;
-}
-function chord(g, x, y) { const out = []; return chordIdx(g, y * g.w + x, out) ? out : null; }
-function toggleFlag(g, i) {
-  if (g.over || g.st[i] === 1) return false;
-  if (g.st[i] === 2) { g.st[i] = 0; g.flags--; } else { g.st[i] = 2; g.flags++; }
-  return true;
-}
-function snap(g) { return { st: g.st.slice(), opened: g.opened, flags: g.flags }; }
-function restore(g, s) { g.st.set(s.st); g.opened = s.opened; g.flags = s.flags; g.over = ''; g.boom = -1; }
-function knownView(g) { const K = new Int8Array(g.n).fill(-1); for (let i = 0; i < g.n; i++) if (g.st[i] === 1 && !g.mine[i]) K[i] = g.num[i]; return K; }
-/* Pista: casilla segura deducible de lo visible (sin mirar las banderas del jugador); si no hay, una segura cualquiera. */
-function hintCell(g, near) {
-  if (!g.mine) return ((g.h >> 1) * g.w) + (g.w >> 1);
-  const out = []; deduce(g.w, g.h, g.m, knownView(g), new Uint8Array(g.n), out);
-  let cand = out.filter(i => g.st[i] === 0);
-  if (!cand.length) cand = out.filter(i => g.st[i] !== 1);
-  if (!cand.length) {
-    const N = nbrs(g.w, g.h);
-    for (let i = 0; i < g.n; i++) if (!g.mine[i] && g.st[i] === 0) { for (let p = N.off[i]; p < N.off[i + 1]; p++) if (g.st[N.lst[p]] === 1) { cand.push(i); break; } }
-    if (!cand.length) for (let i = 0; i < g.n; i++) if (!g.mine[i] && g.st[i] !== 1) cand.push(i);
-  }
-  if (!cand.length) return -1;
-  if (near == null || near < 0) return cand[0];
-  const nx = near % g.w, ny = (near / g.w) | 0;
-  let best = cand[0], bd = 1e9;
-  for (const i of cand) { const d = Math.hypot(i % g.w - nx, ((i / g.w) | 0) - ny); if (d < bd) { bd = d; best = i; } }
-  return best;
-}
-/* Juega solo con deducciones lógicas hasta ganar (lo usan el gancho y las pruebas). act(i) destapa la casilla i. */
-function autoSolve(g, act) {
-  const M = new Uint8Array(g.n), out = [];
-  for (let guard = 0; !g.over && guard < 20000; guard++) {
-    deduce(g.w, g.h, g.m, knownView(g), M, out);
-    if (!out.length) return false;
-    for (const s of out.slice()) { if (g.over) break; if (g.st[s] === 2) toggleFlag(g, s); if (g.st[s] === 0) act(s); }
-  }
-  return g.over === 'win';
-}
-/*CORE-END*/
-
-/* ============================================================ textos */
-const LANGS = ['es', 'en', 'pt'];
-const STR = {
-  es: {
-    title: 'Buscaminas', tagline: 'Destapa el jardín de noche sin tocar ninguna mina. Todos los tableros se resuelven con lógica.',
-    easy: 'Fácil', medium: 'Medio', hard: 'Difícil',
-    easy_d: '9 × 9 · 10 minas', medium_d: '16 × 16 · 40 minas', hard_d: '30 × 16 · 99 minas',
-    help: 'Ayuda', back: 'Volver', sound_on: 'Sonido: sí', sound_off: 'Sonido: no',
-    back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Seguir', quit: 'Salir al menú',
-    win_t: '¡Jardín despejado!', lose_t: '¡Una mina-erizo!', lose_p: 'Destapaste una mina.',
-    undo: 'Deshacer el último toque', again: 'Otra', menu: 'Menú',
-    time: 'Tiempo', best_l: 'Récord', new_record: '¡Nuevo récord!',
-    no_rec: 'Con pista o deshacer, el tiempo no cuenta para el récord.', test_game: 'Partida de prueba: no guarda récord.',
-    hint: 'Pista', dig: 'Pala', flagw: 'Bandera', mode_l: 'Cambiar entre pala y bandera',
-    mines_l: 'Minas restantes', time_l: 'Tiempo', busy: 'Preparando el jardín…',
-    h_goal: 'Objetivo', help_goal: 'Destapa todas las casillas sin mina. Cada número dice cuántas minas hay alrededor. El primer toque siempre abre una zona y nunca hace falta adivinar.',
-    h_touch: 'Táctil', help_touch: 'Toca para destapar y mantén para poner bandera. El interruptor Pala / Bandera cambia qué hace un toque. En Medio y Difícil, pellizca para acercar y arrastra.',
-    h_mouse: 'Ratón', help_mouse: 'Clic izquierdo destapa, clic derecho pone bandera. Un clic en un número con todas sus banderas destapa el resto.',
-    h_kb: 'Teclado', help_kb: 'Flechas mover · Espacio o Enter destapar · F bandera · H pista · P pausa · M sonido',
-    h_pad: 'Mando', help_pad: 'Cruceta mover · A destapar · X bandera · Y pista · Start pausa',
-  },
-  en: {
-    title: 'Mine Hunt', tagline: 'Uncover the night garden without touching a mine. Every board can be solved with logic.',
-    easy: 'Easy', medium: 'Medium', hard: 'Hard',
-    easy_d: '9 × 9 · 10 mines', medium_d: '16 × 16 · 40 mines', hard_d: '30 × 16 · 99 mines',
-    help: 'Help', back: 'Back', sound_on: 'Sound: on', sound_off: 'Sound: off',
-    back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause',
-    pause: 'Paused', resume: 'Resume', quit: 'Quit to menu',
-    win_t: 'Garden cleared!', lose_t: 'A hedgehog mine!', lose_p: 'You uncovered a mine.',
-    undo: 'Undo last move', again: 'New game', menu: 'Menu',
-    time: 'Time', best_l: 'Best', new_record: 'New record!',
-    no_rec: 'With a hint or undo, the time does not count as a record.', test_game: 'Test game: no record saved.',
-    hint: 'Hint', dig: 'Shovel', flagw: 'Flag', mode_l: 'Switch between shovel and flag',
-    mines_l: 'Mines left', time_l: 'Time', busy: 'Preparing the garden…',
-    h_goal: 'Goal', help_goal: 'Uncover every tile without a mine. Each number tells how many mines are around it. The first tap always opens an area and you never need to guess.',
-    h_touch: 'Touch', help_touch: 'Tap to uncover and hold to place a flag. The Shovel / Flag switch changes what a tap does. On Medium and Hard, pinch to zoom and drag to move.',
-    h_mouse: 'Mouse', help_mouse: 'Left click uncovers, right click flags. Clicking a number with all its flags placed uncovers the rest.',
-    h_kb: 'Keyboard', help_kb: 'Arrows move · Space or Enter uncover · F flag · H hint · P pause · M sound',
-    h_pad: 'Gamepad', help_pad: 'D-pad move · A uncover · X flag · Y hint · Start pause',
-  },
-  pt: {
-    title: 'Campo Minado', tagline: 'Descubra o jardim noturno sem tocar em nenhuma mina. Todo tabuleiro se resolve com lógica.',
-    easy: 'Fácil', medium: 'Médio', hard: 'Difícil',
-    easy_d: '9 × 9 · 10 minas', medium_d: '16 × 16 · 40 minas', hard_d: '30 × 16 · 99 minas',
-    help: 'Ajuda', back: 'Voltar', sound_on: 'Som: sim', sound_off: 'Som: não',
-    back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Continuar', quit: 'Sair para o menu',
-    win_t: 'Jardim limpo!', lose_t: 'Uma mina-ouriço!', lose_p: 'Você descobriu uma mina.',
-    undo: 'Desfazer o último toque', again: 'Outra', menu: 'Menu',
-    time: 'Tempo', best_l: 'Recorde', new_record: 'Novo recorde!',
-    no_rec: 'Com dica ou desfazer, o tempo não conta para o recorde.', test_game: 'Partida de teste: não salva recorde.',
-    hint: 'Dica', dig: 'Pá', flagw: 'Bandeira', mode_l: 'Alternar entre pá e bandeira',
-    mines_l: 'Minas restantes', time_l: 'Tempo', busy: 'Preparando o jardim…',
-    h_goal: 'Objetivo', help_goal: 'Descubra todas as casas sem mina. Cada número diz quantas minas há em volta. O primeiro toque sempre abre uma área e nunca é preciso adivinhar.',
-    h_touch: 'Toque', help_touch: 'Toque para descobrir e segure para pôr bandeira. O botão Pá / Bandeira muda o que um toque faz. No Médio e no Difícil, faça pinça para aproximar e arraste.',
-    h_mouse: 'Mouse', help_mouse: 'Clique esquerdo descobre, clique direito põe bandeira. Clicar num número com todas as suas bandeiras descobre o resto.',
-    h_kb: 'Teclado', help_kb: 'Setas movem · Espaço ou Enter descobrir · F bandeira · H dica · P pausa · M som',
-    h_pad: 'Controle', help_pad: 'Direcional move · A descobrir · X bandeira · Y dica · Start pausa',
-  },
-};
-/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
-   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
-   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
-   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
-const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
-const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
-const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
-function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('minehunt-lang'); if (LANGS.includes(saved)) return saved;
-  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-  if (TZ_ES.test(tz)) return 'es';
-  if (TZ_PT.test(tz)) return 'pt';
-  if (TZ_EN.test(tz)) return 'en';
-  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
-  return 'en';
-}
-let LANG = detectLang();
-function tr(k, ...a) {
-  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
-  a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
-  return s;
-}
-function fmtClock(sec) { const s = Math.floor(sec); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-function fmtTime(sec) {
-  const t = Math.floor(sec * 10) / 10, m = Math.floor(t / 60), s = t - m * 60;
-  const sd = (s < 10 ? '0' : '') + s.toFixed(1);
-  return m + ':' + (LANG === 'en' ? sd : sd.replace('.', ','));
-}
-
-/* ============================================================ sonido (suave: senoidales y triangulares, volumen ~0,25) */
-const VOL = 0.25;
-function midi(n) { return 440 * Math.pow(2, (n - 69) / 12); }
-const sfx = {
-  ctx: null, out: null, muted: store('minehunt-mute') === '1',
-  unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try { this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : VOL; this.out.connect(this.ctx.destination); } catch (e) { this.ctx = null; }
-  },
-  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('minehunt-mute', m ? '1' : '0'); updateSoundBtn(); },
-  tone(f, d, type, v, at, f2) {
-    const c = this.ctx; if (!c || this.muted) return;
-    try {
-      const t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain();
-      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + Math.min(0.02, d * 0.3));
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.03);
-    } catch (e) { /* sin audio */ }
-  },
-  play(n, a) {
-    if (!this.ctx || this.muted) return;
-    switch (n) {
-      case 'dig': this.tone(520, 0.06, 'sine', 0.09, 0, 380); break;
-      case 'zone': { const k = Math.min(6, 2 + Math.floor((a || 0) / 15)); [72, 74, 76, 79, 81, 84].slice(0, k).forEach((m, i) => this.tone(midi(m), 0.16, 'triangle', 0.05, i * 0.05)); break; }
-      case 'flag': this.tone(660, 0.08, 'triangle', 0.08, 0, 880); break;
-      case 'unflag': this.tone(700, 0.08, 'triangle', 0.06, 0, 500); break;
-      case 'blocked': this.tone(220, 0.08, 'sine', 0.07); break;
-      case 'mine': this.tone(140, 0.42, 'sine', 0.22, 0, 52); this.tone(90, 0.3, 'triangle', 0.06, 0.02, 60); break;
-      case 'win': [67, 72, 76, 79, 84].forEach((m, i) => this.tone(midi(m), 0.3, 'triangle', 0.07, i * 0.1)); this.tone(midi(88), 0.7, 'sine', 0.05, 0.5); break;
-      case 'hint': this.tone(midi(84), 0.25, 'sine', 0.06); this.tone(midi(91), 0.3, 'sine', 0.045, 0.08); break;
-      case 'undo': this.tone(midi(67), 0.15, 'sine', 0.07, 0, midi(72)); break;
-      case 'click': this.tone(760, 0.04, 'sine', 0.04); break;
-    }
-  },
-};
-
-/* ============================================================ estado de la interfaz */
-const G = {
-  screen: 'title', paused: false, g: null, size: 'easy', seed: 0, time: 0, clock: 0,
-  hinted: false, undoUsed: false, test: false, lastSnap: null, pending: null, endT: 0,
-  mode: 'dig', revAt: null, hint: null, cur: { x: 0, y: 0, show: false }, press: -1, lastCell: -1,
-  view: { z: 1, ox: 0, oy: 0, cs0: 20, zmax: 1 }, flies: [],
-};
-for (let i = 0; i < 9; i++) G.flies.push({ x: Math.random(), y: Math.random(), p: Math.random() * 6.28, s: 0.6 + Math.random() * 0.8 });
-const isPortrait = () => innerHeight > innerWidth;
-const inGame = () => G.screen === 'play' && !G.paused && $('ov').hidden;
-const canZoom = () => G.g && G.g.size !== 'easy';
-
-function bestKey(size) { return 'minehunt-best-' + size; }
-function getBest(size) { const v = parseFloat(store(bestKey(size))); return isFinite(v) && v > 0 ? v : 0; }
-
-function startGame(size, seed, opts) {
-  opts = opts || {};
-  G.size = size; G.seed = seed == null ? (Math.random() * 4294967296) >>> 0 : seed >>> 0;
-  G.g = createGame(size, opts.portrait == null ? isPortrait() : opts.portrait);
-  G.time = 0; G.hinted = false; G.undoUsed = false; G.test = !!opts.test; G.lastSnap = null; G.pending = null; G.endT = 0;
-  G.revAt = new Float32Array(G.g.n); G.hint = null; G.press = -1; G.lastCell = -1;
-  G.cur = { x: G.g.w >> 1, y: G.g.h >> 1, show: G.cur.show };
-  G.screen = 'play'; G.paused = false;
-  fitView(false); show(null); updateHud(true);
-}
-
-/* ---------------- acciones del jugador */
-function doReveal(i, sync) {
-  const g = G.g; if (!g || g.over || G.pending) return;
-  G.lastCell = i;
-  if (g.st[i] === 2) { sfx.play('blocked'); return; }      // la bandera bloquea el destape
-  if (g.st[i] === 1) { doChord(i); return; }
-  if (!g.mine) {
-    G.pending = { gen: makeGen(g.w, g.h, g.m, i % g.w, (i / g.w) | 0, G.seed), i, t0: nowMs() };
-    if (sync) tickPending(Infinity);
-    return;
-  }
-  G.lastSnap = snap(g);
-  const out = []; revealIdx(g, i, out);
-  afterAction(i, out);
-}
-function doChord(i) {
-  const g = G.g; if (!g || g.over || !g.mine) return;
-  G.lastCell = i;
-  const s = snap(g), out = [];
-  if (!chordIdx(g, i, out)) return;
-  G.lastSnap = s;
-  afterAction(i, out);
-}
-function doFlag(i) {
-  const g = G.g; if (!g || g.over || G.pending) return;
-  if (!toggleFlag(g, i)) return;
-  sfx.play(g.st[i] === 2 ? 'flag' : 'unflag');
-  updateHud();
-}
-function tapCell(i, flagAction) {
-  const g = G.g; if (!g || g.over) return;
-  if (g.st[i] === 1) doChord(i);
-  else if (flagAction || G.mode === 'flag') doFlag(i);
-  else doReveal(i);
-}
-function tickPending(slice) {
-  const p = G.pending; if (!p) return false;
-  const res = p.gen.step(slice); if (!res) { $('busy').hidden = nowMs() - p.t0 < 150; return false; }
-  G.pending = null; $('busy').hidden = true;
-  setBoard(G.g, res);
-  doReveal(p.i);
-  return true;
-}
-function afterAction(origin, out) {
-  const g = G.g, w = g.w, ox = origin % w, oy = (origin / w) | 0;
-  let maxD = 0;
-  for (const j of out) {
-    const d = Math.max(Math.abs(j % w - ox), Math.abs(((j / w) | 0) - oy));
-    G.revAt[j] = G.clock + (REDUCED ? 0 : d * 0.02); if (d > maxD) maxD = d;
-  }
-  if (G.hint && g.st[G.hint.i] === 1) G.hint = null;
-  if (g.over === 'lose') { lose(); return; }
-  if (out.length > 12) sfx.play('zone', out.length); else if (out.length) sfx.play('dig');
-  if (g.over === 'win') win(REDUCED ? 0 : maxD * 0.02);
-  updateHud();
-}
-function lose() {
-  const g = G.g, w = g.w, bx = g.boom % w, by = (g.boom / w) | 0;
-  G.revAt[g.boom] = G.clock;
-  for (let j = 0; j < g.n; j++) if (g.mine[j] && j !== g.boom) {
-    const d = Math.max(Math.abs(j % w - bx), Math.abs(((j / w) | 0) - by));
-    G.revAt[j] = G.clock + (REDUCED ? 0 : 0.15 + Math.min(0.6, d * 0.03));
-  }
-  sfx.play('mine');
-  if (TOUCH) vibe(60);
-  G.endT = G.clock + 1.0; G.hint = null;
-  updateHud();
-}
-function win(delay) {
-  const g = G.g;
-  for (let j = 0; j < g.n; j++) if (g.mine[j] && g.st[j] !== 2) { g.st[j] = 2; g.flags++; }
-  G.hint = null;
-  const t = G.time, prev = getBest(G.size);
-  let rec = '';
-  if (G.test) rec = tr('test_game');
-  else if (G.hinted || G.undoUsed) rec = tr('no_rec');
-  else if (!prev || t < prev) { store(bestKey(G.size), String(t)); rec = tr('new_record'); }
-  const best = getBest(G.size);
-  $('win-time').textContent = fmtTime(t);
-  $('win-best').textContent = best ? fmtTime(best) : '—';
-  $('win-rec').textContent = rec;
-  setTimeout(() => sfx.play('win'), delay * 1000);
-  G.endT = G.clock + delay + 0.6;
-  updateHud();
-}
-function undoLast() {
-  const g = G.g; if (!g || g.over !== 'lose' || G.undoUsed || !G.lastSnap) return;
-  restore(g, G.lastSnap); G.lastSnap = null; G.undoUsed = true; G.endT = 0;
-  sfx.play('undo'); show(null); updateHud();
-}
-function useHint() {
-  const g = G.g; if (!g || g.over || G.pending || !inGame()) return;
-  const near = G.cur.show ? G.cur.y * g.w + G.cur.x : G.lastCell;
-  const i = hintCell(g, near); if (i < 0) return;
-  G.hint = { i, t: G.clock }; G.hinted = true;
-  ensureVisible(i); sfx.play('hint');
-}
-
-/* ============================================================ entrada: teclado */
-addEventListener('keydown', e => {
-  sfx.unlock();
-  if (e.code === 'KeyM') { sfx.setMuted(!sfx.muted); return; }
-  if ((e.code === 'KeyP' || e.code === 'Escape') && G.screen === 'play' && G.g && !G.g.over) { e.preventDefault(); togglePause(); return; }
-  if (e.code === 'Escape' && !$('s-help').hidden) { show('s-title'); return; }
-  if (!inGame()) return;
-  const g = G.g, c = G.cur;
-  const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
-  if (mv) { e.preventDefault(); moveCursor(mv[0], mv[1]); return; }
-  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (e.repeat) return; c.show = true; const i = c.y * g.w + c.x; if (g.st[i] === 1) doChord(i); else doReveal(i); }
-  else if (e.code === 'KeyF') { if (e.repeat) return; c.show = true; doFlag(c.y * g.w + c.x); }
-  else if (e.code === 'KeyH') { if (!e.repeat) useHint(); }
-});
-function moveCursor(dx, dy) {
-  const g = G.g, c = G.cur;
-  if (c.show) { c.x = Math.max(0, Math.min(g.w - 1, c.x + dx)); c.y = Math.max(0, Math.min(g.h - 1, c.y + dy)); }
-  c.show = true; ensureVisible(c.y * g.w + c.x);
-}
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-function autoPause() { if (G.screen === 'play' && !G.paused && G.g && !G.g.over && G.g.mine) togglePause(); }
-
-/* ============================================================ entrada: mando */
-let padPrev = {}, padRep = { k: '', t: 0 };
-function pads() { const a = navigator.getGamepads ? navigator.getGamepads() : []; return Array.from(a || []).filter(p => p && p.connected); }
-function pollPads() {
-  const ps = pads(); if (!ps.length && !padPrev.any) return;
-  const now = {};
-  for (const pd of ps) {
-    const b = i => pd.buttons[i] && pd.buttons[i].pressed, ax = pd.axes[0] || 0, ay = pd.axes[1] || 0;
-    if (b(14) || ax < -0.5) now.left = 1; if (b(15) || ax > 0.5) now.right = 1;
-    if (b(12) || ay < -0.5) now.up = 1; if (b(13) || ay > 0.5) now.down = 1;
-    if (b(0)) now.a = 1; if (b(1)) now.b = 1; if (b(2)) now.x = 1; if (b(3)) now.y = 1; if (b(9)) now.start = 1;
-  }
-  now.any = ps.length > 0;
-  const edge = k => now[k] && !padPrev[k], t = nowMs();
-  if (edge('start') && G.screen === 'play' && G.g && !G.g.over) { sfx.unlock(); togglePause(); }
-  else if (inGame()) {
-    const dirs = [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]];
-    let held = '';
-    for (const [k, dx, dy] of dirs) if (now[k]) {
-      held = k;
-      if (edge(k)) { moveCursor(dx, dy); padRep = { k, t: t + 280 }; }
-      else if (padRep.k === k && t >= padRep.t) { moveCursor(dx, dy); padRep.t = t + 90; }
-    }
-    if (!held) padRep.k = '';
-    const g = G.g, i = G.cur.y * g.w + G.cur.x;
-    if (edge('a')) { sfx.unlock(); G.cur.show = true; if (g.st[i] === 1) doChord(i); else doReveal(i); }
-    if (edge('x')) { G.cur.show = true; doFlag(i); }
-    if (edge('y')) useHint();
-  } else if (!$('ov').hidden) {
-    const sec = Array.from($('ov').querySelectorAll('section')).find(s => !s.hidden);
-    if (sec) {
-      const items = Array.from(sec.querySelectorAll('button')).filter(el => !el.disabled && el.offsetParent !== null);
-      const k = items.indexOf(document.activeElement);
-      if (edge('down') || edge('right')) (items[(k + 1) % items.length] || items[0]).focus();
-      if (edge('up') || edge('left')) (items[(k - 1 + items.length) % items.length] || items[0]).focus();
-      if (edge('a') && items.includes(document.activeElement)) { sfx.unlock(); document.activeElement.click(); }
-      if (edge('b')) { const back = sec.querySelector('[data-go="s-title"], #pause-resume, #win-menu, #lose-menu'); if (back) back.click(); }
-    }
-  }
-  padPrev = now;
-}
-
-/* ============================================================ entrada: táctil y ratón (con zoom de dos dedos) */
-const cv = $('c'), ctx = cv.getContext('2d');
-const PT = new Map();
-let gest = null, longTimer = 0;
-function cellAt(x, y) {
-  const g = G.g, v = G.view, cs = v.cs0 * v.z; if (!g) return -1;
-  if (x < A.x || x > A.x + A.w || y < A.y || y > A.y + A.h) return -1;
-  const cx = Math.floor((x - v.ox) / cs), cy = Math.floor((y - v.oy) / cs);
-  return cx < 0 || cy < 0 || cx >= g.w || cy >= g.h ? -1 : cy * g.w + cx;
-}
-function cancelLong() { if (longTimer) { clearTimeout(longTimer); longTimer = 0; } }
-cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('pointerdown', e => {
-  sfx.unlock();
-  if (!inGame()) return;
-  e.preventDefault();
-  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
-  G.cur.show = false;
-  const x = e.clientX, y = e.clientY;
-  if (e.pointerType === 'mouse' && e.button !== 0) { if (e.button === 2) { const i = cellAt(x, y); if (i >= 0) tapCell(i, true); } return; }
-  PT.set(e.pointerId, { x, y });
-  if (PT.size === 2 && canZoom()) {
-    cancelLong(); G.press = -1;
-    const [p, q] = Array.from(PT.values()), v = G.view, cs = v.cs0 * v.z, mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
-    gest = { type: 'pinch', d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, z0: v.z, bx: (mx - v.ox) / cs, by: (my - v.oy) / cs };
-    return;
-  }
-  if (PT.size > 1) { gest = { type: 'none' }; cancelLong(); G.press = -1; return; }
-  const cell = cellAt(x, y);
-  gest = { type: 'tap', id: e.pointerId, x0: x, y0: y, lx: x, ly: y, cell, long: false };
-  G.press = cell;
-  if (e.pointerType !== 'mouse' && cell >= 0) {
-    cancelLong();
-    longTimer = setTimeout(() => {
-      longTimer = 0;
-      if (gest && gest.type === 'tap' && gest.cell === cell && inGame()) {
-        gest.long = true; G.press = -1;
-        if (G.g.st[cell] !== 1) { doFlag(cell); vibe(15); }
-      }
-    }, 350);
-  }
-});
-cv.addEventListener('pointermove', e => {
-  const pt = PT.get(e.pointerId); if (!pt || !gest) return;
-  pt.x = e.clientX; pt.y = e.clientY;
-  const v = G.view;
-  if (gest.type === 'pinch' && PT.size >= 2) {
-    const [p, q] = Array.from(PT.values()), mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
-    v.z = Math.max(1, Math.min(v.zmax, gest.z0 * Math.hypot(p.x - q.x, p.y - q.y) / gest.d0));
-    const cs = v.cs0 * v.z; v.ox = mx - gest.bx * cs; v.oy = my - gest.by * cs; clampView();
-  } else if (gest.type === 'tap' && gest.id === e.pointerId) {
-    if (Math.hypot(pt.x - gest.x0, pt.y - gest.y0) > 10) {
-      cancelLong(); G.press = -1;
-      gest = boardBigger() ? { type: 'pan', id: e.pointerId, lx: pt.x, ly: pt.y } : { type: 'none' };
-    }
-  } else if (gest.type === 'pan' && gest.id === e.pointerId) {
-    v.ox += pt.x - gest.lx; v.oy += pt.y - gest.ly; gest.lx = pt.x; gest.ly = pt.y; clampView();
-  }
-});
-function ptrEnd(e, cancel) {
-  if (!PT.has(e.pointerId)) return;
-  PT.delete(e.pointerId);
-  if (gest && gest.type === 'tap' && gest.id === e.pointerId) {
-    cancelLong();
-    if (!cancel && !gest.long && gest.cell >= 0 && inGame()) tapCell(gest.cell, false);
-    gest = null; G.press = -1; return;
-  }
-  if (gest && gest.type === 'pinch' && PT.size === 1) { const [id, p] = Array.from(PT.entries())[0]; gest = { type: 'pan', id, lx: p.x, ly: p.y }; return; }
-  if (!PT.size) { gest = null; G.press = -1; }
-}
-cv.addEventListener('pointerup', e => ptrEnd(e, false));
-cv.addEventListener('pointercancel', e => ptrEnd(e, true));
-
-/* ============================================================ disposición y vista */
-const A = { x: 0, y: 0, w: 100, h: 100 };
-let dpr = 1, W = 0, H = 0, SP = null, spSize = 0;
-function layout() {
-  dpr = Math.min(2, window.devicePixelRatio || 1);
-  W = innerWidth; H = innerHeight;
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  const cs = getComputedStyle($('sa'));
-  const sa = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
-  A.x = sa.l + 8; A.y = Math.max(6, sa.t) + 56; A.w = Math.max(50, W - sa.l - sa.r - 16); A.h = Math.max(50, H - A.y - Math.max(8, sa.b) - 70);
-  fitView(true);
-}
-function fitView(keep) {
-  const g = G.g; if (!g) return;
-  const v = G.view, old = v.cs0 * v.z, cx = (A.x + A.w / 2 - v.ox) / (old || 1), cy = (A.y + A.h / 2 - v.oy) / (old || 1);
-  v.cs0 = Math.max(8, Math.min(A.w / g.w, A.h / g.h, 64));
-  v.zmax = g.size === 'easy' ? 1 : Math.max(1, 46 / v.cs0);
-  if (!keep) v.z = 1; else v.z = Math.max(1, Math.min(v.zmax, v.z));
-  const cs = v.cs0 * v.z;
-  if (keep) { v.ox = A.x + A.w / 2 - cx * cs; v.oy = A.y + A.h / 2 - cy * cs; }
-  clampView();
-  const need = Math.max(48, Math.min(160, Math.ceil(v.cs0 * v.zmax * dpr)));
-  if (!SP || Math.abs(need - spSize) > 8) { spSize = need; SP = makeSprites(need); }
-}
-function boardBigger() { const g = G.g, v = G.view, cs = v.cs0 * v.z; return g.w * cs > A.w + 1 || g.h * cs > A.h + 1; }
-function clampView() {
-  const g = G.g, v = G.view; if (!g) return;
-  const cs = v.cs0 * v.z, bw = g.w * cs, bh = g.h * cs;
-  v.ox = bw <= A.w ? A.x + (A.w - bw) / 2 : Math.min(A.x, Math.max(A.x + A.w - bw, v.ox));
-  v.oy = bh <= A.h ? A.y + (A.h - bh) / 2 : Math.min(A.y, Math.max(A.y + A.h - bh, v.oy));
-}
-function ensureVisible(i) {
-  const g = G.g, v = G.view, cs = v.cs0 * v.z, x = v.ox + (i % g.w) * cs, y = v.oy + ((i / g.w) | 0) * cs, m = cs * 0.6;
-  if (x < A.x + m) v.ox += A.x + m - x; else if (x + cs > A.x + A.w - m) v.ox -= x + cs - (A.x + A.w - m);
-  if (y < A.y + m) v.oy += A.y + m - y; else if (y + cs > A.y + A.h - m) v.oy -= y + cs - (A.y + A.h - m);
-  clampView();
-}
-addEventListener('resize', layout);
-
-/* ============================================================ arte (pre-renderizado) */
-function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-const NUM_COL = ['', '#1D4ED8', '#16702F', '#C0262D', '#6B21A8', '#8A3A0A', '#0E6E80', '#1F2937', '#4B5563'];
-function makeSprites(S) {
-  const mk = fn => { const c = document.createElement('canvas'); c.width = c.height = S; fn(c.getContext('2d')); return c; };
-  const p = S * 0.035, r = S * 0.16;
-  const grass = v => x => {
-    rr(x, p, p, S - 2 * p, S - 2 * p, r);
-    const gr = x.createLinearGradient(0, 0, S, S);
-    gr.addColorStop(0, v ? '#66BA62' : '#5DB15A'); gr.addColorStop(1, v ? '#3B8A40' : '#347F3A');
-    x.fillStyle = gr; x.fill();
-    x.save(); x.clip();
-    x.lineWidth = S * 0.08;
-    x.strokeStyle = 'rgba(255,255,255,.28)'; x.beginPath(); x.moveTo(p, S - p - r); x.lineTo(p, p); x.lineTo(S - p - r, p); x.stroke();
-    x.strokeStyle = 'rgba(0,30,10,.35)'; x.beginPath(); x.moveTo(S - p, p + r); x.lineTo(S - p, S - p); x.lineTo(p + r, S - p); x.stroke();
-    x.lineCap = 'round'; x.lineWidth = S * 0.035;
-    const blades = v ? [[0.3, 0.68], [0.62, 0.42], [0.7, 0.74]] : [[0.36, 0.4], [0.64, 0.66], [0.28, 0.76]];
-    for (const [bx, by] of blades) {
-      x.strokeStyle = 'rgba(20,70,30,.55)';
-      x.beginPath(); x.moveTo(bx * S - S * 0.05, by * S - S * 0.08); x.lineTo(bx * S, by * S); x.lineTo(bx * S + S * 0.05, by * S - S * 0.09); x.stroke();
-      x.strokeStyle = 'rgba(170,235,150,.45)';
-      x.beginPath(); x.moveTo(bx * S + S * 0.012, by * S - S * 0.012); x.lineTo(bx * S + S * 0.05, by * S - S * 0.09); x.stroke();
-    }
-    x.restore();
-  };
-  const dirt = (x, tint) => {
-    rr(x, p * 0.6, p * 0.6, S - 1.2 * p, S - 1.2 * p, r * 0.7);
-    x.fillStyle = tint || '#ECDDB6'; x.fill();
-    x.save(); x.clip();
-    x.lineWidth = S * 0.06; x.strokeStyle = 'rgba(120,85,40,.28)';
-    x.beginPath(); x.moveTo(p, S - p); x.lineTo(p, p); x.lineTo(S - p, p); x.stroke();
-    x.fillStyle = 'rgba(140,100,55,.22)';
-    for (const [dx, dy, dr] of [[0.2, 0.8, 0.03], [0.82, 0.24, 0.025], [0.75, 0.82, 0.035], [0.18, 0.3, 0.02]]) { x.beginPath(); x.arc(dx * S, dy * S, dr * S, 0, 6.29); x.fill(); }
-    x.restore();
-  };
-  const number = (x, k) => {
-    x.font = `900 ${Math.round(S * 0.6)}px "Trebuchet MS", system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.lineWidth = S * 0.05; x.strokeStyle = 'rgba(255,250,235,.7)'; x.strokeText(String(k), S / 2, S * 0.54);
-    x.fillStyle = NUM_COL[k]; x.fillText(String(k), S / 2, S * 0.54);
-  };
-  const mine = x => {
-    const cx = S / 2, cy = S / 2, R = S * 0.42;
-    x.fillStyle = '#3A2950'; x.strokeStyle = '#3A2950'; x.lineJoin = 'round'; x.lineWidth = S * 0.03;
-    for (let k = 0; k < 12; k++) {
-      const a = k / 12 * Math.PI * 2 + 0.13, a1 = a - 0.2, a2 = a + 0.2;
-      x.beginPath(); x.moveTo(cx + Math.cos(a1) * R * 0.6, cy + Math.sin(a1) * R * 0.6); x.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.lineTo(cx + Math.cos(a2) * R * 0.6, cy + Math.sin(a2) * R * 0.6); x.closePath(); x.fill(); x.stroke();
-    }
-    const gr = x.createRadialGradient(cx - R * 0.2, cy - R * 0.25, R * 0.05, cx, cy, R * 0.68);
-    gr.addColorStop(0, '#9C82C4'); gr.addColorStop(0.55, '#5A407C'); gr.addColorStop(1, '#33244A');
-    x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, R * 0.66, 0, 6.29); x.fill();
-    x.strokeStyle = '#F7EEFF'; x.lineWidth = S * 0.035; x.lineCap = 'round';
-    for (const s of [-1, 1]) { x.beginPath(); x.arc(cx + s * R * 0.24, cy + R * 0.02, R * 0.1, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }
-    x.fillStyle = 'rgba(255,140,170,.55)';
-    for (const s of [-1, 1]) { x.beginPath(); x.arc(cx + s * R * 0.36, cy + R * 0.2, R * 0.08, 0, 6.29); x.fill(); }
-    x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.ellipse(cx - R * 0.26, cy - R * 0.34, R * 0.13, R * 0.08, -0.6, 0, 6.29); x.fill();
-  };
-  const flag = x => {
-    x.fillStyle = 'rgba(10,40,15,.55)'; x.beginPath(); x.ellipse(S * 0.4, S * 0.8, S * 0.17, S * 0.05, 0, 0, 6.29); x.fill();
-    x.strokeStyle = '#F2EBDB'; x.lineWidth = S * 0.055; x.lineCap = 'round';
-    x.beginPath(); x.moveTo(S * 0.38, S * 0.2); x.lineTo(S * 0.38, S * 0.8); x.stroke();
-    x.fillStyle = '#FF8A3D'; x.strokeStyle = '#B9501B'; x.lineWidth = S * 0.03; x.lineJoin = 'round';
-    x.beginPath(); x.moveTo(S * 0.41, S * 0.2); x.lineTo(S * 0.8, S * 0.35); x.lineTo(S * 0.41, S * 0.5); x.closePath(); x.fill(); x.stroke();
-    x.fillStyle = '#FFD86B'; x.beginPath(); x.arc(S * 0.54, S * 0.35, S * 0.045, 0, 6.29); x.fill();
-  };
-  const cross = x => { x.strokeStyle = '#D42A2A'; x.lineWidth = S * 0.08; x.lineCap = 'round'; x.beginPath(); x.moveTo(S * 0.2, S * 0.2); x.lineTo(S * 0.8, S * 0.8); x.moveTo(S * 0.8, S * 0.2); x.lineTo(S * 0.2, S * 0.8); x.stroke(); };
-  const o = { S };
-  o.grass = [mk(grass(0)), mk(grass(1))];
-  o.flag = [mk(x => { grass(0)(x); flag(x); }), mk(x => { grass(1)(x); flag(x); })];
-  o.dirt = [];
-  for (let k = 0; k <= 8; k++) o.dirt.push(mk(x => { dirt(x); if (k) number(x, k); }));
-  o.mine = mk(x => { dirt(x, '#D9CBAA'); mine(x); });
-  o.boom = mk(x => { dirt(x, '#F2A0A0'); mine(x); });
-  o.wrong = mk(x => { grass(0)(x); flag(x); cross(x); });
-  return o;
-}
-
-/* ============================================================ dibujo */
-let bgGrad = null, bgH = 0;
-function drawBg() {
-  if (!bgGrad || bgH !== H) { bgGrad = ctx.createLinearGradient(0, 0, 0, H); bgGrad.addColorStop(0, '#10281D'); bgGrad.addColorStop(1, '#07140E'); bgH = H; }
-  ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
-  for (const f of G.flies) {
-    const a = REDUCED ? 0.35 : 0.2 + 0.25 * Math.sin(G.clock * 1.3 + f.p);
-    const x = f.x * W + (REDUCED ? 0 : Math.sin(G.clock * 0.2 * f.s + f.p) * 30), y = f.y * H + (REDUCED ? 0 : Math.cos(G.clock * 0.17 * f.s + f.p) * 22);
-    ctx.fillStyle = `rgba(255,230,120,${a * 0.25})`; ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.29); ctx.fill();
-    ctx.fillStyle = `rgba(255,240,170,${a})`; ctx.beginPath(); ctx.arc(x, y, 2, 0, 6.29); ctx.fill();
-  }
-}
-function render() {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawBg();
-  const g = G.g; if (!g || G.screen !== 'play' || !SP) return;
-  const v = G.view, cs = v.cs0 * v.z, bw = g.w * cs, bh = g.h * cs;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(A.x - 6, A.y - 6, A.w + 12, A.h + 12); ctx.clip();
-  ctx.fillStyle = '#2A1E12'; rr(ctx, v.ox - 5, v.oy - 5, bw + 10, bh + 10, Math.max(6, cs * 0.25)); ctx.fill();
-  const x0 = Math.max(0, Math.floor((A.x - 6 - v.ox) / cs)), x1 = Math.min(g.w - 1, Math.floor((A.x + A.w + 6 - v.ox) / cs));
-  const y0 = Math.max(0, Math.floor((A.y - 6 - v.oy) / cs)), y1 = Math.min(g.h - 1, Math.floor((A.y + A.h + 6 - v.oy) / cs));
-  const lost = g.over === 'lose', clk = G.clock;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const i = y * g.w + x, s = g.st[i], px = v.ox + x * cs, py = v.oy + y * cs, vr = (x + y) & 1;
-    let spr = null, cover = false;
-    if (lost && g.mine[i]) {
-      if (i === g.boom) spr = SP.boom;
-      else if (s === 2) spr = SP.flag[vr];
-      else if (clk >= G.revAt[i]) spr = SP.mine; else spr = SP.grass[vr];
-    } else if (lost && s === 2) spr = SP.wrong;
-    else if (s === 0) spr = SP.grass[vr];
-    else if (s === 2) spr = SP.flag[vr];
-    else { spr = SP.dirt[g.num[i]]; cover = true; }
-    if (cover && clk < G.revAt[i]) { spr = SP.grass[vr]; cover = false; }
-    ctx.drawImage(spr, px, py, cs, cs);
-    if (cover) {
-      const t = (clk - G.revAt[i]) / 0.16;
-      if (t < 1) { const k = 1 - t, sz = cs * (0.5 + 0.5 * k); ctx.globalAlpha = k; ctx.drawImage(SP.grass[vr], px + (cs - sz) / 2, py + (cs - sz) / 2, sz, sz); ctx.globalAlpha = 1; }
-    }
-    if (i === G.press && s === 0) { ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, px + 1, py + 1, cs - 2, cs - 2, cs * 0.15); ctx.fill(); }
-  }
-  if (G.hint && !g.over) {
-    const i = G.hint.i, px = v.ox + (i % g.w) * cs, py = v.oy + ((i / g.w) | 0) * cs, a = REDUCED ? 1 : 0.55 + 0.45 * Math.sin((clk - G.hint.t) * 6);
-    ctx.strokeStyle = `rgba(255,216,107,${a})`; ctx.lineWidth = Math.max(3, cs * 0.12);
-    rr(ctx, px + 2, py + 2, cs - 4, cs - 4, cs * 0.18); ctx.stroke();
-  }
-  if (G.cur.show && !g.over) {
-    const px = v.ox + G.cur.x * cs, py = v.oy + G.cur.y * cs;
-    ctx.strokeStyle = '#06140C'; ctx.lineWidth = 5; rr(ctx, px + 1, py + 1, cs - 2, cs - 2, cs * 0.18); ctx.stroke();
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5; ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/* ============================================================ pantallas y HUD */
-let hudMines = null, hudTime = null;
-function updateHud(force) {
-  const g = G.g; if (!g) return;
-  const mv = String(g.m - g.flags), tv = fmtClock(G.time);
-  if (force || mv !== hudMines) { $('mines-val').textContent = mv; hudMines = mv; }
-  if (force || tv !== hudTime) { $('time-val').textContent = tv; hudTime = tv; }
-  const md = $('mode-btn'); if (md.dataset.mode !== G.mode) { md.dataset.mode = G.mode; md.setAttribute('aria-pressed', String(G.mode === 'flag')); }
-}
-function show(id) {
-  const ov = $('ov'); ov.hidden = !id;
-  for (const s of ov.querySelectorAll('section')) s.hidden = s.id !== id;
-  ov.classList.toggle('dim', id === 's-pause');
-  ov.classList.toggle('end', id === 's-win' || id === 's-lose');
-  const play = G.screen === 'play';
-  $('hud').hidden = !play; $('bar').hidden = !play || !!id;
-  $('pause-btn').hidden = !(play && !id && G.g && !G.g.over);
-  if (!play) $('busy').hidden = true;
-  if (id) setTimeout(() => { const b = $(id).querySelector('button.pri:not([hidden]), button:not([hidden])'); if (b && !TOUCH) b.focus({ preventScroll: true }); }, 0);
-  else cv.focus({ preventScroll: true });
-}
-function applyI18n() {
-  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
-  document.title = tr('title') + ' | Bright Orbit Games';
-  for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
-  $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
-  $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
-  $('mode-btn').setAttribute('aria-label', tr('mode_l'));
-  $('hud-mines').setAttribute('aria-label', tr('mines_l')); $('hud-time').setAttribute('aria-label', tr('time_l'));
-  $('lose-note').textContent = tr('lose_p');
-  cv.setAttribute('aria-label', tr('title'));
-  updateSoundBtn(); renderTitle(); renderHelp();
-}
-function updateSoundBtn() { const b = $('snd-btn'); b.textContent = sfx.muted ? tr('sound_off') : tr('sound_on'); b.setAttribute('aria-pressed', String(!sfx.muted)); }
-function renderTitle() { for (const k of Object.keys(SIZES)) { const b = getBest(k); $('best-' + k).textContent = b ? fmtTime(b) : '—'; } }
-function renderHelp() {
-  const h = $('help-body'); h.textContent = '';
-  for (const [k, v] of [['h_goal', 'help_goal'], ['h_touch', 'help_touch'], ['h_mouse', 'help_mouse'], ['h_kb', 'help_kb'], ['h_pad', 'help_pad']]) {
-    const t = document.createElement('h3'); t.textContent = tr(k); const p = document.createElement('p'); p.textContent = tr(v); h.append(t, p);
-  }
-}
-function toTitle() { G.screen = 'title'; G.paused = false; G.pending = null; renderTitle(); show('s-title'); }
-function togglePause() {
-  if (G.screen !== 'play' || !G.g || G.g.over) return;
-  if (G.paused) { G.paused = false; show(null); } else { G.paused = true; cancelLong(); gest = null; PT.clear(); G.press = -1; show('s-pause'); }
-}
-
-for (const b of document.querySelectorAll('[data-size]')) b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); startGame(b.dataset.size); });
-for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => { sfx.play('click'); show(b.dataset.go); });
-for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => { LANG = b.dataset.lang; store('minehunt-lang', LANG); applyI18n(); });
-$('snd-btn').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
-$('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
-$('pause-resume').addEventListener('click', togglePause);
-$('pause-quit').addEventListener('click', toTitle);
-$('win-again').addEventListener('click', () => startGame(G.size));
-$('win-menu').addEventListener('click', toTitle);
-$('lose-again').addEventListener('click', () => startGame(G.size));
-$('lose-menu').addEventListener('click', toTitle);
-$('lose-undo').addEventListener('click', undoLast);
-$('hint-btn').addEventListener('click', () => { sfx.unlock(); useHint(); });
-$('mode-btn').addEventListener('click', () => { sfx.unlock(); G.mode = G.mode === 'dig' ? 'flag' : 'dig'; sfx.play('click'); updateHud(); });
-
-/* ============================================================ simulación (60 Hz fijos) */
-function step(dt) {
-  G.clock += dt;
-  if (G.screen !== 'play' || G.paused || !G.g) return;
-  const g = G.g;
-  if (g.mine && !g.over && !G.pending) G.time += dt;
-  if (g.over && G.endT && G.clock >= G.endT) {
-    G.endT = 0;
-    if (g.over === 'lose') $('lose-undo').hidden = G.undoUsed || !G.lastSnap;
-    show(g.over === 'win' ? 's-win' : 's-lose');
-  }
-  updateHud();
-}
-
-/* ============================================================ gancho de pruebas */
-let simAcc = 0;
-function hookAct(i) { doReveal(i, true); }
-window.MH = {
-  get state() { return G; },
-  get game() { return G.g; },
-  SIZES,
-  newGame(size, seed, portrait) { startGame(size || 'easy', seed == null ? 1 : seed, { test: true, portrait }); return G.g; },
-  reveal(x, y) { const g = G.g; doReveal(y * g.w + x, true); return g.over || g.opened; },
-  flag(x, y) { doFlag(y * G.g.w + x); return G.g.st[y * G.g.w + x] === 2; },
-  chord(x, y) { doChord(y * G.g.w + x); return G.g.opened; },
-  solve() { const g = G.g; G.test = true; if (!g.mine) hookAct(hintCell(g)); return autoSolve(g, hookAct); },
-  hint() { useHint(); return G.hint && G.hint.i; },
-  undo() { undoLast(); return !G.g.over; },
-  cellRect(x, y) { const v = G.view, cs = v.cs0 * v.z; return { x: v.ox + x * cs, y: v.oy + y * cs, w: cs, h: cs }; },
-  update(dt) { tickPending(Infinity); simAcc += dt; while (simAcc >= 1 / 60) { step(1 / 60); simAcc -= 1 / 60; } },
-  render() { render(); },
-  reset() { toTitle(); },
-  view: G.view, area: A,
-};
-
-/* ============================================================ bucle */
-let last = performance.now(), acc = 0;
-const DT = 1 / 60;
-function frame(now) {
-  requestAnimationFrame(frame);
-  let d = (now - last) / 1000; last = now; if (d > 0.25) d = 0.25;
-  pollPads();
-  if (G.pending && G.screen === 'play' && !G.paused) tickPending(30);
-  acc += d;
-  let n = 0;
-  while (acc >= DT && n < 8) { step(DT); acc -= DT; n++; }
-  if (n >= 8) acc = 0;
-  render();
-}
-layout(); applyI18n();
-toTitle();
-requestAnimationFrame(frame);
-</script>
+  </div>
+</footer>
 </body>
 </html>

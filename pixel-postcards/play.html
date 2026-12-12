@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, follow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#efe4cf">
+<meta name="description" content="Pixel Postcards: paint the squares the row and column clues ask for and uncover 30 original pixel postcards that burst into color. No lives, no timer, hints that explain the next step. A free picture-logic puzzle by Bright Orbit Games.">
+<link rel="canonical" href="https://brightorbitgames.com/pixel-postcards/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Pixel Postcards | Bright Orbit Games</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #efe4cf; overflow: hidden; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
+  #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+<style>
+  .arcade-back {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff45;
+    border-radius: 8px;
+    background: #0a0d12;
+    color: #fff;
+    font: 700 24px/1 system-ui, sans-serif;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .arcade-back:hover { background: #252a33; }
+  .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+
+<link rel="stylesheet" href="/privacy-choices.css">
+<script defer src="/privacy-choices.js"></script>
+</head>
+<body>
+<a class="arcade-back" id="arcadeBack" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<canvas id="c" tabindex="0" aria-label="Pixel Postcards: picture logic puzzle"></canvas>
+<div id="sa"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Pixel Postcards — Bright Orbit Games
+   Pintar casillas según las pistas de filas y columnas (nonograma). Un solo archivo, sin dependencias.
+   El bloque CORE no toca el DOM: lo usan también las pruebas en Node
+   (pixel-postcards/tools/postcards.cjs), que lo extraen y lo ejecutan tal cual.
+   ===================================================================== */
+
+/*CORE-START*/
+/* Colores de las postales (cada letra del dibujo es una casilla pintada; '.' es fondo). */
+const PAL = {
+  k: '#2f2b3a', w: '#fbf7ee', r: '#e0483f', o: '#f28c28', y: '#f7c933', g: '#4caf50', G: '#2c7a3a',
+  b: '#3b7dd8', B: '#1f4d99', n: '#8b5a2b', p: '#f29ab6', s: '#b9bfcc', c: '#62cde3', v: '#8e5cc8', t: '#e6c38a',
+};
+/* 30 postales originales: 10 de 5x5, 10 de 8x8 y 10 de 10x10. bg = color del fondo al completar.
+   given = filas que ya vienen resueltas (solo la primera postal). */
+const CARDS = [
+  { id: 'sun', bg: '#bfe4ff', given: [2], name: { es: 'Sol', en: 'Sun', pt: 'Sol' }, art: [
+    'y.y.y',
+    '.ooo.',
+    'yoooy',
+    '.ooo.',
+    'y.y.y'] },
+  { id: 'cactus', bg: '#ffe2b3', name: { es: 'Cactus', en: 'Cactus', pt: 'Cacto' }, art: [
+    '..g..',
+    'g.g.g',
+    'ggggg',
+    '..g..',
+    '..g..'] },
+  { id: 'mushroom', bg: '#dff3d8', name: { es: 'Hongo', en: 'Mushroom', pt: 'Cogumelo' }, art: [
+    '.rrr.',
+    'rwrrr',
+    'rrrwr',
+    '..w..',
+    '.www.'] },
+  { id: 'house', bg: '#c9ecff', name: { es: 'Casita', en: 'Little house', pt: 'Casinha' }, art: [
+    '..r..',
+    '.rrr.',
+    'rrrrr',
+    '.wnw.',
+    '.wnw.'] },
+  { id: 'tree', bg: '#d8f1ff', name: { es: 'Árbol', en: 'Tree', pt: 'Árvore' }, art: [
+    '.ggg.',
+    'gggGg',
+    'gGggg',
+    '..n..',
+    '..n..'] },
+  { id: 'heart', bg: '#ffe3ea', name: { es: 'Corazón', en: 'Heart', pt: 'Coração' }, art: [
+    'rr.rr',
+    'rrrrr',
+    'rrrrr',
+    '.rrr.',
+    '..r..'] },
+  { id: 'boat', bg: '#bfe4ff', name: { es: 'Barquito', en: 'Little boat', pt: 'Barquinho' }, art: [
+    '..w..',
+    '..ww.',
+    '.www.',
+    'nnnnn',
+    '.nnn.'] },
+  { id: 'umbrella', bg: '#d6dcef', name: { es: 'Paraguas', en: 'Umbrella', pt: 'Guarda-chuva' }, art: [
+    '.ppp.',
+    'ppppp',
+    '..k..',
+    '..k..',
+    '.kk..'] },
+  { id: 'star', bg: '#27305a', name: { es: 'Estrella', en: 'Star', pt: 'Estrela' }, art: [
+    '..y..',
+    '.yyy.',
+    'yyyyy',
+    '.yyy.',
+    '.y.y.'] },
+  { id: 'cat', bg: '#fff0d6', name: { es: 'Gato', en: 'Cat', pt: 'Gato' }, art: [
+    'o...o',
+    'oo.oo',
+    'ooooo',
+    'o.o.o',
+    '.ooo.'] },
+  { id: 'castle', bg: '#cfe8ff', name: { es: 'Castillo', en: 'Castle', pt: 'Castelo' }, art: [
+    's.s..s.s',
+    'sss..sss',
+    'ssssssss',
+    'ss.ss.ss',
+    'ssssssss',
+    'sss..sss',
+    'sss..sss',
+    'gggggggg'] },
+  { id: 'anchor', bg: '#bfe4ff', name: { es: 'Ancla', en: 'Anchor', pt: 'Âncora' }, art: [
+    '...BB...',
+    '..B..B..',
+    '...BB...',
+    'BBBBBBBB',
+    '...BB...',
+    'B..BB..B',
+    'BB.BB.BB',
+    'BBBBBBBB'] },
+  { id: 'lighthouse', bg: '#bfe4ff', name: { es: 'Faro', en: 'Lighthouse', pt: 'Farol' }, art: [
+    '...yy...',
+    '..rrrr..',
+    '...ww...',
+    '...rr...',
+    '...ww...',
+    '..rrrr..',
+    '..wwww..',
+    'gggggggg'] },
+  { id: 'penguin', bg: '#dff4ff', name: { es: 'Pingüino', en: 'Penguin', pt: 'Pinguim' }, art: [
+    '..kkkk..',
+    '.k.kk.k.',
+    '.kkyykk.',
+    'kkwwwwkk',
+    'kkwwwwkk',
+    '.kwwwwk.',
+    '.kwwwwk.',
+    '.yy..yy.'] },
+  { id: 'cup', bg: '#f6e6d0', name: { es: 'Café', en: 'Coffee', pt: 'Café' }, art: [
+    '.s..s...',
+    '..s..s..',
+    '.s..s...',
+    'wwwwwww.',
+    'wwwwww.w',
+    'wwwwwww.',
+    '.wwwww..',
+    'ssssssss'] },
+  { id: 'balloon', bg: '#cdeaff', name: { es: 'Globo', en: 'Hot-air balloon', pt: 'Balão' }, art: [
+    '..rrrr..',
+    '.rryyrr.',
+    'rrryyrrr',
+    '.rryyrr.',
+    '..rrrr..',
+    '..k..k..',
+    '...nn...',
+    '...nn...'] },
+  { id: 'sailboat', bg: '#bfe4ff', name: { es: 'Velero', en: 'Sailboat', pt: 'Veleiro' }, art: [
+    '....r...',
+    '....ww..',
+    '...www..',
+    '..wwww..',
+    '.wwwww..',
+    '....n...',
+    'nnnnnnnn',
+    '.nnnnnn.'] },
+  { id: 'owl', bg: '#2b3a5c', name: { es: 'Búho', en: 'Owl', pt: 'Coruja' }, art: [
+    'n......n',
+    'nnnnnnnn',
+    'n..nn..n',
+    'n..nn..n',
+    'nnnyynnn',
+    '.nnnnnn.',
+    '.nnnnnn.',
+    '..y..y..'] },
+  { id: 'fish', bg: '#9fdcf0', name: { es: 'Pez', en: 'Fish', pt: 'Peixe' }, art: [
+    '......c.',
+    '..ooo...',
+    '.ooooo.o',
+    'o.oooooo',
+    'oooooooo',
+    '.ooooo.o',
+    '..ooo...',
+    'g......g'] },
+  { id: 'palm', bg: '#bfe4ff', name: { es: 'Palmera', en: 'Palm tree', pt: 'Palmeira' }, art: [
+    '..gg.gg.',
+    '.ggggggg',
+    'gg..n..g',
+    '....n...',
+    '....n...',
+    '...n....',
+    '...n....',
+    'tttttttt'] },
+  { id: 'mountains', bg: '#ffd9b8', name: { es: 'Montañas', en: 'Mountains', pt: 'Montanhas' }, art: [
+    '.......yy.',
+    '......yyyy',
+    '....w..yy.',
+    '...www....',
+    '..wwsss.w.',
+    '.sssssswww',
+    'ssssssssss',
+    'GGGGGGGGGG',
+    'bbbbbbbbbb',
+    'bb.bbbb.bb'] },
+  { id: 'snowman', bg: '#cfe6ff', name: { es: 'Muñeco de nieve', en: 'Snowman', pt: 'Boneco de neve' }, art: [
+    '...kkkk...',
+    '...kkkk...',
+    '.kkkkkkkk.',
+    '...w..w...',
+    '...wwoo...',
+    '...wwww...',
+    '.n.wwww.n.',
+    '..nwwwwn..',
+    '..wwwwww..',
+    '..wwwwww..'] },
+  { id: 'tram', bg: '#d9ecff', name: { es: 'Tranvía', en: 'Tram', pt: 'Bonde' }, art: [
+    '....k.....',
+    '...kkk....',
+    'rrrrrrrrrr',
+    'r..r..r..r',
+    'r..r..r..r',
+    'rrrrrrrrrr',
+    'yyyyyyyyyy',
+    'rrrrrrrrrr',
+    '.kk....kk.',
+    'ssssssssss'] },
+  { id: 'windmill', bg: '#cfe8ff', name: { es: 'Molino', en: 'Windmill', pt: 'Moinho' }, art: [
+    '....b.....',
+    '....b.....',
+    '....b.....',
+    'bbbbrbbbb.',
+    '...nbn....',
+    '..nnbnn...',
+    '..nnnnn...',
+    '.nnn.nnn..',
+    '.nnn.nnn..',
+    'GGGGGGGGGG'] },
+  { id: 'turtle', bg: '#bfe9e0', name: { es: 'Tortuga', en: 'Turtle', pt: 'Tartaruga' }, art: [
+    '........yy',
+    '........yy',
+    '...GGGG...',
+    '..GGgGGG..',
+    '.GGgGgGGgg',
+    '.GGGGGGGgk',
+    'gggggggg..',
+    '.gg..gg...',
+    'tttttttttt',
+    'tttttttttt'] },
+  { id: 'teapot', bg: '#f6e6d0', name: { es: 'Tetera', en: 'Teapot', pt: 'Bule' }, art: [
+    '....kk....',
+    '...vvvv...',
+    'v.vvvvvvv.',
+    'vvvvvvvv.v',
+    '.vvvvvvv.v',
+    '..vvvvvvvv',
+    '..vvvvvv..',
+    '...vvvv...',
+    '..........',
+    'ssssssssss'] },
+  { id: 'rocket', bg: '#1f2650', name: { es: 'Cohete', en: 'Rocket', pt: 'Foguete' }, art: [
+    '....rr....',
+    '...rrrr...',
+    '...wwww...',
+    '...w..w...',
+    '...w..w...',
+    '...wwww...',
+    '..rwwwwr..',
+    '.rrwwwwrr.',
+    '.rr.oo.rr.',
+    '....oo....'] },
+  { id: 'camel', bg: '#ffe7b0', name: { es: 'Camello', en: 'Camel', pt: 'Camelo' }, art: [
+    '........yy',
+    '.tt.....yy',
+    'ttt..t..t.',
+    '..t.ttttt.',
+    '..ttttttt.',
+    '..tttttttt',
+    '...t.t.t.t',
+    '...t.t.t.t',
+    '...t.t.t.t',
+    'oooooooooo'] },
+  { id: 'tent', bg: '#26305a', name: { es: 'Campamento', en: 'Campsite', pt: 'Acampamento' }, art: [
+    '.......yy.',
+    '......yy..',
+    '....o.yy..',
+    '...ooo.yy.',
+    '..ooooo...',
+    '.ooo.ooo..',
+    'oooo.oooo.',
+    'ooo...ooo.',
+    'GGGGGGGGGG',
+    'GGGGGGGGGG'] },
+  { id: 'whale', bg: '#9fdcf0', name: { es: 'Ballena', en: 'Whale', pt: 'Baleia' }, art: [
+    '...c.c....',
+    '....c.....',
+    '..bbbbb...',
+    '.bbbbbbb.b',
+    'bb.bbbbbbb',
+    'bbbbbbbbb.',
+    'wwwwwwbb..',
+    '.wwwwbb...',
+    '..........',
+    'cc..cc..cc'] },
+];
+/* ------------------------------------------------------------ geometría y pistas */
+function cardSize(card) { return card.art.length; }
+function solOf(card) {
+  const n = card.art.length, s = new Uint8Array(n * n);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) s[r * n + c] = card.art[r][c] !== '.' ? 1 : 0;
+  return s;
+}
+/* Líneas 0..n-1 = filas, n..2n-1 = columnas. lineCells(n, L)[k] = casilla k-ésima de la línea. */
+function lineCells(n, L) {
+  const out = new Array(n);
+  for (let k = 0; k < n; k++) out[k] = L < n ? L * n + k : k * n + (L - n);
+  return out;
+}
+function runsOf(bits) {
+  const r = []; let c = 0;
+  for (let i = 0; i < bits.length; i++) { if (bits[i]) c++; else if (c) { r.push(c); c = 0; } }
+  if (c) r.push(c);
+  return r;
+}
+function cluesOf(sol, n) {
+  const rows = [], cols = [];
+  for (let L = 0; L < 2 * n; L++) {
+    const cells = lineCells(n, L), bits = cells.map(i => sol[i]);
+    (L < n ? rows : cols).push(runsOf(bits));
+  }
+  return { rows, cols };
+}
+/* Todos los patrones (máscara de bits, bit k = casilla k) que cumplen una pista en una línea de n. */
+function genPatterns(n, clue) {
+  const out = [];
+  if (!clue.length) { out.push(0); return out; }
+  const k = clue.length;
+  const rest = new Array(k + 1).fill(0);
+  for (let i = k - 1; i >= 0; i--) rest[i] = rest[i + 1] + clue[i] + (i < k - 1 ? 1 : 0);
+  (function place(i, pos, mask) {
+    if (i === k) { out.push(mask); return; }
+    const len = clue[i], last = n - rest[i];
+    for (let s = pos; s <= last; s++) {
+      const m = mask | (((1 << len) - 1) << s);
+      place(i + 1, s + len + 1, m);
+    }
+  })(0, 0, 0);
+  return out;
+}
+const POP = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+function makePuzzle(card) {
+  const n = card.art.length, sol = solOf(card), cl = cluesOf(sol, n);
+  const lines = [], pats = [], clue = [];
+  for (let L = 0; L < 2 * n; L++) {
+    const c = L < n ? cl.rows[L] : cl.cols[L - n];
+    clue.push(c); lines.push(lineCells(n, L)); pats.push(genPatterns(n, c));
+  }
+  const blank = new Uint8Array(n * n);
+  return { card, n, sol, rows: cl.rows, cols: cl.cols, clue, lines, pats, full: (1 << n) - 1, blank };
+}
+/* Estado de casilla: 0 desconocida, 1 pintada, 2 cruz. */
+function lineMasks(P, st, L) {
+  const cells = P.lines[L]; let F = 0, X = 0;
+  for (let k = 0; k < P.n; k++) { const v = st[cells[k]]; if (v === 1) F |= 1 << k; else if (v === 2) X |= 1 << k; }
+  return [F, X];
+}
+/* Intersecta los patrones compatibles: devuelve casillas nuevas seguras (f pintadas, x cruces) o null si no hay ninguno. */
+function lineDeduce(pats, F, X, full) {
+  let and = full, or = 0, cnt = 0;
+  for (let i = 0; i < pats.length; i++) {
+    const p = pats[i];
+    if ((p & F) !== F || (p & X)) continue;
+    and &= p; or |= p; cnt++;
+  }
+  if (!cnt) return null;
+  return { f: and & ~F, x: full & ~or & ~X, cnt };
+}
+/* Resolvedor por líneas, sin conjeturas: repite deducciones de una sola línea hasta que no cambia nada. */
+function lineSolve(P, st0) {
+  const n = P.n, st = st0 ? Uint8Array.from(st0) : new Uint8Array(n * n);
+  const dirty = new Uint8Array(2 * n).fill(1);
+  let changed = true, passes = 0, steps = 0;
+  while (changed) {
+    changed = false; passes++;
+    for (let L = 0; L < 2 * n; L++) {
+      if (!dirty[L]) continue;
+      dirty[L] = 0;
+      const [F, X] = lineMasks(P, st, L);
+      const d = lineDeduce(P.pats[L], F, X, P.full);
+      if (!d) return { status: 'contradiction', st, passes, steps, line: L };
+      if (!d.f && !d.x) continue;
+      steps++;
+      const cells = P.lines[L];
+      for (let k = 0; k < n; k++) {
+        const b = 1 << k;
+        if (d.f & b) st[cells[k]] = 1; else if (d.x & b) st[cells[k]] = 2; else continue;
+        const i = cells[k], r = (i / n) | 0, c = i % n;
+        dirty[L < n ? n + c : r] = 1;
+      }
+      changed = true;
+    }
+  }
+  for (let i = 0; i < n * n; i++) if (!st[i]) return { status: 'stuck', st, passes, steps };
+  return { status: 'solved', st, passes, steps };
+}
+/* Enumerador independiente (no usa genPatterns ni lineDeduce): prueba por fuerza bruta las 2^n filas,
+   se queda con las que dan la pista de su fila y avanza fila a fila podando por columnas. Cuenta hasta `limit`. */
+function countSolutions(rows, cols, n, limit) {
+  limit = limit || 2;
+  const key = a => a.join(',');
+  const runsMask = m => { const r = []; let c = 0; for (let i = 0; i < n; i++) { if ((m >> i) & 1) c++; else if (c) { r.push(c); c = 0; } } if (c) r.push(c); return r; };
+  const byKey = new Map();
+  for (let m = 0; m < (1 << n); m++) { const k = key(runsMask(m)); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(m); }
+  const cand = rows.map(c => byKey.get(key(c)) || []);
+  const ci = new Int8Array(n), cl = new Int8Array(n);
+  let count = 0;
+  function need(c) {
+    const cc = cols[c]; let i = ci[c], s = 0;
+    if (cl[c] > 0) { s += cc[i] - cl[c]; i++; for (; i < cc.length; i++) s += 1 + cc[i]; }
+    else { for (let j = i; j < cc.length; j++) s += (j > i ? 1 : 0) + cc[j]; }
+    return s;
+  }
+  function rec(r) {
+    if (r === n) {
+      for (let c = 0; c < n; c++) {
+        const cc = cols[c];
+        if (cl[c] > 0) { if (ci[c] !== cc.length - 1 || cl[c] !== cc[ci[c]]) return false; }
+        else if (ci[c] !== cc.length) return false;
+      }
+      count++;
+      return count >= limit;
+    }
+    const sci = Int8Array.from(ci), scl = Int8Array.from(cl);
+    for (const m of cand[r]) {
+      let ok = true;
+      for (let c = 0; c < n && ok; c++) {
+        const cc = cols[c];
+        if ((m >> c) & 1) {
+          if (cl[c] === 0 && ci[c] >= cc.length) ok = false;
+          else { cl[c]++; if (cl[c] > cc[ci[c]]) ok = false; }
+        } else if (cl[c] > 0) {
+          if (cl[c] !== cc[ci[c]]) ok = false; else { ci[c]++; cl[c] = 0; }
+        }
+        if (ok && need(c) > n - r - 1) ok = false;
+      }
+      if (ok && rec(r + 1)) return true;
+      ci.set(sci); cl.set(scl);
+    }
+    return false;
+  }
+  rec(0);
+  return count;
+}
+/* Pista: busca la deducción más sencilla sobre el estado del jugador.
+   Orden: errores > línea llena > superposición > línea vacía (0) > línea completa (cruces) > lógica (pintar) > lógica (cruz). */
+const HINT_RANK = { mistake: 0, full: 1, overlap: 2, zero: 3, done: 4, logic: 5, logicx: 6 };
+function hintStep(P, st, useSol) {
+  const n = P.n;
+  if (useSol) {
+    const bad = [];
+    for (let i = 0; i < n * n; i++) if ((st[i] === 1 && !P.sol[i]) || (st[i] === 2 && P.sol[i])) bad.push(i);
+    if (bad.length) return { kind: 'mistake', line: -1, fill: [], cross: [], bad };
+  }
+  let best = null;
+  for (let L = 0; L < 2 * n; L++) {
+    const [F, X] = lineMasks(P, st, L);
+    const d = lineDeduce(P.pats[L], F, X, P.full);
+    if (!d) return { kind: 'contradiction', line: L, fill: [], cross: [], bad: [] };
+    if (!d.f && !d.x) continue;
+    const clue = P.clue[L];
+    let kind, f = 0, x = 0;
+    const sum = clue.reduce((a, b) => a + b, 0);
+    if (!clue.length) { kind = 'zero'; x = d.x; }
+    else if (sum + clue.length - 1 === n) { kind = 'full'; f = d.f; x = d.x; }
+    else {
+      const d0 = lineDeduce(P.pats[L], 0, 0, P.full);
+      if (d.f & d0.f) { kind = 'overlap'; f = d.f & d0.f; }
+      else if (!d.f && POP(F) === sum) { kind = 'done'; x = d.x; }
+      else if (d.f) { kind = 'logic'; f = d.f; }
+      else { kind = 'logicx'; x = d.x; }
+    }
+    const cnt = POP(f) + POP(x), rank = HINT_RANK[kind];
+    if (!best || rank < best.rank || (rank === best.rank && cnt > best.cnt)) best = { kind, line: L, f, x, rank, cnt };
+  }
+  if (!best) return null;
+  const cells = P.lines[best.line], fill = [], cross = [];
+  for (let k = 0; k < n; k++) { if (best.f & (1 << k)) fill.push(cells[k]); if (best.x & (1 << k)) cross.push(cells[k]); }
+  return { kind: best.kind, line: best.line, fill, cross, bad: [] };
+}
+function givenState(P) {
+  const n = P.n, st = new Uint8Array(n * n), g = P.card.given || [];
+  for (const r of g) for (let c = 0; c < n; c++) st[r * n + c] = P.sol[r * n + c] ? 1 : 2;
+  return st;
+}
+function isSolved(P, st) {
+  for (let i = 0; i < P.n * P.n; i++) if ((st[i] === 1) !== !!P.sol[i]) return false;
+  return true;
+}
+/* Recorrido de «solo pistas»: aplica siempre la pista y cuenta los tipos de deducción. Sirve para medir dificultad. */
+function hintPath(P) {
+  const st = givenState(P), kinds = {};
+  let steps = 0, cells = 0;
+  for (let guard = 0; guard < 500; guard++) {
+    let unknown = 0; for (let i = 0; i < st.length; i++) if (!st[i]) unknown++;
+    if (!unknown) break;
+    const h = hintStep(P, st, true);
+    if (!h || h.kind === 'contradiction' || h.kind === 'mistake') return { ok: false, steps, kinds, cells };
+    for (const i of h.fill) st[i] = 1;
+    for (const i of h.cross) st[i] = 2;
+    kinds[h.kind] = (kinds[h.kind] || 0) + 1; steps++; cells += h.fill.length + h.cross.length;
+  }
+  return { ok: isSolved(P, st), steps, kinds, cells };
+}
+/*CORE-END*/
+
+/* ===================================================================== juego (DOM) */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const TAU = Math.PI * 2;
+let W = 0, H = 0, dpr = 1;
+const SA = { t: 0, r: 0, b: 0, l: 0 };
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const nowMs = () => (window.performance && performance.now) ? performance.now() : Date.now();
+const KEY = 'pixelpostcards-';
+
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem(KEY + k); if (v === null) localStorage.removeItem(KEY + k); else localStorage.setItem(KEY + k, v); } catch (e) { /* sin almacenamiento */ }
+  return null;
+}
+
+/* ------------------------------------------------------------ textos */
+const STR = {
+  es: {
+    docTitle: 'Postales de Píxeles', backAria: 'Volver a Bright Orbit Games', canvasAria: 'Postales de Píxeles: rompecabezas de dibujos',
+    title: 'Postales de Píxeles', tagline: 'Pinta casillas y descubre 30 postales',
+    play: 'Jugar', postcard: 'Postal {0}', album: 'Álbum', help: 'Ayuda', lang: 'Idioma', langName: 'Español',
+    sound: 'Sonido', on: 'sí', off: 'no', back: 'Volver', pause: 'Pausa', resume: 'Continuar', menu: 'Menú',
+    paint: 'Pintar', cross: 'Cruz', undo: 'Deshacer', hint: 'Pista',
+    row: 'Fila {0}', col: 'Columna {0}', locked: 'Completa otra postal para abrir esta',
+    goal: 'Pinta las casillas que piden los números de cada fila y columna.',
+    done: '¡Postal completa!', next: 'Siguiente postal', allDone: '¡Completaste las 30 postales!', count: '{0} de 30',
+    tutGood: '¡Bien! Sigue así. Si te trabas, toca Pista.',
+    hFull: '{0}: «{1}» ocupa la línea entera, con un hueco entre grupos. Pinta las casillas marcadas; las de × quedan vacías.',
+    hFull1: '{0}: «{1}» ocupa la línea entera. Pinta las casillas marcadas.',
+    hFullX: '{0}: «{1}» ocupa la línea entera. Los huecos marcados van con cruz.',
+    hOverlap: '{0}: pongas «{1}» donde lo pongas, siempre cubre las casillas marcadas. Píntalas.',
+    hZero: '{0} tiene 0: no lleva nada pintado. Marca sus casillas con cruz.',
+    hDone: '{0} ya tiene sus grupos «{1}». Las casillas que quedan van con cruz.',
+    hLogic: '{0}: con lo que ya está marcado, todas las formas de colocar «{1}» pintan las casillas marcadas.',
+    hLogicX: '{0}: con lo que ya está marcado, ningún grupo de «{1}» llega a las casillas marcadas. Van con cruz.',
+    hMistake1: 'La casilla marcada en rojo no va así. Corrígela o usa Deshacer.',
+    hMistake: 'Las {0} casillas marcadas en rojo no van así. Corrígelas o usa Deshacer.',
+    helpLines: [
+      'Descubre el dibujo: los números de cada fila y columna dicen cuántas casillas seguidas van pintadas, en orden.',
+      'Entre dos grupos hay al menos una casilla vacía. Marca con cruz las que seguro van vacías.',
+      'Toca o arrastra para pintar. Abajo eliges Pintar o Cruz. Pista te muestra un paso y te explica por qué.',
+      'Teclado: flechas y Espacio (mantenlo para seguir), X cambia Pintar/Cruz, Z deshacer, H pista, P pausa, M sonido.',
+      'Mando: cruceta, A marca, X cambia la herramienta, Y pista, B deshace, Start pausa.',
+    ],
+  },
+  en: {
+    docTitle: 'Pixel Postcards', backAria: 'Back to Bright Orbit Games', canvasAria: 'Pixel Postcards: picture logic puzzle',
+    title: 'Pixel Postcards', tagline: 'Paint squares and uncover 30 postcards',
+    play: 'Play', postcard: 'Postcard {0}', album: 'Album', help: 'Help', lang: 'Language', langName: 'English',
+    sound: 'Sound', on: 'on', off: 'off', back: 'Back', pause: 'Paused', resume: 'Resume', menu: 'Menu',
+    paint: 'Paint', cross: 'Cross', undo: 'Undo', hint: 'Hint',
+    row: 'Row {0}', col: 'Column {0}', locked: 'Finish another postcard to open this one',
+    goal: 'Paint the squares the numbers ask for in every row and column.',
+    done: 'Postcard complete!', next: 'Next postcard', allDone: 'You finished all 30 postcards!', count: '{0} of 30',
+    tutGood: 'Nice! Keep going. If you get stuck, tap Hint.',
+    hFull: '{0}: “{1}” fills the whole line, with one gap between groups. Paint the marked squares; the ones with × stay empty.',
+    hFull1: '{0}: “{1}” fills the whole line. Paint the marked squares.',
+    hFullX: '{0}: “{1}” fills the whole line. The marked gaps get a cross.',
+    hOverlap: '{0}: wherever you put “{1}”, it always covers the marked squares. Paint them.',
+    hZero: '{0} has a 0: nothing is painted there. Cross out its squares.',
+    hDone: '{0} already has its groups “{1}”. The squares left get a cross.',
+    hLogic: '{0}: with what is already marked, every way to place “{1}” paints the marked squares.',
+    hLogicX: '{0}: with what is already marked, no group of “{1}” can reach the marked squares. They get a cross.',
+    hMistake1: 'The square marked in red is wrong. Fix it or use Undo.',
+    hMistake: 'The {0} squares marked in red are wrong. Fix them or use Undo.',
+    helpLines: [
+      'Uncover the picture: the numbers on each row and column tell how many squares in a row are painted, in order.',
+      'There is at least one empty square between two groups. Cross out the squares you know are empty.',
+      'Tap or drag to paint. Pick Paint or Cross below. Hint shows you one step and explains why.',
+      'Keyboard: arrows and Space (hold it to keep going), X switches Paint/Cross, Z undo, H hint, P pause, M sound.',
+      'Gamepad: D-pad, A marks, X switches the tool, Y hint, B undo, Start pause.',
+    ],
+  },
+  pt: {
+    docTitle: 'Postais de Pixel', backAria: 'Voltar para Bright Orbit Games', canvasAria: 'Postais de Pixel: quebra-cabeça de desenhos',
+    title: 'Postais de Pixel', tagline: 'Pinte quadradinhos e descubra 30 postais',
+    play: 'Jogar', postcard: 'Postal {0}', album: 'Álbum', help: 'Ajuda', lang: 'Idioma', langName: 'Português',
+    sound: 'Som', on: 'sim', off: 'não', back: 'Voltar', pause: 'Pausa', resume: 'Continuar', menu: 'Menu',
+    paint: 'Pintar', cross: 'Xis', undo: 'Desfazer', hint: 'Dica',
+    row: 'Linha {0}', col: 'Coluna {0}', locked: 'Complete outro postal para abrir este',
+    goal: 'Pinte os quadradinhos que os números pedem em cada linha e coluna.',
+    done: 'Postal completo!', next: 'Próximo postal', allDone: 'Você completou os 30 postais!', count: '{0} de 30',
+    tutGood: 'Muito bem! Continue. Se travar, toque em Dica.',
+    hFull: '{0}: “{1}” ocupa a linha inteira, com um espaço entre os grupos. Pinte os quadradinhos marcados; os com × ficam vazios.',
+    hFull1: '{0}: “{1}” ocupa a linha inteira. Pinte os quadradinhos marcados.',
+    hFullX: '{0}: “{1}” ocupa a linha inteira. Os espaços marcados levam xis.',
+    hOverlap: '{0}: onde quer que você ponha “{1}”, ele sempre cobre os quadradinhos marcados. Pinte-os.',
+    hZero: '{0} tem 0: nada é pintado nela. Marque os quadradinhos com xis.',
+    hDone: '{0} já tem seus grupos “{1}”. Os quadradinhos que sobram levam xis.',
+    hLogic: '{0}: com o que já está marcado, todas as formas de colocar “{1}” pintam os quadradinhos marcados.',
+    hLogicX: '{0}: com o que já está marcado, nenhum grupo de “{1}” chega aos quadradinhos marcados. Levam xis.',
+    hMistake1: 'O quadradinho marcado em vermelho está errado. Corrija ou use Desfazer.',
+    hMistake: 'Os {0} quadradinhos marcados em vermelho estão errados. Corrija ou use Desfazer.',
+    helpLines: [
+      'Descubra o desenho: os números de cada linha e coluna dizem quantos quadradinhos seguidos são pintados, em ordem.',
+      'Entre dois grupos há pelo menos um quadradinho vazio. Marque com xis os que com certeza ficam vazios.',
+      'Toque ou arraste para pintar. Embaixo você escolhe Pintar ou Xis. Dica mostra um passo e explica por quê.',
+      'Teclado: setas e Espaço (segure para continuar), X troca Pintar/Xis, Z desfazer, H dica, P pausa, M som.',
+      'Controle: direcional, A marca, X troca a ferramenta, Y dica, B desfaz, Start pausa.',
+    ],
+  },
+};
+const LANGS = ['es', 'en', 'pt'];
+/* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
+   países hispanohablantes → español, Brasil/Portugal/PALOP → portugués, resto de América y
+   países angloparlantes → inglés. En el resto del mundo se usa el idioma del navegador si es
+   uno de los tres, y si no, inglés. El jugador puede cambiarlo y se recuerda. */
+const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+function detectLang() {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
+  const saved = store('lang'); if (LANGS.includes(saved)) return saved;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
+  if (TZ_ES.test(tz)) return 'es';
+  if (TZ_PT.test(tz)) return 'pt';
+  if (TZ_EN.test(tz)) return 'en';
+  const nl = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
+  return 'en';
+}
+let LANG = detectLang();
+function tr(k, ...a) {
+  let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
+  if (typeof s === 'string') a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
+  return s;
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = tr('docTitle') + ' | Bright Orbit Games';
+  const a = document.getElementById('arcadeBack');
+  a.setAttribute('aria-label', tr('backAria')); a.setAttribute('title', tr('backAria'));
+  canvas.setAttribute('aria-label', tr('canvasAria'));
+}
+
+/* ------------------------------------------------------------ colores (un tema claro, papel de postal) */
+const C = {
+  bg: '#efe4cf', paper: '#fffaf0', paper2: '#f6eedd', ink: '#2f2b3a', line: '#cbbd9f', thick: '#6b5b45',
+  text: '#33291f', sub: '#7a6a55', btn: '#f8f0df', btnHi: '#eadbbb', btnLine: '#c4b08b', acc: '#2f6fd0', accInk: '#ffffff',
+  cross: '#9b8b74', hl: 'rgba(255,205,90,0.30)', cur: 'rgba(80,130,220,0.10)', focus: '#e07b1f', bad: '#d23a2f',
+  shade: 'rgba(50,38,22,0.42)', panel: 'rgba(255,250,240,0.98)', dim: '#b9ab92',
+};
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+/* ------------------------------------------------------------ sonido (suave: senoidales y triangulares) */
+const sfx = {
+  ctx: null, out: null, muted: store('mute') === '1', VOL: 0.25,
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try {
+      this.ctx = new AC();
+      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : this.VOL;
+      this.out.connect(this.ctx.destination);
+    } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.VOL; store('mute', m ? '1' : '0'); },
+  tone(f, d, type, v, f2, at) {
+    const c = this.ctx; if (!c || this.muted) return;
+    try {
+      const t = c.currentTime + (at || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v || 0.15, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.05);
+    } catch (e) { /* sin audio */ }
+  },
+  click() { this.tone(700, 0.06, 'sine', 0.08); },
+  paint() { this.tone(560, 0.07, 'sine', 0.12); },
+  cross() { this.tone(420, 0.07, 'triangle', 0.08); },
+  clear() { this.tone(360, 0.08, 'triangle', 0.07, 300); },
+  line() { this.tone(784, 0.18, 'sine', 0.1); this.tone(1047, 0.24, 'sine', 0.08, null, 0.06); },
+  hint() { this.tone(880, 0.14, 'triangle', 0.09); this.tone(1175, 0.2, 'sine', 0.07, null, 0.07); },
+  win() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, i === 4 ? 0.7 : 0.26, 'triangle', 0.11, null, i * 0.11)); },
+};
+
+/* ------------------------------------------------------------ progreso */
+const NCARD = CARDS.length;
+const PUZ = CARDS.map(makePuzzle);
+let DONE = new Array(NCARD).fill(false);
+let WORK = {};
+function loadProgress() {
+  DONE = new Array(NCARD).fill(false); WORK = {};
+  try {
+    const d = JSON.parse(store('done') || '[]');
+    if (Array.isArray(d)) for (const id of d) { const k = CARDS.findIndex(c => c.id === id); if (k >= 0) DONE[k] = true; }
+  } catch (e) { /* nada */ }
+  try {
+    const w = JSON.parse(store('work') || '{}');
+    if (w && typeof w === 'object') for (const id in w) {
+      const k = CARDS.findIndex(c => c.id === id), s = w[id];
+      if (k >= 0 && typeof s === 'string' && s.length === PUZ[k].n * PUZ[k].n && /^[012]+$/.test(s)) WORK[id] = s;
+    }
+  } catch (e) { /* nada */ }
+}
+function saveProgress() {
+  store('done', JSON.stringify(CARDS.filter((c, k) => DONE[k]).map(c => c.id)));
+  store('work', JSON.stringify(WORK));
+}
+const doneCount = () => DONE.reduce((a, b) => a + (b ? 1 : 0), 0);
+/* Se puede elegir cualquier postal hecha y hasta tres sin hacer por delante. */
+function available(k) { return DONE[k] || k < doneCount() + 3; }
+function firstOpen() { for (let k = 0; k < NCARD; k++) if (!DONE[k]) return k; return -1; }
+function nextOpen(from) { for (let d = 1; d <= NCARD; d++) { const k = (from + d) % NCARD; if (!DONE[k] && available(k)) return k; } return -1; }
+
+/* ------------------------------------------------------------ estado */
+const A = {
+  scr: 'menu', t: 0, btns: [], focus: 0, kb: false,
+  idx: -1, P: null, st: null, locked: null, undo: [], tool: 1, cur: 0,
+  drag: null, hint: null, msg: '', msgT: 0, idle: 0, winT: -1, noSave: false, tut: 0, lastWon: -1,
+};
+function setScr(s) { A.scr = s; A.focus = 0; }
+
+function openCard(k, noSave) {
+  const P = PUZ[k];
+  A.idx = k; A.P = P; A.noSave = !!noSave;
+  A.st = givenState(P);
+  A.locked = Uint8Array.from(A.st, v => v ? 1 : 0);
+  const w = WORK[P.card.id];
+  if (!noSave && w && !DONE[k]) for (let i = 0; i < w.length; i++) if (!A.locked[i]) A.st[i] = +w[i];
+  A.undo = []; A.drag = null; A.hint = null; A.msg = ''; A.msgT = 0; A.idle = 0; A.winT = -1;
+  A.cur = Math.floor(P.n / 2) * P.n + Math.floor(P.n / 2);
+  A.tool = 1;
+  if (DONE[k] && !noSave) { A.st = Uint8Array.from(P.sol, v => v ? 1 : 2); A.winT = 99; setScr('done'); return; }
+  setScr('play');
+  /* Tutorial: la primera postal empieza mostrando el primer paso. */
+  A.tut = 0;
+  if (k === 0 && !w) { A.tut = 1; showHint(true); }
+}
+function saveWork() {
+  if (A.noSave || !A.P) return;
+  const id = A.P.card.id;
+  if (DONE[A.idx]) delete WORK[id];
+  else {
+    let s = '', any = false;
+    for (let i = 0; i < A.st.length; i++) { s += A.st[i]; if (A.st[i] && !A.locked[i]) any = true; }
+    if (any) WORK[id] = s; else delete WORK[id];
+  }
+  saveProgress();
+}
+function lineOK(L) {
+  const P = A.P, cells = P.lines[L], bits = cells.map(i => A.st[i] === 1 ? 1 : 0);
+  const r = runsOf(bits), c = P.clue[L];
+  return r.length === c.length && r.every((v, i) => v === c[i]);
+}
+
+/* ------------------------------------------------------------ marcar casillas (con arrastre) */
+/* Al empezar se decide la acción con la casilla inicial y la herramienta: si ya tiene esa marca se borra;
+   si no, se pone. Arrastrando se mantiene esa acción y cada casilla se procesa una sola vez. */
+function beginStroke(i) {
+  if (A.scr !== 'play' || !A.P || i < 0) return false;
+  A.idle = 0;
+  const v = A.tool;
+  const clear = A.st[i] === v;
+  A.drag = { clear, v, seen: new Set(), rec: [], r0: (i / A.P.n) | 0, c0: i % A.P.n, axis: '', last: i, okBefore: null };
+  A.drag.okBefore = A.P.clue.map((c, L) => lineOK(L));
+  strokeCell(i, true);
+  return true;
+}
+function strokeCell(i, first) {
+  const d = A.drag; if (!d || d.seen.has(i)) return;
+  d.seen.add(i);
+  if (A.locked[i]) return;
+  const s = A.st[i];
+  let nv;
+  if (d.clear) { if (s !== d.v) return; nv = 0; }
+  else { if (s === d.v || (!first && s !== 0)) return; nv = d.v; }
+  d.rec.push([i, s]); A.st[i] = nv;
+  if (nv === 1) sfx.paint(); else if (nv === 2) sfx.cross(); else sfx.clear();
+}
+function strokeTo(i) {
+  const d = A.drag; if (!d || i < 0) return;
+  const n = A.P.n;
+  let r = (i / n) | 0, c = i % n;
+  if (!d.axis) {
+    if (r === d.r0 && c === d.c0) return;
+    d.axis = Math.abs(c - d.c0) >= Math.abs(r - d.r0) ? 'row' : 'col';
+  }
+  if (d.axis === 'row') r = d.r0; else c = d.c0;
+  const lr = (d.last / n) | 0, lc = d.last % n;
+  const steps = Math.max(Math.abs(r - lr), Math.abs(c - lc));
+  for (let k = 1; k <= steps; k++) {
+    const rr2 = lr + Math.sign(r - lr) * Math.min(k, Math.abs(r - lr)), cc2 = lc + Math.sign(c - lc) * Math.min(k, Math.abs(c - lc));
+    strokeCell(rr2 * n + cc2, false);
+  }
+  d.last = r * n + c;
+  A.cur = d.last;
+}
+function endStroke() {
+  const d = A.drag; if (!d) return;
+  A.drag = null;
+  if (!d.rec.length) return;
+  A.undo.push(d.rec);
+  if (A.undo.length > 500) A.undo.shift();
+  afterChange(d.okBefore);
+}
+function afterChange(okBefore) {
+  const P = A.P;
+  if (isSolved(P, A.st)) { winCard(); return; }
+  let newLine = false;
+  if (okBefore) for (let L = 0; L < 2 * P.n; L++) if (!okBefore[L] && lineOK(L)) newLine = true;
+  if (newLine) sfx.line();
+  checkHint();
+  saveWork();
+}
+function undo() {
+  if (A.scr !== 'play' || !A.P) return false;
+  if (A.drag) endStroke();
+  const rec = A.undo.pop(); if (!rec) return false;
+  for (let k = rec.length - 1; k >= 0; k--) A.st[rec[k][0]] = rec[k][1];
+  A.cur = rec[0][0]; A.idle = 0;
+  sfx.clear();
+  checkHint(); saveWork();
+  return true;
+}
+function winCard() {
+  const k = A.idx;
+  for (let i = 0; i < A.st.length; i++) if (A.st[i] !== 1) A.st[i] = 2;
+  A.winT = 0; A.hint = null; A.msg = ''; A.lastWon = k;
+  if (!A.noSave) { DONE[k] = true; delete WORK[A.P.card.id]; saveProgress(); }
+  sfx.win();
+}
+
+/* ------------------------------------------------------------ pistas */
+function clueText(c) { return c.length ? c.join(' ') : '0'; }
+function lineName(L) { const n = A.P.n; return L < n ? tr('row', L + 1) : tr('col', L - n + 1); }
+function showHint(auto) {
+  if (A.scr !== 'play' || !A.P) return null;
+  if (A.drag) endStroke();
+  const h = hintStep(A.P, A.st, true);
+  if (!h) return null;
+  A.hint = h; A.idle = 0;
+  const nm = h.line >= 0 ? lineName(h.line) : '', cl = h.line >= 0 ? clueText(A.P.clue[h.line]) : '';
+  const key = { full: h.fill.length ? (h.cross.length ? 'hFull' : 'hFull1') : 'hFullX', overlap: 'hOverlap', zero: 'hZero', done: 'hDone', logic: 'hLogic', logicx: 'hLogicX' }[h.kind];
+  if (h.kind === 'mistake') say(h.bad.length === 1 ? tr('hMistake1') : tr('hMistake', h.bad.length), 1e9);
+  else say(tr(key, nm, cl), 1e9);
+  if (!auto) sfx.hint();
+  return h;
+}
+/* La pista se queda hasta que el jugador aplica lo que muestra (o corrige el error). */
+function checkHint() {
+  const h = A.hint; if (!h) return;
+  let solved;
+  if (h.kind === 'mistake') solved = h.bad.every(i => !((A.st[i] === 1 && !A.P.sol[i]) || (A.st[i] === 2 && A.P.sol[i])));
+  else if (h.fill.length) solved = h.fill.every(i => A.st[i] === 1); /* las cruces de acompañamiento son opcionales */
+  else solved = h.cross.every(i => A.st[i] === 2);
+  if (solved) {
+    A.hint = null; A.msg = ''; A.msgT = 0;
+    if (A.tut === 1) { A.tut = 2; say(tr('tutGood'), 6); }
+  }
+}
+function say(s, t) { A.msg = s; A.msgT = t || 4; }
+
+/* ------------------------------------------------------------ disposición */
+const Lay = { gx: 0, gy: 0, cs: 30, u: 18, R: 1, Cc: 1, font: 14, hud: null, msg: null, tools: null, colW: 0, x0: 0 };
+function readSafe() {
+  try {
+    const cs = getComputedStyle(document.getElementById('sa'));
+    SA.t = parseFloat(cs.paddingTop) || 0; SA.r = parseFloat(cs.paddingRight) || 0;
+    SA.b = parseFloat(cs.paddingBottom) || 0; SA.l = parseFloat(cs.paddingLeft) || 0;
+  } catch (e) { /* nada */ }
+}
+function resize() {
+  readSafe();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  if (A.P) layPlay();
+}
+function layPlay() {
+  const P = A.P, n = P.n;
+  const lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
+  const top = SA.t + 6, hudH = 44, g = lh < 520 ? 6 : 10;
+  const colW = Math.min(lw - 16, 640), x0 = SA.l + Math.floor((lw - colW) / 2);
+  const toolH = lh < 520 ? 50 : 60, msgH = lh < 520 ? 40 : colW < 500 ? 66 : 54;
+  const bottom = SA.t + lh - 8;
+  const toolsY = bottom - toolH, msgY = toolsY - g - msgH;
+  const by0 = top + hudH + g, ah = msgY - g - by0, aw = colW;
+  let R = 1, Cc = 1;
+  for (let L = 0; L < 2 * n; L++) { const l = Math.max(1, P.clue[L].length); if (L < n) R = Math.max(R, l); else Cc = Math.max(Cc, l); }
+  let cs = Math.min(aw / (n + 0.62 * R), ah / (n + 0.62 * Cc));
+  let u = Math.max(15, Math.min(30, cs * 0.62));
+  cs = Math.floor(Math.min((aw - R * u) / n, (ah - Cc * u) / n, 76));
+  u = Math.max(15, Math.min(30, cs * 0.62));
+  const bw = R * u + n * cs, bh = Cc * u + n * cs;
+  Lay.gx = Math.round(x0 + (aw - bw) / 2 + R * u); Lay.gy = Math.round(by0 + Math.max(0, (ah - bh) / 2) + Cc * u);
+  Lay.cs = cs; Lay.u = u; Lay.R = R; Lay.Cc = Cc;
+  Lay.font = Math.round(Math.max(11, Math.min(u * 0.8, cs * 0.62, 22)));
+  const hx = Math.max(x0, SA.l + 56);
+  Lay.hud = { x: hx, y: top, w: x0 + colW - hx, h: hudH };
+  Lay.msg = { x: x0, y: msgY, w: colW, h: msgH };
+  Lay.tools = { x: x0, y: toolsY, w: colW, h: toolH };
+  Lay.colW = colW; Lay.x0 = x0;
+}
+function cellAt(x, y, clamp) {
+  const P = A.P; if (!P) return -1;
+  let c = Math.floor((x - Lay.gx) / Lay.cs), r = Math.floor((y - Lay.gy) / Lay.cs);
+  if (clamp) { c = Math.max(0, Math.min(P.n - 1, c)); r = Math.max(0, Math.min(P.n - 1, r)); }
+  return r < 0 || r >= P.n || c < 0 || c >= P.n ? -1 : r * P.n + c;
+}
+
+/* ------------------------------------------------------------ dibujo */
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function text(s, x, y, size, col, align, weight) {
+  ctx.font = (weight || 600) + ' ' + size + 'px ' + FONT;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = col || C.text; ctx.fillText(s, x, y);
+}
+function fitSize(s, maxW, size, weight) {
+  ctx.font = (weight || 600) + ' ' + size + 'px ' + FONT;
+  const w = ctx.measureText(s).width;
+  return w > maxW ? Math.max(9, Math.floor(size * maxW / w)) : size;
+}
+function wrap(s, maxW, size, weight) {
+  ctx.font = (weight || 500) + ' ' + size + 'px ' + FONT;
+  const words = s.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines;
+}
+/* Botones: se registran al dibujar para ratón/táctil y para el foco de teclado y mando. */
+function focusable() { return A.btns.filter(b => !b.nofocus); }
+function isFocused(b) { const f = focusable(); return A.kb && f[A.focus] === b; }
+function button(x, y, w, h, label, act, opts) {
+  opts = opts || {};
+  const b = { x, y, w, h, act, nofocus: !!opts.nofocus };
+  A.btns.push(b);
+  const focused = isFocused(b);
+  rr(x, y, w, h, Math.min(12, h / 3));
+  ctx.fillStyle = opts.primary ? C.acc : opts.on ? C.btnHi : C.btn; ctx.fill();
+  ctx.lineWidth = focused ? 3 : 1; ctx.strokeStyle = focused ? C.focus : C.btnLine; ctx.stroke();
+  const ink = opts.primary ? C.accInk : C.text;
+  if (opts.sub) {
+    text(label, x + w / 2, y + h * 0.37, fitSize(label, w - 14, Math.min(18, h * 0.34)), ink);
+    text(opts.sub, x + w / 2, y + h * 0.71, fitSize(opts.sub, w - 14, Math.min(13, h * 0.25), 500), opts.primary ? ink : C.sub, 'center', 500);
+  } else text(label, x + w / 2, y + h / 2 + 1, fitSize(label, w - 16, Math.min(18, h * 0.4)), ink);
+  return b;
+}
+function drawBg() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(120,90,40,0.05)';
+  for (let y = 12; y < H; y += 24) for (let x = (y / 24 % 2) * 12; x < W; x += 24) ctx.fillRect(x, y, 2, 2);
+}
+/* Mini dibujo de una postal (álbum, menú). mode: 'color', 'ink' (progreso) o 'blank'. */
+function drawPixels(k, x, y, size, mode, st) {
+  const P = PUZ[k], n = P.n, cs = size / n, art = P.card.art;
+  ctx.fillStyle = mode === 'color' ? P.card.bg : C.paper; ctx.fillRect(x, y, size, size);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const i = r * n + c;
+    if (mode === 'color' && art[r][c] !== '.') ctx.fillStyle = PAL[art[r][c]];
+    else if (mode === 'ink' && st && st[i] === 1) ctx.fillStyle = C.ink;
+    else continue;
+    ctx.fillRect(Math.floor(x + c * cs), Math.floor(y + r * cs), Math.ceil(cs), Math.ceil(cs));
+  }
+}
+function postcardFrame(x, y, w, h, pad) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(60,40,10,0.22)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = '#fffdf7'; ctx.fillRect(x - pad, y - pad, w + 2 * pad, h + 2 * pad);
+  ctx.restore();
+  ctx.strokeStyle = '#e3d6bd'; ctx.lineWidth = 1; ctx.strokeRect(x - pad + 0.5, y - pad + 0.5, w + 2 * pad - 1, h + 2 * pad - 1);
+}
+function drawBoard() {
+  const P = A.P, n = P.n, { gx, gy, cs, u } = Lay, gs = n * cs;
+  const won = A.winT >= 0;
+  const reveal = won ? (reduceMotion ? 1 : Math.min(1, A.winT / 1.1)) : 0;
+  postcardFrame(gx, gy, gs, gs, won ? Math.max(6, cs * 0.25) : 3);
+  ctx.fillStyle = C.paper; ctx.fillRect(gx, gy, gs, gs);
+  const hidden = A.scr === 'pause';
+  const curR = (A.cur / n) | 0, curC = A.cur % n;
+  const h = A.hint;
+  /* resaltado de la línea de la pista y de la fila/columna del cursor */
+  if (!hidden && !won) {
+    if (A.kb) { ctx.fillStyle = C.cur; ctx.fillRect(gx - Lay.R * u, gy + curR * cs, gs + Lay.R * u, cs); ctx.fillRect(gx + curC * cs, gy - Lay.Cc * u, cs, gs + Lay.Cc * u); }
+    if (h && h.line >= 0) {
+      ctx.fillStyle = C.hl;
+      if (h.line < n) ctx.fillRect(gx - Lay.R * u, gy + h.line * cs, gs + Lay.R * u, cs);
+      else ctx.fillRect(gx + (h.line - n) * cs, gy - Lay.Cc * u, cs, gs + Lay.Cc * u);
+    }
+  }
+  /* casillas */
+  const pad = Math.max(1, Math.round(cs * 0.06));
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const i = r * n + c, x = gx + c * cs, y = gy + r * cs, v = A.st[i];
+    if (hidden) continue;
+    if (won) {
+      const dly = (r + c) / (2 * n - 2 || 1) * 0.6, p = reveal >= 1 ? 1 : Math.max(0, Math.min(1, (reveal - dly) / 0.4));
+      const ch = P.card.art[r][c];
+      ctx.fillStyle = ch !== '.' ? PAL[ch] : P.card.bg;
+      ctx.globalAlpha = p; ctx.fillRect(x, y, cs + 0.5, cs + 0.5); ctx.globalAlpha = 1;
+      if (p < 1 && ch !== '.') { ctx.globalAlpha = 1 - p; ctx.fillStyle = C.ink; ctx.fillRect(x + pad, y + pad, cs - 2 * pad, cs - 2 * pad); ctx.globalAlpha = 1; }
+      continue;
+    }
+    if (v === 1) { ctx.fillStyle = C.ink; ctx.fillRect(x + pad, y + pad, cs - 2 * pad, cs - 2 * pad); }
+    else if (v === 2) {
+      ctx.strokeStyle = A.locked[i] ? C.thick : C.cross; ctx.lineWidth = Math.max(1.5, cs * 0.07); ctx.lineCap = 'round';
+      const q = cs * 0.3; ctx.beginPath();
+      ctx.moveTo(x + q, y + q); ctx.lineTo(x + cs - q, y + cs - q); ctx.moveTo(x + cs - q, y + q); ctx.lineTo(x + q, y + cs - q); ctx.stroke();
+    }
+  }
+  /* rejilla: fina, y gruesa cada 5 */
+  if (!won || reveal < 1) {
+    ctx.globalAlpha = won ? 1 - reveal : 1;
+    for (let k = 0; k <= n; k++) {
+      const thick = k === 0 || k === n || k % 5 === 0;
+      ctx.fillStyle = thick ? C.thick : C.line;
+      const w = thick ? 2 : 1, o = k === n ? -w : k === 0 ? 0 : -Math.floor(w / 2);
+      ctx.fillRect(gx + k * cs + o, gy, w, gs); ctx.fillRect(gx, gy + k * cs + o, gs, w);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (hidden) return;
+  /* marcas de la pista */
+  if (h && !won) {
+    const t = reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(A.t * 5);
+    ctx.lineWidth = Math.max(2, cs * 0.08);
+    for (const i of h.fill) {
+      if (A.st[i] === 1) continue;
+      const x = gx + (i % n) * cs, y = gy + ((i / n) | 0) * cs;
+      ctx.globalAlpha = 0.35 * t; ctx.fillStyle = C.ink; ctx.fillRect(x + cs * 0.3, y + cs * 0.3, cs * 0.4, cs * 0.4);
+      ctx.globalAlpha = t; ctx.strokeStyle = C.focus; ctx.strokeRect(x + 3, y + 3, cs - 6, cs - 6);
+    }
+    for (const i of h.cross) {
+      if (A.st[i] === 2) continue;
+      const x = gx + (i % n) * cs, y = gy + ((i / n) | 0) * cs, q = cs * 0.32;
+      ctx.globalAlpha = t; ctx.strokeStyle = C.focus; ctx.beginPath();
+      ctx.moveTo(x + q, y + q); ctx.lineTo(x + cs - q, y + cs - q); ctx.moveTo(x + cs - q, y + q); ctx.lineTo(x + q, y + cs - q); ctx.stroke();
+    }
+    for (const i of h.bad) {
+      const x = gx + (i % n) * cs, y = gy + ((i / n) | 0) * cs;
+      ctx.globalAlpha = t; ctx.strokeStyle = C.bad; ctx.lineWidth = Math.max(2.5, cs * 0.1);
+      ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * 0.44, 0, TAU); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  /* cursor de teclado/mando */
+  if (A.kb && !won) {
+    ctx.lineWidth = 3; ctx.strokeStyle = C.focus;
+    ctx.strokeRect(gx + curC * cs + 1.5, gy + curR * cs + 1.5, cs - 3, cs - 3);
+  }
+  /* pistas numéricas */
+  const ca = won ? Math.max(0, 1 - reveal * 1.5) : 1;
+  if (ca > 0) {
+    ctx.globalAlpha = ca;
+    for (let L = 0; L < 2 * n; L++) {
+      const c = P.clue[L], list = c.length ? c : [0], ok = lineOK(L), col = ok ? C.dim : C.text;
+      const hl = h && h.line === L;
+      for (let k = 0; k < list.length; k++) {
+        const s = String(list[k]), off = list.length - k - 0.5;
+        if (L < n) text(s, gx - off * u - 2, gy + L * cs + cs / 2 + 1, fitSize(s, u - 1, Lay.font, 700), hl ? C.text : col, 'center', hl ? 800 : 700);
+        else text(s, gx + (L - n) * cs + cs / 2, gy - off * u - 1, fitSize(s, cs - 2, Lay.font, 700), hl ? C.text : col, 'center', hl ? 800 : 700);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+function drawHUD() {
+  const h = Lay.hud, P = A.P, won = A.winT >= 0;
+  if (!won) {
+    A.btns.push({ x: h.x + h.w - 44, y: h.y, w: 44, h: 44, act: 'pause', nofocus: true });
+    rr(h.x + h.w - 44, h.y, 44, 44, 8); ctx.fillStyle = C.btn; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
+    ctx.fillStyle = C.text;
+    ctx.fillRect(h.x + h.w - 28, h.y + 14, 5, 16); ctx.fillRect(h.x + h.w - 21, h.y + 14, 5, 16);
+  }
+  const t1 = won ? P.card.name[LANG] : tr('postcard', A.idx + 1);
+  const t2 = P.n + ' × ' + P.n;
+  text(t1, h.x + 4, h.y + 14, fitSize(t1, h.w - 60, 18, 700), C.text, 'left', 700);
+  text(won ? tr('postcard', A.idx + 1) + ' · ' + t2 : t2, h.x + 4, h.y + 34, 13, C.sub, 'left', 500);
+}
+function drawMsg() {
+  const m = Lay.msg;
+  let s = A.msg && A.msgT > 0 ? A.msg : '';
+  if (!s && A.winT < 0 && A.idx <= 2 && !A.kb) s = tr('goal');
+  if (!s) return;
+  const a = A.msgT > 0 && A.msgT < 0.4 ? A.msgT / 0.4 : 1;
+  ctx.globalAlpha = a;
+  let size = 16, lines;
+  for (;;) { lines = wrap(s, m.w - 12, size, 500); if (lines.length * size * 1.22 <= m.h - 4 || size <= 12) break; size--; }
+  lines = lines.slice(0, Math.max(1, Math.floor((m.h - 2) / (size * 1.22))));
+  const lh = size * 1.22, y0 = m.y + m.h / 2 - (lines.length - 1) * lh / 2;
+  lines.forEach((l, k) => text(l, m.x + m.w / 2, y0 + k * lh, size, A.hint ? C.text : C.sub, 'center', A.hint ? 600 : 500));
+  ctx.globalAlpha = 1;
+}
+const TOOLS = ['paint', 'cross', 'undo', 'hint'];
+function toolRect(k) {
+  const T = Lay.tools, gap = 8, w = (T.w - gap * 3) / 4;
+  return { x: T.x + k * (w + gap), y: T.y, w, h: T.h };
+}
+function toolIcon(k, cx, cy, s, col) {
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(2, s * 0.12); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (k === 'paint') { ctx.fillRect(cx - s * 0.3, cy - s * 0.3, s * 0.6, s * 0.6); }
+  else if (k === 'cross') {
+    ctx.moveTo(cx - s * 0.28, cy - s * 0.28); ctx.lineTo(cx + s * 0.28, cy + s * 0.28);
+    ctx.moveTo(cx + s * 0.28, cy - s * 0.28); ctx.lineTo(cx - s * 0.28, cy + s * 0.28); ctx.stroke();
+  } else if (k === 'undo') {
+    ctx.arc(cx + s * 0.05, cy + s * 0.08, s * 0.34, Math.PI * 1.05, Math.PI * 2.35, false); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.42, cy - s * 0.22); ctx.lineTo(cx - s * 0.3, cy + s * 0.12); ctx.lineTo(cx - s * 0.02, cy - s * 0.06); ctx.stroke();
+  } else if (k === 'hint') {
+    ctx.arc(cx, cy - s * 0.08, s * 0.26, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - s * 0.13, cy + s * 0.22); ctx.lineTo(cx + s * 0.13, cy + s * 0.22);
+    ctx.moveTo(cx - s * 0.1, cy + s * 0.36); ctx.lineTo(cx + s * 0.1, cy + s * 0.36); ctx.stroke();
+  }
+}
+function drawTools() {
+  TOOLS.forEach((k, idx) => {
+    const r = toolRect(idx);
+    A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'tool:' + k, nofocus: true });
+    const on = (k === 'paint' && A.tool === 1) || (k === 'cross' && A.tool === 2);
+    let pulse = 0;
+    if (k === 'hint' && A.idle > 40 && !A.hint && !reduceMotion) pulse = 0.5 + 0.5 * Math.sin(A.t * 4);
+    rr(r.x, r.y, r.w, r.h, 10);
+    ctx.fillStyle = on ? C.acc : C.btn; ctx.fill();
+    ctx.lineWidth = 1 + pulse * 2; ctx.strokeStyle = pulse ? C.focus : on ? C.acc : C.btnLine; ctx.stroke();
+    const ink = on ? C.accInk : C.text, s = Math.min(24, r.h * 0.42);
+    toolIcon(k, r.x + r.w / 2, r.y + r.h * 0.36, s, ink);
+    const lab = tr(k);
+    text(lab, r.x + r.w / 2, r.y + r.h * 0.79, fitSize(lab, r.w - 6, Math.min(14, r.h * 0.24), 600), ink, 'center', 600);
+  });
+}
+function card(w, h, y) {
+  const x = Math.round((W - w) / 2);
+  if (y === undefined) y = Math.round(SA.t + Math.max(56, (H - SA.t - SA.b - h) / 2));
+  rr(x, y, w, h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
+  return { x, y };
+}
+function drawPause() {
+  ctx.fillStyle = C.shade; ctx.fillRect(0, 0, W, H);
+  const w = Math.min(340, W - 32), p = card(w, 190);
+  text(tr('pause'), p.x + w / 2, p.y + 40, 26, C.text, 'center', 800);
+  button(p.x + 20, p.y + 74, w - 40, 46, tr('resume'), 'resume', { primary: true });
+  button(p.x + 20, p.y + 130, w - 40, 44, tr('menu'), 'menu');
+}
+function drawDone() {
+  /* el panel ocupa la zona de mensaje y herramientas para no tapar la postal */
+  const m = Lay.msg, T = Lay.tools;
+  const y = m.y, h = T.y + T.h - m.y, w = Math.min(m.w, 460), x = Math.round((W - w) / 2);
+  rr(x, y, w, h, 14); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
+  const all = doneCount() === NCARD && !A.noSave;
+  const title = all ? tr('allDone') : tr('done');
+  const th = Math.min(28, h * 0.3);
+  text(title, x + w / 2, y + th * 0.75 + 4, fitSize(title, w - 20, Math.min(20, th * 0.8), 800), C.text, 'center', 800);
+  const bh = Math.min(48, h - th * 1.5 - 14), by = y + h - bh - 8, gap = 8;
+  const nxt = nextOpen(A.idx);
+  if (nxt >= 0 && !all) {
+    const bw = (w - 16 - gap) * 0.6;
+    button(x + 8, by, bw, bh, tr('next'), 'next', { primary: true });
+    button(x + 8 + bw + gap, by, w - 16 - gap - bw, bh, tr('album'), 'album');
+  } else button(x + 8, by, w - 16, bh, tr('album'), 'album', { primary: true });
+}
+function drawPlay() {
+  layPlay();
+  drawBoard(); drawHUD();
+  if (A.scr === 'done') drawDone();
+  else { drawMsg(); drawTools(); }
+  if (A.scr === 'pause') drawPause();
+}
+function drawMenu() {
+  const lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
+  const cw = Math.min(380, lw - 32), x = SA.l + Math.round((lw - cw) / 2);
+  const bh = 52, g = 10, oh = 44;
+  const artS = Math.max(60, Math.min(130, lh - 2 * bh - 3 * oh - 5 * g - 150));
+  const total = artS + 24 + 70 + 2 * (bh + g) + 3 * (oh + g);
+  let y = SA.t + Math.max(56, Math.round((lh - total) / 2));
+  /* postal de portada: la última completada o el faro */
+  const k = A.lastWon >= 0 && DONE[A.lastWon] ? A.lastWon : (DONE.lastIndexOf(true) >= 0 ? DONE.lastIndexOf(true) : 12);
+  const ax = Math.round(W / 2 - artS / 2);
+  ctx.save(); ctx.translate(W / 2, y + artS / 2); ctx.rotate(reduceMotion ? -0.04 : -0.04 + 0.015 * Math.sin(A.t * 0.8)); ctx.translate(-W / 2, -(y + artS / 2));
+  postcardFrame(ax, y, artS, artS, 8);
+  drawPixels(k, ax, y, artS, 'color');
+  /* sello */
+  ctx.fillStyle = '#e0483f'; ctx.fillRect(ax + artS - 4, y - 14, 18, 22); ctx.fillStyle = '#fff'; ctx.fillRect(ax + artS - 1, y - 11, 12, 16);
+  ctx.fillStyle = '#e0483f'; ctx.fillRect(ax + artS + 2, y - 6, 6, 6);
+  ctx.restore();
+  y += artS + 30;
+  const t = tr('title');
+  text(t, W / 2, y, fitSize(t, cw, 32, 800), C.text, 'center', 800); y += 30;
+  text(tr('tagline'), W / 2, y, fitSize(tr('tagline'), cw, 15, 500), C.sub, 'center', 500); y += 28;
+  const fo = firstOpen();
+  if (fo >= 0) button(x, y, cw, bh, tr('play'), 'play', { primary: true, sub: tr('postcard', fo + 1) + ' · ' + PUZ[fo].n + ' × ' + PUZ[fo].n });
+  else button(x, y, cw, bh, tr('album'), 'album', { primary: true, sub: tr('allDone') });
+  y += bh + g;
+  button(x, y, cw, bh, tr('album'), 'album', { sub: tr('count', doneCount()) }); y += bh + g;
+  const hw = (cw - g) / 2;
+  button(x, y, hw, oh, tr('help'), 'help');
+  button(x + hw + g, y, hw, oh, tr('sound') + ': ' + (sfx.muted ? tr('off') : tr('on')), 'sound'); y += oh + g;
+  button(x, y, cw, oh, tr('lang') + ': ' + tr('langName'), 'lang');
+}
+function drawHelp() {
+  const lw = W - SA.l - SA.r, cw = Math.min(520, lw - 32), x = SA.l + Math.round((lw - cw) / 2);
+  const size = W < 420 ? 14 : 16;
+  const blocks = STR[LANG].helpLines.map(s => wrap(s, cw - 8, size, 500));
+  const lh = size * 1.32, nLines = blocks.reduce((a, b) => a + b.length, 0);
+  const total = 40 + nLines * lh + blocks.length * 10 + 70;
+  let y = SA.t + Math.max(60, Math.round((H - SA.t - SA.b - total) / 2));
+  text(tr('help'), W / 2, y, 26, C.text, 'center', 800); y += 40;
+  for (const b of blocks) { for (const l of b) { text(l, x + 4, y, size, C.text, 'left', 500); y += lh; } y += 10; }
+  button(x, y + 8, cw, 48, tr('back'), 'menu', { primary: true });
+}
+function albumLayout() {
+  const lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
+  const top = SA.t + 60, bottom = SA.t + lh - 70;
+  const aw = Math.min(lw - 20, 900), ah = bottom - top;
+  let best = null;
+  for (const cols of [10, 6, 5]) {
+    const rows = Math.ceil(NCARD / cols), gap = 8, sec = cols === 10 ? 0 : 12;
+    const s = Math.floor(Math.min((aw - gap * (cols - 1)) / cols, (ah - gap * (rows - 1) - 2 * sec - 3 * 16) / rows));
+    if (!best || s > best.s) best = { cols, rows, s, gap, sec };
+  }
+  best.s = Math.min(best.s, 110);
+  return Object.assign(best, { top, aw, x0: SA.l + Math.round((lw - (best.cols * best.s + (best.cols - 1) * best.gap)) / 2) });
+}
+function drawAlbum() {
+  const Lb = albumLayout(), { cols, s, gap } = Lb;
+  text(tr('album') + ' · ' + tr('count', doneCount()), W / 2, SA.t + 28, 20, C.text, 'center', 800);
+  let y = Lb.top;
+  for (let size = 0; size < 3; size++) {
+    const label = [5, 8, 10][size] + ' × ' + [5, 8, 10][size];
+    text(label, Lb.x0, y + 6, 13, C.sub, 'left', 700); y += 16;
+    for (let j = 0; j < 10; j++) {
+      const k = size * 10 + j, c = j % cols, r = (j / cols) | 0;
+      const x = Lb.x0 + c * (s + gap), yy = y + r * (s + gap);
+      const av = available(k);
+      const b = { x, y: yy, w: s, h: s, act: av ? 'open' + k : 'locked', nofocus: false };
+      A.btns.push(b);
+      const f = isFocused(b);
+      ctx.fillStyle = C.paper2; ctx.fillRect(x, yy, s, s);
+      const pad = Math.max(3, s * 0.08);
+      if (DONE[k]) drawPixels(k, x + pad, yy + pad, s - 2 * pad, 'color');
+      else if (av) {
+        const w = WORK[CARDS[k].id];
+        ctx.fillStyle = C.paper; ctx.fillRect(x + pad, yy + pad, s - 2 * pad, s - 2 * pad);
+        if (w) drawPixels(k, x + pad, yy + pad, s - 2 * pad, 'ink', Array.from(w, ch => +ch));
+        text(String(k + 1), x + s / 2, yy + s / 2 + 1, Math.round(s * 0.3), w ? C.focus : C.sub, 'center', 800);
+      } else {
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = C.btnHi; ctx.fillRect(x + pad, yy + pad, s - 2 * pad, s - 2 * pad);
+        // candado
+        const cx = x + s / 2, cy = yy + s / 2, q = s * 0.12;
+        ctx.strokeStyle = C.sub; ctx.lineWidth = Math.max(2, s * 0.04); ctx.beginPath(); ctx.arc(cx, cy - q * 0.4, q, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = C.sub; ctx.fillRect(cx - q * 1.4, cy - q * 0.4, q * 2.8, q * 2);
+        ctx.globalAlpha = 1;
+      }
+      ctx.lineWidth = f ? 3 : 1; ctx.strokeStyle = f ? C.focus : C.btnLine; ctx.strokeRect(x + 0.5, yy + 0.5, s - 1, s - 1);
+    }
+    y += Math.ceil(10 / cols) * (s + gap) + Lb.sec;
+  }
+  const bw = Math.min(320, W - 32);
+  button(Math.round((W - bw) / 2), Math.min(H - SA.b - 60, y + 6), bw, 48, tr('back'), 'menu', { primary: true });
+  if (A.msg && A.msgT > 0) text(A.msg, W / 2, Math.min(H - SA.b - 72, y - 4), fitSize(A.msg, W - 20, 14, 600), C.bad, 'center', 600);
+}
+function render() {
+  A.btns = [];
+  drawBg();
+  if (A.scr === 'menu') drawMenu();
+  else if (A.scr === 'help') drawHelp();
+  else if (A.scr === 'album') drawAlbum();
+  else if (A.P) drawPlay();
+  const fb = focusable().length;
+  if (A.focus >= fb) A.focus = Math.max(0, fb - 1);
+}
+
+/* ------------------------------------------------------------ acciones */
+function goMenu() { if (A.drag) endStroke(); if (A.P && A.scr !== 'done') saveWork(); A.P = null; A.idx = -1; A.hint = null; setScr('menu'); }
+function doAction(a) {
+  sfx.unlock();
+  if (a.startsWith('tool:')) {
+    if (A.scr !== 'play') return;
+    const k = a.slice(5); A.idle = 0;
+    if (k === 'paint') { A.tool = 1; sfx.click(); }
+    else if (k === 'cross') { A.tool = 2; sfx.click(); }
+    else if (k === 'undo') undo();
+    else if (k === 'hint') showHint();
+    return;
+  }
+  sfx.click();
+  if (a.startsWith('open')) { openCard(+a.slice(4)); return; }
+  switch (a) {
+    case 'play': { const k = firstOpen(); if (k >= 0) openCard(k); else setScr('album'); break; }
+    case 'album': if (A.P && A.scr !== 'done') saveWork(); A.P = null; setScr('album'); A.msg = ''; break;
+    case 'help': setScr('help'); break;
+    case 'menu': goMenu(); break;
+    case 'pause': if (A.scr === 'play') { if (A.drag) endStroke(); setScr('pause'); saveWork(); } break;
+    case 'resume': setScr('play'); break;
+    case 'next': { const k = nextOpen(A.idx); if (k >= 0) openCard(k); else setScr('album'); break; }
+    case 'locked': say(tr('locked'), 2.5); break;
+    case 'lang': LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; store('lang', LANG); applyLang(); break;
+    case 'sound': sfx.setMuted(!sfx.muted); break;
+  }
+}
+function backAction() {
+  switch (A.scr) {
+    case 'help': case 'album': doAction('menu'); break;
+    case 'pause': doAction('resume'); break;
+    case 'play': doAction('pause'); break;
+    case 'done': doAction('album'); break;
+  }
+}
+
+/* ------------------------------------------------------------ entrada */
+/* Foco espacial: la flecha elige el botón más cercano en esa dirección. */
+function navFocus(dir) {
+  const fb = focusable(); if (!fb.length) return;
+  const cur = fb[Math.min(A.focus, fb.length - 1)];
+  const cx = cur.x + cur.w / 2, cy = cur.y + cur.h / 2;
+  const dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0, dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+  let best = -1, bd = Infinity;
+  fb.forEach((b, k) => {
+    if (b === cur) return;
+    const ox = b.x + b.w / 2 - cx, oy = b.y + b.h / 2 - cy;
+    const along = ox * dx + oy * dy; if (along <= 2) return;
+    const side = Math.abs(ox * dy) + Math.abs(oy * dx);
+    const d = along + side * 2.2;
+    if (d < bd) { bd = d; best = k; }
+  });
+  if (best >= 0) A.focus = best;
+  else if (dy) A.focus = (A.focus + dy + fb.length) % fb.length;
+}
+let kHeld = false;
+function moveCur(k) {
+  const n = A.P.n; let r = (A.cur / n) | 0, c = A.cur % n;
+  if (k === 'up') r = Math.max(0, r - 1); else if (k === 'down') r = Math.min(n - 1, r + 1);
+  else if (k === 'left') c = Math.max(0, c - 1); else c = Math.min(n - 1, c + 1);
+  const i = r * n + c;
+  if (A.drag && kHeld) strokeTo(i);
+  A.cur = i;
+}
+function keyAction(k, up) {
+  A.kb = true;
+  sfx.unlock();
+  if (up) { if (k === 'ok' && kHeld) { kHeld = false; endStroke(); } return; }
+  if (k === 'mute') { sfx.setMuted(!sfx.muted); return; }
+  if (k === 'pause') { if (A.scr === 'play') doAction('pause'); else if (A.scr === 'pause') doAction('resume'); else backAction(); return; }
+  if (k === 'back') { backAction(); return; }
+  const dir = k === 'up' || k === 'down' || k === 'left' || k === 'right';
+  if (A.scr === 'play') {
+    A.idle = 0;
+    if (dir) moveCur(k);
+    else if (k === 'ok') { if (!kHeld) { kHeld = true; beginStroke(A.cur); } }
+    else if (k === 'tool') doAction(A.tool === 1 ? 'tool:cross' : 'tool:paint');
+    else if (k === 'undo') undo();
+    else if (k === 'hint') showHint();
+    return;
+  }
+  if (dir) navFocus(k);
+  else if (k === 'ok') { const fb = focusable(); if (fb.length) doAction(fb[Math.min(A.focus, fb.length - 1)].act); }
+}
+const KEYMAP = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+  KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
+  Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'pause', KeyP: 'pause', KeyM: 'mute',
+  KeyX: 'tool', KeyC: 'tool', KeyH: 'hint', KeyZ: 'undo', KeyU: 'undo', Backspace: 'undo',
+};
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.key === 'z' || e.key === 'Z')) { e.preventDefault(); keyAction('undo'); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  let k = KEYMAP[e.code]; if (!k) return;
+  if (e.target && e.target.id === 'arcadeBack' && k === 'ok') return;
+  e.preventDefault();
+  if (e.repeat && k !== 'up' && k !== 'down' && k !== 'left' && k !== 'right') return;
+  if (A.scr !== 'play' && k === 'undo' && e.code === 'Backspace') k = 'back';
+  keyAction(k);
+});
+window.addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k === 'ok') keyAction('ok', true); });
+
+function ptr(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+let ptrId = null;
+canvas.addEventListener('pointerdown', e => {
+  sfx.unlock();
+  A.kb = false;
+  const [x, y] = ptr(e);
+  for (let i = A.btns.length - 1; i >= 0; i--) {
+    const b = A.btns[i];
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { doAction(b.act); return; }
+  }
+  if (A.scr === 'help') { doAction('menu'); return; }
+  if (A.scr !== 'play' || A.drag) return;
+  const i = cellAt(x, y);
+  if (i >= 0 && beginStroke(i)) {
+    A.cur = i; ptrId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!A.drag || e.pointerId !== ptrId) return;
+  const [x, y] = ptr(e);
+  strokeTo(cellAt(x, y, true));
+});
+function ptrEnd(e) { if (A.drag && e.pointerId === ptrId) { ptrId = null; endStroke(); } }
+canvas.addEventListener('pointerup', ptrEnd);
+canvas.addEventListener('pointercancel', ptrEnd);
+
+/* mando: cruceta mueve, A marca (mantener para seguir), X herramienta, Y pista, B deshacer / volver, Start pausa */
+const padPrev = {}, padRep = {};
+function pollPad(dt) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of pads) {
+    if (!gp) continue;
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const st = {
+      up: b(12) || ay < -0.6, down: b(13) || ay > 0.6, left: b(14) || ax < -0.6, right: b(15) || ax > 0.6,
+      a: b(0), b: b(1), x: b(2), y: b(3), start: b(9),
+    };
+    const press = k => st[k] && !padPrev[k];
+    for (const k of ['up', 'down', 'left', 'right']) {
+      if (st[k]) {
+        if (!padPrev[k]) { keyAction(k); padRep[k] = 0.3; }
+        else if (A.scr === 'play') { padRep[k] -= dt; if (padRep[k] <= 0) { keyAction(k); padRep[k] = 0.1; } }
+      }
+    }
+    if (press('a')) keyAction('ok');
+    if (!st.a && padPrev.a) keyAction('ok', true);
+    if (A.scr === 'play') {
+      if (press('b')) keyAction('undo');
+      if (press('x')) keyAction('tool');
+      if (press('y')) keyAction('hint');
+    } else if (press('b')) keyAction('back');
+    if (press('start')) keyAction('pause');
+    for (const k in st) padPrev[k] = st[k];
+    return;
+  }
+}
+
+function autoPause() { if (A.scr === 'play') { if (A.drag) endStroke(); kHeld = false; setScr('pause'); saveWork(); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+window.addEventListener('blur', autoPause);
+window.addEventListener('resize', resize);
+
+/* ------------------------------------------------------------ bucle */
+function update(dt) {
+  A.t += dt;
+  pollPad(dt);
+  if (A.scr === 'pause') return;
+  if (A.scr === 'play' && A.winT < 0) A.idle += dt;
+  if (A.msgT > 0 && A.msgT < 1e8) A.msgT -= dt;
+  if (A.winT >= 0 && A.winT < 99) {
+    A.winT += dt;
+    if (A.scr === 'play' && A.winT > 1.4) setScr('done');
+  }
+}
+let last = nowMs(), acc = 0;
+function frame(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.25) dt = 0.25;
+  if (dt < 0) dt = 0;
+  acc += dt;
+  requestAnimationFrame(frame);
+  if (!W || !H) { resize(); if (!W || !H) return; }
+  while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  render();
+}
+
+/* ------------------------------------------------------------ gancho de pruebas */
+function cellCenter(r, c) { return [Lay.gx + (c + 0.5) * Lay.cs, Lay.gy + (r + 0.5) * Lay.cs]; }
+window.PX = {
+  get state() {
+    const P = A.P;
+    return {
+      scr: A.scr, idx: A.idx, id: P ? P.card.id : '', n: P ? P.n : 0, st: A.st ? Array.from(A.st) : null,
+      solved: P ? isSolved(P, A.st) : false, tool: A.tool, cur: A.cur, undo: A.undo.length, msg: A.msg,
+      hint: A.hint ? { kind: A.hint.kind, line: A.hint.line, fill: A.hint.fill.slice(), cross: A.hint.cross.slice(), bad: A.hint.bad.slice() } : null,
+      done: DONE.slice(), doneCount: doneCount(), work: Object.keys(WORK), lang: LANG, muted: sfx.muted, focus: A.focus, noSave: A.noSave,
+    };
+  },
+  open(k, noSave) { openCard(Math.max(0, Math.min(NCARD - 1, k | 0)), noSave); layPlay(); },
+  cellXY(r, c) { if (A.P) layPlay(); return cellCenter(r, c); },
+  tap(x, y) { canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true })); canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y, bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true })); },
+  /* arrastre sintético por una lista de casillas [[r,c],...] */
+  drag(path, type) {
+    if (A.P) layPlay();
+    const o = { bubbles: true, pointerId: 2, pointerType: type || 'touch', isPrimary: true };
+    const xy = path.map(([r, c]) => cellCenter(r, c));
+    canvas.dispatchEvent(new PointerEvent('pointerdown', Object.assign({ clientX: xy[0][0], clientY: xy[0][1] }, o)));
+    for (let k = 1; k < xy.length; k++) canvas.dispatchEvent(new PointerEvent('pointermove', Object.assign({ clientX: xy[k][0], clientY: xy[k][1] }, o)));
+    const e = xy[xy.length - 1];
+    canvas.dispatchEvent(new PointerEvent('pointerup', Object.assign({ clientX: e[0], clientY: e[1] }, o)));
+  },
+  key(code, up) { window.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code, bubbles: true })); },
+  setTool(t) { A.tool = t === 2 ? 2 : 1; },
+  hint() { return showHint(); },
+  undo() { return undo(); },
+  action(a) { doAction(a); },
+  update(dt) { update(dt === undefined ? 1 / 60 : dt); },
+  render, layout: Lay,
+  get buttons() { return A.btns.map(b => ({ act: b.act, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) })); },
+  reset() { A.P = null; A.idx = -1; A.drag = null; A.hint = null; A.winT = -1; kHeld = false; loadProgress(); setScr('menu'); },
+  core: { CARDS, PUZ, makePuzzle, lineSolve, countSolutions, hintStep, isSolved },
+};
+
+/* ------------------------------------------------------------ inicio */
+applyLang();
+loadProgress();
+resize();
+(function () {
+  const m = /^#(?:postal|postcard)-(\d+)$/.exec(location.hash || '');
+  if (m) { const k = +m[1] - 1; if (k >= 0 && k < NCARD) openCard(k, true); }
+})();
+requestAnimationFrame(frame);
+</script>
+<script data-bog-embed="1">
+(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);})();
+</script>
+</body>
+</html>
