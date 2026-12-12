@@ -1,0 +1,2497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, follow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c1014">
+<meta name="description" content="Pipe Pressure: industrial real-time pipe puzzle inspired by Pipe Dream. Route pressurized crude oil across 24 boiler blueprints with valves, reservoirs, wrap conduits, and booster pumps.">
+<link rel="canonical" href="https://brightorbitgames.com/pipe-pressure/">
+<link rel="icon" href="/favicon.svg?v=2">
+<title>Pipe Pressure | Bright Orbit Games</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --bg:#0b0f13;
+  --panel:#13191f;
+  --plate:#1a2229;
+  --edge:#34414c;
+  --iron:#27313a;
+  --ink:#e6ecf0;
+  --muted:#95a3ae;
+  --brass:#d99a3e;
+  --brass-hi:#f2c16b;
+  --oil:#07090b;
+  --ok:#49c484;
+  --warn:#e5a536;
+  --bad:#e05248;
+}
+html,body{height:100%}
+body{
+  margin:0;
+  min-height:100svh;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  display:grid;
+  place-items:center;
+  overflow-x:hidden;
+}
+#backdrop{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.arcade-back{
+  position:fixed;
+  top:max(6px,env(safe-area-inset-top));
+  left:max(6px,env(safe-area-inset-left));
+  z-index:100;
+  display:grid;
+  place-items:center;
+  width:44px;height:44px;
+  border:1px solid #ffffff38;
+  border-radius:6px;
+  background:#0a0d12;
+  color:#fff;
+  font:700 24px/1 system-ui,sans-serif;
+  text-decoration:none;
+  touch-action:manipulation;
+}
+.arcade-back:hover{background:#252a33}
+.arcade-back:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
+main{
+  position:relative;
+  z-index:1;
+  width:min(96vw,1080px);
+  display:grid;
+  grid-template-columns:minmax(220px,285px) minmax(0,1fr);
+  gap:clamp(14px,2.4vw,28px);
+  align-items:center;
+  padding:16px 0 8px;
+}
+.side{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  background:linear-gradient(175deg,#151c22eb,#0f1419f2);
+  border:1px solid var(--edge);
+  border-top:3px solid var(--brass);
+  border-radius:6px;
+  padding:14px 16px;
+  box-shadow:0 14px 36px #00000099,inset 0 1px 0 #ffffff12;
+}
+.sector-tag{
+  display:flex;align-items:center;gap:8px;
+  font:700 11px/1 "Cascadia Mono","Consolas",monospace;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:var(--brass);
+}
+.sector-tag::before{content:"";width:18px;height:2px;background:var(--brass)}
+h1{
+  margin:2px 0 0;
+  font-size:clamp(26px,3.1vw,36px);
+  line-height:1.02;
+  letter-spacing:-.02em;
+  text-transform:uppercase;
+  color:#f0f4f7;
+}
+.hud-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:4px;
+}
+.metric{
+  background:#0d1216;
+  border:1px solid #2b3640;
+  border-radius:4px;
+  padding:7px 9px;
+}
+.metric .k{
+  display:block;
+  font:700 10px/1.1 "Cascadia Mono","Consolas",monospace;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);
+}
+.metric .v{
+  display:block;
+  margin-top:3px;
+  font:700 20px/1.1 "Cascadia Mono","Consolas",monospace;
+  font-variant-numeric:tabular-nums;
+  color:#f2f6f9;
+}
+.metric.ok .v{color:var(--ok)}
+.metric.warn .v{color:var(--warn)}
+.metric.bad .v{color:var(--bad)}
+#tip{
+  margin:2px 0 0;
+  min-height:2.7em;
+  font-size:14px;
+  line-height:1.38;
+  color:#c9d3db;
+  background:#0d1216c9;
+  border-left:3px solid #42525f;
+  padding:7px 9px;
+  border-radius:0 4px 4px 0;
+}
+#tip.ok{border-left-color:var(--ok);color:#d7f7e6}
+#tip.bad{border-left-color:var(--bad);color:#ffd5d2}
+#tip.warn{border-left-color:var(--warn);color:#ffebc2}
+.legend{
+  display:flex;flex-wrap:wrap;gap:6px;
+  margin-top:2px;
+}
+.chip{
+  font:700 11px/1 "Cascadia Mono","Consolas",monospace;
+  color:#b6c2cc;
+  background:#11171c;
+  border:1px solid #2e3b46;
+  border-radius:3px;
+  padding:4px 7px;
+  letter-spacing:.04em;
+}
+.chip.active{border-color:var(--brass);color:var(--brass-hi)}
+.stage-area{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  min-width:0;
+}
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  background:linear-gradient(180deg,#161d24e8,#10151af0);
+  border:1px solid var(--edge);
+  border-radius:6px;
+  padding:7px 10px;
+}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+#stage{
+  font:700 13px/1 "Cascadia Mono","Consolas",monospace;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--brass-hi);
+}
+#pressureWrap{
+  display:flex;align-items:center;gap:7px;
+  font:700 12px/1 "Cascadia Mono","Consolas",monospace;
+  color:var(--muted);
+}
+.bar-track{
+  width:92px;height:8px;
+  background:#090d10;
+  border:1px solid #384652;
+  border-radius:2px;
+  overflow:hidden;
+}
+#pressureFill{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,#c9862c,#e65143);
+  transition:width .08s linear;
+}
+.topbar-right{display:flex;align-items:center;gap:6px}
+.rig{
+  display:grid;
+  grid-template-columns:86px minmax(0,1fr);
+  gap:12px;
+  align-items:center;
+}
+.chute-wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  background:linear-gradient(180deg,#151c22,#0d1216);
+  border:1px solid #3c4b58;
+  border-top:2px solid var(--brass);
+  border-radius:6px;
+  padding:8px 6px;
+  box-shadow:inset 0 2px 12px #000a,0 8px 24px #0008;
+}
+.chute-label{
+  font:700 10px/1 "Cascadia Mono","Consolas",monospace;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--brass);
+  text-align:center;
+}
+canvas#queue{
+  display:block;
+  width:72px;
+  height:360px;
+  border-radius:4px;
+}
+.board-wrap{
+  position:relative;
+  min-width:0;
+  display:grid;
+  place-items:center;
+}
+canvas#board{
+  display:block;
+  width:100%;
+  max-width:650px;
+  max-height:min(70vh,540px);
+  aspect-ratio:9/7;
+  touch-action:none;
+  border-radius:6px;
+  box-shadow:0 16px 40px #000000b5,0 0 0 1px #445360;
+  background:#12181e;
+}
+#board:focus-visible,button:focus-visible,select:focus-visible{
+  outline:2px solid var(--brass-hi);
+  outline-offset:2px;
+}
+.actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  justify-content:center;
+}
+button,select{font:inherit;touch-action:manipulation;cursor:pointer}
+button{
+  border:1px solid #445563;
+  background:linear-gradient(180deg,#242f38,#182027);
+  color:#eaf0f4;
+  padding:8px 13px;
+  min-height:42px;
+  border-radius:5px;
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:.03em;
+  box-shadow:inset 0 1px 0 #ffffff18,0 2px 6px #0007;
+}
+button:hover{background:linear-gradient(180deg,#2e3c47,#202a33);border-color:#687f92}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.48;cursor:default;transform:none}
+#pauseBtn{min-width:42px;padding:6px 10px;font-size:16px;line-height:1}
+#flush{
+  border-color:#b87e2d;
+  background:linear-gradient(180deg,#4d3618,#2e200f);
+  color:#ffd996;
+}
+#flush:hover:not(:disabled){background:linear-gradient(180deg,#644721,#3c2913)}
+#flush.on{
+  border-color:#f0b654;
+  background:linear-gradient(180deg,#c9862c,#8f5818);
+  color:#0e1215;
+}
+#next{
+  border-color:#54d090;
+  background:linear-gradient(180deg,#2d7e54,#1e5a3b);
+  color:#effdf5;
+}
+#next:hover{background:linear-gradient(180deg,#389766,#26704a)}
+[hidden]{display:none!important}
+dialog{
+  width:min(92vw,360px);
+  max-height:92svh;
+  border:1px solid var(--brass);
+  border-top:4px solid var(--brass);
+  border-radius:6px;
+  padding:20px;
+  background:#12181d;
+  color:var(--ink);
+  box-shadow:0 22px 60px #000d;
+}
+dialog::backdrop{background:#05080bd9}
+dialog h2{margin:0 0 8px;font-size:24px;text-transform:uppercase;letter-spacing:.04em;color:var(--brass-hi)}
+dialog p{margin:0 0 12px;font-size:14px;line-height:1.42;color:#c0ccd5}
+dialog label{display:flex;align-items:center;justify-content:space-between;margin:10px 0;gap:12px;font-size:14px;color:#d6e0e7}
+dialog select{
+  padding:7px 9px;max-width:62%;
+  background:#0a0e12;
+  border:1px solid #41515e;
+  border-radius:4px;
+  color:#eef4f8;
+}
+dialog button{width:100%;margin-top:8px}
+
+/* Mobile portrait 360x740 */
+@media(max-width:760px) and (min-height:460px){
+  body{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)) 8px;align-items:start}
+  main{grid-template-columns:1fr;gap:8px;width:100%;max-width:460px;padding:42px 0 4px}
+  .side{padding:9px 11px;gap:6px}
+  .sector-tag{font-size:10px}
+  h1{font-size:21px}
+  .hud-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:0}
+  .metric{padding:5px 6px}
+  .metric .k{font-size:9px;letter-spacing:.05em}
+  .metric .v{font-size:15px}
+  #tip{font-size:12.5px;min-height:0;padding:5px 8px}
+  .legend{display:none}
+  .topbar{padding:5px 8px}
+  #stage{font-size:12px}
+  .bar-track{width:68px}
+  .rig{grid-template-columns:1fr;gap:8px}
+  .chute-wrap{flex-direction:row;justify-content:space-between;padding:5px 8px;gap:8px}
+  .chute-label{font-size:9px;writing-mode:horizontal-tb}
+  canvas#queue{width:min(240px,74%);flex:1;max-width:250px;height:48px}
+  canvas#board{width:100%;max-height:54svh}
+  .actions{gap:6px}
+  button{min-height:38px;padding:6px 10px;font-size:13px}
+}
+/* Compact landscape 740x360 */
+@media(max-height:460px){
+  body{padding:4px 8px}
+  main{grid-template-columns:minmax(170px,215px) minmax(0,1fr);gap:10px;width:min(98vw,860px);padding:2px 0}
+  .side{padding:8px 10px;gap:5px}
+  .sector-tag{display:none}
+  h1{font-size:19px;margin-left:38px}
+  .hud-grid{gap:4px}
+  .metric{padding:4px 6px}
+  .metric .k{font-size:9px}
+  .metric .v{font-size:14px}
+  #tip{font-size:11.5px;min-height:0;padding:4px 6px}
+  .legend{display:none}
+  .topbar{padding:4px 8px}
+  .stage-area{gap:5px}
+  .rig{grid-template-columns:62px minmax(0,1fr);gap:8px}
+  .chute-wrap{padding:4px}
+  .chute-label{display:none}
+  canvas#queue{width:52px;height:245px}
+  canvas#board{max-height:calc(100svh - 98px)}
+  button{min-height:34px;padding:4px 9px;font-size:12px}
+  dialog{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+<canvas id="backdrop" aria-hidden="true"></canvas>
+<a class="arcade-back" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
+<main>
+  <aside class="side">
+    <div class="sector-tag" id="sectorTag"></div>
+    <h1></h1>
+    <div class="hud-grid">
+      <div class="metric" id="mDist"><span class="k" id="kDist"></span><span class="v" id="vDist">0 / 11</span></div>
+      <div class="metric" id="mTime"><span class="k" id="kTime"></span><span class="v" id="vTime">11.0s</span></div>
+      <div class="metric"><span class="k" id="kScore"></span><span class="v" id="vScore">0</span></div>
+      <div class="metric"><span class="k" id="kBest"></span><span class="v" id="vBest">0</span></div>
+    </div>
+    <p id="tip" role="status" aria-live="polite"></p>
+    <div class="legend" id="legend"></div>
+  </aside>
+  <section class="stage-area">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span id="stage"></span>
+        <div id="pressureWrap"><span id="pressureLabel"></span><div class="bar-track"><div id="pressureFill"></div></div></div>
+      </div>
+      <div class="topbar-right">
+        <button id="pauseBtn" type="button">&#8545;</button>
+      </div>
+    </div>
+    <div class="rig">
+      <div class="chute-wrap">
+        <span class="chute-label" id="queueLabel"></span>
+        <canvas id="queue" aria-hidden="true"></canvas>
+      </div>
+      <div class="board-wrap">
+        <canvas id="board" tabindex="0" role="application"></canvas>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="flush" type="button"></button>
+      <button id="restart" type="button"></button>
+      <button id="next" type="button" hidden></button>
+    </div>
+  </section>
+</main>
+<dialog id="menu">
+  <h2></h2>
+  <p id="help"></p>
+  <label><span id="levelLabel"></span><select id="levels"></select></label>
+  <label><span id="langLabel"></span><select id="lang"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
+  <button id="sound" type="button"></button>
+  <button id="resume" type="button"></button>
+</dialog>
+
+<script id="rules">
+'use strict';
+// Industrial Pipe Dream core — zero DOM dependencies for Node tests & bots.
+// Directions: 0=N, 1=E, 2=S, 3=W
+const DX = [0, 1, 0, -1];
+const DY = [-1, 0, 1, 0];
+const OPP = [2, 3, 0, 1];
+const BITS = [1, 2, 4, 8];
+
+// 7 classic Pipe Dream queue pieces:
+// 0: H (E-W), 1: V (N-S), 2: NE (└), 3: ES (┌), 4: SW (┐), 5: WN (┘), 6: X (overpass N-S & E-W)
+const PIECES = [
+  { id: 'H',  mask: 10, ch: [[1, 3]] },
+  { id: 'V',  mask: 5,  ch: [[0, 2]] },
+  { id: 'NE', mask: 3,  ch: [[0, 1]] },
+  { id: 'ES', mask: 6,  ch: [[1, 2]] },
+  { id: 'SW', mask: 12, ch: [[2, 3]] },
+  { id: 'WN', mask: 9,  ch: [[3, 0]] },
+  { id: 'X',  mask: 15, ch: [[0, 2], [1, 3]] }
+];
+
+const QUEUE_LEN = 5;
+const BLAST_LOCK = 0.34;     // brief welding delay when overwriting a dry pipe
+const RES_FACTOR = 0.34;     // reservoir slows crude oil ~3x
+const PUMP_FACTOR = 1.85;    // booster pump speeds oil for next 3 tiles
+const PUMP_CREDIT = 2;       // extra distance segments credited by booster pump
+const PUMP_TILES = 3;
+
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 24 handcrafted industrial boiler blueprints across 6 mechanical sectors.
+// Each blueprint specifies:
+//   sector: 0..5, cols, rows, target (min segments), delay (seconds), speed (cells/s),
+//   start: [x, y, dir], end: [x, y, intakeDir] | null,
+//   walls: [[x,y], ...],
+//   valves: [[x, y, flowDir], ...],   // one-way check valve: enters opp(flowDir), exits flowDir
+//   res: [[x, y, axis], ...],          // reservoir tank: axis 'H' or 'V'
+//   pumps: [[x, y, axis], ...],        // booster pump: axis 'H' or 'V'
+//   wH: [row, ...], wV: [col, ...],    // wrap-around perimeter tunnels
+//   seed: deterministic base seed for balanced piece bag
+const LEVELS = [
+  // === SECTOR I: Bombeo inicial (01-04) — real pressure from level 1, girders from level 2 ===
+  {
+    sector: 0, cols: 7, rows: 6, target: 11, delay: 11.0, speed: 0.28,
+    start: [1, 2, 1], end: null,
+    walls: [], valves: [], res: [], pumps: [], wH: [], wV: [], seed: 1011
+  },
+  {
+    sector: 0, cols: 7, rows: 6, target: 13, delay: 10.0, speed: 0.31,
+    start: [1, 4, 0], end: null,
+    walls: [[3, 1], [3, 4], [5, 2]], valves: [], res: [], pumps: [], wH: [], wV: [], seed: 2027
+  },
+  {
+    sector: 0, cols: 8, rows: 6, target: 15, delay: 9.5, speed: 0.34,
+    start: [6, 1, 3], end: null,
+    walls: [[2, 1], [2, 3], [5, 2], [5, 4]], valves: [], res: [], pumps: [], wH: [], wV: [], seed: 3037
+  },
+  {
+    sector: 0, cols: 8, rows: 6, target: 16, delay: 8.5, speed: 0.38,
+    start: [1, 1, 2], end: null,
+    walls: [[3, 0], [3, 2], [4, 3], [4, 5], [6, 2]], valves: [], res: [], pumps: [], wH: [], wV: [], seed: 4049
+  },
+
+  // === SECTOR II: Colector final obligatorio (05-08) ===
+  {
+    sector: 1, cols: 8, rows: 6, target: 14, delay: 9.5, speed: 0.36,
+    start: [1, 1, 1], end: [6, 4, 3],
+    walls: [[3, 2], [4, 2], [2, 4]], valves: [], res: [], pumps: [], wH: [], wV: [], seed: 5051
+  },
+  {
+    sector: 1, cols: 8, rows: 6, target: 16, delay: 8.5, speed: 0.40,
+    start: [1, 4, 0], end: [6, 1, 2],
+    walls: [[3, 1], [3, 2], [4, 3], [4, 4]], valves: [], res: [], pumps: [], wH: [], wV: [], seed: 6067
+  },
+  {
+    sector: 1, cols: 8, rows: 6, target: 17, delay: 8.0, speed: 0.43,
+    start: [6, 4, 3], end: [1, 1, 1],
+    walls: [[2, 2], [3, 2], [5, 1], [5, 3], [2, 4]], valves: [], res: [], pumps: [], wH: [], wV: [], seed: 7079
+  },
+  {
+    sector: 1, cols: 8, rows: 6, target: 18, delay: 7.5, speed: 0.46,
+    start: [2, 1, 1], end: [5, 4, 0],
+    walls: [[1, 3], [3, 2], [4, 2], [4, 4], [6, 1]], valves: [], res: [], pumps: [], wH: [], wV: [], seed: 8081
+  },
+
+  // === SECTOR III: Válvulas unidireccionales y tanques reservorio (09-12) ===
+  {
+    sector: 2, cols: 8, rows: 7, target: 16, delay: 8.5, speed: 0.44,
+    start: [1, 1, 1], end: [6, 5, 3],
+    walls: [[3, 2], [4, 3], [2, 5]],
+    valves: [[4, 1, 1]],
+    res: [[3, 4, 'H']],
+    pumps: [], wH: [], wV: [], seed: 9091
+  },
+  {
+    sector: 2, cols: 8, rows: 7, target: 18, delay: 8.0, speed: 0.47,
+    start: [1, 5, 0], end: [6, 1, 2],
+    walls: [[2, 2], [3, 4], [5, 2], [5, 4]],
+    valves: [[3, 1, 1], [4, 5, 3]],
+    res: [[2, 4, 'V']],
+    pumps: [], wH: [], wV: [], seed: 10103
+  },
+  {
+    sector: 2, cols: 8, rows: 7, target: 20, delay: 7.5, speed: 0.50,
+    start: [6, 5, 3], end: [1, 1, 2],
+    walls: [[2, 1], [4, 2], [3, 4], [5, 4], [6, 2]],
+    valves: [[4, 1, 3], [2, 4, 0]],
+    res: [[4, 5, 'H'], [5, 2, 'V']],
+    pumps: [], wH: [], wV: [], seed: 11113
+  },
+  {
+    sector: 2, cols: 8, rows: 7, target: 21, delay: 7.0, speed: 0.54,
+    start: [1, 3, 1], end: [6, 3, 0],
+    walls: [[1, 1], [3, 3], [4, 3], [6, 0], [1, 5], [6, 5]],
+    valves: [[4, 1, 1], [3, 5, 3], [6, 2, 2]],
+    res: [[3, 2, 'H'], [4, 4, 'H']],
+    pumps: [], wH: [], wV: [], seed: 12127
+  },
+
+  // === SECTOR IV: Túneles perimetrales wrap-around (13-16) ===
+  {
+    sector: 3, cols: 9, rows: 7, target: 19, delay: 8.0, speed: 0.50,
+    start: [2, 3, 3], end: [6, 3, 1],
+    walls: [[4, 1], [4, 2], [4, 3], [4, 4], [4, 5]],
+    valves: [[2, 1, 3]],
+    res: [[6, 5, 'H']],
+    pumps: [], wH: [1, 5], wV: [], seed: 13147
+  },
+  {
+    sector: 3, cols: 9, rows: 7, target: 21, delay: 7.5, speed: 0.54,
+    start: [2, 2, 0], end: [6, 4, 2],
+    walls: [[1, 3], [3, 3], [4, 3], [5, 3], [7, 3]],
+    valves: [[2, 5, 2], [6, 1, 0]],
+    res: [[4, 1, 'H']],
+    pumps: [], wH: [], wV: [2, 6], seed: 14153
+  },
+  {
+    sector: 3, cols: 9, rows: 7, target: 23, delay: 7.0, speed: 0.58,
+    start: [1, 1, 1], end: [7, 5, 3],
+    walls: [[3, 1], [3, 2], [5, 4], [5, 5], [2, 5], [6, 1]],
+    valves: [[4, 2, 2], [6, 3, 1]],
+    res: [[2, 3, 'H'], [4, 5, 'V']],
+    pumps: [], wH: [3], wV: [4], seed: 15161
+  },
+  {
+    sector: 3, cols: 9, rows: 7, target: 24, delay: 6.5, speed: 0.62,
+    start: [7, 1, 3], end: [1, 5, 1],
+    walls: [[4, 0], [4, 2], [4, 4], [4, 6], [2, 3], [6, 3]],
+    valves: [[2, 1, 3], [6, 5, 1]],
+    res: [[1, 3, 'V'], [7, 3, 'V']],
+    pumps: [], wH: [1, 5], wV: [3, 5], seed: 16183
+  },
+
+  // === SECTOR V: Bombas impulsoras de presión (17-20) ===
+  {
+    sector: 4, cols: 9, rows: 7, target: 22, delay: 7.0, speed: 0.56,
+    start: [1, 3, 1], end: [7, 3, 3],
+    walls: [[3, 1], [5, 1], [3, 5], [5, 5]],
+    valves: [[4, 2, 1]],
+    res: [[4, 6, 'H']],
+    pumps: [[4, 0, 'H'], [6, 4, 'V']],
+    wH: [3], wV: [], seed: 17191
+  },
+  {
+    sector: 4, cols: 9, rows: 7, target: 24, delay: 6.5, speed: 0.60,
+    start: [1, 5, 0], end: [7, 1, 2],
+    walls: [[2, 2], [4, 2], [4, 4], [6, 4], [3, 5], [5, 1]],
+    valves: [[3, 1, 1], [5, 5, 3]],
+    res: [[2, 4, 'V']],
+    pumps: [[4, 3, 'H'], [7, 3, 'V']],
+    wH: [1, 5], wV: [], seed: 18211
+  },
+  {
+    sector: 4, cols: 9, rows: 7, target: 26, delay: 6.0, speed: 0.64,
+    start: [7, 5, 3], end: [1, 1, 1],
+    walls: [[2, 2], [4, 1], [4, 5], [6, 2], [6, 4], [2, 4]],
+    valves: [[5, 3, 3], [3, 5, 0]],
+    res: [[1, 4, 'V'], [7, 2, 'V']],
+    pumps: [[4, 3, 'H'], [3, 0, 'H'], [5, 6, 'H']],
+    wH: [3], wV: [2, 6], seed: 19231
+  },
+  {
+    sector: 4, cols: 9, rows: 7, target: 27, delay: 5.5, speed: 0.68,
+    start: [4, 1, 2], end: [4, 5, 0],
+    walls: [[2, 1], [6, 1], [3, 3], [5, 3], [2, 5], [6, 5]],
+    valves: [[1, 3, 2], [7, 3, 0], [4, 3, 2]],
+    res: [[2, 3, 'V'], [6, 3, 'V']],
+    pumps: [[1, 2, 'V'], [7, 4, 'V'], [4, 0, 'H']],
+    wH: [1, 5], wV: [2, 6], seed: 20249
+  },
+
+  // === SECTOR VI: Alta presión · Maestría (21-24) ===
+  {
+    sector: 5, cols: 9, rows: 7, target: 27, delay: 5.5, speed: 0.66,
+    start: [1, 1, 2], end: [7, 5, 0],
+    walls: [[2, 1], [4, 1], [4, 3], [4, 5], [6, 5], [2, 4], [6, 3]],
+    valves: [[3, 2, 1], [5, 4, 3], [7, 2, 2]],
+    res: [[1, 4, 'V'], [5, 2, 'H']],
+    pumps: [[3, 6, 'H'], [6, 1, 'H']],
+    wH: [1, 3, 5], wV: [4], seed: 21269
+  },
+  {
+    sector: 5, cols: 9, rows: 7, target: 29, delay: 5.0, speed: 0.70,
+    start: [7, 3, 3], end: [1, 3, 1],
+    walls: [[2, 0], [3, 3], [5, 3], [6, 0], [2, 6], [6, 6], [4, 2]],
+    valves: [[4, 1, 3], [4, 5, 1], [2, 2, 2]],
+    res: [[6, 4, 'V'], [3, 5, 'H']],
+    pumps: [[4, 4, 'H'], [1, 5, 'V'], [7, 1, 'V']],
+    wH: [1, 5], wV: [1, 4, 7], seed: 22283
+  },
+  {
+    sector: 5, cols: 9, rows: 7, target: 30, delay: 4.5, speed: 0.74,
+    start: [2, 5, 0], end: [6, 1, 2],
+    walls: [[1, 2], [1, 0], [3, 4], [5, 2], [7, 6], [7, 4], [4, 3]],
+    valves: [[2, 2, 0], [6, 4, 0], [4, 1, 1], [4, 5, 3]],
+    res: [[1, 4, 'V'], [7, 2, 'V']],
+    pumps: [[2, 3, 'V'], [6, 3, 'V'], [4, 0, 'H']],
+    wH: [0, 3, 6], wV: [2, 6], seed: 23297
+  },
+  {
+    sector: 5, cols: 9, rows: 7, target: 32, delay: 4.5, speed: 0.78,
+    start: [1, 5, 1], end: [7, 1, 3],
+    walls: [[2, 0], [2, 4], [4, 2], [4, 4], [6, 2], [6, 6], [3, 5], [5, 1]],
+    valves: [[3, 1, 1], [5, 5, 3], [1, 2, 0], [7, 4, 2]],
+    res: [[3, 3, 'H'], [5, 3, 'H']],
+    pumps: [[4, 0, 'H'], [4, 6, 'H'], [1, 3, 'V']],
+    wH: [1, 3, 5], wV: [1, 4, 7], seed: 24317
+  }
+];
+
+function idxOf(lv, x, y) { return y * lv.cols + x; }
+
+function step(lv, i, dir) {
+  let x = i % lv.cols + DX[dir];
+  let y = Math.floor(i / lv.cols) + DY[dir];
+  let wrapped = false;
+  if (x < 0 || x >= lv.cols) {
+    if (lv.wH.includes(y)) { x = (x + lv.cols) % lv.cols; wrapped = true; }
+    else return { idx: -1, wrapped: false };
+  }
+  if (y < 0 || y >= lv.rows) {
+    if (lv.wV.includes(x)) { y = (y + lv.rows) % lv.rows; wrapped = true; }
+    else return { idx: -1, wrapped: false };
+  }
+  return { idx: y * lv.cols + x, wrapped };
+}
+
+function makeBag(rng) {
+  // 14-piece balanced bag (2 of each of the 7 Pipe Dream segments)
+  const bag = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6];
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [bag[i], bag[j]] = [bag[j], bag[i]];
+  }
+  return bag;
+}
+
+function pullPiece(s) {
+  if (!s.bag.length) s.bag = makeBag(s.rng);
+  return s.bag.pop();
+}
+
+function createState(levelIndex, customSeed) {
+  const lv = LEVELS[levelIndex];
+  const seed = customSeed !== undefined ? customSeed : lv.seed;
+  const rng = makeRng(seed);
+  const cells = Array.from({ length: lv.cols * lv.rows }, () => ({
+    kind: 'empty', p: -1, dir: 0, axis: 'H',
+    fill: [0, 0], entry: [-1, -1], exit: [-1, -1],
+    blast: 0, placedAt: -1
+  }));
+
+  const [sx, sy, sdir] = lv.start;
+  const sIdx = idxOf(lv, sx, sy);
+  cells[sIdx] = { kind: 'start', p: -1, dir: sdir, axis: 'H', fill: [0, 0], entry: [OPP[sdir], -1], exit: [sdir, -1], blast: 0, placedAt: 0 };
+
+  let eIdx = -1;
+  if (lv.end) {
+    const [ex, ey, edir] = lv.end;
+    eIdx = idxOf(lv, ex, ey);
+    cells[eIdx] = { kind: 'end', p: -1, dir: edir, axis: 'H', fill: [0, 0], entry: [edir, -1], exit: [OPP[edir], -1], blast: 0, placedAt: 0 };
+  }
+  for (const [wx, wy] of lv.walls) {
+    cells[idxOf(lv, wx, wy)].kind = 'wall';
+  }
+  for (const [vx, vy, vdir] of lv.valves) {
+    cells[idxOf(lv, vx, vy)] = { kind: 'valve', p: -1, dir: vdir, axis: (vdir & 1) ? 'H' : 'V', fill: [0, 0], entry: [-1, -1], exit: [-1, -1], blast: 0, placedAt: 0 };
+  }
+  for (const [rx, ry, raxis] of lv.res) {
+    cells[idxOf(lv, rx, ry)] = { kind: 'res', p: -1, dir: 0, axis: raxis, fill: [0, 0], entry: [-1, -1], exit: [-1, -1], blast: 0, placedAt: 0 };
+  }
+  for (const [px, py, paxis] of lv.pumps) {
+    cells[idxOf(lv, px, py)] = { kind: 'pump', p: -1, dir: 0, axis: paxis, fill: [0, 0], entry: [-1, -1], exit: [-1, -1], blast: 0, placedAt: 0 };
+  }
+
+  const s = {
+    level: levelIndex,
+    lv,
+    seed,
+    rng,
+    bag: [],
+    queue: [],
+    cells,
+    startIdx: sIdx,
+    endIdx: eIdx,
+    phase: 'countdown', // 'countdown' | 'flowing' | 'won' | 'lost'
+    countdown: lv.delay,
+    elapsed: 0,
+    fast: false,
+    blastWait: 0,
+    cur: sIdx,
+    curCh: 0,
+    curIn: OPP[sdir],
+    curOut: sdir,
+    progress: 0,
+    filled: 0,
+    crosses: 0,
+    boostLeft: 0,
+    score: 0,
+    placedCount: 0,
+    replacedCount: 0,
+    failReason: '',     // '' | 'spill' | 'backflow' | 'short'
+    failCell: -1,
+    failDir: -1,
+    events: []          // drained by UI for SFX/particles
+  };
+
+  for (let i = 0; i < QUEUE_LEN; i++) s.queue.push(pullPiece(s));
+  return s;
+}
+
+function canPlace(s, i) {
+  if (s.phase !== 'countdown' && s.phase !== 'flowing') return false;
+  if (s.blastWait > 0) return false;
+  if (!Number.isInteger(i) || i < 0 || i >= s.cells.length) return false;
+  const c = s.cells[i];
+  if (c.kind === 'empty') return true;
+  if (c.kind === 'pipe' && c.fill[0] === 0 && c.fill[1] === 0 && !(s.phase === 'flowing' && s.cur === i)) {
+    return true;
+  }
+  return false;
+}
+
+function place(s, i) {
+  if (!canPlace(s, i)) return false;
+  const c = s.cells[i];
+  const replacing = c.kind === 'pipe';
+  const piece = s.queue.shift();
+  s.queue.push(pullPiece(s));
+  c.kind = 'pipe';
+  c.p = piece;
+  c.fill = [0, 0];
+  c.entry = [-1, -1];
+  c.exit = [-1, -1];
+  c.blast = replacing ? 1 : 0;
+  c.placedAt = s.elapsed;
+  s.placedCount++;
+  if (replacing) {
+    s.replacedCount++;
+    s.blastWait = BLAST_LOCK;
+    s.score = Math.max(0, s.score - 50);
+    s.events.push({ type: 'blast', cell: i });
+  } else {
+    s.events.push({ type: 'place', cell: i, p: piece });
+  }
+  return true;
+}
+
+function triggerFast(s) {
+  if (s.phase !== 'countdown' && s.phase !== 'flowing') return false;
+  if (s.fast) return false;
+  s.fast = true;
+  if (s.phase === 'countdown') {
+    s.countdown = 0;
+    s.phase = 'flowing';
+    s.events.push({ type: 'flowStart' });
+  }
+  s.events.push({ type: 'flush' });
+  return true;
+}
+
+function enterCell(cell, inDir) {
+  // Returns { ok, ch, outDir, reason }
+  if (cell.kind === 'pipe') {
+    const def = PIECES[cell.p];
+    for (let ch = 0; ch < def.ch.length; ch++) {
+      const pair = def.ch[ch];
+      if (pair[0] === inDir || pair[1] === inDir) {
+        if (cell.fill[ch] > 0) return { ok: false, reason: 'spill' };
+        return { ok: true, ch, outDir: pair[0] === inDir ? pair[1] : pair[0] };
+      }
+    }
+    return { ok: false, reason: 'spill' };
+  }
+  if (cell.kind === 'valve') {
+    if (cell.fill[0] > 0) return { ok: false, reason: 'spill' };
+    if (inDir === OPP[cell.dir]) return { ok: true, ch: 0, outDir: cell.dir };
+    if (inDir === cell.dir) return { ok: false, reason: 'backflow' };
+    return { ok: false, reason: 'spill' };
+  }
+  if (cell.kind === 'res' || cell.kind === 'pump') {
+    if (cell.fill[0] > 0) return { ok: false, reason: 'spill' };
+    const ports = cell.axis === 'H' ? [1, 3] : [0, 2];
+    if (inDir === ports[0] || inDir === ports[1]) {
+      return { ok: true, ch: 0, outDir: inDir === ports[0] ? ports[1] : ports[0] };
+    }
+    return { ok: false, reason: 'spill' };
+  }
+  if (cell.kind === 'end') {
+    if (inDir === cell.dir) return { ok: true, ch: 0, outDir: OPP[inDir] };
+    return { ok: false, reason: 'spill' };
+  }
+  return { ok: false, reason: 'spill' };
+}
+
+function finishLevel(s, won, reason, failCell, failDir) {
+  s.phase = won ? 'won' : 'lost';
+  s.failReason = won ? '' : reason;
+  s.failCell = won ? -1 : failCell;
+  s.failDir = won ? -1 : failDir;
+  if (won) {
+    const extra = Math.max(0, s.filled - s.lv.target);
+    s.score += extra * 150 + (s.lv.end ? 1000 : 400);
+    s.events.push({ type: 'win' });
+  } else {
+    s.events.push({ type: 'lose', reason, cell: failCell, dir: failDir });
+  }
+}
+
+function stepSim(s, dt) {
+  if (dt <= 0) return;
+  s.elapsed += dt;
+
+  // Decay visual blast flash & placement cooldown
+  if (s.blastWait > 0) s.blastWait = Math.max(0, s.blastWait - dt);
+  for (let i = 0; i < s.cells.length; i++) {
+    if (s.cells[i].blast > 0) s.cells[i].blast = Math.max(0, s.cells[i].blast - dt * 2.8);
+  }
+
+  let rem = dt;
+  if (s.phase === 'countdown') {
+    const prevSec = Math.ceil(s.countdown);
+    if (rem < s.countdown) {
+      s.countdown -= rem;
+      const nextSec = Math.ceil(s.countdown);
+      if (nextSec < prevSec && nextSec <= 3 && nextSec >= 1) {
+        s.events.push({ type: 'tick', sec: nextSec });
+      }
+      return;
+    }
+    rem -= s.countdown;
+    s.countdown = 0;
+    s.phase = 'flowing';
+    s.events.push({ type: 'flowStart' });
+  }
+
+  if (s.phase !== 'flowing') return;
+
+  let guard = 0;
+  while (rem > 0 && s.phase === 'flowing' && guard++ < 48) {
+    const curCell = s.cells[s.cur];
+    let rate = s.lv.speed;
+    if (s.fast) rate = Math.max(rate * 5.8, 4.4);
+    else if (curCell.kind === 'res') rate *= RES_FACTOR;
+    else if (s.boostLeft > 0 && curCell.kind !== 'start') rate *= PUMP_FACTOR;
+
+    const needed = (1 - s.progress) / rate;
+    if (rem < needed) {
+      s.progress += rem * rate;
+      curCell.fill[s.curCh] = Math.min(1, s.progress);
+      rem = 0;
+      break;
+    }
+
+    rem -= needed;
+    s.progress = 1;
+    curCell.fill[s.curCh] = 1;
+
+    // Resolve completion of current cell
+    if (curCell.kind === 'end') {
+      if (s.filled >= s.lv.target) finishLevel(s, true, '', -1, -1);
+      else finishLevel(s, false, 'short', s.cur, s.curIn);
+      break;
+    }
+
+    if (curCell.kind !== 'start') {
+      const prevFilled = s.filled;
+      s.filled += 1;
+      if (curCell.kind === 'pipe') {
+        const isSecondCross = curCell.p === 6 && curCell.fill[1 - s.curCh] >= 1;
+        if (isSecondCross) {
+          s.crosses++;
+          s.score += 500;
+          s.events.push({ type: 'cross', cell: s.cur });
+        } else {
+          s.score += 100;
+        }
+      } else if (curCell.kind === 'res') {
+        s.score += 350;
+        s.events.push({ type: 'resDone', cell: s.cur });
+      } else if (curCell.kind === 'pump') {
+        s.filled += PUMP_CREDIT;
+        s.boostLeft = PUMP_TILES;
+        s.score += 450;
+        s.events.push({ type: 'pump', cell: s.cur });
+      } else if (curCell.kind === 'valve') {
+        s.score += 250;
+        s.events.push({ type: 'valve', cell: s.cur });
+      }
+      if (curCell.kind !== 'pump' && s.boostLeft > 0) s.boostLeft--;
+      if (!s.lv.end && prevFilled < s.lv.target && s.filled >= s.lv.target) {
+        s.events.push({ type: 'targetHit' });
+      }
+    }
+
+    // Advance into next cell
+    const nxt = step(s.lv, s.cur, s.curOut);
+    if (nxt.idx < 0) {
+      if (!s.lv.end && s.filled >= s.lv.target) finishLevel(s, true, '', -1, -1);
+      else finishLevel(s, false, 'spill', s.cur, s.curOut);
+      break;
+    }
+    const nxtCell = s.cells[nxt.idx];
+    const inDir = OPP[s.curOut];
+    const res = enterCell(nxtCell, inDir);
+    if (!res.ok) {
+      if (res.reason === 'backflow') {
+        finishLevel(s, false, 'backflow', nxt.idx, inDir);
+      } else if (!s.lv.end && s.filled >= s.lv.target) {
+        finishLevel(s, true, '', -1, -1);
+      } else {
+        finishLevel(s, false, 'spill', s.cur, s.curOut);
+      }
+      break;
+    }
+
+    if (nxt.wrapped) s.events.push({ type: 'wrap', cell: nxt.idx });
+    s.cur = nxt.idx;
+    s.curCh = res.ch;
+    s.curIn = inDir;
+    s.curOut = res.outDir;
+    nxtCell.entry[res.ch] = inDir;
+    nxtCell.exit[res.ch] = res.outDir;
+    s.progress = 0;
+  }
+}
+</script>
+
+<script>
+'use strict';
+const STR = {
+  es: {
+    title: 'Tuberías a Presión',
+    sectors: [
+      'Sector I · Bombeo inicial',
+      'Sector II · Colector final',
+      'Sector III · Válvulas y tanques',
+      'Sector IV · Túneles perimetrales',
+      'Sector V · Bombas de presión',
+      'Sector VI · Alta presión'
+    ],
+    stage: 'Plano',
+    dist: 'Tramos',
+    time: 'Presión',
+    score: 'Puntos',
+    best: 'Récord',
+    queue: 'Siguiente',
+    pressure: 'Caudal',
+    flush: 'Flujo rápido (F)',
+    flushing: 'Purgando ×6',
+    restart: 'Reintentar',
+    next: 'Siguiente plano →',
+    choose: 'Elegir plano',
+    pause: 'Pausa',
+    resume: 'Seguir operando',
+    back: 'Volver a Bright Orbit Games',
+    language: 'Idioma',
+    on: 'Sonido activado',
+    off: 'Sonido silenciado',
+    help: 'Colocá tramos desde la tolva antes de que el petróleo alcance una boca abierta. Clic o toque coloca o reemplaza un tramo seco. Flechas/WASD y Espacio en teclado; F activa flujo rápido; R reinicia; P pausa; M silencia. En mando: cruceta, A coloca, X flujo rápido, Y reinicia, Start pausa.',
+    board: 'Plano de cañerías industriales.',
+    row: 'Fila',
+    col: 'columna',
+    flowing: 'FLUJO',
+    boost: 'TURBO',
+    tips: {
+      s0: 'Tendido inicial: conectá tramos desde la válvula roja antes de que arranque el petróleo. Los cruces admiten dos pasos.',
+      s1: 'Colector obligatorio (E): cumplí la distancia mínima y embocá exactamente en la boca del colector.',
+      s2: 'Respetá la flecha de las válvulas unidireccionales. Los tanques reservorio frenan el flujo 3× para ganar tiempo.',
+      s3: 'Las compuertas perimetrales (A↔A) conectan muros opuestos: aprovechá los túneles para rodear los mamparos.',
+      s4: 'Las bombas impulsoras suman +2 tramos de bonificación pero aceleran el caudal en los 3 tramos siguientes.',
+      s5: 'Alta presión: combiná túneles, reservorios, bombas y válvulas para sellar el colector sin derrames.'
+    },
+    targetOk: '¡Distancia cumplida! Seguí sumando tramos o pulsá Flujo rápido (F) para cerrar el plano.',
+    win: '¡Circuito sellado! El petróleo alimentó la caldera sin fugas.',
+    winAll: '¡Completó los 24 planos de la caldera industrial!',
+    loseSpill: 'Derrame de petróleo: faltaron {n} tramos antes de llegar a una boca abierta.',
+    loseBackflow: 'Contrapresión en válvula unidireccional: el petróleo entró contra la flecha.',
+    loseShort: 'Llegó demasiado pronto al colector: faltaron {n} tramos de recorrido.',
+    chips: { cross: '┼ Doble paso', end: 'E Colector', valve: '→ Retención', res: '▣ Tanque 3×', wrap: '⇄ Túneles', pump: '» Bomba +2' }
+  },
+  en: {
+    title: 'Pipe Pressure',
+    sectors: [
+      'Sector I · Initial Pumping',
+      'Sector II · End Collector',
+      'Sector III · Valves & Tanks',
+      'Sector IV · Perimeter Tunnels',
+      'Sector V · Booster Pumps',
+      'Sector VI · High Pressure'
+    ],
+    stage: 'Blueprint',
+    dist: 'Length',
+    time: 'Pressure',
+    score: 'Score',
+    best: 'Best',
+    queue: 'Next',
+    pressure: 'Flow',
+    flush: 'Fast Flow (F)',
+    flushing: 'Flushing ×6',
+    restart: 'Retry',
+    next: 'Next blueprint →',
+    choose: 'Select blueprint',
+    pause: 'Paused',
+    resume: 'Resume',
+    back: 'Back to Bright Orbit Games',
+    language: 'Language',
+    on: 'Sound on',
+    off: 'Sound muted',
+    help: 'Place pipe segments from the chute before crude oil spills from an open end. Click or tap to place or overwrite a dry pipe. Arrows/WASD and Space on keyboard; F speeds up flow; R retries; P pauses; M mutes. Controller: D-pad, A place, X fast flow, Y retry, Start pause.',
+    board: 'Industrial pipe blueprint.',
+    row: 'Row',
+    col: 'column',
+    flowing: 'LIVE',
+    boost: 'BOOST',
+    tips: {
+      s0: 'Build from the red intake valve before crude oil surges. Crossovers can carry two independent runs.',
+      s1: 'Mandatory collector (E): reach the minimum pipe length and feed cleanly into the collector mouth.',
+      s2: 'Follow one-way check valve arrows. Steel reservoirs slow the surge 3× to buy planning time.',
+      s3: 'Perimeter conduits (A↔A) wrap across opposite refinery walls to bypass heavy bulkheads.',
+      s4: 'Booster pumps grant +2 distance credit and big points, but speed up oil for the next 3 segments.',
+      s5: 'High pressure: combine tunnels, reservoirs, boosters, and valves to seal the collector cleanly.'
+    },
+    targetOk: 'Target length reached! Keep extending for bonus or press Fast Flow (F) to finish.',
+    win: 'Line pressurized! Crude oil fed the main boiler cleanly.',
+    winAll: 'All 24 industrial boiler blueprints mastered!',
+    loseSpill: 'Crude oil spill: {n} more segments needed before hitting an open mouth.',
+    loseBackflow: 'Check-valve backflow: crude oil entered against the directional arrow.',
+    loseShort: 'Reached the collector too early: {n} more segments required.',
+    chips: { cross: '┼ Dual Cross', end: 'E Collector', valve: '→ Check Valve', res: '▣ Tank 3×', wrap: '⇄ Wrap', pump: '» Pump +2' }
+  },
+  pt: {
+    title: 'Canos sob Pressão',
+    sectors: [
+      'Setor I · Bombeamento inicial',
+      'Setor II · Coletor final',
+      'Setor III · Válvulas e tanques',
+      'Setor IV · Túneis perimetrais',
+      'Setor V · Bombas de pressão',
+      'Setor VI · Alta pressão'
+    ],
+    stage: 'Planta',
+    dist: 'Trechos',
+    time: 'Pressão',
+    score: 'Pontos',
+    best: 'Recorde',
+    queue: 'Próximo',
+    pressure: 'Fluxo',
+    flush: 'Fluxo rápido (F)',
+    flushing: 'Purgando ×6',
+    restart: 'Reiniciar',
+    next: 'Próxima planta →',
+    choose: 'Escolher planta',
+    pause: 'Pausa',
+    resume: 'Continuar',
+    back: 'Voltar para Bright Orbit Games',
+    language: 'Idioma',
+    on: 'Som ligado',
+    off: 'Som desligado',
+    help: 'Coloque os canos da calha antes que o petróleo vaze por uma ponta aberta. Clique ou toque para instalar ou substituir um cano seco. Setas/WASD e Espaço no teclado; F acelera o fluxo; R reinicia; P pausa; M silencia. Controle: direcional, A coloca, X fluxo rápido, Y reinicia, Start pausa.',
+    board: 'Planta industrial de tubulação.',
+    row: 'Linha',
+    col: 'coluna',
+    flowing: 'FLUXO',
+    boost: 'TURBO',
+    tips: {
+      s0: 'Monte a linha a partir da válvula vermelha antes do petróleo avançar. Cruzamentos permitem duas passagens.',
+      s1: 'Coletor obrigatório (E): atinja o comprimento mínimo e encaixe na entrada exata do coletor.',
+      s2: 'Respeite a seta das válvulas unidirecionais. Tanques reservatório reduzem o fluxo em 3×.',
+      s3: 'Dutos perimetrais (A↔A) conectam paredes opostas para contornar os blocos de aço.',
+      s4: 'Bombas impulsoras dão +2 trechos de bônus, mas aceleram o fluxo pelos 3 trechos seguintes.',
+      s5: 'Alta pressão: combine túneis, tanques, bombas e válvulas para selar o coletor sem vazamentos.'
+    },
+    targetOk: 'Meta alcançada! Continue para bônus ou pressione Fluxo rápido (F) para encerrar.',
+    win: 'Linha selada! O petróleo alimentou a caldeira sem vazamentos.',
+    winAll: 'Todas as 24 plantas industriais concluídas!',
+    loseSpill: 'Vazamento de petróleo: faltaram {n} trechos antes de uma ponta aberta.',
+    loseBackflow: 'Contrapressão na válvula: o petróleo entrou contra a seta.',
+    loseShort: 'Chegou cedo demais ao coletor: faltaram {n} trechos.',
+    chips: { cross: '┼ Duplo passo', end: 'E Coletor', valve: '→ Retenção', res: '▣ Tanque 3×', wrap: '⇄ Túneis', pump: '» Bomba +2' }
+  }
+};
+
+const LANGS = ['es', 'en', 'pt'];
+function store(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function write(k, v) { try { localStorage.setItem(k, v); } catch {} }
+const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
+const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
+const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
+function detectLang() {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch {}
+  const savedLang = store('pipepressure-lang'); if (LANGS.includes(savedLang)) return savedLang;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+  if (TZ_ES.test(tz)) return 'es';
+  if (TZ_PT.test(tz)) return 'pt';
+  if (TZ_EN.test(tz)) return 'en';
+  const nl = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+  for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
+  return 'en';
+}
+
+let lang = detectLang();
+let muted = store('pipepressure-mute') === '1';
+let saved = {};
+try { saved = JSON.parse(store('pipepressure-save')) || {}; } catch {}
+const validLevel = v => Number.isInteger(v) && v >= 0 && v < LEVELS.length;
+if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+if (!validLevel(saved.open)) saved.open = 0;
+if (!validLevel(saved.active) || saved.active > saved.open) saved.active = 0;
+if (!Number.isFinite(saved.best) || saved.best < 0) saved.best = 0;
+if (!saved.cleared || typeof saved.cleared !== 'object') saved.cleared = {};
+
+const debugMatch = location.hash.match(/^#(?:nivel|level)-(\d+)$/);
+const testing = Boolean(debugMatch && validLevel(Number(debugMatch[1]) - 1));
+let activeLevel = testing ? Number(debugMatch[1]) - 1 : saved.active;
+let retrySalt = 0;
+let state = createState(activeLevel);
+
+const $ = id => document.getElementById(id);
+const board = $('board'), g = board.getContext('2d');
+const qCanvas = $('queue'), qg = qCanvas.getContext('2d');
+const bgCanvas = $('backdrop'), bg = bgCanvas.getContext('2d');
+const menu = $('menu');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+let paused = false;
+let now = 0;
+let selected = -1;
+let hoverCell = -1;
+let boardW = 1, boardH = 1, padX = 20, padY = 20, cellSz = 50;
+let qHorizontal = false;
+
+function defaultCursor(s) {
+  const nxt = step(s.lv, s.startIdx, s.lv.start[2]);
+  return nxt.idx >= 0 ? nxt.idx : 0;
+}
+selected = defaultCursor(state);
+
+function saveProgress() {
+  if (testing) return;
+  saved.active = state.level;
+  if (state.phase === 'won') {
+    saved.open = Math.max(saved.open, Math.min(LEVELS.length - 1, state.level + 1));
+    saved.cleared[state.level] = Math.max(saved.cleared[state.level] || 0, state.score);
+    saved.best = Math.max(saved.best, state.score);
+  }
+  write('pipepressure-save', JSON.stringify(saved));
+}
+
+// === Industrial Mechanical WebAudio ===
+let ac;
+function unlockAudio() {
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+  } catch {}
+}
+function tone(type, f0, f1, dur, vol, when = 0) {
+  if (muted || !ac || ac.state !== 'running') return;
+  const t = ac.currentTime + when;
+  const osc = ac.createOscillator(), gain = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.25));
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain); gain.connect(ac.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function noiseBurst(dur, freq, q, vol, when = 0) {
+  if (muted || !ac || ac.state !== 'running') return;
+  const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const flt = ac.createBiquadFilter();
+  flt.type = 'bandpass'; flt.frequency.value = freq; flt.Q.value = q;
+  const gain = ac.createGain();
+  const t = ac.currentTime + when;
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(flt); flt.connect(gain); gain.connect(ac.destination);
+  src.start(t); src.stop(t + dur + 0.02);
+}
+function sfx(ev) {
+  switch (ev.type) {
+    case 'place':
+      tone('triangle', 160, 74, 0.09, 0.16);
+      tone('sine', 520, 390, 0.055, 0.06);
+      noiseBurst(0.04, 1400, 3, 0.07);
+      break;
+    case 'blast':
+      noiseBurst(0.16, 1900, 1.4, 0.12);
+      tone('sawtooth', 140, 58, 0.13, 0.08);
+      break;
+    case 'tick':
+      tone('triangle', 340, 260, 0.06, 0.11);
+      break;
+    case 'flowStart':
+      noiseBurst(0.28, 650, 1.2, 0.12);
+      tone('triangle', 110, 62, 0.24, 0.14);
+      break;
+    case 'flush':
+      noiseBurst(0.22, 920, 1.8, 0.1);
+      tone('triangle', 220, 330, 0.14, 0.1);
+      break;
+    case 'cross':
+      tone('triangle', 330, 440, 0.12, 0.11);
+      tone('triangle', 495, 660, 0.14, 0.09, 0.07);
+      break;
+    case 'resDone':
+      tone('sine', 240, 300, 0.18, 0.11);
+      tone('triangle', 180, 220, 0.22, 0.08, 0.05);
+      break;
+    case 'pump':
+      tone('sawtooth', 180, 420, 0.18, 0.07);
+      noiseBurst(0.14, 1200, 2, 0.08);
+      break;
+    case 'valve':
+      tone('triangle', 280, 360, 0.09, 0.09);
+      break;
+    case 'wrap':
+      tone('sine', 310, 465, 0.12, 0.09);
+      break;
+    case 'targetHit':
+      tone('triangle', 392, 392, 0.14, 0.11);
+      tone('triangle', 523, 523, 0.2, 0.11, 0.09);
+      break;
+    case 'win':
+      tone('triangle', 220, 220, 0.26, 0.13);
+      tone('triangle', 277, 277, 0.28, 0.12, 0.09);
+      tone('triangle', 330, 330, 0.34, 0.13, 0.18);
+      tone('sine', 440, 440, 0.42, 0.1, 0.26);
+      break;
+    case 'lose':
+      noiseBurst(0.38, 520, 0.9, 0.16);
+      tone('sawtooth', 165, 58, 0.32, 0.1);
+      break;
+  }
+}
+
+// === Oil Droplet & Industrial Particle Pools (zero per-frame allocations) ===
+const MAX_DRIPS = 18;
+const MAX_PARTS = 96;
+const bgDrips = Array.from({ length: MAX_DRIPS }, () => ({
+  active: false, x: 0, y: 0, startY: 0, floorY: 0, vy: 0, grow: 0, growMax: 1, r: 4, phase: 0, wait: 0
+}));
+const boardDrips = Array.from({ length: 12 }, () => ({
+  active: false, cell: -1, ox: 0, oy: 0, y: 0, vy: 0, grow: 0, growMax: 1, r: 3, phase: 0, wait: 0
+}));
+const parts = Array.from({ length: MAX_PARTS }, () => ({
+  active: false, kind: 0, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, r: 3
+}));
+let bgPipeAnchors = [];
+
+function spawnPart(kind, x, y, vx, vy, maxLife, r) {
+  for (let i = 0; i < MAX_PARTS; i++) {
+    const p = parts[i];
+    if (!p.active) {
+      p.active = true; p.kind = kind; p.x = x; p.y = y;
+      p.vx = vx; p.vy = vy; p.life = maxLife; p.maxLife = maxLife; p.r = r;
+      return;
+    }
+  }
+}
+
+function initBackdropDrips(w, h) {
+  bgPipeAnchors = [];
+  const topY1 = Math.max(26, h * 0.055);
+  const topY2 = Math.max(54, h * 0.105);
+  const spacing = Math.max(120, w / 8);
+  for (let x = spacing * 0.55; x < w - 40; x += spacing) {
+    bgPipeAnchors.push({ x, y: topY1 + 10, floorY: h - 18 });
+    if (x + spacing * 0.45 < w - 40) {
+      bgPipeAnchors.push({ x: x + spacing * 0.45, y: topY2 + 8, floorY: h - 18 });
+    }
+  }
+  for (let i = 0; i < MAX_DRIPS; i++) {
+    const d = bgDrips[i];
+    if (!bgPipeAnchors.length) { d.active = false; continue; }
+    const a = bgPipeAnchors[i % bgPipeAnchors.length];
+    d.active = true;
+    d.x = a.x; d.startY = a.y; d.y = a.y; d.floorY = a.floorY;
+    d.vy = 0; d.grow = 0;
+    d.growMax = 1.6 + (i * 0.47) % 2.1;
+    d.r = 3.2 + (i % 3) * 0.9;
+    d.phase = 0; // 0=waiting, 1=forming, 2=falling
+    d.wait = (i * 0.83) % 4.5;
+  }
+}
+
+function resetBoardDrips() {
+  for (let i = 0; i < boardDrips.length; i++) {
+    const d = boardDrips[i];
+    d.active = false;
+    d.wait = 0.6 + i * 0.55;
+    d.phase = 0;
+  }
+  for (let i = 0; i < MAX_PARTS; i++) parts[i].active = false;
+}
+
+function cellCenterPx(i) {
+  const c = i % state.lv.cols, r = Math.floor(i / state.lv.cols);
+  return [padX + (c + 0.5) * cellSz, padY + (r + 0.5) * cellSz];
+}
+
+function spawnOilBurst(cellIdx, dir, count, isSpark = false) {
+  if (reduce.matches || cellIdx < 0) return;
+  const [cx, cy] = cellCenterPx(cellIdx);
+  const bx = dir >= 0 ? cx + DX[dir] * cellSz * 0.45 : cx;
+  const by = dir >= 0 ? cy + DY[dir] * cellSz * 0.45 : cy;
+  for (let k = 0; k < count; k++) {
+    const ang = dir >= 0
+      ? Math.atan2(DY[dir], DX[dir]) + (Math.random() - 0.5) * 1.4
+      : Math.random() * Math.PI * 2;
+    const spd = (isSpark ? 90 : 45) + Math.random() * (isSpark ? 150 : 120);
+    spawnPart(
+      isSpark ? 1 : 0,
+      bx, by,
+      Math.cos(ang) * spd,
+      Math.sin(ang) * spd - (isSpark ? 35 : 25),
+      (isSpark ? 0.28 : 0.65) + Math.random() * 0.4,
+      (isSpark ? 1.8 : 2.8) + Math.random() * 2.4
+    );
+  }
+}
+
+function updateDripsAndParticles(dt) {
+  if (reduce.matches) return;
+  // Background overhead crude oil drips
+  for (let i = 0; i < MAX_DRIPS; i++) {
+    const d = bgDrips[i];
+    if (!d.active) continue;
+    if (d.phase === 0) {
+      d.wait -= dt;
+      if (d.wait <= 0) { d.phase = 1; d.grow = 0; d.y = d.startY; d.vy = 0; }
+    } else if (d.phase === 1) {
+      d.grow += dt;
+      if (d.grow >= d.growMax) { d.phase = 2; d.vy = 24; }
+    } else {
+      d.vy += 430 * dt;
+      d.y += d.vy * dt;
+      if (d.y >= d.floorY) {
+        d.phase = 0;
+        d.wait = 1.6 + Math.random() * 4.4;
+        d.grow = 0;
+        d.y = d.startY;
+      }
+    }
+  }
+
+  // Board pipe-joint crude oil drips (periodic drips from wet pipes & leaking ends)
+  for (let i = 0; i < boardDrips.length; i++) {
+    const d = boardDrips[i];
+    if (d.phase === 0) {
+      d.wait -= dt;
+      if (d.wait <= 0) {
+        // Pick a pressurized pipe or start valve to drip crude oil from
+        const wet = [];
+        for (let c = 0; c < state.cells.length; c++) {
+          const cell = state.cells[c];
+          if (cell.kind === 'start' || cell.fill[0] > 0.35 || cell.fill[1] > 0.35) wet.push(c);
+        }
+        if (wet.length) {
+          d.cell = wet[Math.floor(Math.random() * wet.length)];
+          d.ox = (Math.random() - 0.5) * 0.42;
+          d.oy = 0.22 + Math.random() * 0.22;
+          d.y = 0; d.vy = 0; d.grow = 0;
+          d.growMax = 1.1 + Math.random() * 1.4;
+          d.r = Math.max(2.2, cellSz * 0.055);
+          d.phase = 1; d.active = true;
+        } else {
+          d.wait = 1.0;
+        }
+      }
+    } else if (d.phase === 1) {
+      d.grow += dt;
+      if (d.grow >= d.growMax) { d.phase = 2; d.vy = 18; }
+    } else {
+      d.vy += 380 * dt;
+      d.y += d.vy * dt;
+      const [, cy] = cellCenterPx(d.cell);
+      if (cy + d.oy * cellSz + d.y > boardH - padY * 0.3) {
+        const [cx] = cellCenterPx(d.cell);
+        spawnPart(0, cx + d.ox * cellSz, boardH - padY * 0.3, -22 + Math.random() * 44, -40 - Math.random() * 35, 0.35, d.r * 0.65);
+        d.phase = 0; d.active = false; d.wait = 1.2 + Math.random() * 3.2;
+      }
+    }
+  }
+
+  // Ongoing spill trickle when lost
+  if (state.phase === 'lost' && state.failCell >= 0 && Math.random() < dt * 16) {
+    spawnOilBurst(state.failCell, state.failDir, 1, state.failReason === 'backflow');
+  }
+
+  for (let i = 0; i < MAX_PARTS; i++) {
+    const p = parts[i];
+    if (!p.active) continue;
+    p.life -= dt;
+    if (p.life <= 0) { p.active = false; continue; }
+    p.vy += (p.kind === 1 ? 260 : 380) * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+}
+
+// === UI & Localization ===
+function updateUI() {
+  const t = STR[lang];
+  const lv = state.lv;
+  document.documentElement.lang = lang;
+  document.title = t.title + ' | Bright Orbit Games';
+  document.querySelector('h1').textContent = t.title;
+  $('sectorTag').textContent = t.sectors[lv.sector];
+  const home = document.querySelector('.arcade-back');
+  home.title = t.back; home.setAttribute('aria-label', t.back);
+  $('pauseBtn').title = t.pause; $('pauseBtn').setAttribute('aria-label', t.pause);
+  menu.querySelector('h2').textContent = t.pause;
+  $('help').textContent = t.help;
+  $('resume').textContent = t.resume;
+  $('levelLabel').textContent = t.stage;
+  $('langLabel').textContent = t.language;
+  $('lang').value = lang;
+  $('sound').textContent = muted ? t.off : t.on;
+
+  $('kDist').textContent = t.dist;
+  $('kTime').textContent = t.time;
+  $('kScore').textContent = t.score;
+  $('kBest').textContent = t.best;
+  $('queueLabel').textContent = t.queue;
+  $('pressureLabel').textContent = t.pressure;
+
+  $('stage').textContent = `${t.stage} ${String(state.level + 1).padStart(2, '0')} / ${LEVELS.length}`;
+  $('vDist').textContent = `${state.filled} / ${lv.target}`;
+  $('mDist').className = 'metric' + (state.filled >= lv.target ? ' ok' : '');
+
+  if (state.phase === 'countdown') {
+    $('vTime').textContent = state.countdown.toFixed(1) + 's';
+    $('mTime').className = 'metric' + (state.countdown <= 3 ? ' bad' : ' warn');
+  } else if (state.boostLeft > 0 && state.phase === 'flowing') {
+    $('vTime').textContent = t.boost;
+    $('mTime').className = 'metric warn';
+  } else {
+    $('vTime').textContent = t.flowing;
+    $('mTime').className = 'metric' + (state.phase === 'won' ? ' ok' : state.phase === 'lost' ? ' bad' : '');
+  }
+
+  $('vScore').textContent = String(state.score);
+  $('vBest').textContent = String(Math.max(saved.best, state.score));
+
+  const pct = state.phase === 'countdown'
+    ? Math.round((1 - state.countdown / lv.delay) * 100)
+    : Math.min(100, Math.round((state.filled / lv.target) * 100));
+  $('pressureFill').style.width = pct + '%';
+  $('pressureFill').style.background = state.filled >= lv.target
+    ? 'linear-gradient(90deg,#2fa36a,#5ce09b)'
+    : state.phase === 'lost'
+      ? '#d6473d'
+      : 'linear-gradient(90deg,#c9862c,#e65143)';
+
+  const tipEl = $('tip');
+  tipEl.className = '';
+  if (state.phase === 'won') {
+    tipEl.textContent = state.level === LEVELS.length - 1 ? t.winAll : t.win;
+    tipEl.className = 'ok';
+  } else if (state.phase === 'lost') {
+    const missing = Math.max(1, lv.target - state.filled);
+    if (state.failReason === 'backflow') tipEl.textContent = t.loseBackflow;
+    else if (state.failReason === 'short') tipEl.textContent = t.loseShort.replace('{n}', missing);
+    else tipEl.textContent = t.loseSpill.replace('{n}', missing);
+    tipEl.className = 'bad';
+  } else if (!lv.end && state.filled >= lv.target) {
+    tipEl.textContent = t.targetOk;
+    tipEl.className = 'ok';
+  } else {
+    tipEl.textContent = t.tips['s' + lv.sector];
+  }
+
+  // Mechanic chips relevant to this level
+  const leg = $('legend');
+  leg.replaceChildren();
+  const activeChips = [['cross', true], ['end', !!lv.end], ['valve', lv.valves.length > 0], ['res', lv.res.length > 0], ['wrap', lv.wH.length > 0 || lv.wV.length > 0], ['pump', lv.pumps.length > 0]];
+  for (const [k, on] of activeChips) {
+    if (!on) continue;
+    const sp = document.createElement('span');
+    sp.className = 'chip active';
+    sp.textContent = t.chips[k];
+    leg.appendChild(sp);
+  }
+
+  const flushBtn = $('flush');
+  flushBtn.textContent = state.fast ? t.flushing : t.flush;
+  flushBtn.classList.toggle('on', state.fast);
+  flushBtn.disabled = state.phase === 'won' || state.phase === 'lost' || state.fast;
+
+  $('restart').textContent = '⟲ ' + t.restart;
+  const nextBtn = $('next');
+  nextBtn.hidden = state.phase !== 'won';
+  nextBtn.textContent = state.level === LEVELS.length - 1 ? t.choose : t.next;
+
+  const r = Math.floor(selected / lv.cols) + 1;
+  const c = (selected % lv.cols) + 1;
+  board.setAttribute('aria-label', `${t.board} ${t.row} ${r}, ${t.col} ${c}.`);
+
+  const sel = $('levels');
+  const maxOpt = testing ? LEVELS.length - 1 : saved.open;
+  if (sel.options.length !== maxOpt + 1 || sel.dataset.lang !== lang) {
+    sel.replaceChildren();
+    for (let i = 0; i <= maxOpt; i++) {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = `${t.stage} ${String(i + 1).padStart(2, '0')} · ${LEVELS[i].cols}×${LEVELS[i].rows}`;
+      sel.add(o);
+    }
+    sel.dataset.lang = lang;
+  }
+  sel.value = String(state.level);
+}
+
+function enterLevel(idx, freshSeed = false) {
+  activeLevel = idx;
+  if (freshSeed) retrySalt++;
+  const seed = freshSeed ? LEVELS[idx].seed + retrySalt * 1009 : LEVELS[idx].seed;
+  state = createState(idx, seed);
+  selected = defaultCursor(state);
+  resetBoardDrips();
+  resize();
+  saveProgress();
+  updateUI();
+  board.focus({ preventScroll: true });
+}
+
+function doPlace(cellIdx) {
+  if (paused) return false;
+  if (state.phase === 'won' || state.phase === 'lost') return false;
+  selected = cellIdx;
+  if (place(state, cellIdx)) {
+    drainEvents();
+    updateUI();
+    return true;
+  }
+  return false;
+}
+
+function drainEvents() {
+  while (state.events.length) {
+    const ev = state.events.shift();
+    sfx(ev);
+    if (ev.type === 'blast') spawnOilBurst(ev.cell, -1, 14, true);
+    else if (ev.type === 'lose') spawnOilBurst(ev.cell, ev.dir, 28, ev.reason === 'backflow');
+    else if (ev.type === 'pump') spawnOilBurst(ev.cell, -1, 10, true);
+    else if (ev.type === 'win') saveProgress();
+  }
+}
+
+function pause() {
+  if (paused) return;
+  paused = true;
+  updateUI();
+  menu.showModal();
+  $('resume').focus();
+}
+function resume() {
+  if (menu.open) menu.close();
+  paused = false;
+  board.focus({ preventScroll: true });
+}
+function toggleSound() {
+  muted = !muted;
+  write('pipepressure-mute', muted ? '1' : '0');
+  updateUI();
+  if (!muted) tone('triangle', 320, 420, 0.08, 0.1);
+}
+function changeLang(v) {
+  lang = v;
+  write('pipepressure-lang', lang);
+  updateUI();
+}
+
+$('pauseBtn').onclick = pause;
+$('flush').onclick = () => { unlockAudio(); if (!paused && triggerFast(state)) { drainEvents(); updateUI(); } };
+$('restart').onclick = () => { unlockAudio(); enterLevel(state.level, true); };
+$('next').onclick = () => { unlockAudio(); state.level === LEVELS.length - 1 ? pause() : enterLevel(state.level + 1, false); };
+$('resume').onclick = resume;
+$('sound').onclick = toggleSound;
+$('lang').onchange = e => changeLang(e.target.value);
+$('levels').onchange = e => { resume(); enterLevel(Number(e.target.value), false); };
+menu.addEventListener('cancel', e => { e.preventDefault(); resume(); });
+document.addEventListener('pointerdown', unlockAudio, { passive: true });
+window.addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+function moveCursor(d) {
+  const cols = state.lv.cols, rows = state.lv.rows;
+  let x = selected % cols + DX[d];
+  let y = Math.floor(selected / cols) + DY[d];
+  if (x >= 0 && x < cols && y >= 0 && y < rows) {
+    selected = y * cols + x;
+    updateUI();
+  }
+  board.focus({ preventScroll: true });
+}
+
+function pointerToCell(e) {
+  const r = board.getBoundingClientRect();
+  const px = (e.clientX - r.left) * boardW / r.width;
+  const py = (e.clientY - r.top) * boardH / r.height;
+  const x = Math.floor((px - padX) / cellSz);
+  const y = Math.floor((py - padY) / cellSz);
+  if (x >= 0 && x < state.lv.cols && y >= 0 && y < state.lv.rows) return y * state.lv.cols + x;
+  return -1;
+}
+board.addEventListener('pointerdown', e => {
+  unlockAudio();
+  const idx = pointerToCell(e);
+  if (idx >= 0) { board.focus({ preventScroll: true }); doPlace(idx); }
+});
+board.addEventListener('pointermove', e => {
+  hoverCell = pointerToCell(e);
+});
+board.addEventListener('pointerleave', () => { hoverCell = -1; });
+
+function menuMove(stepDir) {
+  const items = Array.from(menu.querySelectorAll('select,button'));
+  const k = items.indexOf(document.activeElement);
+  items[(k + stepDir + items.length) % items.length].focus();
+}
+function menuAdjust(stepDir) {
+  const a = document.activeElement;
+  if (a.tagName !== 'SELECT') return;
+  const i = Math.max(0, Math.min(a.options.length - 1, a.selectedIndex + stepDir));
+  if (i === a.selectedIndex) return;
+  a.selectedIndex = i; a.dispatchEvent(new Event('change'));
+}
+
+const KEY_DIRS = { ArrowUp: 0, w: 0, ArrowRight: 1, d: 1, ArrowDown: 2, s: 2, ArrowLeft: 3, a: 3 };
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  unlockAudio();
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (key === 'm') { e.preventDefault(); if (!e.repeat) toggleSound(); return; }
+  if (key === 'p' || key === 'Escape') { e.preventDefault(); if (!e.repeat) { paused ? resume() : pause(); } return; }
+  if (paused) {
+    const d = KEY_DIRS[key];
+    if (d !== undefined && document.activeElement.tagName !== 'SELECT') {
+      e.preventDefault();
+      menuMove(d === 0 || d === 3 ? -1 : 1);
+    }
+    return;
+  }
+  if (key === 'f') { e.preventDefault(); if (!e.repeat && triggerFast(state)) { drainEvents(); updateUI(); } return; }
+  if (key === 'r') { e.preventDefault(); if (!e.repeat) enterLevel(state.level, true); return; }
+  const d = KEY_DIRS[key];
+  if (d !== undefined) { e.preventDefault(); moveCursor(d); return; }
+  if ((key === ' ' || key === 'Enter') && ['BODY', 'CANVAS'].includes(document.activeElement.tagName)) {
+    e.preventDefault();
+    if (!e.repeat) {
+      if (state.phase === 'won') $('next').click();
+      else if (state.phase === 'lost') enterLevel(state.level, true);
+      else doPlace(selected);
+    }
+  }
+});
+
+let prevButtons = 0;
+function pollGamepad() {
+  const p = navigator.getGamepads?.()?.[0];
+  if (!p) { prevButtons = 0; return; }
+  let mask = 0;
+  for (let i = 0; i < p.buttons.length && i < 17; i++) if (p.buttons[i].pressed) mask |= 1 << i;
+  if (p.axes[0] < -0.55) mask |= 1 << 14;
+  if (p.axes[0] > 0.55) mask |= 1 << 15;
+  if (p.axes[1] < -0.55) mask |= 1 << 12;
+  if (p.axes[1] > 0.55) mask |= 1 << 13;
+  const edge = mask & ~prevButtons;
+  prevButtons = mask;
+  if (!edge) return;
+  unlockAudio();
+  if (edge & (1 << 9)) { paused ? resume() : pause(); return; }
+  if (paused) {
+    if (edge & 2) { resume(); return; }
+    if (edge & (1 << 12)) menuMove(-1);
+    if (edge & (1 << 13)) menuMove(1);
+    if (edge & (1 << 14)) menuAdjust(-1);
+    if (edge & (1 << 15)) menuAdjust(1);
+    if (edge & 1) {
+      if (document.activeElement.tagName === 'SELECT') menuAdjust(1);
+      else document.activeElement.click();
+    }
+    return;
+  }
+  if (edge & 2) { pause(); return; }
+  if (edge & 4) { if (triggerFast(state)) { drainEvents(); updateUI(); } }
+  if (edge & 8) { enterLevel(state.level, true); return; }
+  for (let d = 0; d < 4; d++) if (edge & (1 << [12, 15, 13, 14][d])) moveCursor(d);
+  if (edge & 1) {
+    if (state.phase === 'won') $('next').click();
+    else if (state.phase === 'lost') enterLevel(state.level, true);
+    else doPlace(selected);
+  }
+}
+
+// === Industrial Canvas Rendering ===
+function drawOilDrop(ctx, x, y, r, stretch = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  // Subtle halo so glossy pitch-black oil reads crisply over dark steel
+  ctx.fillStyle = '#d99a3e28';
+  ctx.beginPath();
+  ctx.arc(0, r * 0.45, r * 1.45, 0, Math.PI * 2);
+  ctx.fill();
+  // Dark viscous teardrop silhouette
+  ctx.fillStyle = '#050709';
+  ctx.beginPath();
+  ctx.moveTo(0, -r * (1.75 + stretch));
+  ctx.bezierCurveTo(r * 0.68, -r * 0.4, r, r * 0.2, r, r * 0.55);
+  ctx.arc(0, r * 0.55, r, 0, Math.PI);
+  ctx.bezierCurveTo(-r, r * 0.2, -r * 0.68, -r * 0.4, 0, -r * (1.75 + stretch));
+  ctx.fill();
+  // Iridescent crude-oil rim & bright amber-teal specular crescent
+  ctx.strokeStyle = '#6da7b5cc';
+  ctx.lineWidth = Math.max(1, r * 0.24);
+  ctx.stroke();
+  ctx.fillStyle = '#ebb154dd';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.34, r * 0.42, r * 0.25, r * 0.46, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawBackdrop() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  if (bgCanvas.width !== Math.round(w * dpr) || bgCanvas.height !== Math.round(h * dpr)) {
+    bgCanvas.width = Math.round(w * dpr);
+    bgCanvas.height = Math.round(h * dpr);
+    initBackdropDrips(w, h);
+  }
+  bg.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // Heavy forged steel & boiler room depth
+  const grad = bg.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#0f1419');
+  grad.addColorStop(0.55, '#0b0f13');
+  grad.addColorStop(1, '#080b0d');
+  bg.fillStyle = grad;
+  bg.fillRect(0, 0, w, h);
+
+  // Dim furnace amber glow in bottom-right & subtle overhead tungsten wash
+  const topWash = bg.createLinearGradient(0, 0, 0, Math.max(160, h * 0.28));
+  topWash.addColorStop(0, '#3a4b5826');
+  topWash.addColorStop(1, '#3a4b5800');
+  bg.fillStyle = topWash;
+  bg.fillRect(0, 0, w, Math.max(160, h * 0.28));
+
+  const furnace = bg.createRadialGradient(w * 0.88, h * 0.96, 10, w * 0.88, h * 0.96, Math.max(w, h) * 0.52);
+  furnace.addColorStop(0, '#c86a1f28');
+  furnace.addColorStop(1, '#c86a1f00');
+  bg.fillStyle = furnace;
+  bg.fillRect(0, 0, w, h);
+
+  // Riveted bulkhead seams (subtle architectural steel grid)
+  bg.strokeStyle = '#ffffff08';
+  bg.lineWidth = 1;
+  const stepP = 110;
+  for (let x = stepP; x < w; x += stepP) {
+    bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, h); bg.stroke();
+  }
+  for (let y = stepP; y < h; y += stepP) {
+    bg.beginPath(); bg.moveTo(0, y); bg.lineTo(w, y); bg.stroke();
+  }
+
+  // Overhead horizontal refinery pipes where oil drips form
+  const pipes = [
+    { y: Math.max(26, h * 0.055), r: 10 },
+    { y: Math.max(54, h * 0.105), r: 7 }
+  ];
+  for (const pp of pipes) {
+    const pg = bg.createLinearGradient(0, pp.y - pp.r, 0, pp.y + pp.r);
+    pg.addColorStop(0, '#1c2329');
+    pg.addColorStop(0.32, '#3a4650');
+    pg.addColorStop(0.65, '#1d252c');
+    pg.addColorStop(1, '#0c1014');
+    bg.fillStyle = pg;
+    bg.fillRect(0, pp.y - pp.r, w, pp.r * 2);
+  }
+
+  // Flanges on overhead pipes + subtle static oil sheen beads
+  for (const a of bgPipeAnchors) {
+    bg.fillStyle = '#2d3740';
+    bg.fillRect(a.x - 6, a.y - 18, 12, 20);
+    bg.fillStyle = '#53626e';
+    bg.fillRect(a.x - 5, a.y - 16, 10, 4);
+    bg.fillStyle = '#07090b';
+    bg.beginPath();
+    bg.arc(a.x, a.y + 1, 3.2, 0, Math.PI);
+    bg.fill();
+  }
+
+  // Animated crude oil droplets falling from overhead industrial pipes
+  for (let i = 0; i < MAX_DRIPS; i++) {
+    const d = bgDrips[i];
+    if (!d.active || d.phase === 0) continue;
+    if (d.phase === 1) {
+      const k = Math.min(1, d.grow / d.growMax);
+      drawOilDrop(bg, d.x, d.startY + k * d.r * 1.4, d.r * (0.45 + 0.55 * k), k * 0.9);
+    } else {
+      const stretch = Math.min(2.1, d.vy / 170);
+      drawOilDrop(bg, d.x, d.y, d.r * 0.95, stretch);
+    }
+  }
+
+  // Bottom steel floor grating edge
+  bg.fillStyle = '#10151a';
+  bg.fillRect(0, h - 14, w, 14);
+  bg.fillStyle = '#242e37';
+  bg.fillRect(0, h - 14, w, 2);
+}
+
+// === Pipe geometry helpers (normalized 0..1 cell coordinates) ===
+function buildChannelPath(d0, d1) {
+  const p = new Path2D();
+  const x0 = 0.5 + DX[d0] * 0.5, y0 = 0.5 + DY[d0] * 0.5;
+  const x1 = 0.5 + DX[d1] * 0.5, y1 = 0.5 + DY[d1] * 0.5;
+  p.moveTo(x0, y0);
+  if (d0 === OPP[d1]) {
+    p.lineTo(x1, y1);
+  } else {
+    p.lineTo(0.5 + DX[d0] * 0.22, 0.5 + DY[d0] * 0.22);
+    p.quadraticCurveTo(0.5, 0.5, 0.5 + DX[d1] * 0.22, 0.5 + DY[d1] * 0.22);
+    p.lineTo(x1, y1);
+  }
+  return p;
+}
+
+function drawFlange(c, dir, warn = false) {
+  c.save();
+  c.translate(0.5 + DX[dir] * 0.455, 0.5 + DY[dir] * 0.455);
+  c.rotate(dir * Math.PI / 2);
+  c.fillStyle = '#181e24';
+  c.fillRect(-0.195, -0.055, 0.39, 0.11);
+  c.fillStyle = warn ? '#b84237' : '#52606d';
+  c.fillRect(-0.175, -0.04, 0.35, 0.075);
+  c.fillStyle = warn ? '#f29589' : '#8596a4';
+  c.fillRect(-0.15, -0.032, 0.3, 0.022);
+  // Two small hex rivets on flange
+  c.fillStyle = '#14191e';
+  c.beginPath(); c.arc(-0.125, 0, 0.018, 0, Math.PI * 2); c.arc(0.125, 0, 0.018, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+function drawSteelChannel(c, d0, d1, fillAmt, entryDir, exitDir, isOverBridge = false) {
+  const path = buildChannelPath(d0, d1);
+  c.lineCap = 'butt';
+  c.lineJoin = 'round';
+
+  // Cast shadow when upper overpass crosses lower conduit
+  if (isOverBridge) {
+    c.save();
+    c.strokeStyle = '#050709cc';
+    c.lineWidth = 0.38;
+    c.stroke(path);
+    c.restore();
+  }
+
+  // Heavy iron pipe layers: outer dark rim, gunmetal body, brushed highlight
+  c.strokeStyle = '#171d22'; c.lineWidth = 0.305; c.stroke(path);
+  c.strokeStyle = '#3c4752'; c.lineWidth = 0.255; c.stroke(path);
+  c.strokeStyle = '#60707e'; c.lineWidth = 0.175; c.stroke(path);
+  c.strokeStyle = '#7e90a0'; c.lineWidth = 0.085; c.stroke(path);
+
+  // Recessed glass inspection channel along centerline (dark empty glass)
+  c.strokeStyle = '#12181d'; c.lineWidth = 0.108; c.stroke(path);
+  c.strokeStyle = '#202b33'; c.lineWidth = 0.068; c.stroke(path);
+
+  // Animated crude oil flowing smoothly from entryDir -> exitDir
+  if (fillAmt > 0 && entryDir >= 0 && exitDir >= 0) {
+    const fPath = buildChannelPath(entryDir, exitDir);
+    const totalLen = entryDir === OPP[exitDir] ? 1.0 : 0.88;
+    const shown = Math.max(0.02, Math.min(1, fillAmt) * totalLen);
+    c.save();
+    c.setLineDash([shown, 2]);
+    // Pitch-black glossy crude oil core
+    c.strokeStyle = '#050709';
+    c.lineWidth = 0.145;
+    c.stroke(fPath);
+    // Warm amber-petroleum sheen streak along pressurized oil
+    c.strokeStyle = '#d48d36';
+    c.lineWidth = 0.052;
+    c.stroke(fPath);
+    // Moving dark-teal iridescent slick highlight pulses
+    c.setLineDash([0.06, 0.11]);
+    c.lineDashOffset = reduce.matches ? 0 : -now * 0.48;
+    c.strokeStyle = '#5ca9b5cc';
+    c.lineWidth = 0.022;
+    c.stroke(fPath);
+    c.setLineDash([]);
+    c.restore();
+
+    // Glowing pressurized meniscus at leading tip while filling
+    if (fillAmt > 0.02 && fillAmt < 0.99) {
+      const t = fillAmt;
+      let tx, ty;
+      if (entryDir === OPP[exitDir]) {
+        tx = 0.5 + DX[entryDir] * 0.5 * (1 - t) + DX[exitDir] * 0.5 * t;
+        ty = 0.5 + DY[entryDir] * 0.5 * (1 - t) + DY[exitDir] * 0.5 * t;
+      } else {
+        const ax = 0.5 + DX[entryDir] * 0.5, ay = 0.5 + DY[entryDir] * 0.5;
+        const bx = 0.5 + DX[exitDir] * 0.5, by = 0.5 + DY[exitDir] * 0.5;
+        const u = 1 - t;
+        tx = u * u * ax + 2 * u * t * 0.5 + t * t * bx;
+        ty = u * u * ay + 2 * u * t * 0.5 + t * t * by;
+      }
+      c.fillStyle = '#f2b857';
+      c.beginPath(); c.arc(tx, ty, 0.058, 0, Math.PI * 2); c.fill();
+    }
+  }
+
+  drawFlange(c, d0);
+  drawFlange(c, d1);
+}
+
+function drawPiece(c, pIdx, fill = [0, 0], entry = [-1, -1], exit = [-1, -1]) {
+  const def = PIECES[pIdx];
+  if (pIdx === 6) {
+    // Overpass cross: horizontal lower channel (ch 1), vertical upper channel (ch 0)
+    drawSteelChannel(c, 1, 3, fill[1], entry[1], exit[1], false);
+    drawSteelChannel(c, 0, 2, fill[0], entry[0], exit[0], true);
+    // Bridge clamp brackets at center
+    c.fillStyle = '#222b33';
+    c.fillRect(0.32, 0.34, 0.36, 0.06);
+    c.fillRect(0.32, 0.60, 0.36, 0.06);
+    c.fillStyle = '#9aa8b4';
+    c.fillRect(0.35, 0.355, 0.30, 0.02);
+    c.fillRect(0.35, 0.615, 0.30, 0.02);
+  } else {
+    const [d0, d1] = def.ch[0];
+    drawSteelChannel(c, d0, d1, fill[0], entry[0], exit[0], false);
+  }
+}
+
+function drawWallCell(c) {
+  // Riveted cast-iron obstacle bulkhead with subtle hazard hatching
+  c.fillStyle = '#1c232a';
+  c.fillRect(0.05, 0.05, 0.9, 0.9);
+  c.strokeStyle = '#3f4c58';
+  c.lineWidth = 0.04;
+  c.strokeRect(0.07, 0.07, 0.86, 0.86);
+
+  // Diagonal steel cross-bracing
+  c.strokeStyle = '#2d3740';
+  c.lineWidth = 0.11;
+  c.beginPath();
+  c.moveTo(0.14, 0.14); c.lineTo(0.86, 0.86);
+  c.moveTo(0.86, 0.14); c.lineTo(0.14, 0.86);
+  c.stroke();
+
+  // Muted industrial ochre stripe band along bottom rim
+  c.save();
+  c.beginPath(); c.rect(0.1, 0.78, 0.8, 0.11); c.clip();
+  c.fillStyle = '#21262b'; c.fillRect(0.1, 0.78, 0.8, 0.11);
+  c.strokeStyle = '#b9822d'; c.lineWidth = 0.08;
+  for (let x = -0.1; x < 1.2; x += 0.22) {
+    c.beginPath(); c.moveTo(x, 0.92); c.lineTo(x + 0.14, 0.75); c.stroke();
+  }
+  c.restore();
+
+  // Four corner hex bolts
+  c.fillStyle = '#6c7b88';
+  for (const bx of [0.16, 0.84]) for (const by of [0.16, 0.84]) {
+    c.beginPath(); c.arc(bx, by, 0.045, 0, Math.PI * 2); c.fill();
+  }
+}
+
+function drawStartCell(c, cell) {
+  const dir = cell.dir;
+  // Stub pipe exiting in dir
+  const p = new Path2D();
+  p.moveTo(0.5, 0.5);
+  p.lineTo(0.5 + DX[dir] * 0.5, 0.5 + DY[dir] * 0.5);
+  c.lineCap = 'butt';
+  c.strokeStyle = '#181e24'; c.lineWidth = 0.305; c.stroke(p);
+  c.strokeStyle = '#53626f'; c.lineWidth = 0.23; c.stroke(p);
+  if (cell.fill[0] > 0) {
+    c.save();
+    c.setLineDash([Math.max(0.02, cell.fill[0] * 0.5), 2]);
+    c.strokeStyle = '#06080a'; c.lineWidth = 0.14; c.stroke(p);
+    c.strokeStyle = '#df9539'; c.lineWidth = 0.05; c.stroke(p);
+    c.setLineDash([]);
+    c.restore();
+  }
+  drawFlange(c, dir);
+
+  // Heavy cast-iron boiler intake base
+  c.fillStyle = '#181e24';
+  c.beginPath(); c.arc(0.5, 0.5, 0.34, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3c4752';
+  c.beginPath(); c.arc(0.5, 0.5, 0.295, 0, Math.PI * 2); c.fill();
+
+  // Analog countdown pressure ring
+  const pct = state.phase === 'countdown' ? Math.max(0, 1 - state.countdown / state.lv.delay) : 1;
+  c.strokeStyle = '#13181c';
+  c.lineWidth = 0.085;
+  c.beginPath(); c.arc(0.5, 0.5, 0.24, 0, Math.PI * 2); c.stroke();
+  c.strokeStyle = pct > 0.78 ? '#e35547' : '#d99a3e';
+  c.lineWidth = 0.072;
+  c.beginPath(); c.arc(0.5, 0.5, 0.24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct); c.stroke();
+
+  // Red industrial valve handwheel spokes
+  const spin = state.phase === 'flowing' && !reduce.matches ? now * 1.4 : 0;
+  c.save();
+  c.translate(0.5, 0.5);
+  c.rotate(spin);
+  c.strokeStyle = '#b43e33';
+  c.lineWidth = 0.052;
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * 0.165, Math.sin(a) * 0.165); c.stroke();
+  }
+  c.beginPath(); c.arc(0, 0, 0.165, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = '#e5b869';
+  c.beginPath(); c.arc(0, 0, 0.062, 0, Math.PI * 2); c.fill();
+  c.restore();
+
+  // Exit arrow stencil near mouth
+  c.save();
+  c.translate(0.5 + DX[dir] * 0.35, 0.5 + DY[dir] * 0.35);
+  c.rotate(dir * Math.PI / 2);
+  c.fillStyle = '#f2c16b';
+  c.beginPath(); c.moveTo(0, -0.065); c.lineTo(0.06, 0.045); c.lineTo(-0.06, 0.045); c.closePath(); c.fill();
+  c.restore();
+}
+
+function drawEndCell(c, cell) {
+  const dir = cell.dir; // side facing incoming pipe
+  const p = new Path2D();
+  p.moveTo(0.5 + DX[dir] * 0.5, 0.5 + DY[dir] * 0.5);
+  p.lineTo(0.5, 0.5);
+  c.lineCap = 'butt';
+  c.strokeStyle = '#181e24'; c.lineWidth = 0.31; c.stroke(p);
+  c.strokeStyle = '#5c6b78'; c.lineWidth = 0.23; c.stroke(p);
+  if (cell.fill[0] > 0) {
+    c.save();
+    c.setLineDash([Math.max(0.02, cell.fill[0] * 0.5), 2]);
+    c.strokeStyle = '#06080a'; c.lineWidth = 0.14; c.stroke(p);
+    c.strokeStyle = '#49c484'; c.lineWidth = 0.05; c.stroke(p);
+    c.setLineDash([]);
+    c.restore();
+  }
+  drawFlange(c, dir);
+
+  // Armored brass-rimmed Collector Housing
+  const lit = state.phase === 'won';
+  const ready = state.filled >= state.lv.target;
+  c.fillStyle = '#182026';
+  c.beginPath(); c.roundRect(0.16, 0.16, 0.68, 0.68, 0.1); c.fill();
+  c.strokeStyle = lit ? '#5ce09b' : ready ? '#49c484' : '#d99a3e';
+  c.lineWidth = 0.055;
+  c.strokeRect(0.18, 0.18, 0.64, 0.64);
+
+  // Rivets + bold 'E' stencil
+  c.fillStyle = '#25313a';
+  c.fillRect(0.24, 0.24, 0.52, 0.52);
+  c.fillStyle = lit ? '#5ce09b' : ready ? '#9ef2c4' : '#f2c16b';
+  c.font = '700 0.38px "Cascadia Mono",Consolas,monospace';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('E', 0.5, 0.52);
+}
+
+function drawValveCell(c, cell, i) {
+  const d0 = OPP[cell.dir], d1 = cell.dir;
+  drawSteelChannel(c, d0, d1, cell.fill[0], cell.entry[0], cell.exit[0], false);
+  const bad = state.phase === 'lost' && state.failReason === 'backflow' && state.failCell === i;
+
+  // Heavy check-valve collar + bold directional arrow
+  c.save();
+  c.translate(0.5, 0.5);
+  c.rotate(cell.dir * Math.PI / 2);
+  c.fillStyle = bad ? '#5e1a16' : '#232c34';
+  c.strokeStyle = bad ? '#ff6a5e' : '#d99a3e';
+  c.lineWidth = 0.04;
+  c.beginPath(); c.roundRect(-0.22, -0.22, 0.44, 0.44, 0.06); c.fill(); c.stroke();
+  c.fillStyle = bad ? '#ff7c70' : cell.fill[0] > 0 ? '#5ce09b' : '#f2c16b';
+  c.beginPath();
+  c.moveTo(0, -0.145);
+  c.lineTo(0.135, 0.055);
+  c.lineTo(0.055, 0.055);
+  c.lineTo(0.055, 0.145);
+  c.lineTo(-0.055, 0.145);
+  c.lineTo(-0.055, 0.055);
+  c.lineTo(-0.135, 0.055);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+function drawReservoirCell(c, cell) {
+  const [d0, d1] = cell.axis === 'H' ? [1, 3] : [0, 2];
+  drawSteelChannel(c, d0, d1, cell.fill[0], cell.entry[0], cell.exit[0], false);
+  // Riveted cylindrical steel holding tank with vertical oil level sight-glass
+  c.save();
+  c.fillStyle = '#1d262e';
+  c.strokeStyle = '#6f8190';
+  c.lineWidth = 0.04;
+  c.beginPath(); c.roundRect(0.18, 0.18, 0.64, 0.64, 0.14); c.fill(); c.stroke();
+  // Tank ribs
+  c.strokeStyle = '#3e4c58';
+  c.lineWidth = 0.025;
+  c.beginPath();
+  c.moveTo(0.24, 0.34); c.lineTo(0.76, 0.34);
+  c.moveTo(0.24, 0.66); c.lineTo(0.76, 0.66);
+  c.stroke();
+  // Oil level sight-glass
+  c.fillStyle = '#0c1115';
+  c.fillRect(0.41, 0.25, 0.18, 0.50);
+  if (cell.fill[0] > 0) {
+    const h = 0.48 * cell.fill[0];
+    c.fillStyle = '#050709';
+    c.fillRect(0.42, 0.74 - h, 0.16, h);
+    c.fillStyle = '#d9963a';
+    c.fillRect(0.44, 0.74 - h, 0.05, h);
+  }
+  c.strokeStyle = '#9db0be';
+  c.lineWidth = 0.02;
+  c.strokeRect(0.41, 0.25, 0.18, 0.50);
+  // 3x mark
+  c.fillStyle = '#b4c5d2';
+  c.font = '700 0.16px "Cascadia Mono",Consolas,monospace';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('3×', 0.29, 0.5);
+  c.restore();
+}
+
+function drawPumpCell(c, cell) {
+  const [d0, d1] = cell.axis === 'H' ? [1, 3] : [0, 2];
+  drawSteelChannel(c, d0, d1, cell.fill[0], cell.entry[0], cell.exit[0], false);
+  // Industrial high-pressure turbine housing with copper coils
+  c.save();
+  c.fillStyle = '#2a1d14';
+  c.strokeStyle = cell.fill[0] > 0 ? '#ffbd59' : '#c97b2c';
+  c.lineWidth = 0.045;
+  c.beginPath(); c.roundRect(0.20, 0.20, 0.60, 0.60, 0.1); c.fill(); c.stroke();
+  c.fillStyle = '#f2b857';
+  c.font = '700 0.30px "Cascadia Mono",Consolas,monospace';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (cell.axis === 'V') {
+    c.save(); c.translate(0.5, 0.44); c.rotate(Math.PI / 2); c.fillText('»', 0, 0); c.restore();
+  } else {
+    c.fillText('»', 0.5, 0.45);
+  }
+  c.font = '700 0.17px "Cascadia Mono",Consolas,monospace';
+  c.fillStyle = '#ffd996';
+  c.fillText('+2', 0.5, 0.69);
+  c.restore();
+}
+
+function drawWrapPortals() {
+  const lv = state.lv;
+  const labels = 'ABCDEFGH';
+  let li = 0;
+
+  // Horizontal wrap portals (left <-> right edges)
+  for (const row of lv.wH) {
+    const tag = labels[li++ % labels.length];
+    const cy = padY + (row + 0.5) * cellSz;
+    for (const side of [0, 1]) {
+      const px = side === 0 ? padX - 4 : padX + lv.cols * cellSz + 4;
+      g.save();
+      g.fillStyle = '#2c2214';
+      g.strokeStyle = '#e2a346';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(side === 0 ? px - 14 : px - 4, cy - cellSz * 0.26, 18, cellSz * 0.52, 3);
+      g.fill(); g.stroke();
+      g.fillStyle = '#ffd996';
+      g.font = `700 ${Math.max(9, Math.round(cellSz * 0.22))}px "Cascadia Mono",Consolas,monospace`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(tag, side === 0 ? px - 5 : px + 5, cy + 1);
+      g.restore();
+    }
+  }
+  // Vertical wrap portals (top <-> bottom edges)
+  for (const col of lv.wV) {
+    const tag = labels[li++ % labels.length];
+    const cx = padX + (col + 0.5) * cellSz;
+    for (const side of [0, 1]) {
+      const py = side === 0 ? padY - 4 : padY + lv.rows * cellSz + 4;
+      g.save();
+      g.fillStyle = '#182b30';
+      g.strokeStyle = '#53b7c4';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(cx - cellSz * 0.26, side === 0 ? py - 14 : py - 4, cellSz * 0.52, 18, 3);
+      g.fill(); g.stroke();
+      g.fillStyle = '#a8f0f7';
+      g.font = `700 ${Math.max(9, Math.round(cellSz * 0.22))}px "Cascadia Mono",Consolas,monospace`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(tag, cx, side === 0 ? py - 5 : py + 5);
+      g.restore();
+    }
+  }
+}
+
+function renderQueue() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const r = qCanvas.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width));
+  const h = Math.max(1, Math.round(r.height));
+  if (qCanvas.width !== Math.round(w * dpr) || qCanvas.height !== Math.round(h * dpr)) {
+    qCanvas.width = Math.round(w * dpr);
+    qCanvas.height = Math.round(h * dpr);
+  }
+  qHorizontal = w > h;
+  qg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  qg.fillStyle = '#0c1115';
+  qg.fillRect(0, 0, w, h);
+
+  const slots = QUEUE_LEN;
+  const sz = qHorizontal ? Math.min(h - 6, (w - 8) / slots) : Math.min(w - 6, (h - 8) / slots);
+  for (let s = 0; s < slots; s++) {
+    // Active piece (queue[0]) sits at the bottom in vertical mode (classic Pipe Dream chute),
+    // or at the left in horizontal mobile mode!
+    const qIdx = qHorizontal ? s : (slots - 1 - s);
+    const pIdx = state.queue[qIdx];
+    const isNext = qIdx === 0;
+    const ox = qHorizontal ? 4 + s * ((w - 8) / slots) + ((w - 8) / slots - sz) / 2 : (w - sz) / 2;
+    const oy = qHorizontal ? (h - sz) / 2 : 4 + s * ((h - 8) / slots) + ((h - 8) / slots - sz) / 2;
+
+    qg.save();
+    qg.fillStyle = isNext ? '#202930' : '#13191e';
+    qg.strokeStyle = isNext ? (state.blastWait > 0 ? '#e05248' : '#e6a947') : '#293540';
+    qg.lineWidth = isNext ? 2.5 : 1;
+    qg.beginPath(); qg.roundRect(ox + 1, oy + 1, sz - 2, sz - 2, 4); qg.fill(); qg.stroke();
+
+    qg.translate(ox + 3, oy + 3);
+    qg.scale(sz - 6, sz - 6);
+    if (!isNext) qg.globalAlpha = 0.72;
+    drawPiece(qg, pIdx);
+    qg.restore();
+  }
+}
+
+function renderBoard() {
+  const lv = state.lv;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // Cast-iron outer housing
+  const rim = g.createLinearGradient(0, 0, boardW, boardH);
+  rim.addColorStop(0, '#2a343d');
+  rim.addColorStop(0.5, '#192027');
+  rim.addColorStop(1, '#10151a');
+  g.fillStyle = rim;
+  g.fillRect(0, 0, boardW, boardH);
+
+  // Engraved recessed tray around grid
+  g.fillStyle = '#0c1014';
+  g.fillRect(padX - 3, padY - 3, lv.cols * cellSz + 6, lv.rows * cellSz + 6);
+
+  // Corner hex bolts on frame
+  g.fillStyle = '#53626f';
+  for (const bx of [9, boardW - 9]) for (const by of [9, boardH - 9]) {
+    g.beginPath(); g.arc(bx, by, 3.6, 0, Math.PI * 2); g.fill();
+  }
+
+  // Wrap-around perimeter conduits on frame
+  drawWrapPortals();
+
+  // Draw all cells
+  for (let i = 0; i < state.cells.length; i++) {
+    const cell = state.cells[i];
+    const x = i % lv.cols, y = Math.floor(i / lv.cols);
+    const ox = padX + x * cellSz, oy = padY + y * cellSz;
+
+    g.save();
+    g.translate(ox, oy);
+    g.scale(cellSz, cellSz);
+
+    // Stamped industrial steel floor tile
+    const alt = (x + y) & 1;
+    g.fillStyle = alt ? '#171f26' : '#1b242c';
+    g.fillRect(0.015, 0.015, 0.97, 0.97);
+    g.strokeStyle = '#28343e';
+    g.lineWidth = 0.022;
+    g.strokeRect(0.025, 0.025, 0.95, 0.95);
+
+    // Faint floor grate rivets on empty tiles
+    if (cell.kind === 'empty') {
+      g.fillStyle = '#25313b';
+      g.fillRect(0.14, 0.14, 0.04, 0.04);
+      g.fillRect(0.82, 0.14, 0.04, 0.04);
+      g.fillRect(0.14, 0.82, 0.04, 0.04);
+      g.fillRect(0.82, 0.82, 0.04, 0.04);
+    }
+
+    if (cell.kind === 'wall') drawWallCell(g);
+    else if (cell.kind === 'start') drawStartCell(g, cell);
+    else if (cell.kind === 'end') drawEndCell(g, cell);
+    else if (cell.kind === 'valve') drawValveCell(g, cell, i);
+    else if (cell.kind === 'res') drawReservoirCell(g, cell);
+    else if (cell.kind === 'pump') drawPumpCell(g, cell);
+    else if (cell.kind === 'pipe') {
+      drawPiece(g, cell.p, cell.fill, cell.entry, cell.exit);
+      if (cell.blast > 0) {
+        g.fillStyle = `rgba(245, 165, 62, ${cell.blast * 0.45})`;
+        g.fillRect(0.04, 0.04, 0.92, 0.92);
+      }
+    }
+
+    // Ghost preview on hover/selected cell if placeable
+    const isFocus = i === selected || i === hoverCell;
+    if (isFocus && (state.phase === 'countdown' || state.phase === 'flowing')) {
+      const ok = canPlace(state, i);
+      if (ok && cell.kind === 'empty' && state.queue.length) {
+        g.save();
+        g.globalAlpha = 0.28;
+        drawPiece(g, state.queue[0]);
+        g.restore();
+      }
+      g.strokeStyle = ok ? '#f2c16b' : '#e0524899';
+      g.lineWidth = i === selected ? 0.055 : 0.035;
+      g.strokeRect(0.045, 0.045, 0.91, 0.91);
+    }
+
+    g.restore();
+  }
+
+  // Board-level dripping crude oil drops from pressurized pipe joints
+  for (let i = 0; i < boardDrips.length; i++) {
+    const d = boardDrips[i];
+    if (!d.active || d.cell < 0 || d.cell >= state.cells.length) continue;
+    const [cx, cy] = cellCenterPx(d.cell);
+    const dx = cx + d.ox * cellSz;
+    const baseY = cy + d.oy * cellSz;
+    if (d.phase === 1) {
+      const k = Math.min(1, d.grow / d.growMax);
+      drawOilDrop(g, dx, baseY + k * d.r * 1.1, d.r * (0.45 + 0.55 * k), k * 0.8);
+    } else if (d.phase === 2) {
+      drawOilDrop(g, dx, baseY + d.y, d.r * 0.95, Math.min(1.8, d.vy / 150));
+    }
+  }
+
+  // Spill puddle & particles
+  if (state.phase === 'lost' && state.failCell >= 0) {
+    const [cx, cy] = cellCenterPx(state.failCell);
+    const sx = state.failDir >= 0 ? cx + DX[state.failDir] * cellSz * 0.44 : cx;
+    const sy = state.failDir >= 0 ? cy + DY[state.failDir] * cellSz * 0.44 : cy;
+    g.save();
+    g.fillStyle = '#07090bd8';
+    g.beginPath(); g.ellipse(sx, sy, cellSz * 0.28, cellSz * 0.19, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#e05248cc';
+    g.lineWidth = 2.5;
+    g.beginPath(); g.arc(sx, sy, cellSz * (0.24 + Math.sin(now * 8) * 0.04), 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+
+  for (let i = 0; i < MAX_PARTS; i++) {
+    const p = parts[i];
+    if (!p.active) continue;
+    const alpha = Math.max(0, p.life / p.maxLife);
+    g.save();
+    g.globalAlpha = alpha;
+    if (p.kind === 1) {
+      g.fillStyle = '#ffcb6b';
+      g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+    } else {
+      drawOilDrop(g, p.x, p.y, p.r, 0.35);
+    }
+    g.restore();
+  }
+}
+
+function resize() {
+  const lv = state.lv;
+  board.style.aspectRatio = `${lv.cols} / ${lv.rows}`;
+  const r = board.getBoundingClientRect();
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  boardW = Math.max(120, Math.round(r.width));
+  boardH = Math.max(100, Math.round(r.height));
+  board.width = Math.round(boardW * dpr);
+  board.height = Math.round(boardH * dpr);
+
+  const hasWrap = lv.wH.length > 0 || lv.wV.length > 0;
+  const margin = hasWrap ? 19 : 12;
+  cellSz = Math.floor(Math.min((boardW - margin * 2) / lv.cols, (boardH - margin * 2) / lv.rows));
+  padX = Math.floor((boardW - cellSz * lv.cols) / 2);
+  padY = Math.floor((boardH - cellSz * lv.rows) / 2);
+  drawBackdrop();
+  renderQueue();
+  renderBoard();
+}
+
+let uiTick = 0;
+function update(dt) {
+  if (paused) return;
+  now += dt;
+  const prevPhase = state.phase;
+  const prevFilled = state.filled;
+  stepSim(state, dt);
+  drainEvents();
+  updateDripsAndParticles(dt);
+  uiTick += dt;
+  if (uiTick >= 0.08 || state.phase !== prevPhase || state.filled !== prevFilled) {
+    uiTick = 0;
+    updateUI();
+  }
+}
+
+function render() {
+  drawBackdrop();
+  renderQueue();
+  renderBoard();
+}
+
+let previous = 0, acc = 0;
+function frame(t) {
+  pollGamepad();
+  if (!previous) previous = t;
+  acc += Math.min((t - previous) / 1000, 0.1);
+  previous = t;
+  while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  render();
+  requestAnimationFrame(frame);
+}
+
+new ResizeObserver(resize).observe(board);
+window.addEventListener('resize', resize);
+updateUI();
+resize();
+requestAnimationFrame(frame);
+
+window.PP = {
+  get state() { return state; },
+  get paused() { return paused; },
+  get selected() { return selected; },
+  get lang() { return lang; },
+  levels: LEVELS,
+  pieces: PIECES,
+  update,
+  render,
+  place: i => doPlace(i),
+  fast: () => { if (!paused && triggerFast(state)) { drainEvents(); updateUI(); return true; } return false; },
+  reset: (lvl = state.level, seed) => {
+    activeLevel = lvl;
+    state = createState(lvl, seed);
+    selected = defaultCursor(state);
+    resetBoardDrips();
+    resize();
+    updateUI();
+  }
+};
+</script>
+<script data-bog-embed="1">
+(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);})();
+</script>
+</body>
+</html>
