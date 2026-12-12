@@ -340,7 +340,8 @@ const MOVES = {
   hook: { st: 7, ac: 4, re: 16, mul: 1.8, b: 'P', hb: [2, -54, 36, 22], fx: 'far', tr: 'F', lvl: 5, fin: true, walk: true },
   kick: { st: 7, ac: 4, re: 14, mul: 1, b: 'K', hb: [4, -38, 48, 18], fx: 'push', tr: 'A', lvl: 1, walk: true },
   ap: { st: 4, ac: 3, re: 10, mul: 0.9, b: 'P', hb: [2, -50, 32, 22], fx: 'air', tr: 'F', lvl: 1, air: true },
-  ak: { st: 5, ac: 30, re: 10, mul: 1.2, b: 'K', hb: [0, -30, 36, 30], fx: 'air', tr: 'A', lvl: 1, air: true, untilLand: true },
+  ak: { st: 6, ac: 4, re: 12, mul: 1.0, b: 'K', hb: [2, -42, 46, 22], fx: 'air', tr: 'A', lvl: 1, air: true },
+  dk: { st: 5, ac: 30, re: 10, mul: 1.2, b: 'K', hb: [0, -30, 36, 30], fx: 'air', tr: 'A', lvl: 1, air: true, untilLand: true },
   sweep: { st: 8, ac: 5, re: 16, mul: 0.8, b: 'K', hb: [0, -18, 48, 18], fx: 'down', tr: 'A', lvl: 3 },
   up: { st: 5, ac: 4, re: 18, mul: 1.5, b: 'P', hb: [-2, -74, 32, 46], fx: 'launch', tr: 'F', lvl: 7, fin: true },
   burst: { st: 12, ac: 6, re: 20, mul: 3, b: 'P', radius: 180, fx: 'down', tr: 'FA', lvl: 13, inv: true },
@@ -538,11 +539,12 @@ function newGame(pr, i, seed) {
     planks: new Map(L.planks.map(p => [p.c + ',' + p.r, { t: -1, broken: 0 }])),
     lock: null, arenas: L.arenas.map(a => Object.assign({}, a, { q: [], spT: 0 })), tokens: 0, eid: 0, hitSeq: 0,
     gain: { xp: 0, tinta: 0, F: 0, A: 0, lv: 0, rF: 0, rA: 0, bxp: 0, bt: 0 }, startL: pr.L, startF: pr.F, startA: pr.A,
+    snap: { L: pr.L, xp: pr.xp, F: pr.F, fp: pr.fp, A: pr.A, ap: pr.ap, tinta: pr.tinta }, reverted: false,
     inp: { left: false, right: false, down: false, jump: false, punch: false, kick: false, burst: false }, pin: {}, god: false, boss: null, ko: 0, hitsTaken: 0,
   };
   const p = G.P = {
     x: L.start.x, y: L.start.y, vx: 0, vy: 0, w: PHYS.w, h: PHYS.h, f: 1, onGround: true, ground: '#', lift: null, dropT: 0, conv: 0,
-    coy: 0, jb: 0, jcut: true, dblUsed: false, akUsed: false, st: 'idle', mv: null, mvF: 0, mvId: 0, mvRe: 0, q: null, pf: 99, kf: 99,
+    coy: 0, jb: 0, jcut: true, dblUsed: false, dkUsed: false, st: 'idle', mv: null, mvF: 0, mvId: 0, mvRe: 0, q: null, pf: 99, kf: 99,
     inv: 0, hurtT: 0, downT: 0, crouch: false, meter: 0, hpMax: hpMaxOf(pr), hp: hpMaxOf(pr), safe: { x: L.start.x, y: L.start.y }, airT: 0, landT: 0, hitWall: 0,
   };
   return G;
@@ -631,7 +633,7 @@ function addTinta(G, n, x, y) { G.pr.tinta += n; G.gain.tinta += n; emit(G, 'tin
 function startMove(G, id) {
   const p = G.P, m = MOVES[id];
   p.mv = id; p.mvF = 0; p.mvId = ++G.hitSeq; p.mvRe = Math.max(4, Math.round(m.re * CURVES.recMul(G.pr.A))); p.q = null; p.st = 'atk';
-  if (id === 'ak') { p.akUsed = true; p.vx = p.f * 250; p.vy = Math.max(p.vy, 300); }
+  if (id === 'dk') { p.dkUsed = true; p.vx = p.f * 250; p.vy = Math.max(p.vy, 300); }
   if (id === 'hook' || id === 'ck2') p.vx = p.f * 120;
   if (id === 'p1' || id === 'p2' || id === 'kick' || id === 'ck1') p.vx = p.f * 50;
   if (id === 'burst') { p.meter = 0; p.vx = 0; }
@@ -641,8 +643,9 @@ function pickMove(G, q) {
   const p = G.P, pr = G.pr, cur = p.mv;
   if (!p.onGround) {
     if (q.k === 'p') return 'ap';
+    if (q.down && q.dir) return p.dkUsed ? null : 'dk';
     if (p.dblUsed && hasMove(pr, 17)) return 'spin';
-    return p.akUsed ? null : 'ak';
+    return 'ak';
   }
   if (q.down && q.k === 'p' && hasMove(pr, 7)) return 'up';
   if (q.down && q.k === 'k' && hasMove(pr, 3)) return 'sweep';
@@ -651,7 +654,7 @@ function pickMove(G, q) {
   if (cur === 'ck1') return 'ck2';
   return 'kick';
 }
-const CANCEL = { p1: 1, p2: 1, kick: 1, ck1: 1, hook: 1, ap: 1 };
+const CANCEL = { p1: 1, p2: 1, kick: 1, ck1: 1, hook: 1, ap: 1, ak: 1 };
 function canChain(G) {
   const p = G.P, m = MOVES[p.mv]; if (!CANCEL[p.mv]) return false;
   if (p.mv === 'hook' && !(hasMove(G.pr, 22) && p.q && p.q.k === 'k')) return false;
@@ -680,13 +683,17 @@ function stepPlayer(G) {
   if (meterOK && (eBurst || (ePunch && p.kf <= 3) || (eKick && p.pf <= 3))) {
     if (!p.mv || ((p.mv === 'p1' || p.mv === 'kick') && p.mvF <= 4) || canChain(G)) { startMove(G, 'burst'); }
   }
+  const dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
   /* cola de golpes */
-  if (ePunch || eKick) { if (!(p.mv === 'burst')) p.q = { k: ePunch ? 'p' : 'k', down: I.down, t: 14 }; }
+  if (ePunch || eKick) { if (!(p.mv === 'burst')) p.q = { k: ePunch ? 'p' : 'k', down: I.down, dir, t: 14 }; }
   if (p.q) { p.q.t--; if (p.q.t <= 0) p.q = null; }
   if (p.q) {
     if (!p.mv || canChain(G)) {
       const id = pickMove(G, p.q);
-      if (id) startMove(G, id); else p.q = null;
+      if (id) {
+        if ((!p.mv || id === 'dk') && p.q.dir) p.f = p.q.dir;
+        startMove(G, id);
+      } else p.q = null;
     }
   }
   /* la recuperación de un golpe en el suelo se corta saltando o caminando hacia atrás (para esquivar el «!») */
@@ -703,12 +710,11 @@ function stepPlayer(G) {
   }
   if (!I.jump && p.vy < 0 && !p.jcut) { p.vy *= PHYS.jcut; p.jcut = true; }
   /* andar */
-  if (!p.mv) { if (I.left && !I.right) p.f = -1; else if (I.right && !I.left) p.f = 1; }
-  const dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
+  if (!p.mv && dir) p.f = dir;
   const walkAtk = atkGround && p.onGround && MOVES[p.mv].walk && dir === p.f;
   if (walkAtk) p.vx = approach(p.vx, dir * spd * WALK_ATK, PHYS.accG * DT);
   else if (p.onGround && (p.crouch || atkGround)) p.vx = approach(p.vx, 0, PHYS.fric * DT);
-  else if (p.mv === 'ak') { /* la patada voladora sigue su diagonal */ }
+  else if (p.mv === 'dk') { /* la patada en picada sigue su diagonal */ }
   else if (dir) p.vx = approach(p.vx, dir * spd, (p.onGround ? PHYS.accG : PHYS.accA) * DT);
   else if (p.onGround) p.vx = approach(p.vx, 0, PHYS.fric * DT);
   moveBody(G, p, p.crouch ? PHYS.hc : PHYS.h);
@@ -728,7 +734,7 @@ function stepPlayer(G) {
 }
 function finishBody(G) {
   const p = G.P, L = G.L;
-  if (p.landed) { p.dblUsed = false; p.akUsed = false; emit(G, 'land', { v: p.airT }); }
+  if (p.landed) { p.dblUsed = false; p.dkUsed = false; emit(G, 'land', { v: p.airT }); }
   if (p.onGround) p.airT = 0; else p.airT += DT;
   if (p.plank) { const s = G.planks.get(p.plank); if (s && s.t < 0) s.t = 0; }
   /* borde seguro: sobre suelo firme y con suelo bajo los dos lados */
@@ -776,7 +782,7 @@ function hitEnemy(G, e, m) {
   if (e.T && e.T.shield && e.onGround && (e.st === 'move' || e.st === 'rec' || e.st === 'wind')) {
     const front = sgn(p.x - e.x) === e.f;
     const above = p.y < e.y - 30;
-    const bypass = m === MOVES.sweep || m === MOVES.up || m === MOVES.burst || m === MOVES.spin || ((m === MOVES.ak || m === MOVES.ap) && above);
+    const bypass = m === MOVES.sweep || m === MOVES.up || m === MOVES.burst || m === MOVES.spin || (m.air && above);
     if (front && !bypass) { emit(G, 'block', { x: e.x + e.f * 10, y: e.y - 36 }); p.vx = -dir * 160; e.vx = dir * 40; G.hitstop = 3; return; }
   }
   const base = m.b === 'P' ? CURVES.punch(pr.F, pr.L) : CURVES.kick(pr.A, pr.L);
@@ -1115,7 +1121,7 @@ function stepBoss(G, e) {
       if (a === 'mak') {
         if (e.vy > 0 && e.t > 0.2 && !e.dived) { e.dived = true; e.vx = e.f * 250; e.vy = 300; }
         moveBody(G, e, h);
-        if (!e.hitDone && e.dived && overlap(bossBox(e, MOVES.ak.hb), hurtP(p))) { e.hitDone = true; hurtPlayer(G, enemyDmgBase(e, 1), e.f, false, 180); }
+        if (!e.hitDone && e.dived && overlap(bossBox(e, MOVES.dk.hb), hurtP(p))) { e.hitDone = true; hurtPlayer(G, enemyDmgBase(e, 1), e.f, false, 180); }
         if (e.onGround && e.t > 0.15) { e.dived = false; e.vx = 0; bossEnd(G, e, 0.5); }
         return;
       }
@@ -1223,6 +1229,7 @@ function step(G) {
   stepArenas(G);
   stepEnemies(G);
   stepProj(G);
+  if (G.phase === 'ko') { revertTramo(G); G.pin = Object.assign({}, G.inp); return; }
   stepItems(G);
   if (G.phase === 'clearing') { G.endT += DT; if (G.endT > 1.6) { G.phase = 'clear'; G.endT = 0; emit(G, 'clear'); } }
   else if (G.phase === 'play' && !G.lock && G.L.goal && G.P.x >= G.L.goal.x - 8 && !G.inf.boss) { G.phase = 'clear'; G.endT = 0; emit(G, 'clear'); }
@@ -1237,6 +1244,15 @@ function finishTramo(G, now) {
   pr.runs++; pr.last = Math.min(G.i + 1, pr.maxI + 1);
   if (G.inf.boss) { const k = String(G.i), t = Math.round(G.t * 10) / 10; if (!pr.best[k] || t < pr.best[k]) pr.best[k] = t; }
   return { first, bxp, bt };
+}
+/* Descarta lo ganado en el tramo (al caer por KO o abandonar antes de completarlo). */
+function revertTramo(G) {
+  if (!G || !G.snap || G.reverted) return;
+  G.reverted = true;
+  const pr = G.pr, s = G.snap;
+  pr.L = s.L; pr.xp = s.xp; pr.F = s.F; pr.fp = s.fp; pr.A = s.A; pr.ap = s.ap; pr.tinta = s.tinta;
+  G.gain.xp = G.gain.tinta = G.gain.F = G.gain.A = G.gain.lv = G.gain.rF = G.gain.rA = G.gain.bxp = G.gain.bt = 0;
+  if (G.P) { G.P.hpMax = hpMaxOf(pr); G.P.hp = Math.min(G.P.hp, G.P.hpMax); }
 }
 /* Números grandes: 1,2 K · 3,4 M · 5,6 B · 7,8 T · 9,0 aa… */
 const SUF = ['', 'K', 'M', 'B', 'T', 'aa', 'ab', 'ac', 'ad', 'ae', 'af'];
@@ -1286,7 +1302,7 @@ const STR = {
     sign_jump: 'Sube a los renglones saltando', sign_crouch_key: '↓ agacharse · ↓ + salto: bajar', sign_crouch_touch: '▼ agacharse · ▼ + salto: bajar', sign_crouch_pad: '↓ agacharse · ↓ + A: bajar',
     go: '¡Sigue! →', combo: '×{0}',
     res_title: '¡Tramo superado!', res_boss: '¡Jefe vencido!', res_gain: '+{0} de experiencia · +{1} de tinta', res_bonus: 'Primera vez: +{0} de experiencia · +{1} de tinta',
-    ko_title: '¡KO!', ko_keep: 'Te quedas con todo lo ganado:', ko_hint: 'Prueba repetir el tramo anterior o pasar por el gimnasio.',
+    ko_title: '¡KO!', ko_keep: 'Pierdes lo ganado en este tramo.', ko_hint: 'Prueba repetir el tramo anterior o pasar por el gimnasio.',
     g_saco: 'Saco de boxeo', g_soga: 'Soga de saltar', g_pesas: 'Pesas', g_saco_p: 'Más Fuerza', g_soga_p: 'Más Agilidad', g_pesas_p: 'Más vida',
     gym_tinta: 'Tinta: {0}', buy: '{0} de tinta', gym_hint: 'Mantén apretado para comprar varias veces.',
     new_move: '¡Golpe nuevo!',
@@ -1298,11 +1314,11 @@ const STR = {
     cyc_title: '¡{0}!', cyc_text: 'Los seis escenarios vuelven con los colores invertidos y rivales más fuertes. Todo lo que ganaste sigue contigo.',
     test_game: 'Partida de prueba: no se guarda',
     onoma: '¡PAF!|¡PUM!|¡ZAS!',
-    h_goal: 'Objetivo', help_goal: 'Avanza hacia la derecha y vence a cada oleada de monigotes. Si pierdes, te quedas con lo ganado: entrena en el gimnasio o repite un tramo y vuelve más fuerte.',
+    h_goal: 'Objetivo', help_goal: 'Avanza hacia la derecha y vence a cada oleada de monigotes. Completa el tramo para quedarte con lo ganado; si caes, entrena en el gimnasio o repite un tramo anterior y vuelve más fuerte.',
     h_train: 'Entrenar', help_train: 'Los puños entrenan la Fuerza; las patadas, la Agilidad.',
-    h_kb: 'Teclado', help_kb: '← → o A D: moverse · ↑, W o Espacio: saltar · ↓ o S: agacharse · J o Z: puño · K o X: patada · L: estallido · P: pausa · M: sonido',
-    h_touch: 'Táctil', help_touch: '◀ ▼ ▶ abajo a la izquierda; Saltar, Puño y Patada abajo a la derecha. ★ aparece con la barra especial llena.',
-    h_pad: 'Mando', help_pad: 'Stick o cruceta: moverse · A: saltar · X: puño · B: patada · RB: estallido · Start: pausa',
+    h_kb: 'Teclado', help_kb: '← → o A D: moverse · ↑, W o Espacio: saltar · ↓ o S: agacharse · J o Z: puño · K o X: patada · en el aire, ←/→ + ↓ + K: patada hacia abajo · L: estallido · P: pausa · M: sonido',
+    h_touch: 'Táctil', help_touch: '◀ ▼ ▶ abajo a la izquierda; Saltar, Puño y Patada abajo a la derecha. En el aire, ◀/▶ + ▼ + Patada patea hacia abajo. ★ aparece con la barra especial llena.',
+    h_pad: 'Mando', help_pad: 'Stick o cruceta: moverse · A: saltar · X: puño · B: patada · en el aire, ←/→ + ↓ + B: patada hacia abajo · RB: estallido · Start: pausa',
   },
   en: {
     doc_title: 'Scribble Fist', title_a: 'Scribble', title_b: 'Fist',
@@ -1330,7 +1346,7 @@ const STR = {
     sign_jump: 'Jump up onto the lines', sign_crouch_key: '↓ crouch · ↓ + jump: drop down', sign_crouch_touch: '▼ crouch · ▼ + jump: drop down', sign_crouch_pad: '↓ crouch · ↓ + A: drop down',
     go: 'Go! →', combo: '×{0}',
     res_title: 'Stage cleared!', res_boss: 'Boss beaten!', res_gain: '+{0} experience · +{1} ink', res_bonus: 'First time: +{0} experience · +{1} ink',
-    ko_title: 'KO!', ko_keep: 'You keep everything you earned:', ko_hint: 'Try replaying the previous stage or visit the gym.',
+    ko_title: 'KO!', ko_keep: 'You lose what you earned in this stage.', ko_hint: 'Try replaying the previous stage or visit the gym.',
     g_saco: 'Punching bag', g_soga: 'Jump rope', g_pesas: 'Weights', g_saco_p: 'More Strength', g_soga_p: 'More Agility', g_pesas_p: 'More health',
     gym_tinta: 'Ink: {0}', buy: '{0} ink', gym_hint: 'Hold to buy several times.',
     new_move: 'New move!',
@@ -1342,11 +1358,11 @@ const STR = {
     cyc_title: '{0}!', cyc_text: 'All six worlds come back with inverted colors and tougher rivals. Everything you earned stays with you.',
     test_game: 'Test game: not saved',
     onoma: 'WHAM!|POW!|THWACK!',
-    h_goal: 'Goal', help_goal: 'Head right and beat every wave of stick figures. If you lose, you keep what you earned: train at the gym or replay a stage and come back stronger.',
+    h_goal: 'Goal', help_goal: 'Head right and beat every wave of stick figures. Clear the stage to keep what you earned; if you fall, train at the gym or replay an earlier stage and come back stronger.',
     h_train: 'Training', help_train: 'Punches build Strength; kicks build Agility.',
-    h_kb: 'Keyboard', help_kb: '← → or A D: move · ↑, W or Space: jump · ↓ or S: crouch · J or Z: punch · K or X: kick · L: burst · P: pause · M: sound',
-    h_touch: 'Touch', help_touch: '◀ ▼ ▶ bottom left; Jump, Punch and Kick bottom right. ★ shows up when the special meter is full.',
-    h_pad: 'Gamepad', help_pad: 'Stick or D-pad: move · A: jump · X: punch · B: kick · RB: burst · Start: pause',
+    h_kb: 'Keyboard', help_kb: '← → or A D: move · ↑, W or Space: jump · ↓ or S: crouch · J or Z: punch · K or X: kick · in the air, ←/→ + ↓ + K: dive kick · L: burst · P: pause · M: sound',
+    h_touch: 'Touch', help_touch: '◀ ▼ ▶ bottom left; Jump, Punch and Kick bottom right. In the air, ◀/▶ + ▼ + Kick does a dive kick. ★ shows up when the special meter is full.',
+    h_pad: 'Gamepad', help_pad: 'Stick or D-pad: move · A: jump · X: punch · B: kick · in the air, ←/→ + ↓ + B: dive kick · RB: burst · Start: pause',
   },
   pt: {
     doc_title: 'Punho de Tinta', title_a: 'Punho', title_b: 'de Tinta',
@@ -1374,7 +1390,7 @@ const STR = {
     sign_jump: 'Suba nas linhas pulando', sign_crouch_key: '↓ agachar · ↓ + pulo: descer', sign_crouch_touch: '▼ agachar · ▼ + pulo: descer', sign_crouch_pad: '↓ agachar · ↓ + A: descer',
     go: 'Vai! →', combo: '×{0}',
     res_title: 'Trecho vencido!', res_boss: 'Chefe derrotado!', res_gain: '+{0} de experiência · +{1} de tinta', res_bonus: 'Primeira vez: +{0} de experiência · +{1} de tinta',
-    ko_title: 'KO!', ko_keep: 'Você fica com tudo o que ganhou:', ko_hint: 'Tente repetir o trecho anterior ou passar na academia.',
+    ko_title: 'KO!', ko_keep: 'Você perde o que ganhou neste trecho.', ko_hint: 'Tente repetir o trecho anterior ou passar na academia.',
     g_saco: 'Saco de pancada', g_soga: 'Corda de pular', g_pesas: 'Halteres', g_saco_p: 'Mais Força', g_soga_p: 'Mais Agilidade', g_pesas_p: 'Mais vida',
     gym_tinta: 'Tinta: {0}', buy: '{0} de tinta', gym_hint: 'Segure para comprar várias vezes.',
     new_move: 'Golpe novo!',
@@ -1386,11 +1402,11 @@ const STR = {
     cyc_title: '{0}!', cyc_text: 'Os seis cenários voltam com as cores invertidas e rivais mais fortes. Tudo o que você ganhou continua com você.',
     test_game: 'Partida de teste: não é salva',
     onoma: 'POF!|PÁ!|TUM!',
-    h_goal: 'Objetivo', help_goal: 'Avance para a direita e vença cada onda de bonecos. Se perder, fica com o que ganhou: treine na academia ou repita um trecho e volte mais forte.',
+    h_goal: 'Objetivo', help_goal: 'Avance para a direita e vença cada onda de bonecos. Complete o trecho para ficar com o que ganhou; se cair, treine na academia ou repita um trecho anterior e volte mais forte.',
     h_train: 'Treinar', help_train: 'Os socos treinam a Força; os chutes, a Agilidade.',
-    h_kb: 'Teclado', help_kb: '← → ou A D: mover · ↑, W ou Espaço: pular · ↓ ou S: agachar · J ou Z: soco · K ou X: chute · L: explosão · P: pausa · M: som',
-    h_touch: 'Toque', help_touch: '◀ ▼ ▶ embaixo à esquerda; Pular, Soco e Chute embaixo à direita. ★ aparece com a barra especial cheia.',
-    h_pad: 'Controle', help_pad: 'Analógico ou direcional: mover · A: pular · X: soco · B: chute · RB: explosão · Start: pausa',
+    h_kb: 'Teclado', help_kb: '← → ou A D: mover · ↑, W ou Espaço: pular · ↓ ou S: agachar · J ou Z: soco · K ou X: chute · no ar, ←/→ + ↓ + K: chute para baixo · L: explosão · P: pausa · M: som',
+    h_touch: 'Toque', help_touch: '◀ ▼ ▶ embaixo à esquerda; Pular, Soco e Chute embaixo à direita. No ar, ◀/▶ + ▼ + Chute chuta para baixo. ★ aparece com a barra especial cheia.',
+    h_pad: 'Controle', help_pad: 'Analógico ou direcional: mover · A: pular · X: soco · B: chute · no ar, ←/→ + ↓ + B: chute para baixo · RB: explosão · Start: pausa',
   },
 };
 /* El idioma se elige por la ubicación (zona horaria del dispositivo, sin pedir permisos):
@@ -1432,7 +1448,11 @@ if (HASH) {
   if (HASH.L) { PR.L = HASH.L; PR.F = PR.A = HASH.L; }
   PR.maxI = 29; PR.seen = 'gpstrGv'; PR.moves = 'whudbsc';
 }
-function savePR() { if (!TEST) store('scribblefist-save', JSON.stringify(PR)); }
+function savePR() {
+  if (TEST) return;
+  const mid = G && UI.screen === 'play' && G.phase !== 'clear' && G.snap && !G.reverted;
+  store('scribblefist-save', JSON.stringify(mid ? Object.assign({}, PR, G.snap) : PR));
+}
 
 /* ============================================================ sonido (suave: senoidales y triangulares, volumen 0,25) */
 const VOL = 0.25;
@@ -1660,7 +1680,8 @@ const PZ = {
   hookw: [-8, 8, 118, 25, 165, 20, 5, -18, -8], hook: [28, 76, 126, 20, 160, 26, 8, -24, -14],
   kickw: [-8, 40, 150, -20, 30, 72, -22, -6, -4], kick: [-24, 50, 140, -50, 20, 92, 92, -4, -2],
   apw: [4, 28, 160, -40, -10, 50, -20, 10, -40], ap: [20, 106, 106, -50, -10, 45, -15, 5, -40],
-  akw: [-10, 120, 150, -70, -30, 70, -10, -20, -60], ak: [-22, 140, 160, -80, -40, 52, 52, -40, -100],
+  akw: [-12, 55, 145, -45, 15, 88, -15, -15, -75], ak: [-28, 65, 130, -75, -20, 94, 94, -20, -90],
+  dkw: [-10, 120, 150, -70, -30, 70, -10, -20, -60], dk: [-22, 140, 160, -80, -40, 52, 52, -40, -100],
   sweepw: [30, 50, 62, 30, 72, 80, -40, 62, -62], sweep: [50, 62, 64, 20, 40, 88, 88, 76, -46],
   upw: [28, -6, 120, 30, 160, 82, -42, 64, -62], up: [-8, 168, 178, 20, 150, 6, 0, -22, -10],
   burstw: [12, 40, 170, -40, -170, 62, -42, -52, -62], burst: [0, 125, 140, -125, -140, 32, 26, -32, -26],
@@ -1674,7 +1695,7 @@ const PZ = {
   leapw: [26, -30, 40, -40, 30, 82, -42, 64, -62], dash: [40, -60, -40, -70, -50, 50, -30, -50, -70],
   dizzy: [-14, 60, 30, -60, -30, 14, 4, -18, -8], staffw: [-10, 120, 150, 100, 140, 20, 5, -18, -8], staff: [24, 90, 92, 88, 90, 24, 8, -22, -12],
 };
-const MOVE_POSE = { p1: 'p1', p2: 'p2', hook: 'hook', kick: 'kick', ap: 'ap', ak: 'ak', sweep: 'sweep', up: 'up', burst: 'burst', spin: 'spin', ck1: 'ck1', ck2: 'ck2' };
+const MOVE_POSE = { p1: 'p1', p2: 'p2', hook: 'hook', kick: 'kick', ap: 'ap', ak: 'ak', dk: 'dk', sweep: 'sweep', up: 'up', burst: 'burst', spin: 'spin', ck1: 'ck1', ck2: 'ck2' };
 function runPose(out, ph, k, t) {
   const s = Math.sin(ph), c = Math.cos(ph), A = 22 + 14 * k, Bd = 18 + 40 * k;
   out[0] = 6 + 12 * k + Math.sin(t * 2.5) * 0.5;
@@ -1842,11 +1863,23 @@ function autoPause() { if (UI.screen === 'play' && !UI.paused && G && G.phase ==
 const TB = [['tb-left', 'left'], ['tb-down', 'down'], ['tb-right', 'right'], ['tb-jump', 'jump'], ['tb-punch', 'punch'], ['tb-kick', 'kick'], ['tb-burst', 'burst']].map(([id, k]) => ({ el: $(id), k }));
 const DPAD = new Set(['left', 'down', 'right']);
 const TBP = new Map();
-function tbSync() { for (const k of KEYS) touchIn[k] = false; for (const k of TBP.values()) touchIn[k] = true; for (const b of TB) b.el.classList.toggle('on', !!touchIn[b.k]); }
+function tbSync() { for (const k of KEYS) touchIn[k] = false; for (const ks of TBP.values()) for (const k of ks) touchIn[k] = true; for (const b of TB) b.el.classList.toggle('on', !!touchIn[b.k]); }
 function dpadAt(x, y) {
+  const c = {}, d = {};
   let best = null, bd = 1e9;
-  for (const b of TB) { if (!DPAD.has(b.k)) continue; const r = b.el.getBoundingClientRect(); const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)); if (d < bd) { bd = d; best = b.k; } }
-  return bd < 90 ? best : null;
+  for (const b of TB) {
+    if (!DPAD.has(b.k)) continue;
+    const r = b.el.getBoundingClientRect();
+    c[b.k] = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    d[b.k] = Math.hypot(x - c[b.k].x, y - c[b.k].y);
+    if (d[b.k] < bd) { bd = d[b.k]; best = b.k; }
+  }
+  if (bd >= 90) return null;
+  for (const h of ['left', 'right']) {
+    const gap = Math.hypot(c[h].x - c.down.x, c[h].y - c.down.y);
+    if (d[h] < gap * 0.68 && d.down < gap * 0.68) return [h, 'down'];
+  }
+  return [best];
 }
 for (const b of TB) {
   b.el.addEventListener('pointerdown', e => {
@@ -1854,9 +1887,9 @@ for (const b of TB) {
     if (e.pointerType === 'touch') TOUCH = true;
     lastInput = e.pointerType === 'mouse' && !TOUCH ? 'key' : 'touch';
     try { b.el.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
-    TBP.set(e.pointerId, b.k); tbSync();
+    TBP.set(e.pointerId, [b.k]); tbSync();
   });
-  b.el.addEventListener('pointermove', e => { if (!TBP.has(e.pointerId) || !DPAD.has(b.k)) return; const k = dpadAt(e.clientX, e.clientY); if (k && TBP.get(e.pointerId) !== k) { TBP.set(e.pointerId, k); tbSync(); } });
+  b.el.addEventListener('pointermove', e => { if (!TBP.has(e.pointerId) || !DPAD.has(b.k)) return; const ks = dpadAt(e.clientX, e.clientY); if (ks && ks.join() !== (TBP.get(e.pointerId) || []).join()) { TBP.set(e.pointerId, ks); tbSync(); } });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.el.addEventListener(ev, e => { if (TBP.delete(e.pointerId)) tbSync(); });
   b.el.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -1938,8 +1971,8 @@ $('pause-sound').addEventListener('click', () => sfx.setMuted(!sfx.muted));
 $('go-play').addEventListener('click', () => { sfx.play('click'); startTramo(nextPlayable()); });
 $('pause-btn').addEventListener('click', () => togglePause());
 $('pause-resume').addEventListener('click', () => togglePause());
-$('pause-retry').addEventListener('click', () => { UI.paused = false; startTramo(G.i); });
-$('pause-map').addEventListener('click', () => { UI.paused = false; savePR(); UI.mapScene = G.inf.scene; UI.mapCyc = G.inf.cycle; go('menu', 's-map'); });
+$('pause-retry').addEventListener('click', () => { UI.paused = false; revertTramo(G); savePR(); startTramo(G.i); });
+$('pause-map').addEventListener('click', () => { UI.paused = false; revertTramo(G); savePR(); UI.mapScene = G.inf.scene; UI.mapCyc = G.inf.cycle; go('menu', 's-map'); });
 $('map-back').addEventListener('click', () => { sfx.play('click'); go('menu', 's-title'); });
 $('map-gym').addEventListener('click', () => { sfx.play('click'); UI.gymFrom = 's-map'; show('s-gym'); });
 $('gym-back').addEventListener('click', () => { sfx.play('click'); show(UI.gymFrom || 's-title'); });
@@ -2078,8 +2111,8 @@ function fillBars(box) {
   box.innerHTML = '';
   const g = G.gain;
   box.appendChild(barRow(tr('level_n', PR.L), G.gain.lv ? 0 : clamp((PR.xp - g.xp) / CURVES.xpNext(PR.L), 0, 1), clamp(PR.xp / CURVES.xpNext(PR.L), 0, 1), g.lv ? '+' + g.lv : ''));
-  box.appendChild(barRow(tr('str') + ' ' + PR.F, g.rF ? 0 : clamp((PR.fp - g.F) / CURVES.rankNeed(PR.F), 0, 1), clamp(PR.fp / CURVES.rankNeed(PR.F), 0, 1), '+' + g.F));
-  box.appendChild(barRow(tr('agi') + ' ' + PR.A, g.rA ? 0 : clamp((PR.ap - g.A) / CURVES.rankNeed(PR.A), 0, 1), clamp(PR.ap / CURVES.rankNeed(PR.A), 0, 1), '+' + g.A, 'blue'));
+  box.appendChild(barRow(tr('str') + ' ' + PR.F, g.rF ? 0 : clamp((PR.fp - g.F) / CURVES.rankNeed(PR.F), 0, 1), clamp(PR.fp / CURVES.rankNeed(PR.F), 0, 1), g.F ? '+' + g.F : ''));
+  box.appendChild(barRow(tr('agi') + ' ' + PR.A, g.rA ? 0 : clamp((PR.ap - g.A) / CURVES.rankNeed(PR.A), 0, 1), clamp(PR.ap / CURVES.rankNeed(PR.A), 0, 1), g.A ? '+' + g.A : '', 'blue'));
 }
 function showResult() {
   const boss = G.inf.boss;
@@ -2090,6 +2123,7 @@ function showResult() {
   UI.screen = 'result'; show('s-result');
 }
 function showKO() {
+  revertTramo(G);
   fillBars($('ko-bars'));
   UI.fails[G.i] = (UI.fails[G.i] || 0) + 1;
   $('ko-hint').textContent = UI.fails[G.i] >= 2 ? '→ ' + tr('ko_hint') : '';
@@ -2184,7 +2218,7 @@ function animate(dt) {
     updateCam(dt);
     if (UI.screen === 'play' && !UI.paused) {
       if (G.phase === 'clear' && !UI.endHandled) { UI.endHandled = true; finishTramo(G); savePR(); UI.resT = 1.1; }
-      if (G.phase === 'ko' && !UI.endHandled) { UI.endHandled = true; savePR(); UI.koT = 1.5; }
+      if (G.phase === 'ko' && !UI.endHandled) { UI.endHandled = true; revertTramo(G); savePR(); UI.koT = 1.5; }
       if (UI.resT > 0) { UI.resT -= dt; if (UI.resT <= 0) showResult(); }
       if (UI.koT > 0) { UI.koT -= dt; if (UI.koT <= 0) showKO(); }
       const full = hasMove(PR, 13) && G.P.meter >= 1;
@@ -2429,16 +2463,16 @@ function enemyPose(e) {
   if (e.st === 'dizzy') return PZ.dizzy;
   if (e.boss) {
     const a = e.atk;
-    if (e.st === 'wind') return ({ charge: PZ.crouch, stomp: PZ.crouch, swipe: PZ.hookw, throw: PZ.throww, combo: PZ.p1w, swipe90: PZ.staffw, dive: PZ.leapw, swing: PZ.heavyw, slam: PZ.heavyw, spin: PZ.spinw, punch: PZ.p1w, mp: PZ.p1w, mkick: PZ.kickw, msweep: PZ.sweepw, mup: PZ.upw, mak: PZ.akw, burst: PZ.burstw })[a] || PZ.idle;
+    if (e.st === 'wind') return ({ charge: PZ.crouch, stomp: PZ.crouch, swipe: PZ.hookw, throw: PZ.throww, combo: PZ.p1w, swipe90: PZ.staffw, dive: PZ.leapw, swing: PZ.heavyw, slam: PZ.heavyw, spin: PZ.spinw, punch: PZ.p1w, mp: PZ.p1w, mkick: PZ.kickw, msweep: PZ.sweepw, mup: PZ.upw, mak: PZ.dkw, burst: PZ.burstw })[a] || PZ.idle;
     if (e.st === 'atk') {
       if (a === 'combo' || a === 'mp') return (Math.floor(e.t / 0.22) % 2) ? PZ.p2 : PZ.p1;
-      return ({ charge: PZ.dash, stomp: e.vy < 0 ? PZ.jump : PZ.fall, swipe: PZ.hook, throw: PZ.throw, swipe90: PZ.staff, dive: PZ.ak, swing: PZ.heavy, slam: PZ.heavy, spin: PZ.spin, punch: PZ.p1, mkick: PZ.kick, msweep: PZ.sweep, mup: PZ.up, mak: e.dived ? PZ.ak : PZ.jump, burst: PZ.burst })[a] || PZ.idle;
+      return ({ charge: PZ.dash, stomp: e.vy < 0 ? PZ.jump : PZ.fall, swipe: PZ.hook, throw: PZ.throw, swipe90: PZ.staff, dive: PZ.dk, swing: PZ.heavy, slam: PZ.heavy, spin: PZ.spin, punch: PZ.p1, mkick: PZ.kick, msweep: PZ.sweep, mup: PZ.up, mak: e.dived ? PZ.dk : PZ.jump, burst: PZ.burst })[a] || PZ.idle;
     }
   } else {
     const k = e.type;
     if (e.st === 'wind') return k === 'p' ? PZ.kickw : k === 't' ? PZ.shovew : k === 'G' ? PZ.heavyw : k === 's' ? PZ.leapw : k === 'r' ? PZ.throww : k === 'v' ? PZ.crouch : PZ.p1w;
     if (e.st === 'atk') return k === 'p' ? PZ.kick : k === 't' ? PZ.shove : k === 'G' ? PZ.heavy : PZ.p1;
-    if (e.st === 'leap') return e.vy < 0 ? PZ.jump : PZ.ak;
+    if (e.st === 'leap') return e.vy < 0 ? PZ.jump : PZ.dk;
     if (e.st === 'dash') return PZ.dash;
     if (e.st === 'rec' && k === 'r' && e.t < 0.2) return PZ.throw;
   }
@@ -2658,7 +2692,7 @@ window.SF = {
   /* reset(i) o reset('3-2'): empieza ese tramo */
   reset(i) { if (typeof i === 'string') { const m = /(\d)-(\d)/.exec(i); i = m ? (+m[1] - 1) * 5 + (+m[2] - 1) : 0; } PR.maxI = Math.max(PR.maxI, (i | 0) - 1); startTramo(i | 0); },
   setInput(o) { o = o || {}; for (const k of KEYS) hookIn[k] = !!o[k]; syncInput(); },
-  setProgress(o) { o = o || {}; for (const k of ['L', 'F', 'A', 'tinta']) if (typeof o[k] === 'number') PR[k] = o[k]; if (typeof o.level === 'number') PR.L = o.level; if (typeof o.fuerza === 'number') PR.F = o.fuerza; if (typeof o.agilidad === 'number') PR.A = o.agilidad; if (G) { G.P.hpMax = hpMaxOf(PR); G.P.hp = G.P.hpMax; } },
+  setProgress(o) { o = o || {}; for (const k of ['L', 'F', 'A', 'tinta']) if (typeof o[k] === 'number') PR[k] = o[k]; if (typeof o.level === 'number') PR.L = o.level; if (typeof o.fuerza === 'number') PR.F = o.fuerza; if (typeof o.agilidad === 'number') PR.A = o.agilidad; if (G) { G.P.hpMax = hpMaxOf(PR); G.P.hp = G.P.hpMax; if (G.snap) Object.assign(G.snap, { L: PR.L, xp: PR.xp, F: PR.F, fp: PR.fp, A: PR.A, ap: PR.ap, tinta: PR.tinta }); } },
   curves: CURVES, levels: { build: buildTramo, TRAMOS, CH }, moves: MOVES,
   godMode(on) { userGod = !!on; if (G) G.god = userGod; },
   ui: UI, cam: CAM, show: id => show(id), togglePause,
