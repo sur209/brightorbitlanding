@@ -3034,7 +3034,23 @@ function button(x, y, w, h, label, act, primary, opt) {
   const i = A.btns.length;
   A.btns.push({ x, y, w, h, act, nofocus: !!opt.nofocus, cyc: !!opt.cyc });
   const fb = A.btns.filter(b => !b.nofocus), focused = A.kb && !opt.nofocus && fb[A.focus] === A.btns[i];
-  rrPath(ctx, x, y, w, h, Math.min(16, h / 2));
+  const r = Math.min(16, h / 2);
+  if (opt.cta) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
+    rrPath(ctx, x, y + 4, w, h, r); ctx.fillStyle = '#0e6634'; ctx.fill();
+    ctx.restore();
+    const gr = ctx.createLinearGradient(x, y, x, y + h);
+    gr.addColorStop(0, '#32e678'); gr.addColorStop(1, '#159c4d');
+    rrPath(ctx, x, y, w, h, r); ctx.fillStyle = gr; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.26)'; rrPath(ctx, x + 5, y + 3, w - 10, h * 0.36, Math.min(12, h / 3)); ctx.fill();
+    ctx.lineWidth = focused ? 4 : 3; ctx.strokeStyle = focused ? '#fff6a8' : INK; rrPath(ctx, x, y, w, h, r); ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.42)'; rrPath(ctx, x + 3, y + 3, w - 6, h - 6, Math.max(6, r - 3)); ctx.stroke();
+    const fs = fitSize(label, w - 28, Math.min(22, h * 0.44), 900);
+    textO(label, x + w / 2, y + h / 2 + 1, fs, '#fff', 'center', Math.max(3, fs * 0.2));
+    return;
+  }
+  rrPath(ctx, x, y, w, h, r);
   ctx.fillStyle = primary ? '#ffb347' : opt.col || 'rgba(58,40,84,0.94)'; ctx.fill();
   ctx.lineWidth = focused ? 4 : 2.5; ctx.strokeStyle = focused ? '#fff6a8' : INK; ctx.stroke();
   if (primary) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; rrPath(ctx, x + 4, y + 3, w - 8, h * 0.38, Math.min(12, h / 3)); ctx.fill(); }
@@ -3305,14 +3321,20 @@ function drawSlots(P, cy) {
   }
 }
 function drawBracket() {
-  dim(0.5);
+  dim(0.38);
   A.btns = [];
-  const r = Math.min(3, TOUR.round);
-  title(r < 3 ? tr('rounds')[r] : tr('champ'), W / 2, SA.t + 32, Math.min(30, W / 13));
-  const top = SA.t + 66, bottom = H - SA.b - 70, cx = W / 2, sz = Math.min(54, (bottom - top) / 4 - 14, W / 9);
-  const colX = [Math.max(sz * 0.7 + 10, cx - Math.min(W * 0.42, 420)), cx - Math.min(W * 0.21, 210), cx + Math.min(W * 0.21, 210), Math.min(W - sz * 0.7 - 10, cx + Math.min(W * 0.42, 420))];
-  const ys = k => top + sz * 0.6 + k * ((bottom - top - sz * 1.2) / 3);
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,214,140,0.5)';
+  const r = Math.min(3, TOUR.round), narrow = W < 620;
+  const btnY = H - SA.b - (narrow ? 112 : 62);
+  const pw = Math.min(920, W - Math.max(28, SA.l + SA.r + 24)), px = (W - pw) / 2, py = SA.t + 14, ph = Math.max(220, btnY - py - 14);
+  panel(px, py, pw, ph, 0.90);
+  const headH = Math.min(58, Math.max(42, ph * 0.15));
+  ctx.fillStyle = 'rgba(20,12,34,0.45)'; rrPath(ctx, px + 5, py + 5, pw - 10, headH - 4, 13); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,214,140,0.28)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px + 18, py + headH); ctx.lineTo(px + pw - 18, py + headH); ctx.stroke();
+  title(r < 3 ? tr('rounds')[r] : tr('champ'), W / 2, py + headH * 0.52, Math.min(30, pw / 16, headH * 0.58));
+  const top = py + headH + 10, bottom = py + ph - 18, cx = W / 2, sz = Math.max(18, Math.min(48, (bottom - top) / 4 - 12, pw / 10));
+  const colX = [px + Math.max(sz * 0.75 + 14, pw * 0.10), cx - Math.min(pw * 0.22, 195), cx + Math.min(pw * 0.22, 195), px + pw - Math.max(sz * 0.75 + 14, pw * 0.10)];
+  const ys = k => top + sz * 0.6 + k * ((bottom - top - sz * 1.5) / 3);
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,214,140,0.72)';
   const pos = [];
   for (let k = 0; k < 8; k++) { const left = k < 4; pos.push([colX[left ? 0 : 3], ys(k % 4)]); }
   const sfp = [[colX[1], (ys(0) + ys(1)) / 2], [colX[1], (ys(2) + ys(3)) / 2], [colX[2], (ys(0) + ys(1)) / 2], [colX[2], (ys(2) + ys(3)) / 2]];
@@ -3323,61 +3345,73 @@ function drawBracket() {
   ctx.stroke();
   const port = (ci, x, y, s, out) => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ell(ctx, x, y, s * 0.55, s * 0.55); ctx.fillStyle = ci === TOUR.c ? 'rgba(255,210,63,0.45)' : 'rgba(255,255,255,0.12)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = ci === TOUR.c ? '#ffd23f' : INK; ctx.stroke();
+    ell(ctx, x, y, s * 0.55, s * 0.55); ctx.fillStyle = ci === TOUR.c ? 'rgba(255,210,63,0.45)' : 'rgba(62,44,90,0.95)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = ci === TOUR.c ? '#ffd23f' : INK; ctx.stroke();
     if (ci === undefined || ci === null) { text('?', x, y, s * 0.4, '#fff'); return; }
     ctx.save(); ell(ctx, x, y, s * 0.55, s * 0.55); ctx.clip(); drawPortrait(ci, x, y + s * 0.08, s * 0.7); ctx.restore();
-    if (out) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = 'rgba(20,12,30,0.55)'; ell(ctx, x, y, s * 0.55, s * 0.55); ctx.fill(); text('✕', x, y, s * 0.5, '#ff6b6b'); }
-    text(NAMES[ci], x, y + s * 0.72, Math.max(10, s * 0.22), '#fff', 'center', 800);
+    if (out) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = 'rgba(20,12,30,0.58)'; ell(ctx, x, y, s * 0.55, s * 0.55); ctx.fill(); text('✕', x, y, s * 0.5, '#ff6b6b'); }
+    text(NAMES[ci], x, y + s * 0.72, Math.max(10, s * 0.22), ci === TOUR.c ? '#ffd23f' : '#fff', 'center', 800);
   };
   for (let k = 0; k < 8; k++) port(TOUR.order[k], pos[k][0], pos[k][1], sz, TOUR.w[0].length && !TOUR.w[0].includes(TOUR.order[k]));
   for (let k = 0; k < 4; k++) port(TOUR.w[0][k], sfp[k][0], sfp[k][1], sz * 0.9, TOUR.w[1].length && TOUR.w[0][k] !== undefined && !TOUR.w[1].includes(TOUR.w[0][k]));
   for (let k = 0; k < 2; k++) port(TOUR.w[1][k], fp[k][0], fp[k][1], sz * 0.9, TOUR.w[2].length && TOUR.w[1][k] !== undefined && !TOUR.w[2].includes(TOUR.w[1][k]));
   drawTrophy(cx, (ys(1) + ys(2)) / 2 - sz * 1.15, sz * 0.5);
-  const bw = Math.min(260, W - 40);
+  const bw = Math.min(440, W - (narrow ? 28 : 280));
   if (TOUR.round < 3) {
     const opp = tourOpp(), lbl = tr('play') + '  ' + NAMES[TOUR.c] + ' ' + tr('vs') + ' ' + NAMES[opp];
-    button((W - bw) / 2, H - SA.b - 56, bw, 46, lbl, 'tourGo', true);
+    button((W - bw) / 2, btnY, bw, 50, lbl, 'tourGo', true, { cta: true });
   }
   button(SA.l + 10, H - SA.b - 52, Math.min(120, W * 0.25), 42, tr('menu'), 'menu', false);
 }
 /* Llave de parejas: 4 parejas con los dos retratos de cada una; semifinal y final. */
 function drawBracket2() {
-  dim(0.5);
+  dim(0.38);
   A.btns = [];
-  const T = TOUR2, r = Math.min(2, T.round), me = tour2Slot();
-  title(r < 2 ? tr('rounds')[r + 1] : tr('champ'), W / 2, SA.t + 32, Math.min(30, W / 13));
-  text(tr('pairs'), W / 2, SA.t + 58, 13, '#ffd38a', 'center', 700);
-  const narrow = W < 560, top = SA.t + 74, bottom = H - SA.b - (narrow ? 124 : 72), cx = W / 2;
-  const sz = Math.max(22, Math.min(48, (bottom - top) / 2 - 34, W / 11));
-  const colX = [Math.max(sz * 1.15 + 8, cx - Math.min(W * 0.36, 360)), Math.min(W - sz * 1.15 - 8, cx + Math.min(W * 0.36, 360))];
-  const ys = k => top + sz * 0.6 + k * (bottom - top - sz * 1.7);
+  const T = TOUR2, r = Math.min(2, T.round), me = tour2Slot(), narrow = W < 620;
+  const btnY = H - SA.b - (narrow ? 112 : 62);
+  const pw = Math.min(820, W - Math.max(28, SA.l + SA.r + 24)), px = (W - pw) / 2, py = SA.t + 14, ph = Math.max(210, btnY - py - 14);
+  panel(px, py, pw, ph, 0.90);
+  const headH = Math.min(76, Math.max(58, ph * 0.2));
+  ctx.fillStyle = 'rgba(20,12,34,0.45)'; rrPath(ctx, px + 5, py + 5, pw - 10, headH - 4, 13); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,214,140,0.28)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px + 18, py + headH); ctx.lineTo(px + pw - 18, py + headH); ctx.stroke();
+  title(r < 2 ? tr('rounds')[r + 1] : tr('champ'), W / 2, py + headH * 0.38, Math.min(30, pw / 16, headH * 0.44));
+  const sub = tr('pairs'), subFs = Math.min(13, Math.max(10, headH * 0.18));
+  ctx.font = '800 ' + subFs + 'px ' + FONT;
+  const subW = Math.min(pw - 40, ctx.measureText(sub).width + 22), subH = subFs + 8, subY = py + headH * 0.77;
+  rrPath(ctx, W / 2 - subW / 2, subY - subH / 2, subW, subH, subH / 2);
+  ctx.fillStyle = 'rgba(255,210,63,0.16)'; ctx.fill();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,210,63,0.45)'; ctx.stroke();
+  text(sub, W / 2, subY + 0.5, subFs, '#ffe28a', 'center', 800);
+  const top = py + headH + 14, bottom = py + ph - 14, cx = W / 2;
+  const sz = Math.max(20, Math.min(46, (bottom - top) / 2 - 28, pw / 11));
+  const colX = [px + Math.max(sz * 1.25 + 16, pw * 0.17), px + pw - Math.max(sz * 1.25 + 16, pw * 0.17)];
+  const ys = k => top + sz * 0.65 + k * (bottom - top - sz * 1.75);
   const pos = [[colX[0], ys(0)], [colX[0], ys(1)], [colX[1], ys(0)], [colX[1], ys(1)]];
-  const midY = (ys(0) + ys(1)) / 2, fx = [cx - Math.min(W * 0.17, 150), cx + Math.min(W * 0.17, 150)];
+  const midY = (ys(0) + ys(1)) / 2, fx = [cx - Math.min(pw * 0.17, 138), cx + Math.min(pw * 0.17, 138)];
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,214,140,0.5)'; ctx.beginPath();
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,214,140,0.72)'; ctx.beginPath();
   for (let k = 0; k < 4; k++) { const f = fx[k >> 1], x = pos[k][0], y = pos[k][1], ex = (x + f) / 2; ctx.moveTo(x, y); ctx.lineTo(ex, y); ctx.lineTo(ex, midY); ctx.lineTo(f, midY); }
   ctx.moveTo(fx[0], midY); ctx.lineTo(fx[1], midY);
   ctx.stroke();
   const port = (ci, x, y, s, mine) => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ell(ctx, x, y, s * 0.55, s * 0.55); ctx.fillStyle = mine ? 'rgba(255,210,63,0.45)' : 'rgba(255,255,255,0.12)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = mine ? '#ffd23f' : INK; ctx.stroke();
+    ell(ctx, x, y, s * 0.55, s * 0.55); ctx.fillStyle = mine ? 'rgba(255,210,63,0.45)' : 'rgba(62,44,90,0.95)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = mine ? '#ffd23f' : INK; ctx.stroke();
     ctx.save(); ell(ctx, x, y, s * 0.55, s * 0.55); ctx.clip(); drawPortrait(ci, x, y + s * 0.08, s * 0.7); ctx.restore();
   };
   const pair = (k, x, y, s, out) => {
-    if (k === undefined || k === null) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ell(ctx, x, y, s * 0.55, s * 0.55); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); text('?', x, y, s * 0.4, '#fff'); return; }
+    if (k === undefined || k === null) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ell(ctx, x, y, s * 0.55, s * 0.55); ctx.fillStyle = 'rgba(62,44,90,0.95)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); text('?', x, y, s * 0.4, '#fff'); return; }
     const q = T.pairs[k], mine = k === me;
     port(q[0], x - s * 0.5, y, s, mine); port(q[1], x + s * 0.5, y, s, mine);
-    if (out) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = 'rgba(20,12,30,0.55)'; ell(ctx, x - s * 0.5, y, s * 0.55, s * 0.55); ctx.fill(); ell(ctx, x + s * 0.5, y, s * 0.55, s * 0.55); ctx.fill(); text('✕', x, y, s * 0.5, '#ff6b6b'); }
+    if (out) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = 'rgba(20,12,30,0.58)'; ell(ctx, x - s * 0.5, y, s * 0.55, s * 0.55); ctx.fill(); ell(ctx, x + s * 0.5, y, s * 0.55, s * 0.55); ctx.fill(); text('✕', x, y, s * 0.5, '#ff6b6b'); }
     const nm = tr('and', NAMES[q[0]], NAMES[q[1]]);
     text(nm, x, y + s * 0.72, fitSize(nm, s * 2.6, Math.max(10, s * 0.24), 800), mine ? '#ffd23f' : '#fff', 'center', 800);
   };
   for (let k = 0; k < 4; k++) pair(k, pos[k][0], pos[k][1], sz, T.w[0].length && !T.w[0].includes(k));
   for (let k = 0; k < 2; k++) pair(T.w[0][k], fx[k], midY, sz * 0.9, T.w[1].length && T.w[0][k] !== undefined && !T.w[1].includes(T.w[0][k]));
-  drawTrophy(cx, midY - sz * 1.3, sz * 0.45);
-  const bw = Math.min(300, W - 40);
+  drawTrophy(cx, midY - sz * 1.25, sz * 0.45);
+  const bw = Math.min(460, W - (narrow ? 28 : 280));
   if (T.round < 2) {
     const op = T.pairs[tour2Opp()], lbl = tr('play') + '  ' + tr('and', NAMES[T.c[0]], NAMES[T.c[1]]) + ' ' + tr('vs') + ' ' + tr('and', NAMES[op[0]], NAMES[op[1]]);
-    button((W - bw) / 2, H - SA.b - (narrow ? 108 : 56), bw, 46, lbl, 'tour2Go', true);
+    button((W - bw) / 2, btnY, bw, 50, lbl, 'tour2Go', true, { cta: true });
   }
   button(SA.l + 10, H - SA.b - 52, Math.min(120, W * 0.25), 42, tr('menu'), 'menu', false);
 }
