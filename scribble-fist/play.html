@@ -568,6 +568,13 @@ function moveBody(G, b, h) {
   const top = b.y - h + 2, bot = b.y - 2;
   if (nx > b.x) { const c = Math.floor((nx + b.w / 2) / TILE); if (solidSpan(G, c, top, bot)) { nx = c * TILE - b.w / 2 - 0.01; if (b.vx > 0) b.vx = 0; b.hitWall = 1; } }
   else if (nx < b.x) { const c = Math.floor((nx - b.w / 2) / TILE); if (solidSpan(G, c, top, bot)) { nx = (c + 1) * TILE + b.w / 2 + 0.01; if (b.vx < 0) b.vx = 0; b.hitWall = -1; } }
+  for (const it of G.items) {
+    if (it.k !== 'crate' || it.dead) continue;
+    const cx0 = it.x - 13, cx1 = it.x + 13, cy0 = it.y - 26, cy1 = it.y;
+    if (bot <= cy0 || top >= cy1) continue;
+    if (nx > b.x && b.x + b.w / 2 <= cx0 + 1 && nx + b.w / 2 > cx0) { nx = cx0 - b.w / 2 - 0.01; if (b.vx > 0) b.vx = 0; b.hitWall = 1; }
+    else if (nx < b.x && b.x - b.w / 2 >= cx1 - 1 && nx - b.w / 2 < cx1) { nx = cx1 + b.w / 2 + 0.01; if (b.vx < 0) b.vx = 0; b.hitWall = -1; }
+  }
   if (G.lock && b.inArena !== false) {
     const lo = G.lock.x0 + b.w / 2, hi = G.lock.x1 - b.w / 2;
     if (nx < lo) { nx = lo; if (b.vx < 0) b.vx = 0; b.hitWall = -1; } else if (nx > hi) { nx = hi; if (b.vx > 0) b.vx = 0; b.hitWall = 1; }
@@ -592,10 +599,21 @@ function moveBody(G, b, h) {
       if (b.x + b.w / 2 - 1 < lf.x || b.x - b.w / 2 + 1 > lf.x + lf.w) continue;
       if ((wasY <= lf.py + 0.5 || oldLift === lf) && ny >= lf.y && b.dropT <= 0) { if (!land || lf.y < land.y) { land = { y: lf.y, t: 'l' }; b.lift = lf; } }
     }
+    for (const it of G.items) {
+      if (it.k !== 'crate' || it.dead) continue;
+      if (b.x + b.w / 2 - 1 <= it.x - 13 || b.x - b.w / 2 + 1 >= it.x + 13) continue;
+      const topY = it.y - 26;
+      if (wasY <= topY + 0.5 && ny >= topY) { if (!land || topY < land.y) land = { y: topY, t: 'x' }; }
+    }
     if (land) { ny = land.y; b.vy = 0; b.onGround = true; b.ground = land.t; if (land.t === '>') b.conv = 40; else if (land.t === '<') b.conv = -40; if (land.t !== 'l') b.lift = null; }
   } else {
     const r = Math.floor((ny - h) / TILE);
     for (let c = c0; c <= c1; c++) if (isSolid(tileAt(L, c, r))) { ny = (r + 1) * TILE + h; b.vy = 0; break; }
+    for (const it of G.items) {
+      if (it.k !== 'crate' || it.dead) continue;
+      if (b.x + b.w / 2 - 1 <= it.x - 13 || b.x - b.w / 2 + 1 >= it.x + 13) continue;
+      if (wasY - h >= it.y - 0.5 && ny - h < it.y) { ny = it.y + h; b.vy = 0; }
+    }
   }
   b.y = ny;
   b.landed = b.onGround && !wasGround;
@@ -762,7 +780,8 @@ function playerHits(G, m) {
   }
   for (const it of G.items) {
     if (it.k !== 'crate' || it.dead || it.hitBy === p.mvId) continue;
-    const hb = [it.x - 13, it.y - 26, it.x + 13, it.y];
+    const topHit = p.y <= it.y - 25 ? it.y - 26 : it.y - 36;
+    const hb = [it.x - 13, topHit, it.x + 13, it.y];
     if (m.radius ? Math.abs(it.x - p.x) < m.radius : overlap(box, hb)) {
       it.hitBy = p.mvId; it.hp--; emit(G, 'crate_hit', { x: it.x, y: it.y - 13 });
       if (it.hp <= 0) breakCrate(G, it);
