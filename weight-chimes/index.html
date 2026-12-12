@@ -1118,7 +1118,7 @@ function tr(k, vars) {
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const SECTIONS = ['s-menu', 's-help', 's-stats', 's-opts', 's-pause', 's-win'];
-const UI = { screen: 'play', prev: 'menu', noSave: false, time: 0, toastT: 0, selVar: 0, fixedDate: null, angles: {}, avel: {}, pipoMood: 'idle', introActive: false, introTimers: [], hitShapes: [], winTimer: null, medNumPx: 11 };
+const UI = { screen: 'play', prev: 'menu', noSave: false, time: 0, toastT: 0, selVar: 0, fixedDate: null, angles: {}, avel: {}, pipoMood: 'idle', introActive: false, introTimers: [], hitShapes: [], winTimer: null, medNumPx: 11, replaceNext: true };
 let G = null;
 
 const sfx = {
@@ -1326,7 +1326,7 @@ function renderSlots() {
   $('slots').querySelectorAll('button[data-v]').forEach(b => b.addEventListener('click', () => {
     sfx.unlock();
     if (UI.introActive) cancelSlotsIntro();
-    UI.selVar = Number(b.dataset.v); renderSlots();
+    UI.selVar = Number(b.dataset.v); UI.replaceNext = true; renderSlots();
   }));
 }
 
@@ -1410,6 +1410,23 @@ function saveProgress() {
   }
 }
 
+function randomInitialVals(puzzle) {
+  const n = puzzle.numVars;
+  const cap = Math.min(10, Math.max(4, Math.ceil(puzzle.root.total / 2)));
+  let vals = new Array(n).fill(1);
+  for (let tries = 0; tries < 40; tries++) {
+    for (let i = 0; i < n; i++) vals[i] = 1 + Math.floor(Math.random() * cap);
+    if (isSolved(puzzle, vals)) continue;
+    const bs = beamStates(puzzle.root, vals);
+    const allBal = Object.keys(bs).every(k => bs[k].balanced);
+    if (!allBal || tries > 25) break;
+  }
+  if (isSolved(puzzle, vals)) {
+    vals[0] = vals[0] === 1 ? 2 : vals[0] - 1;
+  }
+  return vals;
+}
+
 function startRun(mode, tierOrDay, seed, restore) {
   const puzzle = mode === 'daily'
     ? dailyPuzzle(tierOrDay || dayNumber(UI.fixedDate || new Date()))
@@ -1417,7 +1434,7 @@ function startRun(mode, tierOrDay, seed, restore) {
   G = {
     mode: mode === 'daily' ? 'daily' : 'practice',
     puzzle,
-    vals: new Array(puzzle.numVars).fill(null),
+    vals: randomInitialVals(puzzle),
     undo: [],
     elapsed: 0,
     hints: 0,
@@ -1430,7 +1447,7 @@ function startRun(mode, tierOrDay, seed, restore) {
     G.won = !!restore.done;
   }
   if (UI.winTimer) { clearTimeout(UI.winTimer); UI.winTimer = null; }
-  UI.selVar = 0; UI.angles = {}; UI.avel = {}; UI.pipoMood = G.won ? 'win' : 'idle';
+  UI.selVar = 0; UI.replaceNext = true; UI.angles = {}; UI.avel = {}; UI.pipoMood = G.won ? 'win' : 'idle';
   UI.medNumPx = targetNumeratorPx(evalNodePartial(G.puzzle.root, G.vals), G.puzzle.root.total);
   UI.toastT = 0; $('toast').classList.remove('on');
   cancelSlotsIntro();
@@ -1491,7 +1508,8 @@ function setShapeValue(v, num) {
 function typeDigit(d) {
   if (!G || G.won) return;
   if (UI.introActive) cancelSlotsIntro();
-  const cur = G.vals[UI.selVar];
+  const cur = UI.replaceNext ? null : G.vals[UI.selVar];
+  UI.replaceNext = false;
   const next = cur === null ? (d === 0 ? 10 : d) : Number(String(cur) + String(d));
   setShapeValue(UI.selVar, next <= 99 ? next : d || null);
 }
@@ -2051,7 +2069,7 @@ function tick(dt) {
   UI.time += dt;
   if (UI.toastT > 0) { UI.toastT -= dt; if (UI.toastT <= 0) $('toast').classList.remove('on'); }
   if (G) {
-    if (UI.screen === 'play' && !G.won) {
+    if (UI.screen === 'play' && !G.won && !document.hidden) {
       const prev = Math.floor(G.elapsed);
       G.elapsed += dt;
       if (Math.floor(G.elapsed) !== prev) {
@@ -2101,6 +2119,7 @@ cv.addEventListener('pointerdown', e => {
   if (UI.introActive) cancelSlotsIntro();
   if (UI.selVar !== hit.v) {
     UI.selVar = hit.v;
+    UI.replaceNext = true;
     sfx.tap();
     renderSlots();
   }
@@ -2128,8 +2147,8 @@ addEventListener('keydown', e => {
   if (k === 'm' || k === 'M') { sfx.unlock(); sfx.setMuted(!sfx.muted); return; }
   if (UI.screen === 'play' && G) {
     if (k >= '0' && k <= '9') { e.preventDefault(); typeDigit(Number(k)); }
-    else if (k === 'ArrowLeft') { e.preventDefault(); if (UI.introActive) cancelSlotsIntro(); UI.selVar = (UI.selVar - 1 + G.puzzle.numVars) % G.puzzle.numVars; renderSlots(); }
-    else if (k === 'ArrowRight' || k === 'Tab') { e.preventDefault(); if (UI.introActive) cancelSlotsIntro(); UI.selVar = (UI.selVar + 1) % G.puzzle.numVars; renderSlots(); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); if (UI.introActive) cancelSlotsIntro(); UI.selVar = (UI.selVar - 1 + G.puzzle.numVars) % G.puzzle.numVars; UI.replaceNext = true; renderSlots(); }
+    else if (k === 'ArrowRight' || k === 'Tab') { e.preventDefault(); if (UI.introActive) cancelSlotsIntro(); UI.selVar = (UI.selVar + 1) % G.puzzle.numVars; UI.replaceNext = true; renderSlots(); }
     else if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); doBackspace(); }
     else if (k === 'z' || k === 'Z') { e.preventDefault(); doUndo(); }
     else if (k === 'h' || k === 'H') { e.preventDefault(); doHint(); }
@@ -2205,9 +2224,9 @@ function startDaily() {
   startRun('daily', n, undefined, saved && saved.n === n ? saved : null);
 }
 
-function autoPause() { if (UI.screen === 'play') togglePause(); }
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+function saveOnHide() { if (UI.screen === 'play') saveProgress(); }
+addEventListener('blur', saveOnHide);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveOnHide(); });
 addEventListener('resize', layout);
 addEventListener('orientationchange', () => setTimeout(layout, 60));
 
