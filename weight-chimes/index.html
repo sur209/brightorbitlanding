@@ -1954,7 +1954,7 @@ function evalNodePartial(nd, vals) {
 function targetNumeratorPx(liveTotal, targetTotal) {
   const basePx = 19;
   const minPx = 11;
-  const maxPx = 24;
+  const maxPx = 21.5;
   const ratio = Math.max(0, liveTotal) / Math.max(1, targetTotal);
   if (ratio <= 1) return minPx + (basePx - minPx) * ratio;
   return basePx + (maxPx - basePx) * Math.min(1, (ratio - 1) / 0.5);
@@ -2051,12 +2051,26 @@ function render() {
   }
 
   const startX = cx - totalTextW * 0.5;
+  const overTarget = liveTotal > targetTotal;
   ctx.fillStyle = totalMismatch ? '#FFFFFF' : '#1A1406';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.font = `900 ${basePx}px system-ui, sans-serif`;
   ctx.fillText(preText, startX, medY + 1);
   ctx.font = `900 ${numPx.toFixed(1)}px system-ui, sans-serif`;
-  ctx.fillText(numText, startX + wPre, medY + 1);
+  if (overTarget) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 28, 66, 0.9)';
+    ctx.shadowBlur = 10;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#2B040C';
+    ctx.strokeText(numText, startX + wPre, medY + 1);
+    ctx.fillStyle = '#FF2A4B';
+    ctx.fillText(numText, startX + wPre, medY + 1);
+    ctx.restore();
+  } else {
+    ctx.fillText(numText, startX + wPre, medY + 1);
+  }
   ctx.font = `900 ${basePx}px system-ui, sans-serif`;
   ctx.fillText(sufText, startX + wPre + wNum, medY + 1);
   ctx.restore();
