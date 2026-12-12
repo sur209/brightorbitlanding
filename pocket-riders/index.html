@@ -1104,9 +1104,12 @@ function jumpAhead(T, s) {
 function aiControl(R, c, dt) {
   const T = R.T, B = T.bike, lv = LEVELS[c.level], rng = R.rng;
   const finalLap = R.mode !== 'duel' && c.lap >= R.laps - 1;
+  const lead = R.order[0];
+  const chaseLead = !c.done && lead && lead !== c && !lead.done && !lead.out && (lead.dist - c.dist) < B.vmax * 1.7;
+  const focused = finalLap || chaseLead;
   c.wobT -= dt;
-  if (c.wobT <= 0) { c.wobT = 0.8 + rng() * 1.7; c.wobTo = finalLap ? 0 : (rng() * 2 - 1) * lv.wob; }
-  c.wob += ((finalLap ? 0 : c.wobTo) - c.wob) * Math.min(1, dt * (finalLap ? 4 : 1.5));
+  if (c.wobT <= 0) { c.wobT = 0.8 + rng() * 1.7; c.wobTo = focused ? 0 : (rng() * 2 - 1) * lv.wob; }
+  c.wob += ((focused ? 0 : c.wobTo) - c.wob) * Math.min(1, dt * (focused ? 4 : 1.5));
   // errores poco frecuentes (nunca en la última vuelta ni frenando antes de un salto)
   if (!c.done && !finalLap && c.dist > c.errAt) {
     c.errKind = rng() < 0.5 ? 'wide' : 'late';
@@ -1115,6 +1118,7 @@ function aiControl(R, c, dt) {
   if (c.errT > 0) { c.errT -= dt; if (c.errT <= 0 || finalLap) c.errKind = ''; }
   if (c.ramCD > 0) c.ramCD -= dt;
   if (c.ramT > 0) { c.ramT -= dt; if (c.ramT <= 0) c.ramWho = -1; }
+  if (chaseLead && c.ramT > 0 && c.ramWho >= 0 && R.cars[c.ramWho] !== lead) { c.ramT = 0; c.ramWho = -1; }
   const jp = jumpAhead(T, c.s);
   let want = 0, ramming = false;
   if (!c.done && c.ghost <= 0 && !jp && c.vf > 100 && lv.agg) {   // si pasa pegada al lado de una rival, cierra rápido para desviarla sin perder ritmo
@@ -1124,6 +1128,7 @@ function aiControl(R, c, dt) {
       let best = 1e9, pick = -1;
       for (const o of R.cars) {
         if (o === c || o.ghost > 0 || o.done || o.out || o.gone || o.fallT > 0 || o.air) continue;
+        if (chaseLead && o !== lead) continue;   // cerca del 1.º prefiere alcanzarlo antes que pelear con 2.º/3.º/4.º
         const dd = o.dist - c.dist, ld = Math.abs(o.d - c.d);
         if (dd < -26 || dd > 34 || ld < 8 || ld > 38) continue;
         if (o.d < safeL || o.d > safeR) continue;
@@ -1148,11 +1153,12 @@ function aiControl(R, c, dt) {
     }
   } else if (jp && c.ramT > 0) { c.ramT = 0; c.ramWho = -1; }
   if (!ramming && !c.done && c.ghost <= 0) {   // si hay una moto adelante, se abre enseguida para pasarla
+    const look = chaseLead ? 115 : 95;
     let best = 1e9;
     for (const o of R.cars) {
       if (o === c || o.ghost > 0 || o.done || o.out || o.gone || o.fallT > 0) continue;
       const dd = o.dist - c.dist;
-      if (dd < 5 || dd > 95 || dd > best || Math.abs(o.d - c.d) > 22 || c.vf < o.vf - 18) continue;
+      if (dd < 5 || dd > look || dd > best || Math.abs(o.d - c.d) > 22 || c.vf < o.vf - 18) continue;
       const lim = T.hw[o.seg] - 14, base = T.lines.smart.rl[o.seg] + c.wob;
       let side = o.d >= c.d ? o.d - 24 : o.d + 24;
       if (Math.abs(side) > lim) side = o.d >= c.d ? o.d + 24 : o.d - 24;
@@ -1242,6 +1248,9 @@ function stepRace(R, dt) {
           if (dd > 14 && dd < 110 && Math.abs(o.d - c.d) < 26) { m *= 1.035; break; }
         }
       }
+      // perseguidoras cerca del 1.º: aprietan para alcanzarlo en vez de pelear entre sí
+      const lead = R.order[0];
+      if (!c.done && lead && lead !== c && !lead.done && !lead.out && lead.dist > c.dist + 25 && lead.dist - c.dist < R.T.bike.vmax * 1.7) m *= 1.025;
       // sprint de última vuelta y recta final hacia la meta
       if (R.mode !== 'duel' && !c.done && c.lap >= R.laps - 1) {
         const fin = clamp((c.s / R.T.L - 0.6) / 0.4, 0, 1);
