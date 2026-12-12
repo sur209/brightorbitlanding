@@ -117,8 +117,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-<link rel="stylesheet" href="/privacy-choices.css">
-<script defer src="/privacy-choices.js"></script>
 </head>
 <body>
 <a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
@@ -273,7 +271,7 @@ const PH = {
   FALL_T: 0.6, CRASH_T: 1.1, CRASH_GHOST: 0.8, RESPAWN_GHOST: 1.2,
   EDGE_FALL: 6, SOFT_RUN: 90, CRASH_K: 0.62, WALL_KEEP: 0.7, WALL_E: 0.3, BAND_E: 0.55,
   SLOW: 0.6, MUD_CROSS: 0.85, SLIP_GRIP: 0.25, SLIP_ACC: 0.7, SLIP_AFTER: 0.4, ICE_GRIP: 0.3,
-  AI_BRAKE: 0.62, AI_GRIPK: 75, RUB: 0.05, RUB_GAP: 4, STRAGGLE: 30,
+  AI_BRAKE: 0.62, AI_GRIPK: 75, RUB: 0.02, RUB_GAP: 4, STRAGGLE: 30,
 };
 /* una moto por escenario: velocidad máxima, aceleración, freno, agarre (por s), radio de giro R0 + RK·v y fuerza de salto */
 const BIKES = {
@@ -296,14 +294,14 @@ const SCENES = {
   taller: { bike: 'chopper', world: [3000, 1800] },
   pool: { bike: 'deportiva', world: [3900, 2000] },
 };
-/* niveles de la CPU (copas 1 a 4): ritmo de las 3 rivales, prudencia en curva, desvío y vueltas entre errores grandes */
+/* niveles de la CPU (copas 1 a 4): ritmo de las 3 rivales, prudencia en curva, desvío, vueltas entre errores grandes y agresividad */
 const DUEL_LV = 4;
 const LEVELS = [
-  { pace: [0.852, 0.845, 0.836], ck: 1.000, wob: 14, err: 2 },
-  { pace: [0.882, 0.800, 0.765], ck: 1.000, wob: 11, err: 3 },
-  { pace: [0.912, 0.785, 0.762], ck: 1.000, wob: 7, err: 5 },
-  { pace: [0.942, 0.724, 0.704], ck: 1.000, wob: 4, err: 8 },
-  { ck: 0.828, pace: [0.867, 0.828, 0.779], wob: 11, err: 3 },   // DUEL_LV: la CPU del duelo (no cambia con las copas)
+  { pace: [0.930, 0.905, 0.880], ck: 1.000, wob: 8, err: 4, agg: 0.40 },
+  { pace: [0.962, 0.940, 0.915], ck: 1.010, wob: 5, err: 6, agg: 0.65 },
+  { pace: [0.985, 0.962, 0.940], ck: 1.018, wob: 3, err: 10, agg: 0.85 },
+  { pace: [0.992, 0.972, 0.950], ck: 1.020, wob: 2, err: 14, agg: 1.00 },
+  { pace: [0.960, 0.935, 0.910], ck: 1.000, wob: 5, err: 7, agg: 0.95 },   // DUEL_LV: la CPU del duelo (no cambia con las copas)
 ];
 const SLIPPERY = { leche: 1, tinta: 1, jabon: 1, aceite: 1, tiza: 1 };
 const SLOWZONE = { migas: 1, barro: 1, nieve: 1, espuma: 1 };
@@ -754,7 +752,7 @@ function makeCar(idx, o) {
     done: false, dnf: false, gone: false, out: false, finishT: 0, place: 0, pos: idx + 1, mult: 1, rub: 1,
     ghost: 0, fallT: 0, fallS: 0, fallGap: -1, crashT: 0, crashA: 0, slipT: 0, slipKind: '', surf: '',
     stuckT: 0, ax: 0, ay: 0, waiting: false, wrongT: 0, falls: 0, crashes: 0, recov: 0, hits: 0, jumped: 0, jumpAir: -1, gapFails: [], boostGap: -1,
-    wob: 0, wobT: 0, wobTo: 0, avoid: 0, revT: 0, revS: 0, errKind: '', errT: 0, errAt: -1,
+    wob: 0, wobT: 0, wobTo: 0, avoid: 0, revT: 0, revS: 0, errKind: '', errT: 0, errAt: -1, ramT: 0, ramCD: 0, ramWho: -1,
   };
 }
 /* cfg: { riders: [{pilot, ctrl:'human'|'cpu'|'remote'|'bot', level, pace, player, name}] (en orden de grilla),
@@ -926,12 +924,18 @@ function collideCars(R) {
       const nx = d > 1e-6 ? ex / d : Math.cos(A.a + 1.57), ny = d > 1e-6 ? ey / d : Math.sin(A.a + 1.57), pen = (r2 - d) / (aMove && bMove ? 2 : 1);
       if (aMove) { A.x -= nx * pen; A.y -= ny * pen; }
       if (bMove) { B.x += nx * pen; B.y += ny * pen; }
+      const aRam = A.ramT > 0 && A.ramWho === B.idx, bRam = B.ramT > 0 && B.ramWho === A.idx;
       const vr = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
-      if (vr < 0) {   // empujón elástico suave
-        const J = -1.5 * vr / 2;
-        if (aMove) { A.vx -= J * nx; A.vy -= J * ny; }
-        if (bMove) { B.vx += J * nx; B.vy += J * ny; }
-        if (-vr > 40) R.on('bump', A, -vr);
+      if (vr < 0 || aRam || bRam) {   // empujón elástico (más firme si una CPU está cerrando para desviar)
+        const base = vr < 0 ? -1.5 * vr : 0;
+        const extra = (aRam || bRam) ? Math.max(0, 65 - base) * 0.75 : 0;
+        const tot = base + extra;
+        const fa = aRam && !bRam ? 0.30 : bRam && !aRam ? 0.70 : 0.50;
+        if (aMove) { A.vx -= tot * fa * nx; A.vy -= tot * fa * ny; }
+        if (bMove) { B.vx += tot * (1 - fa) * nx; B.vy += tot * (1 - fa) * ny; }
+        if (tot > 60) R.on('bump', A, tot / 1.5);
+        if (aRam) A.ramT = Math.min(A.ramT, 0.08);
+        if (bRam) B.ramT = Math.min(B.ramT, 0.08);
       }
     }
   }
@@ -1108,8 +1112,41 @@ function aiControl(R, c, dt) {
     c.errT = c.errKind === 'slow' ? 12 : 1.4; c.errAt = errNext(R, c, c.dist);
   }
   if (c.errT > 0) { c.errT -= dt; if (c.errT <= 0) c.errKind = ''; }
-  let want = 0;
-  if (!c.done && c.ghost <= 0) {   // si hay una moto lenta adelante, se abre para pasarla
+  if (c.ramCD > 0) c.ramCD -= dt;
+  if (c.ramT > 0) { c.ramT -= dt; if (c.ramT <= 0) c.ramWho = -1; }
+  const jp = jumpAhead(T, c.s);
+  let want = 0, ramming = false;
+  if (!c.done && c.ghost <= 0 && !jp && c.vf > 85 && lv.agg) {   // si pasa al lado de una rival, intenta cerrarla y chocarla
+    const j0 = (c.seg + 4) % T.N;
+    const safeL = -(T.hw[j0] - (T.edgeL[j0] === 2 ? 24 : 11)), safeR = T.hw[j0] - (T.edgeR[j0] === 2 ? 24 : 11);
+    if (c.ramT <= 0 && c.ramCD <= 0) {
+      let best = 1e9, pick = -1;
+      for (const o of R.cars) {
+        if (o === c || o.ghost > 0 || o.done || o.out || o.gone || o.fallT > 0 || o.air) continue;
+        const dd = o.dist - c.dist, ld = Math.abs(o.d - c.d);
+        if (dd < -24 || dd > 34 || ld < 8 || ld > 44) continue;
+        if (o.d < safeL || o.d > safeR) continue;
+        const sc = ld + (o.ctrl === 'cpu' ? 18 : 0);
+        if (sc < best) { best = sc; pick = o.idx; }
+      }
+      if (pick >= 0) {
+        if (rng() < lv.agg) { c.ramT = 0.5; c.ramWho = pick; c.ramCD = 1.6 - 0.7 * lv.agg; }
+        else c.ramCD = 0.35;
+      }
+    }
+    if (c.ramT > 0 && c.ramWho >= 0) {
+      const o = R.cars[c.ramWho];
+      if (o && o.ghost <= 0 && !o.done && !o.out && !o.gone && o.fallT <= 0 && !o.air) {
+        const dd = o.dist - c.dist, ld = Math.abs(o.d - c.d);
+        if (dd >= -32 && dd <= 42 && ld < 56) {
+          const base = T.lines.smart.rl[c.seg] + c.wob;
+          const aim = clamp(o.d + (o.d >= c.d ? 12 : -12), safeL, safeR);
+          want = aim - base; ramming = true;
+        } else { c.ramT = 0; c.ramWho = -1; }
+      } else { c.ramT = 0; c.ramWho = -1; }
+    }
+  } else if (jp && c.ramT > 0) { c.ramT = 0; c.ramWho = -1; }
+  if (!ramming && !c.done && c.ghost <= 0) {   // si hay una moto lenta adelante, se abre para pasarla
     let best = 1e9;
     for (const o of R.cars) {
       if (o === c || o.ghost > 0 || o.done || o.out || o.gone || o.fallT > 0) continue;
@@ -1122,15 +1159,14 @@ function aiControl(R, c, dt) {
       best = dd; want = side - base;
     }
   }
-  c.avoid += (want - c.avoid) * Math.min(1, dt * 3);
+  c.avoid += (want - c.avoid) * Math.min(1, dt * (ramming ? 9 : 3));
   const o = { line: T.lines.smart, ck: c.done ? 0.8 : lv.ck, lat: c.wob + c.avoid, noise: 0, minV: 0 };
   if (c.errKind === 'late') o.ck = 1.3;
   if (c.errKind === 'wide') { const k = T.k[(c.seg + 12) % T.N]; o.lat += k > 0 ? -40 : 40; }
-  const jp = jumpAhead(T, c.s);
   if (jp) {
     o.lat = c.wob * 0.25;
     if (c.errKind === 'slow') o.maxV = jp.vNeed * 0.85;
-    else { o.minV = jp.vNeed * 1.15; c.mult = Math.max(c.mult, Math.min(0.98, jp.vNeed * 1.15 / B.vmax)); }
+    else { o.minV = jp.vNeed * 1.15; c.mult = Math.max(c.mult, Math.min(1, jp.vNeed * 1.15 / B.vmax)); }
   } else if (c.errKind === 'slow' && c.jumpAir >= 0) c.errKind = '';
   avoidDyn(R, c, o);
   drive(R, c, o, c.inp, dt);
@@ -1194,11 +1230,11 @@ function stepRace(R, dt) {
     if (c.crashT > 0) { c.crashT -= dt; if (c.crashT <= 0) { c.crashT = 0; c.ghost = Math.max(c.ghost, PH.CRASH_GHOST); } }
     if (c.ctrl === 'cpu') {
       let m = c.pace;
-      if (me && R.mode !== 'duel' && c.dist > me.dist) {   // goma suave: si va muy adelante del jugador, afloja hasta un 5 %
+      if (me && R.mode !== 'duel' && c.dist > me.dist) {   // goma suave: si va muy adelante del jugador, afloja hasta un 2 %
         const gap = (c.dist - me.dist) / (R.T.bike.vmax * 0.8);
         m *= 1 - PH.RUB * clamp((gap - PH.RUB_GAP) / 3, 0, 1);
       }
-      c.mult = Math.min(0.98, m);
+      c.mult = Math.min(1, m);
       if (c.done) c.mult = 0.55;
       aiControl(R, c, dt);
     } else {
@@ -1346,7 +1382,7 @@ function duelRound(R, D, from) {
     const c = R.cars[idx], row = slot >> 1, col = slot & 1, back = row * 44 + col * 14;
     const p = gridSpot(T, T.L - s + back, (col ? 1 : -1) * 22);
     c.x = p.x; c.y = p.y; c.a = p.a; c.seg = p.i; c.s = p.s; c.d = p.d; c.dist = base - back;
-    c.vx = c.vy = c.vf = c.slip = c.st = c.vz = 0; c.z = floorHeight(T, p.s); c.air = false; c.slope = 0; c.slipT = 0; c.crashT = 0; c.fallT = 0; c.ghost = 0; c.out = false; c.stuckT = c.wrongT = 0; c.revT = 0; c.jumpAir = -1; c.errKind = ''; c.errAt = errNext(R, c, c.dist);
+    c.vx = c.vy = c.vf = c.slip = c.st = c.vz = 0; c.z = floorHeight(T, p.s); c.air = false; c.slope = 0; c.slipT = 0; c.crashT = 0; c.fallT = 0; c.ghost = 0; c.out = false; c.stuckT = c.wrongT = 0; c.revT = 0; c.jumpAir = -1; c.errKind = ''; c.errAt = errNext(R, c, c.dist); c.ramT = 0; c.ramCD = 0; c.ramWho = -1;
   });
   D.outT.fill(0); D.outGroups = []; D.winner = -1; D.t = 0; D.phase = 'count'; D.pt = DUEL.COUNT; D.slide = 0;
   const lead = duelLeader(R); D.leader = lead ? lead.idx : -1;
