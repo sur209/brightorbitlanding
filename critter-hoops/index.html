@@ -67,9 +67,9 @@ const THREE = 5.2, FAR_EXTRA = 1.5;
 const BALL_R = 0.12, BALL_VMAX = 20, CEIL = 8.6;
 const E_FLOOR = 0.75, E_BOARD = 0.65, E_RIM = 0.55, E_WALL = 0.5, RIM_FRIC = 0.82, BOARD_FRIC = 0.9;
 const SHOT_ANG = 48 * Math.PI / 180, LAYUP_ANG = 56 * Math.PI / 180;
-const SHOT_CLOCK = 12, SCORE_PAUSE = 1.2, PROTECT = 1.0, DRIB = 0.4;
+const SHOT_CLOCK = 12, SCORE_PAUSE = 0.6, PROTECT = 1.0, DRIB = 0.4;
 const SHOT_CLOCK2 = 14, ASSIST_T = 3;          /* 2 contra 2: reloj de posesión y ventana de la asistencia */
-const DUNK_T = 0.55, HANG_T = 0.3, LAYUP_R = 3.4, LAYUP_W = 0.26, OOP_DUNK = 0.28;
+const DUNK_T = 0.55, HANG_T = 0.15, LAYUP_R = 3.4, LAYUP_W = 0.26, OOP_DUNK = 0.28;
 const SWIPE_T = 0.2, FREEZE_T = 0.4, STUMBLE_T = 0.6, FAKE_WIN = 0.3, FAKE_CD = 0.8;
 const PASS_SLOW = 0.6, PASS_T = 0.3, MARK_D = 0.8, BLOCK_WIN = 0.3, HAND_R = 0.17;
 const ACC_G = 42, ACC_A = 7, STUCK_T = 0.6;
@@ -78,7 +78,7 @@ const ACC_G = 42, ACC_A = 7, STUCK_T = 0.6;
 const CUT_R = 0.26, LOB_LEAD = 0.5, PASS_V = 10, LOB_Y = 3.3, LOB_GAP = 0.7, PASS_CD = 0.25, OOP_RISE = 0.36, OOP_WIN = 0.15, OOP_REACH = 2.2, CALL_T = 0.8, OOP_FAR = 9;
 /* Error del tiro según la calidad (se ajusta con tools/ajuste.cjs). q = 0 perfecto, q = 1 tiro malo.
    ev: error de fuerza (fracción de la velocidad) con q = 1; ea: error de ángulo (radianes) con q = 1. */
-const TUNE = { qPow: 2.5, qGreen: 0.1, ev: 0.08, evL: 0.04, ef: 0.12, er: 0.02, ea: 0.03, qHard: 0.15, three: 0.85, far: 0.6, marked: 0.6, star: 2, outMs: 0.25, dunkRun: 0.7, walk: 0.45, gScale: 1, hReach: 0.15, armsR: 0, fastDrive: 0.15, slyFake: 0.15, slyBurst: 1.75, slipReach: 0.35, slyWin: 0.45, slipPass: 0 };
+const TUNE = { qPow: 2.5, qGreen: 0.1, ev: 0.08, evL: 0.04, ef: 0.12, er: 0.02, ea: 0.03, qHard: 0.15, three: 0.85, far: 0.6, marked: 0.6, star: 2, outMs: 0.25, dunkRun: 0.7, walk: 0.9, gScale: 1, hReach: 0.15, armsR: 0, fastDrive: 0.15, slyFake: 0.15, slyBurst: 1.75, slipReach: 0.35, slyWin: 0.45, slipPass: 0 };
 
 /* Personajes: Velocidad, Salto, Tiro y Defensa (suman 12), altura relativa y rasgo. */
 const CHARS = [
@@ -359,9 +359,9 @@ function basket(G, h, interf) {
   if (ast >= 0) addStreak(G, G.P[ast]);
   G.ast = null;
   b.mode = 'dead'; b.live = false; b.shooter = -1; b.oop = false;
-  if (G.n === 2) { G.P[1 - p.i].emo = 'sad'; G.P[1 - p.i].emoT = 1.2; }
-  else for (const q of G.P) { if (q.team !== team) { q.emo = 'sad'; q.emoT = 1.2; } else if (q !== p) { q.emo = 'happy'; q.emoT = 1.4; } }
-  p.emo = 'happy'; p.emoT = 1.4;
+  if (G.n === 2) { G.P[1 - p.i].emo = 'sad'; G.P[1 - p.i].emoT = 0.6; }
+  else for (const q of G.P) { if (q.team !== team) { q.emo = 'sad'; q.emoT = 0.6; } else if (q !== p) { q.emo = 'happy'; q.emoT = 0.7; } }
+  p.emo = 'happy'; p.emoT = 0.7;
   endPossClock(G); G.poss = -1;
   if (G.golden) { G.phase = 'final'; G.phT = SCORE_PAUSE; G.winner = team; return; }
   if (buzz) { G.buzzLive = false; G.phase = 'final'; G.phT = SCORE_PAUSE; return; }
@@ -775,7 +775,7 @@ function step(G) {
     autoWalk(G);
     for (let k = 0; k < SUB; k++) if (b.mode !== 'held') ballSub(G, b);
     if (G.phT <= 0) {
-      if (G.phase === 'score') { if (inPlace(G) || G.phT < -3) setupInbound(G, G.receiver); }
+      if (G.phase === 'score') { if (inPlace(G) || G.phT < -1.5) setupInbound(G, G.receiver); }
       else if (G.phase === 'dead') { G.phase = 'play'; }
       else finishRegulation(G);
     }
@@ -886,7 +886,7 @@ function inPlace(G) { return G.P.every(p => p.ground && p.act === '' && Math.abs
 function autoWalk(G) {
   for (const p of G.P) {
     let tx = p.x;
-    if (G.phase === 'score' && G.phT < SCORE_PAUSE - 0.6) tx = spotOf(G, p);
+    if (G.phase === 'score' && G.phT < SCORE_PAUSE - 0.3) tx = spotOf(G, p);
     const mv = Math.abs(tx - p.x) > 0.15 ? (tx > p.x ? 1 : -1) : 0;
     const I = WALK[mv + 1];
     p.spdMul = TUNE.walk;
@@ -2842,7 +2842,7 @@ function onEvent(e) {
       if (c.oop) { pushBanner(tr('bOop')); markPlay(4.5); sfx.play('cheer', 1.4); if (A.human[e.a] || (c.ast >= 0 && A.human[c.ast])) A.oopN++; }
       if (c.clean && c.kind !== 'dunk') sfx.play('swish'); else sfx.play('score');
       if (A.court === 0 || A.court === 3) sfx.play('chain');
-      sfx.play('cheer', A.court === 2 ? 1.3 : 0.6); FX.crowdUp = 1.6;
+      sfx.play('cheer', A.court === 2 ? 1.3 : 0.6); FX.crowdUp = 0.8;
       if (humanIdx(p.i)) vibrate(15);
       void p; break;
     }
@@ -2855,7 +2855,7 @@ function onEvent(e) {
     case 'catch': sfx.play('catch'); break;
     case 'call': sfx.play('call'); if (A.human[e.a] && A.tip === 5) tipDone(); break;
     case 'oopJump': if (A.human[e.a] && A.tip === 6) tipDone(); break;
-    case 'oopCatch': if (e.b >= 0 && A.an[e.b]) A.an[e.b].cheerT = 1.4; break;
+    case 'oopCatch': if (e.b >= 0 && A.an[e.b]) A.an[e.b].cheerT = 0.7; break;
     case 'starReady': sfx.play('star'); if (humanIdx(e.a)) { pushBanner(tr('bStar')); if (!(OPT.tips & 8) && !A.noSave) { OPT.tips |= 8; saveOpt(); showTip(3); } } break;
     case 'bodyHit': sfx.play('land'); break;
   }
