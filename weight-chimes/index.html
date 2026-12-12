@@ -1102,7 +1102,7 @@ function tr(k, vars) {
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const SECTIONS = ['s-menu', 's-help', 's-stats', 's-opts', 's-pause', 's-win'];
-const UI = { screen: 'play', prev: 'menu', noSave: false, time: 0, toastT: 0, selVar: 0, fixedDate: null, angles: {}, avel: {}, pipoMood: 'idle', introActive: false, introTimers: [], hitShapes: [], winTimer: null };
+const UI = { screen: 'play', prev: 'menu', noSave: false, time: 0, toastT: 0, selVar: 0, fixedDate: null, angles: {}, avel: {}, pipoMood: 'idle', introActive: false, introTimers: [], hitShapes: [], winTimer: null, medNumPx: 11 };
 let G = null;
 
 const sfx = {
@@ -1414,6 +1414,7 @@ function startRun(mode, tierOrDay, seed, restore) {
   }
   if (UI.winTimer) { clearTimeout(UI.winTimer); UI.winTimer = null; }
   UI.selVar = 0; UI.angles = {}; UI.avel = {}; UI.pipoMood = G.won ? 'win' : 'idle';
+  UI.medNumPx = targetNumeratorPx(evalNodePartial(G.puzzle.root, G.vals), G.puzzle.root.total);
   UI.toastT = 0; $('toast').classList.remove('on');
   cancelSlotsIntro();
   renderSlots();
@@ -1902,6 +1903,28 @@ function renderMobileNode(nd, x, y, span, levelH, bs, baseItemR) {
   renderMobileNode(nd.right, rx, ry + drop, span * 0.46, levelH * 0.78, bs, baseItemR);
 }
 
+function evalNodePartial(nd, vals) {
+  if (nd.kind === 'pan') {
+    let sum = 0;
+    for (let i = 0; i < nd.items.length; i++) {
+      const it = nd.items[i];
+      if (it.kind === 'const') sum += it.w;
+      else if (vals[it.v] !== null) sum += vals[it.v];
+    }
+    return sum;
+  }
+  return evalNodePartial(nd.left, vals) + evalNodePartial(nd.right, vals);
+}
+
+function targetNumeratorPx(liveTotal, targetTotal) {
+  const basePx = 19;
+  const minPx = 11;
+  const maxPx = 24;
+  const ratio = Math.max(0, liveTotal) / Math.max(1, targetTotal);
+  if (ratio <= 1) return minPx + (basePx - minPx) * ratio;
+  return basePx + (maxPx - basePx) * Math.min(1, (ratio - 1) / 0.5);
+}
+
 function render() {
   const { w, h, dpr, topY, botY, cx } = L;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1922,21 +1945,30 @@ function render() {
   // Medallón destacado de peso total arriba
   const medY = topY + 24;
   const curTotal = evalNodeKnown(G.puzzle.root, G.vals);
+  const liveTotal = evalNodePartial(G.puzzle.root, G.vals);
   const targetTotal = G.puzzle.root.total;
   const allBeamsBal = Object.keys(bs).every(k => bs[k].balanced);
   const totalMatch = curTotal !== null && curTotal === targetTotal && allBeamsBal;
   const totalMismatch = curTotal !== null && curTotal !== targetTotal && allBeamsBal;
-  const medText = totalMatch
-    ? `${tr('total_lbl')}: ${targetTotal} ✓`
-    : (curTotal !== null ? `${tr('total_lbl')}: ${curTotal} / ${targetTotal}` : `${tr('total_lbl')}: ${targetTotal}`);
+
+  const basePx = 19;
+  const numPx = REDUCE ? targetNumeratorPx(liveTotal, targetTotal) : UI.medNumPx;
+  const preText = `${tr('total_lbl')}: `;
+  const numText = String(liveTotal);
+  const sufText = totalMatch ? ` / ${targetTotal} ✓` : ` / ${targetTotal}`;
 
   ctx.strokeStyle = totalMatch ? '#5BD19B' : (totalMismatch ? '#E86A58' : '#E5B84B');
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(cx, medY + 22); ctx.lineTo(cx, medY + 44); ctx.stroke();
 
   ctx.save();
-  ctx.font = '900 19px system-ui, sans-serif';
-  const medW = Math.max(132, Math.ceil(ctx.measureText(medText).width) + 34);
+  ctx.font = `900 ${basePx}px system-ui, sans-serif`;
+  const wPre = ctx.measureText(preText).width;
+  const wSuf = ctx.measureText(sufText).width;
+  ctx.font = `900 ${numPx.toFixed(1)}px system-ui, sans-serif`;
+  const wNum = ctx.measureText(numText).width;
+  const totalTextW = wPre + wNum + wSuf;
+  const medW = Math.max(142, Math.ceil(totalTextW) + 34);
   const medH = 44;
   const pulse = (totalMismatch && !REDUCE) ? (0.65 + 0.35 * Math.sin(UI.time * 6)) : 1;
 
@@ -1983,9 +2015,15 @@ function render() {
     ctx.fill();
   }
 
+  const startX = cx - totalTextW * 0.5;
   ctx.fillStyle = totalMismatch ? '#FFFFFF' : '#1A1406';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(medText, cx, medY + 1);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = `900 ${basePx}px system-ui, sans-serif`;
+  ctx.fillText(preText, startX, medY + 1);
+  ctx.font = `900 ${numPx.toFixed(1)}px system-ui, sans-serif`;
+  ctx.fillText(numText, startX + wPre, medY + 1);
+  ctx.font = `900 ${basePx}px system-ui, sans-serif`;
+  ctx.fillText(sufText, startX + wPre + wNum, medY + 1);
   ctx.restore();
 
   renderMobileNode(G.puzzle.root, cx, medY + 46, span, availH - 84, bs, baseItemR);
@@ -2004,6 +2042,8 @@ function tick(dt) {
         if (Math.floor(G.elapsed) % 5 === 0) saveProgress();
       }
     }
+    const tgtPx = targetNumeratorPx(evalNodePartial(G.puzzle.root, G.vals), G.puzzle.root.total);
+    UI.medNumPx = REDUCE ? tgtPx : UI.medNumPx + (tgtPx - UI.medNumPx) * Math.min(1, dt * 12);
     const bs = beamStates(G.puzzle.root, G.vals);
     for (const bid of Object.keys(bs)) {
       const d = bs[bid].diff;
