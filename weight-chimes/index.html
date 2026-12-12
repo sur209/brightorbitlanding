@@ -75,6 +75,23 @@
   #ov { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(60px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
         box-sizing: border-box; overflow: auto; background: rgba(12, 24, 23, .72); touch-action: pan-y; }
   #ov[hidden], #ov [hidden] { display: none !important; }
+  #ov.win-mode { background: transparent; pointer-events: none; align-items: flex-end; justify-content: center; overflow: hidden;
+                 padding: 0 max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  #ov.win-mode #s-win { pointer-events: auto; width: min(540px, 100%); margin: 0 auto; padding: .9rem 1.05rem .95rem;
+                        background: rgba(21, 41, 39, .95); backdrop-filter: blur(8px);
+                        box-shadow: 0 -6px 32px rgba(0, 0, 0, .45), 0 0 0 1px rgba(229, 184, 75, .25);
+                        animation: winDockUp .32s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes winDockUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  #s-win .win-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin: 0 0 .35rem; }
+  #s-win h2 { margin: 0; font-size: 1.24rem; text-align: left; }
+  #s-win .big { margin: 0; font-size: 1.45rem; }
+  #s-win .lines { margin: 0 0 .5rem; font-size: .88rem; line-height: 1.35; text-align: left; color: #CBE0DA; }
+  #s-win .next { margin: 0 0 .65rem; font-size: .82rem; text-align: left; }
+  #s-win .next:empty { display: none; }
+  #s-win .btns { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+  #s-win .btns button { min-height: 44px; padding: .55rem .8rem; }
+  #s-win #w-another { background: #E5B84B; border-color: #FFD97D; color: #1E1808; }
+  #s-win #w-another:hover { background: #F0C65E; }
   .panel { width: min(29rem, 100%); margin: auto; box-sizing: border-box; background: rgba(25, 46, 44, .97);
            border: 2px solid #E5B84B; border-radius: 16px; padding: 1.25rem 1.25rem 1.15rem;
            box-shadow: 0 24px 70px rgba(0, 0, 0, .6); text-align: center; touch-action: pan-y; }
@@ -246,8 +263,7 @@
   </section>
 
   <section class="panel" id="s-win" hidden>
-    <h2 id="w-title"></h2>
-    <div class="big" id="w-time"></div>
+    <div class="win-head"><h2 id="w-title"></h2><div class="big" id="w-time"></div></div>
     <p class="lines" id="w-lines"></p>
     <p class="next" id="w-next-day"></p>
     <div class="btns">
@@ -1176,6 +1192,7 @@ function showPanel(name) {
   UI.screen = name;
   const inGame = name === 'play';
   $('ov').hidden = inGame;
+  $('ov').classList.toggle('win-mode', name === 'win');
   $('tray').hidden = !inGame;
   for (const s of SECTIONS) $(s).hidden = (s !== 's-' + name);
   layout();
