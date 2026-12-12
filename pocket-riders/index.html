@@ -266,23 +266,23 @@
 /* @@CORE-START ------------------------------- pistas, física, CPU y reglas (sin DOM) */
 const TAU = Math.PI * 2;
 const PH = {
-  HZ: 120, COAST: 80, OVER: 360, REV: 80, REV_ACC: 200, SR: 7, CR: 5, COFF: 7, GRAV: 520,
+  HZ: 120, COAST: 125, OVER: 560, REV: 100, REV_ACC: 310, SR: 8.8, CR: 5, COFF: 7, GRAV: 812,
   SAMPLE: 6, CPS: 16, LAPS: 3, STUCK_T: 2.5,
   FALL_T: 0.6, CRASH_T: 1.1, CRASH_GHOST: 0.8, RESPAWN_GHOST: 1.2,
   EDGE_FALL: 6, SOFT_RUN: 90, CRASH_K: 0.62, WALL_KEEP: 0.7, WALL_E: 0.3, BAND_E: 0.55,
   SLOW: 0.6, MUD_CROSS: 0.85, SLIP_GRIP: 0.25, SLIP_ACC: 0.7, SLIP_AFTER: 0.4, ICE_GRIP: 0.3,
-  AI_BRAKE: 0.62, AI_GRIPK: 75, RUB: 0.035, RUB_GAP: 2.5, STRAGGLE: 30,
+  AI_BRAKE: 0.78, AI_GRIPK: 105, RUB: 0.045, RUB_GAP: 1.8, STRAGGLE: 30,
 };
 /* una moto por escenario: velocidad máxima, aceleración, freno, agarre (por s), radio de giro R0 + RK·v y fuerza de salto */
 const BIKES = {
-  scooter: { id: 'scooter', vmax: 220, acc: 300, brake: 560, grip: 11, r0: 26, rk: 0.22, jump: 1.0, pitch: 1.35 },
-  cross: { id: 'cross', vmax: 240, acc: 270, brake: 500, grip: 8, r0: 30, rk: 0.25, jump: 1.2, pitch: 1.1 },
-  calle: { id: 'calle', vmax: 260, acc: 260, brake: 520, grip: 9.5, r0: 30, rk: 0.27, jump: 1.0, pitch: 1.0 },
-  agua: { id: 'agua', vmax: 250, acc: 210, brake: 260, grip: 3.5, r0: 34, rk: 0.30, jump: 0.9, pitch: 0.9 },
-  mini: { id: 'mini', vmax: 230, acc: 320, brake: 560, grip: 10, r0: 22, rk: 0.20, jump: 0.9, pitch: 1.55 },
-  nieve: { id: 'nieve', vmax: 250, acc: 240, brake: 420, grip: 6, r0: 32, rk: 0.28, jump: 1.0, pitch: 0.95 },
-  chopper: { id: 'chopper', vmax: 280, acc: 200, brake: 480, grip: 8.5, r0: 38, rk: 0.32, jump: 0.9, pitch: 0.65 },
-  deportiva: { id: 'deportiva', vmax: 300, acc: 280, brake: 640, grip: 9, r0: 36, rk: 0.33, jump: 1.0, pitch: 1.2 },
+  scooter: { id: 'scooter', vmax: 275, acc: 470, brake: 875, grip: 13.8, r0: 26, rk: 0.176, jump: 1.0, pitch: 1.35 },
+  cross: { id: 'cross', vmax: 300, acc: 420, brake: 780, grip: 10.0, r0: 30, rk: 0.200, jump: 1.2, pitch: 1.1 },
+  calle: { id: 'calle', vmax: 325, acc: 405, brake: 810, grip: 11.9, r0: 30, rk: 0.216, jump: 1.0, pitch: 1.0 },
+  agua: { id: 'agua', vmax: 312, acc: 330, brake: 405, grip: 4.4, r0: 34, rk: 0.240, jump: 0.9, pitch: 0.9 },
+  mini: { id: 'mini', vmax: 288, acc: 500, brake: 875, grip: 12.5, r0: 22, rk: 0.160, jump: 0.9, pitch: 1.55 },
+  nieve: { id: 'nieve', vmax: 312, acc: 375, brake: 655, grip: 7.5, r0: 32, rk: 0.224, jump: 1.0, pitch: 0.95 },
+  chopper: { id: 'chopper', vmax: 350, acc: 312, brake: 750, grip: 10.6, r0: 38, rk: 0.256, jump: 0.9, pitch: 0.65 },
+  deportiva: { id: 'deportiva', vmax: 375, acc: 435, brake: 1000, grip: 11.3, r0: 36, rk: 0.264, jump: 1.0, pitch: 1.2 },
 };
 const SCENES = {
   desayuno: { bike: 'scooter', world: [2200, 1500] },
@@ -297,11 +297,11 @@ const SCENES = {
 /* niveles de la CPU (copas 1 a 4): ritmo de las 3 rivales, prudencia en curva, desvío, vueltas entre errores grandes y agresividad */
 const DUEL_LV = 4;
 const LEVELS = [
-  { pace: [0.960, 0.942, 0.924], ck: 1.015, wob: 5, err: 6, agg: 0.55 },
-  { pace: [0.992, 0.975, 0.958], ck: 1.030, wob: 3, err: 9, agg: 0.78 },
-  { pace: [1.012, 0.994, 0.976], ck: 1.045, wob: 2, err: 14, agg: 0.92 },
-  { pace: [1.018, 0.992, 0.974], ck: 1.050, wob: 1, err: 22, agg: 1.00 },
-  { pace: [1.010, 0.992, 0.975], ck: 1.045, wob: 2, err: 12, agg: 1.00 },   // DUEL_LV: la CPU del duelo (no cambia con las copas)
+  { pace: [0.962, 0.946, 0.930], ck: 1.015, wob: 4, err: 10, agg: 0.60 },
+  { pace: [0.980, 0.965, 0.950], ck: 1.025, wob: 2.5, err: 14, agg: 0.80 },
+  { pace: [0.992, 0.978, 0.964], ck: 1.035, wob: 1.5, err: 20, agg: 0.92 },
+  { pace: [0.992, 0.968, 0.950], ck: 1.035, wob: 0.5, err: 30, agg: 1.00 },
+  { pace: [0.992, 0.978, 0.964], ck: 1.035, wob: 1.5, err: 18, agg: 1.00 },   // DUEL_LV: la CPU del duelo (no cambia con las copas)
 ];
 const SLIPPERY = { leche: 1, tinta: 1, jabon: 1, aceite: 1, tiza: 1 };
 const SLOWZONE = { migas: 1, barro: 1, nieve: 1, espuma: 1 };
@@ -317,7 +317,7 @@ const TRACKS = [
     floor: [['1+60', '1+105', 0, 13, 'cuchara']],
     zones: [{ t: 'leche', s: ['5-70', '5+70'], d: [-72, -26] }],
     props: [{ k: 'panera', at: '%62', d: 255, r: 105, h: 34, solid: false }],
-    medals: [64.8, 70.4, 78.6] },
+    medals: [51.7, 56.3, 62.8] },
   { id: 'jardin-1', scene: 'jardin', lap: 5050,
     pts: [[1458,607,70],[1882,607,70],[2193,607,70],[2419,704,70],[2517,930,70],[2517,1270,70],[2419,1496,70],[2193,1593,70],[1742,1593,70],[1318,1593,70],[1007,1593,70],[781,1496,70],[683,1270,70],[683,930,70],[781,704,70],[1007,607,70]],
     edges: [['3-40', '6+40', 'R', 'muro'], ['11-40', '14+40', 'R', 'muro']],
@@ -325,7 +325,7 @@ const TRACKS = [
     bumps: ['1+80', '13-40'],
     zones: [{ t: 'barro', s: ['4+0', '5+0'], d: [-70, -20] }],
     props: [{ k: 'regadera', at: '%48', d: 215, r: 50, h: 40, solid: false }, { k: 'baldecito', at: '%78', d: 190, r: 30, h: 36, solid: false }],
-    medals: [65.0, 70.7, 78.9] },
+    medals: [52, 56.5, 63.1] },
   { id: 'desayuno-2', scene: 'desayuno', lap: 4850,
     pts: [[1500,1298,68],[1150,1298,68],[800,1298,68],[504,1279,68],[324,1139,68],[290,880,68],[324,601,68],[444,421,66],[642,352,66],[830,429,66],[962,561,66],[1120,571,66],[1260,471,66],[1389,352,66],[1577,302,66],[1786,341,68],[1916,489,68],[1935,720,68],[1931,959,68],[1896,1179,68],[1737,1293,68]],
     edges: [['4+60', '6-40', 'L', 'abierto'], ['17-15', '18+0', 'L', 'abierto']],
@@ -333,7 +333,7 @@ const TRACKS = [
     zones: [{ t: 'migas', s: ['8-40', '8+60'], d: [20, 66] }, { t: 'migas', s: ['13-60', '13+40'], d: [20, 66] }],
     props: [{ k: 'taza', at: '8+0', d: 118, r: 46, h: 40, solid: true }, { k: 'taza', at: '11+0', d: -112, r: 42, h: 40, solid: true }, { k: 'taza', at: '14+0', d: 120, r: 46, h: 40, solid: true },
       { k: 'frasco', at: '%2', d: 150, r: 34, h: 52, solid: false }, { k: 'tostada', at: '%55', d: 190, r: 50, h: 12, solid: false }],
-    medals: [66.5, 72.3, 80.7] },
+    medals: [53.1, 57.8, 64.5] },
   { id: 'jardin-2', scene: 'jardin', lap: 5400,
     pts: [[1291,541,68],[1758,541,68],[2172,562,68],[2452,685,68],[2504,912,68],[2360,1089,66],[2098,1140,66],[1953,1285,66],[2016,1513,66],[1872,1678,68],[1561,1709,68],[1188,1709,68],[855,1678,68],[629,1534,68],[566,1266,68],[609,974,68],[671,727,68],[855,582,68]],
     edges: [],
@@ -342,7 +342,7 @@ const TRACKS = [
     dyn: [{ k: 'aspersor', at: '1+60', d: 150, len: 175 }],
     props: [{ k: 'maceta', at: '5+30', d: 128, r: 46, h: 50, solid: true }, { k: 'maceta', at: '8+0', d: -125, r: 46, h: 50, solid: true }, { k: 'maceta', at: '14+0', d: 120, r: 44, h: 50, solid: true },
       { k: 'piedra', at: '6+60', d: -56, r: 11, h: 9, solid: true }, { k: 'piedra', at: '16+20', d: 56, r: 11, h: 9, solid: true }],
-    medals: [67.8, 73.7, 82.2] },
+    medals: [54.1, 58.9, 65.7] },
   /* ---------------- copa 2: escritorio y bañera ---------------- */
   { id: 'escritorio-1', scene: 'escritorio', lap: 5550,
     pts: [[651,281,62],[1085,281,62],[1519,281,62],[1953,281,62],[2224,346,62],[2365,542,62],[2331,780,62],[2126,889,60],[1844,877,60],[1603,965,60],[1541,1160,62],[1303,1267,62],[869,1279,62],[500,1267,62],[262,1139,62],[185,889,62],[197,607,62],[347,369,62]],
@@ -351,7 +351,7 @@ const TRACKS = [
     jumps: [{ at: '3-50', gap: 64, len: 50, base: 24, kind: 'libro', gapKind: 'borde' }],
     zones: [{ t: 'tinta', s: ['8-30', '8+80'], d: [-62, -14] }, { t: 'tinta', s: ['15-70', '15+40'], d: [12, 62] }],
     props: [{ k: 'lapicero', at: '%38', d: 190, r: 46, h: 70, solid: false }, { k: 'goma', at: '11+0', d: -112, r: 26, h: 14, solid: true }, { k: 'lapiz', at: '12-40', to: '12+190', d: -76, w: 12, h: 9, solid: true }],
-    medals: [65.3, 71.1, 79.3] },
+    medals: [52.2, 56.8, 63.4] },
   { id: 'banera-1', scene: 'banera', lap: 5000,
     pts: [[1077,273,64],[1454,273,64],[1830,273,64],[2152,316,64],[2399,457,64],[2463,662,64],[2377,877,64],[2130,994,64],[1776,1027,64],[1399,1027,64],[1024,1027,64],[669,994,64],[433,877,64],[347,662,64],[411,445,64],[647,316,64]],
     edges: [],
@@ -360,7 +360,7 @@ const TRACKS = [
     zones: [{ t: 'jabon', s: ['4+135', '5+145'], d: [-60, -14] }, { t: 'espuma', s: ['12-70', '12+60'], d: [14, 64] }],
     dyn: [{ k: 'pato', x: 1930, y: 380, R: 45, speed: 20 }],
     props: [{ k: 'frasco2', at: '%28', d: 210, r: 55, h: 90, solid: false }, { k: 'esponja', at: '%75', d: 200, r: 55, h: 24, solid: false }],
-    medals: [62.1, 67.6, 75.4] },
+    medals: [49.7, 54.1, 60.4] },
   { id: 'escritorio-2', scene: 'escritorio', lap: 5700,
     pts: [[645,1088,60],[919,1088,60],[1114,979,60],[1300,750,60],[1519,520,60],[1693,411,60],[1965,411,60],[2259,488,60],[2400,750,60],[2293,1001,60],[2041,1088,60],[1779,1094,60],[1541,1083,60],[1431,958,60],[1300,750,60],[1081,520,60],[907,411,60],[635,411,60],[341,488,60],[200,750,60],[341,1012,60]],
     edges: [['3-170', '3+170', 'LR', 'muro'], ['7+0', '9+0', 'L', 'muro'], ['18+0', '20+0', 'R', 'muro']],
@@ -368,7 +368,7 @@ const TRACKS = [
     jumps: [{ at: 2898, gap: 70, len: 50, kind: 'libro', gapKind: 'entre-libros' }],
     zones: [{ t: 'tinta', s: ['5+20', '6+40'], d: [10, 58] }, { t: 'tinta', s: ['16-20', '17+20'], d: [-58, -10] }],
     props: [{ k: 'lapicero', at: '%30', d: 175, r: 44, h: 70, solid: false }, { k: 'clip', at: '%66', d: 120, r: 18, h: 3, solid: false }],
-    medals: [67.4, 73.3, 81.8] },
+    medals: [53.9, 58.6, 65.4] },
   { id: 'banera-2', scene: 'banera', lap: 5100,
     pts: [[952,1039,62],[645,1020,62],[426,899,62],[357,680,62],[426,471,62],[624,341,62],[854,331,60],[1030,442,58],[1221,471,58],[1400,360,58],[1599,331,60],[1780,432,58],[1976,451,60],[2196,360,62],[2394,432,62],[2463,640,62],[2384,859,62],[2175,989,62],[1847,1039,62],[1400,1049,62]],
     edges: [['2+0', '5+0', 'L', 'muro'], ['13+0', '17+0', 'L', 'muro']],
@@ -377,7 +377,7 @@ const TRACKS = [
     dyn: [{ k: 'remolino', at: '0+110', d: 94, r: 110, core: 18 }],
     props: [{ k: 'frasco2', at: '7+10', d: 106, r: 36, h: 90, solid: true }, { k: 'frasco2', at: '9+0', d: -108, r: 36, h: 90, solid: true }, { k: 'frasco2', at: '11+0', d: 106, r: 36, h: 90, solid: true },
       { k: 'jabon', at: '%88', d: 190, r: 46, h: 18, solid: false }],
-    medals: [63.7, 69.3, 77.3] },
+    medals: [50.8, 55.2, 61.6] },
   /* ---------------- copa 3: cuarto de juegos y freezer ---------------- */
   { id: 'cuarto-1', scene: 'cuarto', lap: 4700,
     pts: [[1274,769,56],[1637,769,56],[2001,769,56],[2243,826,56],[2349,986,56],[2291,1155,54],[2097,1197,54],[1937,1293,54],[1961,1471,54],[2120,1567,56],[2081,1720,56],[1839,1761,56],[1475,1761,56],[1114,1761,56],[902,1681,56],[821,1471,56],[821,1172,56],[854,947,56],[992,810,56]],
@@ -388,7 +388,7 @@ const TRACKS = [
     dyn: [{ k: 'tren', at: '16+0', half: 160, period: 7 }],
     props: [{ k: 'bloque', at: '6+30', d: -100, r: 30, h: 46, solid: true }, { k: 'bloque', at: '8+0', d: 98, r: 30, h: 46, solid: true }, { k: 'bloque', at: '4+0', d: -105, r: 30, h: 46, solid: true },
       { k: 'pelota', at: '%38', d: 200, r: 70, h: 110, solid: false }, { k: 'almohadon', at: '%76', d: 230, r: 100, h: 40, solid: false }],
-    medals: [65.6, 71.3, 79.6] },
+    medals: [49.9, 54.3, 60.6] },
   { id: 'freezer-1', scene: 'freezer', lap: 4900,
     pts: [[638,191,56],[988,191,56],[1340,191,56],[1691,191,56],[1948,284,56],[2052,507,56],[2029,764,56],[1879,951,56],[1633,1009,56],[1340,986,56],[1106,904,56],[849,904,56],[638,998,56],[405,1009,56],[216,904,56],[148,670,56],[171,424,56],[286,237,56]],
     edges: [['3+0', '5+0', 'L', 'muro'], ['13+0', '15+0', 'L', 'muro']],
@@ -396,7 +396,7 @@ const TRACKS = [
     bumps: ['7+20', '7+50', '7+80'],
     zones: [{ t: 'hielo', s: ['3-80', '3+80'], d: [-56, 56] }, { t: 'hielo', s: ['15-60', '15+90'], d: [-56, 56] }, { t: 'nieve', s: ['5+0', '5+110'], d: [-56, -8] }, { t: 'nieve', s: ['12+20', '12+120'], d: [-56, -8] }],
     props: [{ k: 'pote', at: '6+0', d: -110, r: 40, h: 60, solid: true }, { k: 'pote', at: '16+0', d: -110, r: 40, h: 60, solid: true }],
-    medals: [60.5, 65.8, 73.4] },
+    medals: [48.4, 52.6, 58.7] },
   { id: 'cuarto-2', scene: 'cuarto', lap: 5350,
     pts: [[1105,1621,54],[1367,1621,54],[1518,1509,54],[1705,1246,54],[1892,984,54],[2043,864,54],[2268,849,54],[2491,856,54],[2619,969,54],[2634,1172,54],[2574,1380,54],[2379,1531,54],[2118,1584,54],[1892,1509,54],[1705,1246,54],[1518,984,54],[1367,871,54],[1142,849,54],[941,894,54],[821,1030,54],[806,1209,54],[806,1395,54],[851,1554,54]],
     edges: [['3-190', '3+190', 'LR', 'muro'], ['10-50', '11+200', 'L', 'abierto'], ['10-50', '11+200', 'R', 'muro'], ['19+0', '20+0', 'L', 'muro']],
@@ -404,14 +404,14 @@ const TRACKS = [
     jumps: [{ at: 2707, gap: 84, len: 56, base: 30, kind: 'cama', gapKind: 'piso' }, { at: 3638, gap: 78, len: 56, kind: 'bloques', gapKind: 'caja' }],
     zones: [{ t: 'migas', s: [4836, 4943], d: [14, 56] }, { t: 'espuma', s: ['17+0', '18+0'], d: [-56, -12] }, { t: 'migas', s: ['13+30', '13+130'], d: [-56, -12] }],
     props: [{ k: 'almohadon', at: '%34', d: 230, r: 100, h: 40, solid: false }, { k: 'bloque', at: '11+0', d: -108, r: 30, h: 46, solid: true }, { k: 'pelota', at: '%82', d: 210, r: 70, h: 110, solid: false }],
-    medals: [71.5, 77.7, 86.8] },
+    medals: [57, 62, 69.2] },
   { id: 'freezer-2', scene: 'freezer', lap: 5050,
     pts: [[465,229,52],[806,229,52],[1148,229,52],[1491,229,52],[1765,259,52],[1930,425,52],[1960,698,52],[1900,923,52],[1686,1011,52],[1471,971,52],[1413,776,52],[1295,620,52],[1100,562,52],[904,620,52],[787,776,52],[729,981,52],[484,1011,52],[289,904,52],[220,727,52],[220,562,52],[220,394,52],[318,259,52]],
     edges: [['0+0', '3+0', 'L', 'abierto'], ['18+0', '20+0', 'L', 'abierto'], ['4+0', '6+0', 'L', 'muro'], ['13+0', '15+0', 'L', 'muro']],
     jumps: [{ at: 531, gap: 82, len: 56, kind: 'arvejas', gapKind: 'estante' }, { at: 1034, gap: 86, len: 56, kind: 'arvejas', gapKind: 'estante' }],
     zones: [{ t: 'hielo', s: ['6-60', '6+50'], d: [-50, 50] }, { t: 'hielo', s: ['16+0', '16+150'], d: [-54, -8] }, { t: 'nieve', s: ['8-50', '8+50'], d: [-54, -8] }, { t: 'nieve', s: ['12-50', '12+60'], d: [8, 54] }],
     props: [{ k: 'pote', at: '9+0', d: 100, r: 38, h: 60, solid: true }, { k: 'pote', at: '11+0', d: 100, r: 38, h: 60, solid: true }, { k: 'arvejas', at: '%5', d: 150, r: 50, h: 18, solid: false }],
-    medals: [60.9, 66.3, 74.0] },
+    medals: [48.7, 53, 59.1] },
   /* ---------------- copa 4: taller y mesa de pool ---------------- */
   { id: 'taller-1', scene: 'taller', lap: 4800,
     pts: [[1092,589,52],[1395,589,52],[1699,589,52],[1969,602,52],[2171,683,52],[2225,845,52],[2138,1000,50],[1969,1047,48],[1780,1000,48],[1598,1007,48],[1517,1100,50],[1598,1189,50],[1800,1202,50],[1942,1262,50],[1942,1384,52],[1787,1451,52],[1497,1444,52],[1092,1424,52],[822,1262,52],[755,1040,52],[769,804,52],[863,649,52]],
@@ -420,7 +420,7 @@ const TRACKS = [
     bumps: ['9+20', '9+60', '19+80'],
     zones: [{ t: 'aceite', s: ['5-40', '5+80'], d: [-52, -8] }, { t: 'aceite', s: ['11-70', '11+40'], d: [6, 50] }, { t: 'aceite', s: ['20-60', '20+60'], d: [6, 52] }],
     props: [{ k: 'llave', at: '8-60', to: '9-40', d: 70, w: 18, h: 10, solid: true }, { k: 'lata', at: '10+0', d: -104, r: 36, h: 66, solid: true }, { k: 'caja', at: '%9', d: 170, r: 64, h: 50, solid: false }],
-    medals: [65.6, 71.3, 79.6] },
+    medals: [54.4, 59.1, 66] },
   { id: 'pool-1', scene: 'pool', lap: 5200,
     pts: [[1556,592,52],[1943,592,52],[2329,592,52],[2680,606,52],[2926,719,52],[2976,930,52],[2891,1126,50],[2666,1168,50],[2470,1084,48],[2294,1112,48],[2223,1267,50],[2083,1387,52],[1767,1408,52],[1415,1408,52],[1121,1380,52],[924,1239,52],[874,1000,52],[924,776,52],[1107,627,52]],
     edges: [['3+0', '6+0', 'L', 'banda'], ['11+0', '13+0', 'L', 'banda'], ['14+0', '18+0', 'L', 'banda'], ['0+0', '2+0', 'L', 'banda']],
@@ -428,7 +428,7 @@ const TRACKS = [
     zones: [{ t: 'tiza', s: ['5-60', '5+80'], d: [6, 50] }, { t: 'tiza', s: ['8-30', '8+80'], d: [-50, -8] }, { t: 'tiza', s: ['16-40', '16+80'], d: [6, 50] }],
     props: [{ k: 'tronera', at: '3+260', d: 36, r: 24 }, { k: 'tronera', at: '15+100', d: 36, r: 24 }, { k: 'bola', at: '7+0', d: -30, r: 15, h: 24, num: 3, solid: true }, { k: 'bola', at: '9+0', d: 28, r: 15, h: 24, num: 11, solid: true }, { k: 'bola', at: '17+0', d: -12, r: 15, h: 24, num: 5, solid: true },
       { k: 'triangulo', at: '%55', d: 230, r: 90, h: 10, solid: false }],
-    medals: [57.6, 62.6, 69.9] },
+    medals: [46.1, 50.1, 55.9] },
   { id: 'taller-2', scene: 'taller', lap: 5600,
     pts: [[869,433,50],[1181,433,50],[1492,433,50],[1804,433,50],[2116,449,50],[2271,550,50],[2318,745,50],[2318,979,50],[2303,1212,50],[2170,1346,50],[1929,1377,50],[1796,1283,50],[1757,1049,50],[1663,862,50],[1492,784,50],[1313,862,50],[1228,1057,50],[1189,1276,50],[1055,1369,50],[838,1377,50],[674,1307,50],[612,1119,50],[612,823,50],[620,605,50],[697,464,50]],
     edges: [['0+0', '2-40', 'LR', 'abierto'], ['6+0', '9-60', 'L', 'abierto'], ['21+0', '22-60', 'L', 'abierto'], ['4+0', '6-30', 'L', 'muro'], ['9+0', '11+0', 'L', 'muro'], ['18+0', '20+0', 'L', 'muro']],
@@ -437,7 +437,7 @@ const TRACKS = [
     zones: [{ t: 'aceite', s: ['4-60', '4+50'], d: [8, 50] }, { t: 'aceite', s: ['14-40', '14+60'], d: [-48, -6] }, { t: 'aceite', s: ['19-40', '19+70'], d: [8, 50] }],
     bumps: ['12+30', '12+70'],
     props: [{ k: 'lata', at: '16+20', d: 104, r: 34, h: 66, solid: true }, { k: 'caja', at: '%36', d: 150, r: 60, h: 50, solid: false }],
-    medals: [63.6, 69.2, 77.2] },
+    medals: [50.9, 55.3, 61.7] },
   { id: 'pool-2', scene: 'pool', lap: 6000,
     pts: [[1601,667,50],[1932,667,50],[2261,667,50],[2564,678,50],[2784,761,50],[2844,925,50],[2767,1069,50],[2564,1102,50],[2344,1058,50],[2152,959,50],[1948,954,50],[1821,1052,50],[1904,1190,50],[2124,1212,50],[2399,1207,50],[2581,1267,50],[2559,1393,50],[2399,1443,50],[2097,1426,50],[1766,1410,50],[1437,1410,50],[1195,1332,50],[1096,1162,50],[1096,914,50],[1195,739,50],[1354,673,50]],
     edges: [['0+0', '2+0', 'L', 'banda'], ['3+0', '6+0', 'L', 'banda'], ['14+0', '16+0', 'L', 'banda'], ['17+0', '19+0', 'L', 'banda'], ['20+0', '24+0', 'L', 'banda'], ['9+0', '11+0', 'R', 'abierto']],
@@ -445,7 +445,7 @@ const TRACKS = [
     zones: [{ t: 'tiza', s: ['5-40', '5+90'], d: [4, 48] }, { t: 'tiza', s: ['22-90', '22+60'], d: [-48, -4] }],
     dyn: [{ k: 'bola', from: ['8-20', -90], to: ['8-20', 90], speed: 60, phase: 0, num: 9 }, { k: 'bola', from: ['13+30', -90], to: ['13+30', 90], speed: 60, phase: 0.45, num: 2 }],
     props: [{ k: 'tronera', at: '4+40', d: 34, r: 24 }, { k: 'tronera', at: '20+30', d: 34, r: 24 }, { k: 'tiza', at: '%52', d: 160, r: 26, h: 20, solid: false }],
-    medals: [73.2, 79.6, 88.8] },
+    medals: [60.2, 65.5, 73.1] },
 ];
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -534,10 +534,10 @@ function resolveTrack(T) {
   T.jumps = []; T.floor = []; T.gaps = [];
   for (const j of def.jumps || []) {
     const at = sOf(T, j.at), G = j.gap, len = j.len || 60, v = (j.ratio || 0.74) * B.vmax;
-    const slope = Math.max(0.12, (260 * G * G / (v * v) - 8) / G / B.jump);
+    const slope = Math.max(0.12, ((PH.GRAV / 2) * G * G / (v * v) - 8) / G / B.jump);
     const base = j.base || 0, top = base + slope * len;
     const rs = (at - len + T.L) % T.L, ge = (at + G) % T.L;
-    const vNeed = G * Math.sqrt(260 / (slope * B.jump * G + 8));
+    const vNeed = G * Math.sqrt((PH.GRAV / 2) / (slope * B.jump * G + 8));
     const runLen = j.run || Math.max(150, Math.pow(vNeed * 1.1, 2) / (2 * B.acc) + 25);
     T.jumps.push({ rs, at, ge, G, len, slope, base, top, vNeed, run: (rs - runLen + T.L) % T.L, runLen, kind: j.kind || 'tabla' });
     T.floor.push({ a: rs, b: at, h0: base, h1: top, kind: j.kind || 'tabla' });
@@ -1080,20 +1080,20 @@ function drive(R, c, o, inp, dt) {
   c.waiting = o.maxV !== undefined && o.maxV < 60;
   if (c.revT > 0) { c.revT -= dt; if (c.revT <= 0) c.revT = -1.4; inp.gas = 0; inp.brake = 1; inp.steer = c.revS; return; }
   if (c.revT < 0) c.revT = Math.min(0, c.revT + dt);   // después de la marcha atrás, un rato yendo para adelante
-  const j = (c.seg + Math.round((26 + 0.26 * v) / T.ds)) % N;
+  const j = (c.seg + Math.round((26 + 0.21 * v) / T.ds)) % N;
   let lo = -(T.hw[j] - (T.edgeL[j] === 2 ? 18 : 9)), hi = T.hw[j] - (T.edgeR[j] === 2 ? 18 : 9);
   const off = clamp(line.rl[j] + o.lat, lo, hi);
   const px = T.x[j] + T.nx[j] * off, py = T.y[j] + T.ny[j] * off;
   let head = c.a;
   if (v > 50) head += wrapA(Math.atan2(c.vy, c.vx) - c.a) * 0.4;
   const err = wrapA(Math.atan2(py - c.y, px - c.x) + o.noise - head);
-  if (Math.abs(err) > 1.9 && v < 110) { inp.gas = 0; inp.brake = 1; inp.steer = err > 0 ? -1 : 1; if (c.vf < -30) { inp.brake = 0; inp.gas = 1; } return; }
-  inp.steer = clamp(err * 3.2, -1, 1);
-  const jv = (c.seg + 2 + Math.round(v * 0.12 / T.ds)) % N, vp = line.vp[jv];
-  let vt = vp < B.vmax * 0.97 ? vp * o.ck : B.vmax * 1.1;
+  if (Math.abs(err) > 1.9 && v < 130) { inp.gas = 0; inp.brake = 1; inp.steer = err > 0 ? -1 : 1; if (c.vf < -30) { inp.brake = 0; inp.gas = 1; } return; }
+  inp.steer = clamp(err * 3.4, -1, 1);
+  const jv = (c.seg + 2 + Math.round(v * 0.096 / T.ds)) % N, vp = line.vp[jv];
+  let vt = vp < B.vmax * 0.97 ? vp * o.ck : B.vmax * 1.15;
   if (o.minV && vt < o.minV) vt = o.minV;
   if (o.maxV !== undefined && vt > o.maxV) vt = o.maxV;
-  if (c.vf > vt + 14) { inp.gas = 0; inp.brake = 1; } else if (c.vf < vt) { inp.gas = 1; inp.brake = 0; } else { inp.gas = 0; inp.brake = 0; }
+  if (c.vf > vt + 18) { inp.gas = 0; inp.brake = 1; } else if (c.vf < vt + 4) { inp.gas = 1; inp.brake = 0; } else { inp.gas = 0; inp.brake = 0; }
   if (c.stuckT > 0.7 && c.revT === 0) { c.revT = 0.55; c.revS = err > 0 ? -1 : 1; }
 }
 /* el próximo salto, si ya se está en su carrerilla o en su rampa */
@@ -1103,20 +1103,21 @@ function jumpAhead(T, s) {
 }
 function aiControl(R, c, dt) {
   const T = R.T, B = T.bike, lv = LEVELS[c.level], rng = R.rng;
+  const finalLap = R.mode !== 'duel' && c.lap >= R.laps - 1;
   c.wobT -= dt;
-  if (c.wobT <= 0) { c.wobT = 0.8 + rng() * 1.7; c.wobTo = (rng() * 2 - 1) * lv.wob; }
-  c.wob += (c.wobTo - c.wob) * Math.min(1, dt * 1.2);
-  // errores grandes: se abre en una curva, frena tarde o llega lenta a una rampa
-  if (!c.done && c.dist > c.errAt) {
-    const pick = rng(); c.errKind = pick < 0.4 ? 'wide' : pick < 0.75 || !T.jumps.length ? 'late' : 'slow';
-    c.errT = c.errKind === 'slow' ? 12 : 1.4; c.errAt = errNext(R, c, c.dist);
+  if (c.wobT <= 0) { c.wobT = 0.8 + rng() * 1.7; c.wobTo = finalLap ? 0 : (rng() * 2 - 1) * lv.wob; }
+  c.wob += ((finalLap ? 0 : c.wobTo) - c.wob) * Math.min(1, dt * (finalLap ? 4 : 1.5));
+  // errores poco frecuentes (nunca en la última vuelta ni frenando antes de un salto)
+  if (!c.done && !finalLap && c.dist > c.errAt) {
+    c.errKind = rng() < 0.5 ? 'wide' : 'late';
+    c.errT = 0.8; c.errAt = errNext(R, c, c.dist);
   }
-  if (c.errT > 0) { c.errT -= dt; if (c.errT <= 0) c.errKind = ''; }
+  if (c.errT > 0) { c.errT -= dt; if (c.errT <= 0 || finalLap) c.errKind = ''; }
   if (c.ramCD > 0) c.ramCD -= dt;
   if (c.ramT > 0) { c.ramT -= dt; if (c.ramT <= 0) c.ramWho = -1; }
   const jp = jumpAhead(T, c.s);
   let want = 0, ramming = false;
-  if (!c.done && c.ghost <= 0 && !jp && c.vf > 85 && lv.agg) {   // si pasa al lado de una rival, intenta cerrarla y chocarla
+  if (!c.done && c.ghost <= 0 && !jp && c.vf > 100 && lv.agg) {   // si pasa pegada al lado de una rival, cierra rápido para desviarla sin perder ritmo
     const j0 = (c.seg + 4) % T.N;
     const safeL = -(T.hw[j0] - (T.edgeL[j0] === 2 ? 24 : 11)), safeR = T.hw[j0] - (T.edgeR[j0] === 2 ? 24 : 11);
     if (c.ramT <= 0 && c.ramCD <= 0) {
@@ -1124,21 +1125,21 @@ function aiControl(R, c, dt) {
       for (const o of R.cars) {
         if (o === c || o.ghost > 0 || o.done || o.out || o.gone || o.fallT > 0 || o.air) continue;
         const dd = o.dist - c.dist, ld = Math.abs(o.d - c.d);
-        if (dd < -28 || dd > 38 || ld < 8 || ld > 48) continue;
+        if (dd < -26 || dd > 34 || ld < 8 || ld > 38) continue;
         if (o.d < safeL || o.d > safeR) continue;
-        const sc = ld + (o.ctrl === 'cpu' ? 20 : 0);
+        const sc = ld + (o.ctrl === 'cpu' ? 22 : 0);
         if (sc < best) { best = sc; pick = o.idx; }
       }
       if (pick >= 0) {
-        if (rng() < lv.agg) { c.ramT = 0.55; c.ramWho = pick; c.ramCD = 1.15 - 0.5 * lv.agg; }
-        else c.ramCD = 0.3;
+        if (rng() < lv.agg) { c.ramT = 0.42; c.ramWho = pick; c.ramCD = 1.05 - 0.45 * lv.agg; }
+        else c.ramCD = 0.25;
       }
     }
     if (c.ramT > 0 && c.ramWho >= 0) {
       const o = R.cars[c.ramWho];
       if (o && o.ghost <= 0 && !o.done && !o.out && !o.gone && o.fallT <= 0 && !o.air) {
         const dd = o.dist - c.dist, ld = Math.abs(o.d - c.d);
-        if (dd >= -32 && dd <= 42 && ld < 56) {
+        if (dd >= -30 && dd <= 38 && ld < 48) {
           const base = T.lines.smart.rl[c.seg] + c.wob;
           const aim = clamp(o.d + (o.d >= c.d ? 12 : -12), safeL, safeR);
           want = aim - base; ramming = true;
@@ -1146,28 +1147,27 @@ function aiControl(R, c, dt) {
       } else { c.ramT = 0; c.ramWho = -1; }
     }
   } else if (jp && c.ramT > 0) { c.ramT = 0; c.ramWho = -1; }
-  if (!ramming && !c.done && c.ghost <= 0) {   // si hay una moto lenta adelante, se abre para pasarla
+  if (!ramming && !c.done && c.ghost <= 0) {   // si hay una moto adelante, se abre enseguida para pasarla
     let best = 1e9;
     for (const o of R.cars) {
       if (o === c || o.ghost > 0 || o.done || o.out || o.gone || o.fallT > 0) continue;
       const dd = o.dist - c.dist;
-      if (dd < 4 || dd > 60 || dd > best || Math.abs(o.d - c.d) > 20 || c.vf < o.vf - 10) continue;
-      const lim = T.hw[o.seg] - 16, base = T.lines.smart.rl[o.seg] + c.wob;
-      let side = o.d >= c.d ? o.d - 22 : o.d + 22;
-      if (Math.abs(side) > lim) side = o.d >= c.d ? o.d + 22 : o.d - 22;
+      if (dd < 5 || dd > 95 || dd > best || Math.abs(o.d - c.d) > 22 || c.vf < o.vf - 18) continue;
+      const lim = T.hw[o.seg] - 14, base = T.lines.smart.rl[o.seg] + c.wob;
+      let side = o.d >= c.d ? o.d - 24 : o.d + 24;
+      if (Math.abs(side) > lim) side = o.d >= c.d ? o.d + 24 : o.d - 24;
       if (Math.abs(side) > lim) continue;
       best = dd; want = side - base;
     }
   }
-  c.avoid += (want - c.avoid) * Math.min(1, dt * (ramming ? 9 : 3));
-  const o = { line: T.lines.smart, ck: c.done ? 0.8 : lv.ck, lat: c.wob + c.avoid, noise: 0, minV: 0 };
-  if (c.errKind === 'late') o.ck = 1.3;
-  if (c.errKind === 'wide') { const k = T.k[(c.seg + 12) % T.N]; o.lat += k > 0 ? -40 : 40; }
+  c.avoid += (want - c.avoid) * Math.min(1, dt * (ramming ? 10 : 7));
+  const o = { line: T.lines.smart, ck: c.done ? 0.8 : lv.ck + (finalLap ? 0.02 : 0), lat: c.wob + c.avoid, noise: 0, minV: 0 };
+  if (c.errKind === 'late') o.ck = 1.25;
+  if (c.errKind === 'wide') { const k = T.k[(c.seg + 12) % T.N]; o.lat += k > 0 ? -28 : 28; }
   if (jp) {
-    o.lat = c.wob * 0.25;
-    if (c.errKind === 'slow') o.maxV = jp.vNeed * 0.85;
-    else { o.minV = jp.vNeed * 1.15; c.mult = Math.max(c.mult, Math.min(1, jp.vNeed * 1.15 / B.vmax)); }
-  } else if (c.errKind === 'slow' && c.jumpAir >= 0) c.errKind = '';
+    o.lat = c.wob * 0.2;
+    o.minV = jp.vNeed * 1.15; c.mult = Math.max(c.mult, Math.min(1.05, jp.vNeed * 1.15 / B.vmax));
+  }
   avoidDyn(R, c, o);
   drive(R, c, o, c.inp, dt);
 }
@@ -1230,11 +1230,24 @@ function stepRace(R, dt) {
     if (c.crashT > 0) { c.crashT -= dt; if (c.crashT <= 0) { c.crashT = 0; c.ghost = Math.max(c.ghost, PH.CRASH_GHOST); } }
     if (c.ctrl === 'cpu') {
       let m = c.pace;
-      if (me && R.mode !== 'duel' && c.dist < me.dist) {   // presión cuando queda atrás: aprieta hasta +3,5 % para seguir peleando
+      if (me && R.mode !== 'duel' && c.dist < me.dist) {   // hambre de punta: si queda atrás, aprieta hasta +4,5 %
         const gap = (me.dist - c.dist) / (R.T.bike.vmax * 0.8);
-        m *= 1 + PH.RUB * clamp((gap - PH.RUB_GAP) / 3, 0, 1);
+        m *= 1 + PH.RUB * clamp((gap - PH.RUB_GAP) / 2.5, 0, 1);
       }
-      c.mult = Math.min(1.08, m);
+      // rebufo: cuando va pegada detrás de otra moto, empuja +3,5 % para pasarla
+      if (!c.done && c.vf > 120) {
+        for (const o of R.cars) {
+          if (o === c || o.done || o.out || o.gone || o.fallT > 0) continue;
+          const dd = o.dist - c.dist;
+          if (dd > 14 && dd < 110 && Math.abs(o.d - c.d) < 26) { m *= 1.035; break; }
+        }
+      }
+      // sprint de última vuelta y recta final hacia la meta
+      if (R.mode !== 'duel' && !c.done && c.lap >= R.laps - 1) {
+        const fin = clamp((c.s / R.T.L - 0.6) / 0.4, 0, 1);
+        m *= 1.02 + 0.025 * fin;
+      }
+      c.mult = Math.min(1.12, m);
       if (c.done) c.mult = 0.55;
       aiControl(R, c, dt);
     } else {
@@ -3313,7 +3326,7 @@ function camTarget(P) {
   }
   let c = P.me;
   if (!c || c.gone) c = R.order[0];
-  const v = Math.hypot(c.vx, c.vy), k = v > 1 ? Math.min(140, v * 0.35) / v : 0;
+  const v = Math.hypot(c.vx, c.vy), k = v > 1 ? Math.min(160, v * 0.36) / v : 0;
   const zoom = REDUCED ? 1 : 1 - 0.08 * clamp(v / P.T.bike.vmax, 0, 1);
   return { x: c.x + c.vx * k, y: c.y - PZ * c.z + c.vy * k, s: base * zoom };
 }
