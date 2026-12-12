@@ -58,13 +58,21 @@
     tagStarted = true;
 
     const referrer = document.referrer ? new URL(document.referrer) : null;
+    const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+    const incomingParams = new URLSearchParams(location.search);
+    const campaignParams = new URLSearchParams();
+    for (const key of utmKeys) {
+      const value = incomingParams.get(key);
+      if (value) campaignParams.set(key, value.slice(0, 100));
+    }
+    const campaignQuery = campaignParams.toString();
     gtag('js', new Date());
     gtag('config', measurementId, {
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
       cookie_domain: 'none',
       cookie_flags: 'SameSite=Lax;Secure',
-      page_location: location.origin + location.pathname,
+      page_location: location.origin + location.pathname + (campaignQuery ? '?' + campaignQuery : ''),
       page_referrer: referrer ? referrer.origin : ''
     });
 
