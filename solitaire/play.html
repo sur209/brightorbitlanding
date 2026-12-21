@@ -26,7 +26,7 @@
   #hud .tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #FFC88A; border: 1px solid #FFAD5766; border-radius: 99px; padding: 3px 7px; }
   .tb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 44px; min-width: 44px; padding: 0 10px;
         border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d18; color: #fff; font: 700 14px/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
-  .tb:hover { background: #222a40; }
+  .tb:hover:not(:disabled) { background: #222a40; }
   .tb:disabled { opacity: .4; cursor: default; }
   .tb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .tb svg { width: 20px; height: 20px; flex: none; }
@@ -52,9 +52,10 @@
   .row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
   .panel button { font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; padding: .72rem 1.1rem; border-radius: 9px;
                   border: 2px solid #3A4A86; background: #1C2858; color: #EEF1FA; touch-action: manipulation; }
-  .panel button:hover { background: #26346E; }
+  .panel button:hover:not(:disabled) { background: #26346E; }
+  .panel button:disabled { opacity: .4; cursor: default; }
   .panel button.pri { background: #FFAD57; border-color: #FFD7A6; color: #2A1606; }
-  .panel button.pri:hover { background: #FFBE78; }
+  .panel button.pri:hover:not(:disabled) { background: #FFBE78; }
   .panel button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
   .opt { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: .55rem 0; font-weight: 700; text-align: left; }
   .seg { display: flex; gap: .3rem; flex: none; }
@@ -109,8 +110,8 @@
     <span class="tag" id="hud-tag" hidden></span>
   </div>
   <button class="tb" id="b-new" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="11" height="15" rx="2"/><path d="M19 3v6M16 6h6"/></svg><span class="lb" data-t="new_short"></span></button>
-  <button class="tb" id="b-undo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="lb" data-t="undo"></span></button>
-  <button class="tb" id="b-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="lb" data-t="hint"></span></button>
+  <button class="tb" id="b-undo" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="lb" data-t="undo"></span></button>
+  <button class="tb" id="b-hint" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="lb" data-t="hint"></span></button>
   <button class="tb" id="b-menu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lb" data-t="menu"></span></button>
 </div>
 <canvas id="c" tabindex="0"></canvas>
@@ -155,7 +156,7 @@
   <section class="panel" id="s-stuck" hidden>
     <h2 data-t="stuck_title"></h2>
     <p class="txt" data-t="stuck_text"></p>
-    <div class="row"><button type="button" class="pri" id="k-new" data-t="new_game"></button><button type="button" id="k-undo" data-t="undo"></button><button type="button" data-back data-t="keep_looking"></button></div>
+    <div class="row"><button type="button" class="pri" id="k-new" data-t="new_game"></button><button type="button" id="k-undo" data-t="undo" disabled></button><button type="button" data-back data-t="keep_looking"></button></div>
   </section>
   <section class="panel" id="s-win" hidden>
     <h2 data-t="win_title"></h2>
@@ -168,6 +169,8 @@
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+/* Deshacer y pista deshabilitados por ahora (se habilitarán luego con publicidad recompensada). */
+const ALLOW_UNDO = false, ALLOW_HINT = false;
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 
 /* ============================================================ idiomas */
@@ -467,6 +470,7 @@ function move(m, quiet) {
   return true;
 }
 function undo() {
+  if (!ALLOW_UNDO) return false;
   if (G.won || autoRun || !G.hist.length) { if (!G.hist.length && !G.won) toast(tr('t_undo_none')); return false; }
   const m = G.hist.pop(); unapplyMove(m);
   sel = null; hint = null; sfx.slide();
@@ -527,6 +531,7 @@ function findHint() {
   return best;
 }
 function showHint() {
+  if (!ALLOW_HINT) return;
   if (G.won || autoRun) return;
   sfx.unlock(); sel = null;
   const m = findHint();
@@ -1054,7 +1059,7 @@ function togglePause() { if (isOpen()) closePanel(); else if (!G.won) openPanel(
 window.addEventListener('keydown', e => {
   sfx.unlock();
   const k = e.key;
-  if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'Z')) { e.preventDefault(); if (!isOpen()) undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'Z')) { e.preventDefault(); if (ALLOW_UNDO && !isOpen()) undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === 'm' || k === 'M') { sfx.setMuted(!sfx.muted); toast(tr('sound') + ': ' + (sfx.muted ? tr('no') : tr('yes'))); return; }
   if (isOpen()) {
@@ -1073,7 +1078,7 @@ window.addEventListener('keydown', e => {
     case 'Tab': navCursor(e.shiftKey ? 'prev' : 'next'); break;
     case 'Enter': case ' ': kbAct(); break;
     case 'd': case 'D': tapStock(); break;
-    case 'h': case 'H': showHint(); break;
+    case 'h': case 'H': if (ALLOW_HINT) showHint(); break;
     case 'Escape': if (sel) { sel = null; dirty = true; } else togglePause(); break;
     case 'p': case 'P': togglePause(); break;
     default: return;
@@ -1100,7 +1105,7 @@ function pollPad(dt) {
   }
   if (win) { if (ev.A || ev.ST) showWinPanel(); return; }
   if (ev.L) navCursor('left'); if (ev.R) navCursor('right'); if (ev.U) navCursor('up'); if (ev.D) navCursor('down');
-  if (ev.A) kbAct(); if (ev.X) tapStock(); if (ev.Y) showHint(); if (ev.B) { if (sel) { sel = null; dirty = true; } else undo(); }
+  if (ev.A) kbAct(); if (ev.X) tapStock(); if (ev.Y && ALLOW_HINT) showHint(); if (ev.B) { if (sel) { sel = null; dirty = true; } else if (ALLOW_UNDO) undo(); }
   if (ev.ST) togglePause();
 }
 
@@ -1122,14 +1127,16 @@ function closePanel() {
 function goBack() { if (backTo) openPanel(backTo); else closePanel(); }
 function focusStep(d) {
   const sec = $('s-' + openId); if (!sec) return;
-  const bs = [...sec.querySelectorAll('button')].filter(b => !b.hidden && b.offsetParent !== null);
+  const bs = [...sec.querySelectorAll('button')].filter(b => !b.hidden && !b.disabled && b.offsetParent !== null);
   const i = bs.indexOf(document.activeElement); const n = bs[(i + d + bs.length) % bs.length]; if (n) n.focus();
 }
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = 2.2; }
 function updateHud() {
   $('hud-time').textContent = fmtTime(G.time); $('hud-moves').textContent = G.hist.length;
-  $('b-undo').disabled = !G.hist.length || G.won;
+  $('b-undo').disabled = !ALLOW_UNDO || !G.hist.length || G.won;
+  $('b-hint').disabled = !ALLOW_HINT || G.won;
+  $('k-undo').disabled = !ALLOW_UNDO || !G.hist.length || G.won;
   const tag = $('hud-tag'); tag.hidden = !G.daily; tag.textContent = tr('daily_tag');
   $('auto-btn').hidden = !canAutoComplete() || autoRun;
 }
@@ -1174,8 +1181,8 @@ function applyI18n() {
 }
 
 $('b-new').addEventListener('click', () => { sfx.unlock(); requestNew(() => newGame(null, set.draw)); });
-$('b-undo').addEventListener('click', () => { sfx.unlock(); undo(); });
-$('b-hint').addEventListener('click', () => showHint());
+$('b-undo').addEventListener('click', () => { if (!ALLOW_UNDO) return; sfx.unlock(); undo(); });
+$('b-hint').addEventListener('click', () => { if (!ALLOW_HINT) return; showHint(); });
 $('b-menu').addEventListener('click', () => { sfx.unlock(); openPanel('menu'); });
 $('auto-btn').addEventListener('click', () => { sfx.unlock(); autoComplete(); });
 $('o-draw').addEventListener('click', e => {
@@ -1193,7 +1200,7 @@ $('m-help').addEventListener('click', () => openPanel('help', 'menu'));
 $('m-close').addEventListener('click', () => closePanel());
 $('c-yes').addEventListener('click', () => { const fn = pendingNew; pendingNew = null; closePanel(); if (fn) fn(); });
 $('k-new').addEventListener('click', () => { closePanel(); newGame(null, set.draw); });
-$('k-undo').addEventListener('click', () => { closePanel(); undo(); });
+$('k-undo').addEventListener('click', () => { if (!ALLOW_UNDO) return; closePanel(); undo(); });
 $('w-new').addEventListener('click', () => { closePanel(); newGame(null, set.draw); });
 for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => goBack());
 $('ov').addEventListener('pointerdown', e => { if (e.target === $('ov') && openId !== 'confirm' && openId !== 'stuck') goBack(); });
@@ -1209,7 +1216,7 @@ function update(dt) {
   simT += dt;
   if (G.started && !G.won && !isOpen()) {
     const before = Math.floor(G.time); G.time += dt; if (Math.floor(G.time) !== before) $('hud-time').textContent = fmtTime(G.time);
-    idleT += dt; if (idleT > 30 && !hint) { idleT = -60; $('b-hint').classList.add('pulse'); }
+    if (ALLOW_HINT) { idleT += dt; if (idleT > 30 && !hint) { idleT = -60; $('b-hint').classList.add('pulse'); } }
   }
   if (updateSprites(dt)) dirty = true;
   if (autoRun) { autoT -= dt; if (autoT <= 0) { autoT = REDUCE ? 0.05 : 0.085; autoStep(); } }

@@ -67,11 +67,13 @@
   .row { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; margin-top: .9rem; }
   .panel button { font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; padding: .7rem 1rem; border-radius: 9px;
                   border: 2px solid #3A4A86; background: #1C2858; color: #EEF1FA; touch-action: manipulation; }
-  .panel button:hover { background: #26346E; }
+  .panel button:hover:not(:disabled) { background: #26346E; }
+  .panel button:disabled { opacity: .4; cursor: default; }
   .panel button.pri { background: #FFC46B; border-color: #FFE6BC; color: #2A1606; }
-  .panel button.pri:hover { background: #FFD08A; }
+  .panel button.pri:hover:not(:disabled) { background: #FFD08A; }
   .panel button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
   .opt { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: .55rem 0; font-weight: 700; text-align: left; }
+  .opt.is-disabled > span { opacity: .45; }
   .seg { display: flex; gap: .3rem; flex: none; }
   .seg button { padding: .45rem .7rem; font-size: .88rem; }
   .seg button[aria-pressed="true"] { background: #FFC46B; color: #2A1606; border-color: #FFE6BC; }
@@ -116,6 +118,7 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
+
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -162,7 +165,7 @@
   <section class="panel" id="s-opts" hidden>
     <h2 data-t="options"></h2>
     <div class="opt"><span data-t="sound"></span><div class="seg" id="o-snd"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
-    <div class="opt"><span data-t="hint_opt"></span><div class="seg" id="o-hint"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
+    <div class="opt is-disabled"><span data-t="hint_opt"></span><div class="seg" id="o-hint"><button type="button" data-v="1" data-t="yes" disabled></button><button type="button" data-v="0" data-t="no" disabled></button></div></div>
     <div class="opt"><span data-t="pace"></span><div class="seg" id="o-pace"><button type="button" data-v="0" data-t="pace_n"></button><button type="button" data-v="1" data-t="pace_f"></button></div></div>
     <div class="opt"><span data-t="four"></span><div class="seg" id="o-four"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
     <div class="row"><button type="button" class="pri" data-back data-t="back"></button></div>
@@ -845,6 +848,8 @@ const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: redu
 const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 const minus = n => (n < 0 ? '−' + Math.abs(n) : String(n));
 
+/* Pistas deshabilitadas por ahora (se habilitarán luego con publicidad recompensada). */
+const ALLOW_HINT = false;
 /* Opciones: sonido, consejo, ritmo, 4 colores y la última elección de nivel y meta. */
 const OPT = { sound: true, hint: true, fast: false, four: false, level: 'easy', target: 500, seen: false };
 try {
@@ -1369,7 +1374,7 @@ function drawHand() {
     drawSprite(c);
     if (lg && !lg.includes(c)) withCard(p.x, p.y, p.s, p.a, () => { rr(ctx, -L.cw / 2, -L.ch / 2, L.cw, L.ch, L.cw * 0.09); ctx.fillStyle = 'rgba(10,14,38,.52)'; ctx.fill(); });
   }
-  if (mine && OPT.hint && hand.includes(UI.hint)) {          // el consejo brilla encima de todo, para que se vea el borde completo
+  if (mine && ALLOW_HINT && OPT.hint && hand.includes(UI.hint)) {          // el consejo brilla encima de todo, para que se vea el borde completo
     const p = SP[UI.hint], k = REDUCE ? 0.9 : 0.65 + 0.35 * Math.sin(UI.time * 4.5);
     withCard(p.x, p.y, p.s, p.a, () => { rr(ctx, -L.cw / 2 - 3, -L.ch / 2 - 3, L.cw + 6, L.ch + 6, L.cw * 0.12); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,205,96,${k.toFixed(2)})`; ctx.stroke(); });
   }
@@ -1538,7 +1543,7 @@ function moveSel(d) {
 function kbPlay() {
   if (UI.sel >= 0 && legal(G, 0).includes(UI.sel)) { humanPlay(UI.sel); return; }
   const lg = legal(G, 0); if (!lg.length) return;
-  UI.sel = OPT.hint && lg.includes(UI.hint) ? UI.hint : G.hands[0].find(c => lg.includes(c)); sfx.pick(); syncHand(0.12);
+  UI.sel = ALLOW_HINT && OPT.hint && lg.includes(UI.hint) ? UI.hint : G.hands[0].find(c => lg.includes(c)); sfx.pick(); syncHand(0.12);
 }
 function showLast() {
   if (!G || !G.history.length) { toast(tr('t_last_none')); return; }
@@ -1557,15 +1562,16 @@ function sugText(r) {
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 function showBid() {
-  UI.sug = normalBid(G.hands[0], G.bids[2]); UI.bidSel = UI.sug.bid;
+  UI.sug = normalBid(G.hands[0], G.bids[2]); UI.bidSel = ALLOW_HINT ? UI.sug.bid : 1;
   renderBid(); $('bidbox').hidden = false; positionBid();
 }
 function hideBid() { $('bidbox').hidden = true; }
 function setBidSel(n) { UI.bidSel = Math.max(0, Math.min(13, n)); sfx.pick(); renderBid(); }
 function renderBid() {
   if (!UI.sug) return;
-  const s = $('bid-sug'); s.textContent = ''; const b = document.createElement('b'); b.textContent = tr('sug') + ' · '; s.append(b, document.createTextNode(sugText(UI.sug)));
-  BIDB.forEach((el, n) => { el.textContent = n ? String(n) : tr('nil'); el.setAttribute('aria-checked', String(n === UI.bidSel)); el.classList.toggle('sug', n === UI.sug.bid); });
+  const s = $('bid-sug'); s.hidden = !ALLOW_HINT;
+  if (ALLOW_HINT) { s.textContent = ''; const b = document.createElement('b'); b.textContent = tr('sug') + ' · '; s.append(b, document.createTextNode(sugText(UI.sug))); }
+  BIDB.forEach((el, n) => { el.textContent = n ? String(n) : tr('nil'); el.setAttribute('aria-checked', String(n === UI.bidSel)); el.classList.toggle('sug', ALLOW_HINT && n === UI.sug.bid); });
   $('bid-ok').textContent = tr('bid_ok', UI.bidSel === 0 ? tr('nil') : UI.bidSel);
 }
 function positionBid() { $('bidbox').style.bottom = Math.round(H - L.handY + 8) + 'px'; }
@@ -1603,7 +1609,7 @@ const sticky = () => openId === 'hand' || openId === 'over' || (openId === 'menu
 function goBack() { if (backTo) openPanel(backTo); else if (!sticky()) closePanel(); }
 function focusStep(d) {
   const sec = $('s-' + openId); if (!sec) return;
-  const bs = [...sec.querySelectorAll('button')].filter(b => !b.hidden && b.offsetParent !== null);
+  const bs = [...sec.querySelectorAll('button')].filter(b => !b.hidden && !b.disabled && b.offsetParent !== null);
   const i = bs.indexOf(document.activeElement); const n = bs[(i + d + bs.length) % bs.length]; if (n) n.focus();
 }
 let toastT = 0;
@@ -1619,7 +1625,13 @@ function renderMenu() {
   if (live && (G.level !== OPT.level || G.target !== OPT.target)) note = tr('next_note');
   $('menu-note').textContent = note;
 }
-function renderOpts() { pressed('o-snd', OPT.sound ? 1 : 0); pressed('o-hint', OPT.hint ? 1 : 0); pressed('o-pace', OPT.fast ? 1 : 0); pressed('o-four', OPT.four ? 1 : 0); }
+function renderOpts() {
+  pressed('o-snd', OPT.sound ? 1 : 0);
+  pressed('o-hint', ALLOW_HINT && OPT.hint ? 1 : 0);
+  $('o-hint').parentElement.classList.toggle('is-disabled', !ALLOW_HINT);
+  for (const b of $('o-hint').querySelectorAll('button')) b.disabled = !ALLOW_HINT;
+  pressed('o-pace', OPT.fast ? 1 : 0); pressed('o-four', OPT.four ? 1 : 0);
+}
 let statLv = 'easy';
 function statItems(lv) { const x = REC[lv]; return [['st_won', x.won], ['st_lost', x.lost], ['st_made', tr('of', x.made, x.contracts)], ['st_nils', tr('of', x.myNilsMade, x.myNils)], ['st_bags', x.bags]]; }
 function fillStats(el, items) {
@@ -1709,7 +1721,7 @@ $('o-level').addEventListener('click', e => { const v = segVal(e); if (!v) retur
 $('o-target').addEventListener('click', e => { const v = segVal(e); if (!v) return; OPT.target = +v; saveOpt(); renderMenu(); });
 $('o-lang').addEventListener('click', e => { const v = e.target && e.target.dataset ? e.target.dataset.lang : undefined; if (!v) return; LANG = v; store('spades-lang', v); applyI18n(); });
 $('o-snd').addEventListener('click', e => { const v = segVal(e); if (!v) return; sfx.unlock(); sfx.setSound(v === '1'); renderOpts(); });
-$('o-hint').addEventListener('click', e => { const v = segVal(e); if (!v) return; OPT.hint = v === '1'; saveOpt(); renderOpts(); });
+$('o-hint').addEventListener('click', e => { if (!ALLOW_HINT) return; const v = segVal(e); if (!v) return; OPT.hint = v === '1'; saveOpt(); renderOpts(); });
 $('o-pace').addEventListener('click', e => { const v = segVal(e); if (!v) return; OPT.fast = v === '1'; saveOpt(); renderOpts(); });
 $('o-four').addEventListener('click', e => { const v = segVal(e); if (!v) return; OPT.four = v === '1'; saveOpt(); buildCards(); renderOpts(); });
 $('st-level').addEventListener('click', e => { const v = segVal(e); if (!v) return; statLv = v; renderStats(); });

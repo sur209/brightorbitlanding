@@ -112,6 +112,7 @@ dialog .actions{margin-top:15px}
 dialog .rows{display:grid;gap:7px}
 .option{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:41px;border-bottom:1px solid #eacb792e}
 .option input{accent-color:#f1c175;width:20px;height:20px}
+.option.is-disabled{opacity:.45;cursor:default}.option input:disabled{cursor:default}
 .reveal{display:flex;flex-wrap:wrap;gap:8px;min-height:45px}
 .reveal-group{display:flex;gap:2px;position:relative;border-top:2px solid var(--gold);padding-top:4px}
 .reveal-group.loose{border-top-style:dashed;border-top-color:#c8d6ad}
@@ -161,6 +162,7 @@ body{padding-right:max(8px,env(safe-area-inset-right));padding-left:max(8px,env(
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-delay:0ms!important;transition:none!important}}
 </style>
+
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -219,7 +221,7 @@ body{padding-right:max(8px,env(safe-area-inset-right));padding-left:max(8px,env(
             <button type="button" id="pass" data-t="pass" hidden></button>
             <button type="button" id="throw" data-t="throw" hidden></button>
             <button type="button" id="close" class="primary" hidden></button>
-            <button type="button" id="undo" data-t="undo" hidden></button>
+            <button type="button" id="undo" data-t="undo" disabled></button>
             <button type="button" id="pause" data-t="pause"></button>
           </div>
         </div>
@@ -1135,6 +1137,8 @@ const tr = (key, ...values) => {
 };
 const nameRule = rule => rule === 'chinchon' ? 'Chinchón' : 'Gin Rummy';
 const defaultRule = () => lang === 'es' ? 'chinchon' : 'gin';
+/* Deshacer y pistas deshabilitados por ahora (se habilitarán luego con publicidad recompensada). */
+const ALLOW_UNDO = false, ALLOW_HINT = false;
 const prefs = { sound:true, advice:true, fast:false, jokers:false, colors:false, ...read(SETTINGS,{}) };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const small = matchMedia('(max-width: 560px)');
@@ -1307,7 +1311,7 @@ function act(move) {
   return true;
 }
 function takeBack() {
-  if (!undo || !playing || dialogKind) return;
+  if (!ALLOW_UNDO || !undo || !playing || dialogKind) return;
   const last = undo;
   undo = null; state = last.state; chosen = last.chosen; order = last.order; arrangement = last.arrangement;
   animation = null;
@@ -1447,13 +1451,14 @@ function paintGame() {
   $('close').textContent=tr(closeLabel);
   if (fitting.length && !triedClose) { triedClose=true; closeGlow=true; }
   $('close').classList.toggle('first-close',closeGlow);
-  $('undo').hidden=!undo;
+  $('undo').hidden=ALLOW_UNDO ? !undo : false;
+  $('undo').disabled=!ALLOW_UNDO || !undo;
   const turn=state.phase==='result' ? 'handDone' : !active ? 'titoWait' : state.phase==='offer' ? 'offer' :
     state.phase==='discard' ? chosen===null || chosen===state.forbidden ? 'select' : 'confirm' : state.forced ? 'forced' : 'take';
   $('turn').textContent=tr(turn);
   const best = G.bestMelds(state.hands[0],r);
   $('loose').textContent=tr('loose',best.deadwood,r.limit,tr(closeLabel).toLocaleLowerCase(lang));
-  const hint=active && prefs.advice ? G.cpuDecide('normal',G.view(state)) : null;
+  const hint=active && ALLOW_HINT && prefs.advice ? G.cpuDecide('normal',G.view(state)) : null;
   stock.classList.toggle('recommend',hint?.from==='stock'); waste.classList.toggle('recommend',hint?.from==='discard');
   paintFan(best,hint?.id);
   $('sort').value=arrangement;
@@ -1533,8 +1538,17 @@ function showDialog(kind) {
       if (key==='fast') {
         for (const [value,name] of [['normal','paceNormal'],['fast','paceFast']]) node('option',control,tr(name)).value=value;
         control.value=prefs[key] ? 'fast' : 'normal';
-      } else { control.type='checkbox'; control.checked=prefs[key]; }
-      control.onchange=()=>{ setPref(key,key==='fast' ? control.value==='fast' : control.checked); if (key==='sound') unlock(); };
+      } else {
+        control.type='checkbox';
+        if (key==='advice' && !ALLOW_HINT) {
+          control.checked=false;
+          control.disabled=true;
+          row.classList.add('is-disabled');
+        } else {
+          control.checked=prefs[key];
+        }
+      }
+      control.onchange=()=>{ if (key==='advice' && !ALLOW_HINT) return; setPref(key,key==='fast' ? control.value==='fast' : control.checked); if (key==='sound') unlock(); };
     }
     if (playing) node('p',body,tr('nextOnly'));
   } else if (kind==='stats') {
@@ -1670,7 +1684,7 @@ $('language').onchange=e=>{
   setLanguage(); render();
 };
 $('pause').onclick=togglePause;
-$('undo').onclick=takeBack;
+$('undo').onclick=()=>{ if (ALLOW_UNDO) takeBack(); };
 $('stock').onclick=()=>draw('stock');
 $('discard').onclick=()=>draw('discard');
 $('pass').onclick=()=>act({type:'pass'});
