@@ -12,6 +12,16 @@
   if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
     document.getElementById('site-icon').href = 'data:,';
   }
+  try {
+    if (window.self !== window.top) document.documentElement.classList.add('embedded');
+  } catch (_) {
+    document.documentElement.classList.add('embedded');
+  }
+  try {
+    if (document.documentElement.classList.contains('embedded') && new URLSearchParams(location.search).has('lang')) {
+      document.documentElement.classList.add('embed-lang');
+    }
+  } catch (_) {}
 </script>
 <title>Spider Solitaire | Bright Orbit Games</title>
 <style>
@@ -23,25 +33,85 @@
   #bar { position: fixed; z-index: 10; top: 0; right: 0; left: 0; box-sizing: border-box; height: calc(56px + env(safe-area-inset-top));
          padding: calc(6px + env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px calc(max(6px, env(safe-area-inset-left)) + 50px);
          display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, rgba(5, 9, 28, .85), rgba(5, 9, 28, .35)); }
-  #hud { flex: 1; min-width: 0; display: flex; gap: .7rem; align-items: center; font: 700 15px/1 system-ui, sans-serif; color: #DDE3F5;
-         white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; padding-left: 4px; }
+  .embedded .arcade-back { display: none !important; }
+  .embedded #bar { padding-left: max(8px, env(safe-area-inset-left)); }
+  .embedded.embed-lang #opt-lang { display: none; }
+  #hud { flex: 1; min-width: 0; display: flex; gap: .55rem; align-items: center; font: 700 15px/1 system-ui, sans-serif; color: #DDE3F5;
+         white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; padding-left: 2px; }
   #hud [hidden] { display: none; }
-  #hud span { display: inline-flex; align-items: center; gap: .3rem; }
-  #hud svg { width: 15px; height: 15px; opacity: .75; }
+  .hud-stats { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+  .hud-item { display: inline-flex; align-items: center; gap: .28rem; }
+  .hud-item svg { width: 15px; height: 15px; opacity: .75; flex: none; }
+  .hud-score { color: #FFE1B0; }
+  .hud-score svg { color: #FFAD57; opacity: .9; }
+  .mode-pill { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; box-sizing: border-box;
+               height: 40px; min-width: 40px; padding: 0 10px; border: 1px solid #FFAD5766; border-radius: 99px;
+               background: rgba(16, 24, 52, .85); color: #FFD8A6; font: 700 13px/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+  .mode-pill:hover, .mode-pill[aria-expanded="true"] { background: #263156; border-color: #FFAD57; color: #FFF; }
+  .mode-pill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .mode-pill .chev { width: 13px; height: 13px; opacity: .85; transition: transform .15s; flex: none; }
+  .mode-pill[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .mode-short { display: none; }
   #hud .tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #FFC88A; border: 1px solid #FFAD5766; border-radius: 99px; padding: 3px 7px; }
   .tb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 44px; min-width: 44px; padding: 0 10px;
         border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d18; color: #fff; font: 700 14px/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+  .tb-icon { padding: 0; }
   .tb:hover { background: #222a40; }
   .tb:disabled { opacity: .4; cursor: default; }
   .tb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .tb svg { width: 20px; height: 20px; flex: none; }
+  #b-snd svg[hidden] { display: none; }
+  #b-snd.muted { color: #9DA7C7; border-color: #ffffff2e; }
   .tb.pulse { animation: pulse 1.6s ease-in-out 3; }
   @keyframes pulse { 50% { background: #3a3220; border-color: #FFAD57; } }
-  @media (max-width: 640px) { .tb .lb { display: none; } .tb { padding: 0; } #hud { font-size: 14px; gap: .5rem; } }
-  @media (max-width: 380px) { #bar { gap: 4px; } #hud .tag { display: none; } }
-  #toast { position: fixed; z-index: 9; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 86vw;
+  #suit-pop { position: fixed; z-index: 15; min-width: 196px; padding: 6px; box-sizing: border-box;
+              background: rgba(14, 21, 50, .98); border: 1.5px solid #3A4B88; border-radius: 12px;
+              box-shadow: 0 16px 44px rgba(0, 0, 0, .58); display: flex; flex-direction: column; gap: 4px; }
+  #suit-pop[hidden] { display: none !important; }
+  #suit-pop button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px;
+                     padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent;
+                     color: #EEF1FA; font: 700 14px/1.1 system-ui, sans-serif; text-align: left; cursor: pointer; touch-action: manipulation; }
+  #suit-pop button:hover { background: rgba(255, 255, 255, .09); }
+  #suit-pop button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  #suit-pop button[aria-checked="true"] { background: #FFAD57; color: #2A1606; border-color: #FFD7A6; }
+  #suit-pop .pop-sep { height: 1px; margin: 2px 6px; background: rgba(255, 255, 255, .14); }
+  #b-auto { position: fixed; z-index: 11; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+            display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px;
+            border: 2px solid #FFE2BC; background: linear-gradient(180deg, #FFBA70, #FF9E3D); color: #261405;
+            font: 800 15px/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .48); animation: autoPop .22s ease-out; }
+  #b-auto[hidden] { display: none !important; }
+  #b-auto:hover { background: linear-gradient(180deg, #FFC685, #FFA952); }
+  #b-auto:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #b-auto svg { width: 18px; height: 18px; flex: none; }
+  @keyframes autoPop { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @media (max-width: 820px) { .tb .lb { display: none; } .tb { padding: 0; } }
+  @media (max-width: 640px) { #hud { font-size: 14px; gap: .45rem; } .hud-stats { gap: .48rem; } }
+  @media (max-width: 520px) { html:not(.embedded) .hud-score { display: none; } #hud .tag { display: none; } }
+  @media (max-width: 479px) {
+    .hud-score { display: none; }
+    .tb { min-width: 40px; height: 40px; }
+    .tb svg { width: 18px; height: 18px; }
+    #bar { gap: 4px; }
+    .hud-stats { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; line-height: 1.1; }
+    .hud-item { gap: 3px; }
+    .hud-item svg { width: 11px; height: 11px; }
+  }
+  @media (max-width: 420px) {
+    .mode-full { display: none; }
+    .mode-short { display: inline; }
+    .mode-pill { padding: 0 6px; font-size: 12px; gap: 2px; }
+    .mode-pill .chev { width: 11px; height: 11px; }
+    #bar { gap: 3px; padding-right: max(4px, env(safe-area-inset-right)); }
+    #hud { gap: 4px; }
+    html:not(.embedded) .arcade-back { width: 40px; height: 40px; left: max(4px, env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); font-size: 21px; }
+    html:not(.embedded) #bar { padding-left: calc(max(4px, env(safe-area-inset-left)) + 44px); }
+  }
+  @media (max-width: 370px) { html:not(.embedded) .hud-item svg { display: none; } }
+  #toast { position: fixed; z-index: 12; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 86vw;
            background: rgba(8, 12, 32, .92); border: 1px solid #ffffff30; border-radius: 10px; padding: 10px 16px; font: 600 15px/1.3 system-ui, sans-serif;
            text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s; }
+  body.has-auto #toast { bottom: max(72px, calc(58px + env(safe-area-inset-bottom))); }
   #toast.on { opacity: 1; }
   #ov { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(60px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
         box-sizing: border-box; overflow: auto; touch-action: pan-y; background: rgba(4, 8, 24, .62); }
@@ -54,6 +124,7 @@
   .panel button { font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; padding: .72rem 1.1rem; border-radius: 9px;
                   border: 2px solid #3A4A86; background: #1C2858; color: #EEF1FA; touch-action: manipulation; }
   .panel button:hover { background: #26346E; }
+  .panel button:disabled { opacity: .42; cursor: default; }
   .panel button.pri { background: #FFAD57; border-color: #FFD7A6; color: #2A1606; }
   .panel button.pri:hover { background: #FFBE78; }
   .panel button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
@@ -75,7 +146,7 @@
   .big { font-size: 1.1rem; color: #EEF1FA; margin: 0 0 .4rem; font-variant-numeric: tabular-nums; }
   .rec { color: #FFD24D; font-weight: 800; min-height: 1.2em; margin: .3rem 0; }
   p.txt { color: #C9CFE6; line-height: 1.45; margin: 0 0 .6rem; }
-  @media (prefers-reduced-motion: reduce) { .tb.pulse { animation: none; } #toast { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .tb.pulse, #b-auto { animation: none; } #toast, .mode-pill .chev { transition: none; } }
   @media (max-height: 500px) { #ov { padding-top: max(14px, env(safe-area-inset-top)); } }
 </style>
 <style>
@@ -100,7 +171,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -108,16 +178,29 @@
 <a class="arcade-back" id="back-link" href="https://brightorbitgames.com/" aria-label="Back to Bright Orbit Games" title="Back to Bright Orbit Games"><span aria-hidden="true">&#8592;</span></a>
 <div id="bar">
   <div id="hud" aria-live="off">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b id="hud-time">0:00</b></span>
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b id="hud-moves">0</b></span>
+    <button class="mode-pill" id="hud-mode" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="suit-pop"><span class="mode-full"></span><span class="mode-short"></span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+    <div class="hud-stats">
+      <span class="hud-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><b id="hud-time">0:00</b></span>
+      <span class="hud-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b id="hud-moves">0</b></span>
+      <span class="hud-item hud-score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9z"/></svg><b id="hud-score">500</b></span>
+    </div>
     <span class="tag" id="hud-tag" hidden></span>
   </div>
   <button class="tb" id="b-new" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="11" height="15" rx="2"/><path d="M19 3v6M16 6h6"/></svg><span class="lb" data-t="new_short"></span></button>
   <button class="tb" id="b-undo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="lb" data-t="undo"></span></button>
   <button class="tb" id="b-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="lb" data-t="hint"></span></button>
+  <button class="tb tb-icon" id="b-snd" type="button" aria-pressed="false"><svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/></svg><svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
   <button class="tb" id="b-menu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lb" data-t="menu"></span></button>
 </div>
+<div id="suit-pop" role="menu" hidden>
+  <button type="button" role="menuitemradio" data-suits="1"></button>
+  <button type="button" role="menuitemradio" data-suits="2"></button>
+  <button type="button" role="menuitemradio" data-suits="4"></button>
+  <div class="pop-sep" role="separator"></div>
+  <button type="button" role="menuitem" id="pop-daily"></button>
+</div>
 <canvas id="c" tabindex="0" data-aria="table"></canvas>
+<button type="button" id="b-auto" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg><span data-t="auto_complete"></span></button>
 <div id="toast" role="status"></div>
 <div id="ov" hidden>
   <section class="panel" id="s-menu" role="dialog" aria-modal="true" aria-labelledby="title-menu" hidden>
@@ -127,8 +210,9 @@
     </div></div>
     <div class="opt"><span data-t="four"></span><div class="seg" id="o-four"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
     <div class="opt"><span data-t="sound"></span><div class="seg" id="o-snd"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
-    <div class="opt"><span data-t="language"></span><div class="seg" id="o-lang"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button></div></div>
+    <div class="opt" id="opt-lang"><span data-t="language"></span><div class="seg" id="o-lang"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button></div></div>
     <div class="btns">
+      <button type="button" id="m-restart" data-t="restart"></button>
       <button type="button" id="m-daily"></button>
       <button type="button" id="m-stats" data-t="stats"></button>
       <button type="button" id="m-help" data-t="how"></button>
@@ -153,12 +237,12 @@
   <section class="panel" id="s-confirm" role="dialog" aria-modal="true" aria-labelledby="title-confirm" hidden>
     <h2 id="title-confirm" data-t="confirm_title"></h2>
     <p class="txt" data-t="confirm_text"></p>
-    <div class="row"><button type="button" class="pri" id="c-yes" data-t="new_game"></button><button type="button" data-back data-t="cancel"></button></div>
+    <div class="row"><button type="button" class="pri" id="c-yes" data-t="new_game"></button><button type="button" id="c-restart" data-t="restart"></button><button type="button" data-back data-t="cancel"></button></div>
   </section>
   <section class="panel" id="s-stuck" role="dialog" aria-modal="true" aria-labelledby="title-stuck" hidden>
     <h2 id="title-stuck" data-t="stuck_title"></h2>
     <p class="txt" data-t="stuck_text"></p>
-    <div class="row"><button type="button" class="pri" id="k-new" data-t="new_game"></button><button type="button" id="k-undo" data-t="undo"></button><button type="button" data-back data-t="keep_looking"></button></div>
+    <div class="row"><button type="button" class="pri" id="k-new" data-t="new_game"></button><button type="button" id="k-undo" data-t="undo"></button><button type="button" id="k-restart" data-t="restart"></button><button type="button" data-back data-t="keep_looking"></button></div>
   </section>
   <section class="panel" id="s-win" role="dialog" aria-modal="true" aria-labelledby="title-win" hidden>
     <h2 id="title-win" data-t="win_title"></h2>
@@ -171,6 +255,15 @@
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+const HAS_URL_LANG = (() => { try { return new URLSearchParams(location.search).has('lang'); } catch (_) { return false; } })();
+if (IS_EMBEDDED) {
+  document.documentElement.classList.add('embedded');
+  if (HAS_URL_LANG) {
+    document.documentElement.classList.add('embed-lang');
+    $('opt-lang').hidden = true;
+  }
+}
 function store(k, v) {
   try {
     if (v === undefined) return localStorage.getItem('spidersolitaire-' + k);
@@ -308,13 +401,16 @@ const STR = {
     title: 'Solitario Spider', home: 'Volver a Bright Orbit Games', table: 'Mesa de Solitario Spider',
     new_short: 'Nueva', new_game: 'Nueva partida', undo: 'Deshacer', hint: 'Pista', menu: 'Menú',
     suits: 'Palos', modes: ['1 palo · Fácil', '2 palos · Medio', '4 palos · Difícil'],
+    mode_change: 'Cambiar dificultad', score: 'Puntos', mute: 'Silenciar sonido', unmute: 'Activar sonido',
+    restart: 'Reiniciar partida', restarted: 'Partida reiniciada', auto_complete: 'Autocompletar',
+    welcome_tip: 'Tocá o arrastrá cartas para armar escaleras del Rey al As',
     four: 'Baraja de 4 colores', sound: 'Sonido', language: 'Idioma', yes: 'Sí', no: 'No',
     daily: 'Partida del día', daily_tag: 'Diaria', daily_started: 'Partida del día · {0}',
     stats: 'Estadísticas', how: 'Cómo jugar', resume: 'Volver al juego', back: 'Volver',
     play: 'Jugar', paused: 'En pausa', continue: 'Continuar', cancel: 'Cancelar',
     confirm_title: '¿Empezar otra partida?', confirm_text: 'Vas a abandonar la partida en curso.',
-    stuck_title: 'Sin movimientos', stuck_text: '¿Querés deshacer o empezar una nueva partida?', keep_looking: 'Seguir mirando',
-    win_title: '¡Ganaste!', see_table: 'Ver mesa', win_line: '{0} · {1} movimientos',
+    stuck_title: 'Sin movimientos', stuck_text: '¿Querés deshacer, reiniciar o empezar una nueva partida?', keep_looking: 'Seguir mirando',
+    win_title: '¡Ganaste!', see_table: 'Ver mesa', win_line: '{0} · {1} movimientos · {2} pts',
     rec_time: '¡Mejor tiempo!', rec_moves: '¡Menos movimientos!', rec_both: '¡Mejor tiempo y menos movimientos!',
     played: 'Jugadas', won: 'Ganadas', streak: 'Racha', best_time: 'Mejor tiempo', best_moves: 'Menos movimientos',
     fill: 'Llená las columnas vacías antes de repartir', empty_stock: 'No quedan repartos',
@@ -330,13 +426,16 @@ const STR = {
     title: 'Spider Solitaire', home: 'Back to Bright Orbit Games', table: 'Spider Solitaire table',
     new_short: 'New', new_game: 'New game', undo: 'Undo', hint: 'Hint', menu: 'Menu',
     suits: 'Suits', modes: ['1 suit · Easy', '2 suits · Medium', '4 suits · Hard'],
+    mode_change: 'Change difficulty', score: 'Score', mute: 'Mute sound', unmute: 'Unmute sound',
+    restart: 'Restart deal', restarted: 'Deal restarted', auto_complete: 'Auto-complete',
+    welcome_tip: 'Tap or drag cards to build King-to-Ace runs',
     four: 'Four-color deck', sound: 'Sound', language: 'Language', yes: 'On', no: 'Off',
     daily: 'Daily deal', daily_tag: 'Daily', daily_started: 'Daily deal · {0}',
     stats: 'Statistics', how: 'How to play', resume: 'Back to game', back: 'Back',
     play: 'Play', paused: 'Paused', continue: 'Continue', cancel: 'Cancel',
     confirm_title: 'Start another game?', confirm_text: 'Your current game will be abandoned.',
-    stuck_title: 'No moves left', stuck_text: 'Undo a move or start a new game?', keep_looking: 'Keep looking',
-    win_title: 'You won!', see_table: 'View table', win_line: '{0} · {1} moves',
+    stuck_title: 'No moves left', stuck_text: 'Undo a move, restart this deal, or start a new game?', keep_looking: 'Keep looking',
+    win_title: 'You won!', see_table: 'View table', win_line: '{0} · {1} moves · {2} pts',
     rec_time: 'New best time!', rec_moves: 'New fewest moves!', rec_both: 'New best time and fewest moves!',
     played: 'Played', won: 'Won', streak: 'Streak', best_time: 'Best time', best_moves: 'Fewest moves',
     fill: 'Fill the empty columns before dealing', empty_stock: 'No deals left',
@@ -352,13 +451,16 @@ const STR = {
     title: 'Paciência Spider', home: 'Voltar para Bright Orbit Games', table: 'Mesa de Paciência Spider',
     new_short: 'Nova', new_game: 'Nova partida', undo: 'Desfazer', hint: 'Dica', menu: 'Menu',
     suits: 'Naipes', modes: ['1 naipe · Fácil', '2 naipes · Médio', '4 naipes · Difícil'],
+    mode_change: 'Mudar dificuldade', score: 'Pontos', mute: 'Silenciar som', unmute: 'Ativar som',
+    restart: 'Reiniciar partida', restarted: 'Partida reiniciada', auto_complete: 'Autocompletar',
+    welcome_tip: 'Toque ou arraste cartas para montar sequências do Rei ao Ás',
     four: 'Baralho de 4 cores', sound: 'Som', language: 'Idioma', yes: 'Sim', no: 'Não',
     daily: 'Partida do dia', daily_tag: 'Diária', daily_started: 'Partida do dia · {0}',
     stats: 'Estatísticas', how: 'Como jogar', resume: 'Voltar ao jogo', back: 'Voltar',
     play: 'Jogar', paused: 'Em pausa', continue: 'Continuar', cancel: 'Cancelar',
     confirm_title: 'Começar outra partida?', confirm_text: 'A partida atual será abandonada.',
-    stuck_title: 'Sem movimentos', stuck_text: 'Quer desfazer ou começar uma nova partida?', keep_looking: 'Continuar procurando',
-    win_title: 'Você ganhou!', see_table: 'Ver mesa', win_line: '{0} · {1} movimentos',
+    stuck_title: 'Sem movimentos', stuck_text: 'Quer desfazer, reiniciar ou começar uma nova partida?', keep_looking: 'Continuar procurando',
+    win_title: 'Você ganhou!', see_table: 'Ver mesa', win_line: '{0} · {1} movimentos · {2} pts',
     rec_time: 'Novo melhor tempo!', rec_moves: 'Novo recorde de movimentos!', rec_both: 'Melhor tempo e menos movimentos!',
     played: 'Jogadas', won: 'Vitórias', streak: 'Sequência', best_time: 'Melhor tempo', best_moves: 'Menos movimentos',
     fill: 'Preencha as colunas vazias antes de distribuir', empty_stock: 'Não há mais cartas para distribuir',
@@ -409,7 +511,7 @@ const sfx = {
       const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ctx = null; }
   },
-  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('mute', m ? '1' : '0'); renderMenu(); },
+  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('mute', m ? '1' : '0'); updateSoundBtn(); renderMenu(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted) return; const t = c.currentTime + (at || 0);
     const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
@@ -450,7 +552,12 @@ const saveStats = () => store('stats', JSON.stringify(stats));
 let G, win = null;
 let ptr = null, drag = null, sel = null, hint = null, kbMode = false, lastTap = null;
 let boardChanged = 0, idleT = 0, simT = 0, saveT = 0, inputLock = 0, hintIndex = 0;
+let emptyFlash = 0, stuckCheckT = 0;
+let autoRunning = false, autoT = 0, autoSteps = 0;
 let cur = { col: 0, idx: -1 };
+const MODE_SHORT = { 1: '1♠', 2: '2♠♥', 4: '4♣' };
+const getScore = (game = G) => game ? Math.max(0, 500 - game.hist.length + game.done.length * 100) : 500;
+const isStuck = (board = G) => Boolean(board && !board.won && !canDeal(board) && legalMoves(board).length === 0);
 
 function dateKey(d = new Date()) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -474,12 +581,14 @@ function makeGame(seed, suits, opts = {}) {
   const board = dealCards(seed, suits);
   return { ...board, cards: [...board.stock, ...board.tableau.flat()].sort((a, b) => a.id - b.id),
     seed, suits, test: Boolean(opts.test), daily: opts.daily || '', started: false, won: false,
-    credited: false, usedUndo: false, record: '', time: 0, hist: [] };
+    credited: Boolean(opts.alreadyCredited), skipPlayed: Boolean(opts.skipPlayed),
+    usedUndo: Boolean(opts.usedUndo), record: '', time: 0, hist: [] };
 }
 function saveGame() {
   if (G.test) return;
-  const { seed, suits, daily, started, credited, usedUndo, record, time, hist } = G;
-  store('game', JSON.stringify({ seed, suits, daily, started, credited, usedUndo, record, time,
+  const { seed, suits, daily, started, credited, skipPlayed, usedUndo, record, time, hist } = G;
+  store('game', JSON.stringify({ seed, suits, daily, started, credited,
+    ...(skipPlayed ? { skipPlayed: true } : {}), usedUndo, record, time,
     actions: hist.map(h => h[0]) }));
 }
 function restoreGame() {
@@ -495,6 +604,7 @@ function restoreGame() {
   } catch (_) { return false; }
   game.started = Boolean(data.started || game.hist.length);
   game.credited = Boolean(data.credited);
+  game.skipPlayed = Boolean(data.skipPlayed);
   game.usedUndo = Boolean(data.usedUndo);
   game.record = typeof data.record === 'string' ? data.record : '';
   game.time = Number.isFinite(data.time) ? Math.max(0, data.time) : 0;
@@ -505,7 +615,7 @@ function restoreGame() {
 }
 function clearInteraction() {
   ptr = drag = sel = hint = lastTap = null;
-  hintIndex = idleT = 0;
+  hintIndex = idleT = emptyFlash = stuckCheckT = 0;
   boardChanged++;
   dirty = true;
 }
@@ -514,10 +624,12 @@ function newGame(seed, suits = set.suits, opts = {}) {
   if (seed === undefined) seed = pickSeed(suits);
   if (!Number.isInteger(seed)) return false;
   const test = opts.test ?? !SEEDS[suits].includes(seed);
-  if (!test && G?.started && !G.test && !G.credited) {
+  if (!opts.restart && !test && G?.started && !G.test && !G.credited) {
     stats[G.suits].streak = 0;
     saveStats();
   }
+  stopAutoComplete();
+  closeSuitPop(false);
   G = makeGame(seed, suits, { ...opts, test });
   set.suits = suits;
   if (!test) store('suits', String(suits));
@@ -532,10 +644,24 @@ function newGame(seed, suits = set.suits, opts = {}) {
   updateHud();
   return true;
 }
+function restartDeal() {
+  if (!G) return false;
+  const { seed, suits, daily, test, started, credited } = G;
+  const ok = newGame(seed, suits, {
+    daily,
+    test,
+    restart: true,
+    skipPlayed: started,
+    alreadyCredited: credited,
+    usedUndo: started
+  });
+  if (ok) toast(tr('restarted'));
+  return ok;
+}
 function begin() {
   if (G.started) return;
   G.started = true;
-  if (G.test) return;
+  if (G.test || G.skipPlayed) return;
   const st = stats[G.suits];
   st.played++;
   if (G.suits === 1 && !G.daily) st.introPlayed++;
@@ -558,16 +684,20 @@ function tookTurn(m) {
     if (step.complete) animateRun(G.done[completeIndex++]);
   }
   if (G.done.length === 8) onWin();
+  else if (isStuck(G)) stuckCheckT = Math.max(inputLock, 0) + 0.45;
   saveGame();
   updateHud();
   return true;
 }
 function deal() {
+  closeSuitPop(false);
   if (!G.stock.length) { toast(tr('empty_stock')); return false; }
-  if (!canDeal(G)) { toast(tr('fill')); sfx.bad(); return false; }
+  if (!canDeal(G)) { emptyFlash = 1.2; toast(tr('fill')); sfx.bad(); dirty = true; return false; }
   return tookTurn({ deal: true });
 }
 function undo() {
+  closeSuitPop(false);
+  stopAutoComplete();
   if (!G.hist.length) return false;
   G.usedUndo = true;
   takeBack(G, G.hist.pop());
@@ -580,6 +710,54 @@ function undo() {
   saveGame();
   updateHud();
   return true;
+}
+function canAutoComplete(board = G) {
+  if (!board || board.won || board.stock.length > 0) return false;
+  let hasCards = false;
+  for (const col of board.tableau) {
+    if (!col.length) continue;
+    hasCards = true;
+    for (const c of col) if (!c.up) return false;
+    if (runStart(col) !== 0) return false;
+  }
+  return hasCards;
+}
+function nextAutoMove(board = G) {
+  let best = null, bestScore = -1;
+  for (let from = 0; from < 10; from++) {
+    const src = board.tableau[from];
+    if (!src.length || runStart(src) !== 0) continue;
+    const head = src[0];
+    for (let to = 0; to < 10; to++) {
+      if (to === from) continue;
+      const dst = board.tableau[to];
+      if (!dst.length) continue;
+      const tail = topOf(dst);
+      if (tail.s !== head.s || tail.r !== head.r + 1) continue;
+      const combined = dst.length + src.length;
+      const score = (combined === 13 ? 1000 : 0) + dst[0].r * 20 + combined;
+      if (score > bestScore) { bestScore = score; best = { from, to, n: src.length }; }
+    }
+  }
+  return best;
+}
+function stopAutoComplete() {
+  if (!autoRunning) return;
+  autoRunning = false;
+  autoT = 0;
+  autoSteps = 0;
+  updateAutoBtn();
+}
+function startAutoComplete() {
+  if (!canAutoComplete(G) || autoRunning || isOpen()) return;
+  closeSuitPop(false);
+  cancelPointer();
+  sel = null;
+  hint = null;
+  autoRunning = true;
+  autoSteps = 0;
+  autoT = 0;
+  updateAutoBtn();
 }
 function recordWin() {
   if (G.test || G.credited) return;
@@ -612,18 +790,37 @@ function recordWin() {
 
 function bestDest(from, idx) {
   const src = G.tableau[from];
-  if (!src || idx < runStart(src) || !src[idx]?.up) return null;
-  let other = null, empty = null;
+  if (!src || idx < 0 || idx >= src.length || idx < runStart(src) || !src[idx]?.up) return null;
+  const card = src[idx], splitting = idx > runStart(src);
+  let same = null, sameLen = -1, other = null, empty = null;
   for (let to = 0; to < 10; to++) {
     if (to === from) continue;
-    const neighbor = topOf(G.tableau[to]);
+    const dst = G.tableau[to], neighbor = topOf(dst);
     if (!neighbor) { empty ??= to; continue; }
-    if (neighbor.r !== src[idx].r + 1) continue;
-    if (neighbor.s === src[idx].s) return to;
-    other ??= to;
+    if (neighbor.r !== card.r + 1) continue;
+    if (neighbor.s === card.s) {
+      const len = dst.length - runStart(dst);
+      if (len > sameLen) { same = to; sameLen = len; }
+    } else other ??= to;
   }
-  // Destapar depende del origen. Entre destinos válidos se conserva el orden de la mesa.
-  return other ?? empty;
+  if (same !== null) return same;
+  if (splitting) {
+    let longerOther = false;
+    for (let k = idx - 1; k >= runStart(src); k--) {
+      for (let to = 0; to < 10; to++) {
+        if (to === from) continue;
+        const top = topOf(G.tableau[to]);
+        if (!top || top.r !== src[k].r + 1) continue;
+        if (top.s === src[k].s) return null;
+        longerOther = true;
+      }
+    }
+    if (other !== null) return other;
+    if (longerOther) return null;
+    return G.stock.length ? empty : null;
+  }
+  if (other !== null) return other;
+  return idx === 0 ? null : empty;
 }
 function usefulMoves() {
   const ranked = [];
@@ -646,6 +843,7 @@ function usefulMoves() {
   return ranked.sort((a, b) => b.score - a.score).map(x => ({ m: x.m }));
 }
 function showHint() {
+  closeSuitPop(false);
   if (G.won) return null;
   let choices = usefulMoves();
   if (!choices.length && canDeal(G)) choices = [{ stock: true }];
@@ -1069,11 +1267,20 @@ function stockBadge() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(count, x, y);
 }
 const flights = [];
-function paint(card) {
+function paint(card, locked = false) {
   const sp = sprites[card.id];
   if (drag?.ids.has(card.id)) return;
   if (sp.delay <= 0 && moving(sp)) flights.push(card.id);
-  else drawCardAt(card.id, sp.x, sp.y);
+  else {
+    drawCardAt(card.id, sp.x, sp.y);
+    if (locked) {
+      let sx = sp.x;
+      if (sp.sh > 0 && !REDUCE) sx += Math.sin(sp.sh * 55) * 5 * (sp.sh / 0.32);
+      rr(ctx, sx + 0.5, sp.y + 0.5, L.cw - 1, L.ch - 1, L.cw * 0.09);
+      ctx.fillStyle = 'rgba(12, 24, 34, 0.14)';
+      ctx.fill();
+    }
+  }
 }
 function highlight(m, a, b) {
   const src = G.tableau[m.from], dst = G.tableau[m.to];
@@ -1099,13 +1306,33 @@ function render() {
     if (run.some(card => moving(sprites[card.id]))) { for (const card of run) paint(card); }
     else paint(run[0]);
   }
-  for (const col of G.tableau) for (const card of col) paint(card);
+  for (const col of G.tableau) {
+    const rs = runStart(col);
+    for (let idx = 0; idx < col.length; idx++) {
+      const card = col[idx], sp = sprites[card.id];
+      const locked = idx < rs && card.up && sp.face && sp.fp >= 1 && !moving(sp) && !drag?.ids.has(card.id);
+      paint(card, locked);
+    }
+  }
   flights.sort((a, b) => sprites[a].lift - sprites[b].lift);
   for (const id of flights) {
     const sp = sprites[id];
     drawCardAt(id, sp.x, sp.y, 1, sp.angle);
   }
   stockBadge();
+  if (emptyFlash > 0 && !G.won) {
+    const fade = Math.min(1, emptyFlash * 2.2);
+    const pulse = REDUCE ? 0.85 : 0.55 + 0.45 * Math.sin(emptyFlash * Math.PI * 5);
+    const alpha = fade * pulse;
+    for (let i = 0; i < 10; i++) {
+      if (G.tableau[i].length) continue;
+      const s = L.slot.tableau[i];
+      rr(ctx, s.x, s.y, L.cw, L.ch, L.cw * 0.09);
+      ctx.fillStyle = `rgba(255,204,110,${(0.16 * alpha).toFixed(3)})`;
+      ctx.fill();
+      glowRect(s.x, s.y, L.cw, L.ch, `rgba(255,204,110,${alpha.toFixed(3)})`, 3);
+    }
+  }
   if (hint) {
     const a = REDUCE ? 1 : 0.72 + 0.28 * Math.sin(simT * 7);
     const gold = `rgba(255,214,120,${a})`;
@@ -1121,6 +1348,16 @@ function render() {
     ctx.setLineDash([]);
   }
   if (drag) {
+    const dt = dropTarget();
+    if (dt !== null) {
+      const dst = G.tableau[dt];
+      const p = dst.length ? sprites[topOf(dst).id] : L.slot.tableau[dt];
+      const sameSuit = Boolean(dst.length && topOf(dst).s === drag.run[0].s);
+      rr(ctx, p.x - 1, p.y - 1, L.cw + 2, L.ch + 2, L.cw * 0.10);
+      ctx.fillStyle = sameSuit ? 'rgba(255,210,115,.16)' : 'rgba(120,230,255,.14)';
+      ctx.fill();
+      glowRect(p.x, p.y, L.cw, L.ch, sameSuit ? '#FFD273' : '#78E6FF', 3);
+    }
     const first = sprites[drag.run[0].id], last = sprites[topOf(drag.run).id];
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.50)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 8;
     rr(ctx, first.x, first.y, L.cw, last.y - first.y + L.ch, L.cw * 0.09);
@@ -1134,6 +1371,8 @@ function render() {
 
 const orbit = Array.from({ length: 104 }, () => ({})), orbitOrder = [];
 function onWin() {
+  stopAutoComplete();
+  stuckCheckT = 0;
   G.won = true;
   recordWin();
   const start = Math.max(0.62, inputLock + 0.07);
@@ -1184,11 +1423,24 @@ function hitTest(x, y) {
   return !stack.length && y <= tabY + ch + 4 ? { col, idx: -1 } : null;
 }
 const coords = e => [e.clientX, e.clientY];
-const blocked = () => isOpen() || G.won || inputLock > 0;
+const blocked = () => isOpen() || G.won || inputLock > 0 || autoRunning;
 function smartTap(from, idx) {
-  const col = G.tableau[from], to = bestDest(from, idx);
+  const col = G.tableau[from];
+  let to = bestDest(from, idx), moveIdx = idx;
+  if (to === null && idx > runStart(col)) {
+    let fallbackTo = null, fallbackIdx = -1;
+    for (let k = idx - 1; k >= runStart(col); k--) {
+      const dest = bestDest(from, k);
+      if (dest === null) continue;
+      const top = topOf(G.tableau[dest]);
+      if (!top) continue;
+      if (top.s === col[k].s) { to = dest; moveIdx = k; break; }
+      if (fallbackTo === null) { fallbackTo = dest; fallbackIdx = k; }
+    }
+    if (to === null && fallbackTo !== null) { to = fallbackTo; moveIdx = fallbackIdx; }
+  }
   if (to === null) { shake(col.slice(idx)); return false; }
-  return tookTurn({ from, to, n: col.length - idx });
+  return tookTurn({ from, to, n: col.length - moveIdx });
 }
 function handleTap(hit) {
   if (!hit) return;
@@ -1236,6 +1488,7 @@ function cancelPointer() {
   dirty = true;
 }
 cv.addEventListener('pointerdown', e => {
+  if (!$('suit-pop').hidden) { closeSuitPop(false); return; }
   if (blocked() || ptr || e.button !== 0) return;
   sfx.unlock();
   e.preventDefault();
@@ -1252,7 +1505,8 @@ cv.addEventListener('pointermove', e => {
   const [x, y] = coords(e), hit = ptr.hit;
   if (!drag && hit?.idx >= 0 && Math.hypot(x - ptr.x, y - ptr.y) >= 6) {
     const col = G.tableau[hit.col];
-    if (hit.idx < runStart(col) || !col[hit.idx]?.up) { ptr.hit = null; return; }
+    if (!col[hit.idx]?.up) { ptr.hit = null; return; }
+    if (hit.idx < runStart(col)) { shake([col[hit.idx]]); ptr.hit = null; return; }
     const run = col.slice(hit.idx);
     drag = { from: hit.col, run, ids: new Set(run.map(c => c.id)),
       x: run.map(c => sprites[c.id].x), y: run.map(c => sprites[c.id].y) };
@@ -1322,6 +1576,17 @@ window.addEventListener('keydown', e => {
   const undoKey = (e.ctrlKey || e.metaKey) && lower === 'z';
   if ((e.ctrlKey || e.metaKey || e.altKey) && !undoKey) return;
   if (!e.repeat) sfx.unlock();
+  if (!$('suit-pop').hidden) {
+    if (e.key === 'Escape') { e.preventDefault(); closeSuitPop(true); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Tab') {
+      e.preventDefault();
+      const btns = Array.from($('suit-pop').querySelectorAll('button'));
+      const i = btns.indexOf(document.activeElement);
+      const d = (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) ? -1 : 1;
+      btns[(i < 0 ? 0 : i + d + btns.length) % btns.length]?.focus({ preventScroll: true });
+      return;
+    }
+  }
   if (lower === 'm' && !e.repeat) { sfx.setMuted(!sfx.muted); return; }
   if (e.key === 'Escape' || lower === 'p') {
     e.preventDefault();
@@ -1383,9 +1648,55 @@ let openId = '', backTo = '', returnFocus = null, pendingNew = null, statsMode =
 let menuDate = '';
 const isOpen = () => Boolean(openId);
 function panelButtons() {
-  return Array.from($('s-' + openId).querySelectorAll('button:not(:disabled)'));
+  return Array.from($('s-' + openId).querySelectorAll('button:not(:disabled)')).filter(b => !b.closest('[hidden]'));
+}
+function renderSuitPop() {
+  const today = dateKey();
+  $('suit-pop').querySelectorAll('button[data-suits]').forEach((b, i) => {
+    b.textContent = tr('modes')[i];
+    b.setAttribute('aria-checked', String(Number(b.dataset.suits) === set.suits));
+  });
+  $('pop-daily').textContent = tr('daily') + (stats[set.suits].dailyDates.includes(today) ? ' ✓' : '');
+}
+function openSuitPop() {
+  if (isOpen()) return;
+  cancelPointer();
+  sel = null;
+  renderSuitPop();
+  const pop = $('suit-pop'), btn = $('hud-mode');
+  pop.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect();
+  const pw = pop.offsetWidth || 200;
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left)) + 'px';
+  pop.style.top = (r.bottom + 6) + 'px';
+  (pop.querySelector('button[aria-checked="true"]') || pop.querySelector('button'))?.focus({ preventScroll: true });
+}
+function closeSuitPop(restore = false) {
+  const pop = $('suit-pop');
+  if (!pop || pop.hidden) return;
+  pop.hidden = true;
+  $('hud-mode').setAttribute('aria-expanded', 'false');
+  if (restore) $('hud-mode').focus({ preventScroll: true });
+}
+function updateAutoBtn() {
+  const show = Boolean(G && canAutoComplete(G) && !autoRunning && !isOpen());
+  $('b-auto').hidden = !show;
+  document.body.classList.toggle('has-auto', show);
+}
+function updateSoundBtn() {
+  const btn = $('b-snd');
+  if (!btn) return;
+  btn.classList.toggle('muted', sfx.muted);
+  btn.setAttribute('aria-pressed', String(sfx.muted));
+  btn.setAttribute('aria-label', tr('mute'));
+  btn.title = sfx.muted ? tr('unmute') : tr('mute');
+  btn.querySelector('.ic-on').hidden = sfx.muted;
+  btn.querySelector('.ic-off').hidden = !sfx.muted;
 }
 function openPanel(id, from = '') {
+  closeSuitPop(false);
+  stopAutoComplete();
   if (!isOpen()) returnFocus = document.activeElement;
   cancelPointer();
   sel = null;
@@ -1395,9 +1706,14 @@ function openPanel(id, from = '') {
   openId = id;
   backTo = from;
   $('bar').inert = cv.inert = $('back-link').inert = true;
+  updateAutoBtn();
   if (id === 'menu') renderMenu();
   if (id === 'stats') renderStatsPanel();
-  if (id === 'stuck') $('k-undo').disabled = !G.hist.length;
+  if (id === 'confirm') $('c-restart').hidden = !G?.started;
+  if (id === 'stuck') {
+    $('k-undo').disabled = !G.hist.length;
+    $('k-restart').disabled = !G.started;
+  }
   (panelButtons().find(b => b.classList.contains('pri')) || panelButtons()[0])?.focus({ preventScroll: true });
   dirty = true;
 }
@@ -1411,6 +1727,7 @@ function closePanel(restore = true) {
   pendingNew = null;
   returnFocus = null;
   openId = backTo = '';
+  updateAutoBtn();
   dirty = true;
 }
 function goBack() {
@@ -1423,11 +1740,11 @@ function focusStep(delta) {
   const next = i < 0 ? 0 : (i + delta + buttons.length) % buttons.length;
   buttons[next]?.focus({ preventScroll: true });
 }
-function toast(message) {
+function toast(message, dur = 2.5) {
   const element = $('toast');
   element.textContent = message;
   element.classList.add('on');
-  toastT = 2.5;
+  toastT = dur;
 }
 function requestNew(fn) {
   if (!G.started || G.won) { fn(); return; }
@@ -1444,13 +1761,23 @@ function startDaily() {
   });
 }
 function updateHud() {
-  const time = fmtTime(G.time), moves = String(G.hist.length);
+  const time = fmtTime(G.time), moves = String(G.hist.length), score = String(getScore());
   if ($('hud-time').textContent !== time) $('hud-time').textContent = time;
   if ($('hud-moves').textContent !== moves) $('hud-moves').textContent = moves;
+  if ($('hud-score').textContent !== score) $('hud-score').textContent = score;
+  const modeIdx = SUITS.indexOf(G.suits);
+  const fullMode = tr('modes')[modeIdx].split(' · ')[0];
+  const modeBtn = $('hud-mode');
+  modeBtn.querySelector('.mode-full').textContent = fullMode;
+  modeBtn.querySelector('.mode-short').textContent = MODE_SHORT[G.suits] || (G.suits + '♠');
+  modeBtn.title = tr('mode_change') + ' (' + tr('modes')[modeIdx] + ')';
+  modeBtn.setAttribute('aria-label', tr('mode_change') + ': ' + tr('modes')[modeIdx]);
   $('hud-tag').hidden = !G.daily;
   $('hud-tag').textContent = tr('daily_tag');
   $('b-undo').disabled = !G.hist.length;
   $('b-hint').disabled = G.won;
+  updateAutoBtn();
+  if (!$('suit-pop').hidden) renderSuitPop();
   cv.setAttribute('aria-label', [tr('table'), tr('stock', G.stock.length / 10), tr('done', G.done.length)].join('. '));
 }
 function renderMenu() {
@@ -1467,6 +1794,7 @@ function renderMenu() {
   selected('o-four', set.four ? '1' : '0');
   selected('o-snd', sfx.muted ? '0' : '1');
   selected('o-lang', LANG, 'lang');
+  if ($('m-restart')) $('m-restart').disabled = !G?.started;
   $('m-daily').textContent = tr('daily') + (stats[set.suits].dailyDates.includes(menuDate) ? ' ✓' : '');
 }
 function renderStats(el, suits) {
@@ -1485,7 +1813,7 @@ function renderStatsPanel() {
   renderStats($('stats-grid'), statsMode);
 }
 function renderWin() {
-  $('win-line').textContent = tr('win_line', fmtTime(G.time), G.hist.length);
+  $('win-line').textContent = tr('win_line', fmtTime(G.time), G.hist.length, getScore());
   $('win-rec').textContent = G.record ? tr(G.record) : '';
   renderStats($('win-stats'), G.suits);
 }
@@ -1503,9 +1831,12 @@ function applyI18n() {
   $('back-link').title = tr('home');
   $('hud-time').title = tr('time');
   $('hud-moves').title = tr('moves');
+  $('hud-score').title = tr('score');
   $('help-body').innerHTML = '<p>' + tr('goal') + ' ' + tr('rules') + '</p><ul>'
     + ['pointer', 'keys', 'pad', 'pause_keys'].map(key => '<li>' + tr(key) + '</li>').join('') + '</ul>';
+  updateSoundBtn();
   renderMenu();
+  renderSuitPop();
   if (G) updateHud();
 }
 
@@ -1520,7 +1851,22 @@ for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('cl
 $('b-new').onclick = $('w-new').onclick = $('k-new').onclick = () => requestNew(() => newGame());
 $('b-undo').onclick = () => undo();
 $('b-hint').onclick = () => { if (!blocked()) showHint(); };
+$('b-snd').onclick = () => { sfx.unlock(); sfx.setMuted(!sfx.muted); };
 $('b-menu').onclick = () => openPanel('menu');
+$('b-auto').onclick = startAutoComplete;
+$('hud-mode').onclick = () => { if ($('suit-pop').hidden) openSuitPop(); else closeSuitPop(false); };
+for (const b of $('suit-pop').querySelectorAll('button[data-suits]')) b.onclick = () => {
+  const suits = Number(b.dataset.suits);
+  closeSuitPop(false);
+  if (suits !== set.suits) requestNew(() => newGame(undefined, suits));
+};
+$('pop-daily').onclick = () => { closeSuitPop(false); startDaily(); };
+document.addEventListener('pointerdown', e => {
+  if (!$('suit-pop').hidden && !e.target.closest?.('#suit-pop, #hud-mode')) closeSuitPop(false);
+});
+$('m-restart').onclick = restartDeal;
+$('c-restart').onclick = restartDeal;
+$('k-restart').onclick = restartDeal;
 $('m-close').onclick = () => closePanel();
 $('m-help').onclick = () => openPanel('help', 'menu');
 $('m-stats').onclick = () => { statsMode = set.suits; openPanel('stats', 'menu'); };
@@ -1553,13 +1899,17 @@ for (const b of $('o-lang').querySelectorAll('button')) b.onclick = () => {
 };
 window.addEventListener('pointerdown', () => sfx.unlock(), { capture: true, passive: true });
 function autoPause() {
+  closeSuitPop(false);
   if (G?.started && !G.won && !isOpen()) openPanel('pause');
   if (G) saveGame();
 }
-window.addEventListener('blur', autoPause);
+window.addEventListener('blur', () => {
+  if (IS_EMBEDDED) { closeSuitPop(false); if (G) saveGame(); }
+  else autoPause();
+});
 window.addEventListener('pagehide', () => { if (G) saveGame(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('resize', resize);
+window.addEventListener('resize', () => { closeSuitPop(false); resize(); });
 
 function update(dt) {
   simT += dt;
@@ -1568,7 +1918,26 @@ function update(dt) {
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
   if (isOpen() || document.hidden) return;
   inputLock = Math.max(0, inputLock - dt);
+  if (emptyFlash > 0) { emptyFlash = Math.max(0, emptyFlash - dt); dirty = true; }
   if (updateSprites(dt)) dirty = true;
+  if (autoRunning) {
+    if (!canAutoComplete(G) || autoSteps >= 40) stopAutoComplete();
+    else if (inputLock <= 0) {
+      autoT -= dt;
+      if (autoT <= 0) {
+        const m = nextAutoMove(G);
+        if (!m || !tookTurn(m)) stopAutoComplete();
+        else { autoSteps++; autoT = 0.13; }
+      }
+    }
+  }
+  if (stuckCheckT > 0) {
+    stuckCheckT -= dt;
+    if (stuckCheckT <= 0) {
+      stuckCheckT = 0;
+      if (isStuck(G) && !isOpen()) openPanel('stuck');
+    }
+  }
   if (G.started && !G.won) {
     const prev = Math.floor(G.time);
     G.time += dt;
@@ -1604,10 +1973,12 @@ function frame(now) {
 
 window.SP = {
   get state() { return G; },
+  get score() { return getScore(); },
   newGame: (seed, suits = set.suits) => newGame(seed, suits, { test: true }),
   move: m => m.deal ? deal() : tookTurn(m),
   deal, legalMoves: () => legalMoves(G), undo, hint: showHint, update, render,
   reset: () => newGame(G.seed, G.suits, { test: true, daily: G.daily }),
+  restart: restartDeal, canAutoComplete: () => canAutoComplete(G),
   snapshot: () => JSON.stringify({ stock: G.stock, tableau: G.tableau, done: G.done }),
   hitTest, bestDest, get layout() { return L; }, get targets() { return TGT; },
   get cursor() { return cur; }, dailySeed
@@ -1621,7 +1992,7 @@ else if (restoreGame()) { sync(false); updateHud(); if (G.won) { renderWin(); op
 else newGame();
 if (!store('intro') && !testSeed) {
   store('intro', '1');
-  openPanel('help');
+  toast(tr('welcome_tip'), 4.2);
 }
 requestAnimationFrame(frame);
 </script>

@@ -52,6 +52,7 @@
     const active = Boolean(document.fullscreenElement);
     fsBtn?.setAttribute('aria-pressed', active ? 'true' : 'false');
     if (!active) box?.classList.remove('is-fullscreen');
+    focusGame();
   });
 
   fsBtn?.addEventListener('click', toggleFullscreen);
