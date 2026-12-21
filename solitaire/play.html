@@ -124,7 +124,6 @@
     <div class="opt"><span data-t="solvable"></span><div class="seg" id="o-solv"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
     <div class="opt"><span data-t="four"></span><div class="seg" id="o-four"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
     <div class="opt"><span data-t="sound"></span><div class="seg" id="o-snd"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
-    <div class="opt"><span data-t="language"></span><div class="seg" id="o-lang"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button></div></div>
     <p class="note" id="menu-note" role="status"></p>
     <div class="btns">
       <button type="button" id="m-daily"></button>
@@ -251,8 +250,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('solitaire-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1148,7 +1146,7 @@ let pendingNew = null;
 function startDaily() { const key = todayKey(); newGame(dailySeed(set.draw), set.draw, { daily: key }); toast(tr('t_daily', new Date().toLocaleDateString(LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : 'es-ES', { day: 'numeric', month: 'short' }))); }
 function renderMenu() {
   const pr = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v || b.dataset.lang === v)); };
-  pr('o-draw', String(set.draw)); pr('o-solv', set.solvable ? '1' : '0'); pr('o-four', set.four ? '1' : '0'); pr('o-snd', sfx.muted ? '0' : '1'); pr('o-lang', LANG);
+  pr('o-draw', String(set.draw)); pr('o-solv', set.solvable ? '1' : '0'); pr('o-four', set.four ? '1' : '0'); pr('o-snd', sfx.muted ? '0' : '1');
   $('m-daily').textContent = store('solitaire-daily') === todayKey() + ':' + set.draw ? tr('daily_done') : tr('daily');
   $('menu-foot').textContent = tr('deal_info', G.seed, G.draw);
 }
@@ -1193,7 +1191,6 @@ $('o-draw').addEventListener('click', e => {
 $('o-solv').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (!v) return; set.solvable = v === '1'; store('solitaire-solvable', v); $('menu-note').textContent = tr('next_note'); renderMenu(); });
 $('o-four').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (!v) return; set.four = v === '1'; store('solitaire-4c', v); buildCards(); dirty = true; renderMenu(); });
 $('o-snd').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (!v) return; sfx.unlock(); sfx.setMuted(v === '0'); });
-$('o-lang').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.lang; if (!v) return; LANG = v; store('solitaire-lang', v); applyI18n(); });
 $('m-daily').addEventListener('click', () => requestNew(startDaily));
 $('m-stats').addEventListener('click', () => openPanel('stats', 'menu'));
 $('m-help').addEventListener('click', () => openPanel('help', 'menu'));

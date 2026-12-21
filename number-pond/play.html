@@ -39,9 +39,6 @@
   button.pri:hover { background: #FFEB9E; }
   button.ghost { background: transparent; }
   button:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: 1rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .35rem .7rem; font-size: .85rem; min-height: 40px; }
-  .langs button[aria-pressed="true"] { background: #FFE27A; color: #2C2306; border-color: #FFF3BE; }
   .foot { color: #7FA593; font-size: .78rem; margin: .9rem 0 0; }
   .help { text-align: left; line-height: 1.5; color: #E3F0E6; font-size: 1rem; margin: 0 0 1rem; padding-left: 1.2rem; }
   .help li { margin: .25rem 0; }
@@ -72,7 +69,7 @@
   #pause-btn { right: max(6px, env(safe-area-inset-right)); }
   body.hc .panel { background: #000; border-color: #fff; }
   body.hc button { background: #000; border-color: #fff; color: #fff; }
-  body.hc button.pri, body.hc .langs button[aria-pressed="true"] { background: #FFE27A; color: #000; }
+  body.hc button.pri { background: #FFE27A; color: #000; }
 </style>
 <style>
   .arcade-back {
@@ -114,11 +111,6 @@
       </div>
       <button class="ghost" data-go="opts" data-t="options"></button>
     </div>
-    <div class="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
-    </div>
     <p class="foot">Bright Orbit Games</p>
   </section>
 
@@ -139,11 +131,6 @@
     <h2 data-t="options"></h2>
     <div class="opt"><span data-t="sound"></span><button type="button" class="snd-btn"></button></div>
     <div class="opt"><span data-t="contrast"></span><button type="button" class="hc-btn"></button></div>
-    <div class="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
-    </div>
     <div class="btns" style="margin-top:1rem"><button class="pri" data-go="back" data-back data-t="back"></button></div>
   </section>
 
@@ -711,8 +698,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('numberpond-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1307,7 +1293,6 @@ function applyI18n() {
   document.documentElement.lang = LANG;
   document.title = tr('name') + ' | Bright Orbit Games';
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
   $('logo').textContent = tr('name');
   $('help-list').innerHTML = tr('help').map(s => '<li>' + s + '</li>').join('');
   const bl = $('back-link'); bl.setAttribute('aria-label', tr('back_aria')); bl.title = tr('back_aria');
@@ -1467,7 +1452,6 @@ function pollPad(dt) {
 }
 
 /* ===================================================================== botones */
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('numberpond-lang', LANG); applyI18n(); }));
 document.querySelectorAll('.snd-btn').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); }));
 document.querySelectorAll('.hc-btn').forEach(b => b.addEventListener('click', () => { OPTS.hc = !OPTS.hc; saveJSON('numberpond-opts', OPTS); setPalette(); buildSprites(); updateToggles(); }));
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {

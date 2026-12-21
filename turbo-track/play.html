@@ -60,9 +60,6 @@
   .seg { display: flex; gap: .4rem; justify-content: center; align-items: center; margin-top: .9rem; flex-wrap: wrap; font-size: .85rem; color: #BFC3E6; }
   .seg button { padding: .45rem .8rem; font-size: .85rem; }
   .seg button[aria-pressed="true"] { background: #F0611E; color: #2A0E00; border-color: #FFD3AE; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
-  .langs button { padding: .45rem .75rem; font-size: .82rem; font-weight: 600; }
-  .langs button[aria-pressed="true"] { border-color: #FFB27A; color: #FFB27A; background: rgba(255, 138, 61, .1); }
   .foot { color: #7B7EA6; font-size: .78rem; margin: .8rem 0 0; }
   .help { text-align: left; line-height: 1.5; color: #D6D8F2; font-size: .93rem; }
   .help h3 { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: #FFD34D; margin: .9rem 0 .3rem; }
@@ -124,9 +121,6 @@
       <button id="b-mp" data-t="multi"></button>
       <button data-go="s-opts" data-t="options"></button>
       <button class="ghost" data-go="s-help" data-t="help"></button>
-    </div>
-    <div class="langs" role="group" id="langs">
-      <button data-lang="es">Español</button><button data-lang="en">English</button><button data-lang="pt">Português</button>
     </div>
     <p class="foot" id="title-foot" data-t="foot"></p>
   </section>
@@ -630,8 +624,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('turbotrack-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1302,8 +1295,6 @@ function applyLang() {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
   $('logo').innerHTML = tr('logo1') + '<small>' + tr('logo2') + '</small>';
   $('help-body').innerHTML = tr('help_html');
-  $('langs').setAttribute('aria-label', 'Language / Idioma');
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false');
   refreshMenus();
   if (ovIs('s-tracks')) renderTracks();
   if (ovIs('s-join')) renderJoin();
@@ -1441,7 +1432,6 @@ $('p-restart').addEventListener('click', () => { sfx.blip(); startRace(G.cfg); }
 $('p-menu').addEventListener('click', () => { sfx.blip(); toTitle(); });
 $('o-sound').addEventListener('click', () => { sfx.unlock(); toggleMute(); sfx.blip(); });
 $('o-gas').addEventListener('click', () => { G.autoGas = !G.autoGas; store('turbotrack-autogas', G.autoGas ? '1' : '0'); sfx.blip(); refreshMenus(); });
-for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => { LANG = b.dataset.lang; store('turbotrack-lang', LANG); sfx.unlock(); sfx.blip(); applyLang(); });
 ov.addEventListener('pointerdown', e => { sfx.unlock(); setTouch(e.pointerType !== 'mouse'); });
 function toggleMute() { sfx.setMute(!sfx.muted); refreshMenus(); }
 

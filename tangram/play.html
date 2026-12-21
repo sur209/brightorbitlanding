@@ -73,7 +73,6 @@
     <button id="menu" class="quiet" data-text="menu" hidden></button>
     <button id="help" class="quiet icon" data-label="help">?</button>
     <button id="settings" class="quiet icon" data-label="settings">⚙</button>
-    <select id="language" class="language" data-label="language"><option value="es">ES</option><option value="en">EN</option><option value="pt">PT</option></select>
   </nav>
 </header>
 <main id="home" class="home">
@@ -501,8 +500,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('tangram-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -934,7 +932,6 @@ function clock() {
 }
 function refreshLanguage() {
   document.documentElement.lang=lang; document.title='Tangram | Bright Orbit Games';
-  $('language').value=lang;
   document.querySelectorAll('[data-text]').forEach(el=>el.textContent=tr(el.dataset.text));
   document.querySelectorAll('[data-label]').forEach(el=>{ el.setAttribute('aria-label',tr(el.dataset.label)); el.title=tr(el.dataset.label); });
   $('arcadeBack').setAttribute('aria-label',tr('back')); $('arcadeBack').title=tr('back');
@@ -1334,7 +1331,6 @@ document.addEventListener('pointerdown',awaken,{once:true});
 $('menu').onclick=home; $('endMenu').onclick=home;
 $('continue').onclick=continuePath; $('daily').onclick=()=>begin('day',-1);
 $('chapters').onclick=()=>gallery();
-$('language').onchange=()=>{lang=$('language').value;if(!testMode)store(keyFor('lang'),lang);refreshLanguage();};
 $('help').onclick=()=>openModal('help'); $('settings').onclick=()=>openModal('settings'); $('pause').onclick=pauseToggle;
 $('restart').onclick=()=>openModal('restart'); $('hint').onclick=hint; $('undo').onclick=undo;
 $('rotateLeft').onclick=()=>turnSelected(-1); $('rotateRight').onclick=()=>turnSelected(1); $('flip').onclick=()=>turnSelected(0,true);

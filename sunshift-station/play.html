@@ -820,7 +820,7 @@ const StationArt = (() => {
 (() => {
   const G = Sunshift;
   const LANGS = ['es','en','pt'];
-  const LANG_KEY = 'sunshiftstation-lang', MUTE_KEY = 'sunshiftstation-mute';
+  const MUTE_KEY = 'sunshiftstation-mute';
   const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
   const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
   const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
@@ -831,10 +831,8 @@ const StationArt = (() => {
   };
   function preference(key) { try { return storage.getItem(key); } catch { return null; } }
   function detectLang() {
-    const forced = query.get('lang');
+    const forced = (query.get('lang') || '').toLowerCase();
     if (LANGS.includes(forced)) return forced;
-    const saved = preference(LANG_KEY);
-    if (LANGS.includes(saved)) return saved;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
     if (TZ_ES.test(tz)) return 'es';
     if (TZ_PT.test(tz)) return 'pt';
@@ -1045,9 +1043,7 @@ const StationArt = (() => {
   }
 
   function settingsDialog() {
-    return `<h2 id="dialog-title">${T('preferences')}</h2><div class="settings"><label>${T('language')}
-      <select data-setting="lang" data-focus="lang"><option value="es"${lang === 'es' ? ' selected' : ''}>Español</option>
-      <option value="en"${lang === 'en' ? ' selected' : ''}>English</option><option value="pt"${lang === 'pt' ? ' selected' : ''}>Português (Brasil)</option></select></label></div>
+    return `<h2 id="dialog-title">${T('preferences')}</h2>
       <div class="actions">${button(T('help'),'help')}${button(T(muted ? 'unmute' : 'mute'),'mute')}
       ${mode === 'writer' || mode === 'memory' || mode === 'test' ? button(T('reset'),'reset-question') : ''}${button(T('close'),'close',{primary:true})}</div>`;
   }
@@ -1087,7 +1083,7 @@ const StationArt = (() => {
     if (!dialog.open) previousFocus = document.activeElement;
     overlay = name;
     paintDialog();
-    dialog.querySelector(name === 'settings' ? 'select' : 'button')?.focus();
+    dialog.querySelector('button')?.focus();
   }
 
   function closeOverlay() {
@@ -1397,14 +1393,6 @@ const StationArt = (() => {
   document.addEventListener('change',({target}) => {
     if (target.dataset.setting === 'reserve') perform({type:'reserve',value:target.checked});
     if (target.dataset.setting === 'priority') perform({type:'priority',index:Number(target.value)});
-    if (target.dataset.setting === 'lang' && LANGS.includes(target.value)) {
-      lang = target.value;
-      storePreference(LANG_KEY,lang);
-      if (query.has('lang')) {
-        const url = new URL(location.href); url.searchParams.set('lang',lang); history.replaceState(null,'',url);
-      }
-      applyLanguage(); render(); paintDialog();
-    }
   });
   document.addEventListener('pointerdown',audioGesture,{passive:true});
   document.addEventListener('keydown',event => {

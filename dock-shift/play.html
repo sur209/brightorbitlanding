@@ -558,8 +558,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('dockshift-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -582,11 +581,6 @@ function applyLang() {
   backLink.setAttribute('aria-label', tr('backAria'));
   backLink.setAttribute('title', tr('backAria'));
   canvas.setAttribute('aria-label', tr('aria'));
-}
-function cycleLang() {
-  LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length];
-  store('dockshift-lang', LANG);
-  applyLang();
 }
 
 /* ============================================================ sonido (suave: senoidales y triangulares, volumen 0,25) */
@@ -1198,14 +1192,13 @@ function renderWinCard() {
 function renderPause() {
   A.buttons = [];
   ctx.fillStyle = 'rgba(4,10,20,0.6)'; ctx.fillRect(0, 0, A.W, A.H);
-  const w = Math.min(320, A.W - 32), h = 330, x = (A.W - w) / 2, y = (A.H - h) / 2;
+  const w = Math.min(320, A.W - 32), h = 272, x = (A.W - w) / 2, y = (A.H - h) / 2;
   drawPanel(x, y, w, h);
   text(tr('paused'), A.W / 2, y + 36, 22, '#eef5ff', 'center', 800);
   const bx = x + 20, bw = w - 40, bh = 48;
   btn('resume', bx, y + 70, bw, bh, tr('resume'), () => pause(false), { primary: true });
   btn('levels', bx, y + 70 + 58, bw, bh, tr('levels'), goLevels);
-  btn('lang', bx, y + 70 + 116, bw, bh, tr('lang'), cycleLang);
-  btn('sound', bx, y + 70 + 174, bw, bh, SND.muted ? tr('soundOff') : tr('soundOn'), toggleMute);
+  btn('sound', bx, y + 70 + 116, bw, bh, SND.muted ? tr('soundOff') : tr('soundOn'), toggleMute);
   for (const b of A.buttons) drawButton(b);
 }
 function renderTitle() {
@@ -1234,9 +1227,7 @@ function renderTitle() {
   y += bh + gap;
   btn('levels', x, y, cw, bh, tr('levels'), goLevels);
   y += bh + gap;
-  const hw = (cw - gap) / 2;
-  btn('lang', x, y, hw, 46, tr('lang'), cycleLang, { size: 15 });
-  btn('sound', x + hw + gap, y, hw, 46, SND.muted ? tr('soundOff') : tr('soundOn'), toggleMute, { size: 15 });
+  btn('sound', x, y, cw, 46, SND.muted ? tr('soundOff') : tr('soundOn'), toggleMute, { size: 15 });
   y += 46 + 20;
   for (const b of A.buttons) drawButton(b);
   fitText(A.touchUI ? tr('ctrlTouch') : tr('ctrlKeys'), W / 2, Math.min(y + 4, H - S.b - 18), 13, cw, '#9fb3cc', 'center', 500);
@@ -1472,7 +1463,7 @@ window.DS = {
     return false;
   },
   skipWin() { skipWinAnim(); },
-  title: goTitle, levels: goLevels, pause, cycleLang, toggleMute,
+  title: goTitle, levels: goLevels, pause, toggleMute,
   setTouch(on) { A.touchUI = !!on; },
 };
 </script>

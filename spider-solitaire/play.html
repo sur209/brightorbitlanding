@@ -17,11 +17,6 @@
   } catch (_) {
     document.documentElement.classList.add('embedded');
   }
-  try {
-    if (document.documentElement.classList.contains('embedded') && new URLSearchParams(location.search).has('lang')) {
-      document.documentElement.classList.add('embed-lang');
-    }
-  } catch (_) {}
 </script>
 <title>Spider Solitaire | Bright Orbit Games</title>
 <style>
@@ -35,7 +30,6 @@
          display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, rgba(5, 9, 28, .85), rgba(5, 9, 28, .35)); }
   .embedded .arcade-back { display: none !important; }
   .embedded #bar { padding-left: max(8px, env(safe-area-inset-left)); }
-  .embedded.embed-lang #opt-lang { display: none; }
   #hud { flex: 1; min-width: 0; display: flex; gap: .55rem; align-items: center; font: 700 15px/1 system-ui, sans-serif; color: #DDE3F5;
          white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; padding-left: 2px; }
   #hud [hidden] { display: none; }
@@ -211,7 +205,6 @@
     </div></div>
     <div class="opt"><span data-t="four"></span><div class="seg" id="o-four"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
     <div class="opt"><span data-t="sound"></span><div class="seg" id="o-snd"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
-    <div class="opt" id="opt-lang"><span data-t="language"></span><div class="seg" id="o-lang"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button></div></div>
     <div class="btns">
       <button type="button" id="m-restart" data-t="restart"></button>
       <button type="button" id="m-daily"></button>
@@ -259,13 +252,8 @@ const $ = id => document.getElementById(id);
 /* Deshacer y pista deshabilitados por ahora (se habilitarán luego con publicidad recompensada). */
 const ALLOW_UNDO = false, ALLOW_HINT = false;
 const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
-const HAS_URL_LANG = (() => { try { return new URLSearchParams(location.search).has('lang'); } catch (_) { return false; } })();
 if (IS_EMBEDDED) {
   document.documentElement.classList.add('embedded');
-  if (HAS_URL_LANG) {
-    document.documentElement.classList.add('embed-lang');
-    $('opt-lang').hidden = true;
-  }
 }
 function store(k, v) {
   try {
@@ -482,8 +470,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1798,7 +1785,6 @@ function renderMenu() {
   selected('o-suits', String(set.suits));
   selected('o-four', set.four ? '1' : '0');
   selected('o-snd', sfx.muted ? '0' : '1');
-  selected('o-lang', LANG, 'lang');
   if ($('m-restart')) $('m-restart').disabled = !G?.started;
   $('m-daily').textContent = tr('daily') + (stats[set.suits].dailyDates.includes(menuDate) ? ' ✓' : '');
 }
@@ -1890,18 +1876,6 @@ for (const b of $('o-four').querySelectorAll('button')) b.onclick = () => {
   renderMenu();
 };
 for (const b of $('o-snd').querySelectorAll('button')) b.onclick = () => sfx.setMuted(b.dataset.v === '0');
-for (const b of $('o-lang').querySelectorAll('button')) b.onclick = () => {
-  LANG = b.dataset.lang;
-  store('lang', LANG);
-  try {
-    const url = new URL(location.href);
-    if (url.searchParams.has('lang')) {
-      url.searchParams.set('lang', LANG);
-      history.replaceState(null, '', url);
-    }
-  } catch (_) { /* el selector sigue funcionando en memoria */ }
-  applyI18n();
-};
 window.addEventListener('pointerdown', () => sfx.unlock(), { capture: true, passive: true });
 function autoPause() {
   closeSuitPop(false);

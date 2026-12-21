@@ -894,8 +894,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('numberfences-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1658,8 +1657,7 @@ function drawMenu() {
   button(x, y, hw, sh, tr('stats'), 'stats');
   button(x + hw + 8, y, hw, sh, tr('options'), 'options');
   y += sh + 8;
-  button(x, y, hw, sh, tr('help'), 'help');
-  button(x + hw + 8, y, hw, sh, tr('lang') + ': ' + tr('langName'), 'lang');
+  button(x, y, cw, sh, tr('help'), 'help');
 }
 /* Camino: sendero de piedras con los niveles (el 1 arriba). Dibujo en cada cambio de tamaño. */
 const LANDMARK_AT = [4, 21, 36, 61];
@@ -1854,7 +1852,6 @@ function doAction(a) {
     case 'resume': setScr('play'); break;
     case 'next': { const L = A.G.level + 1, ns = A.G.noSave; A.pathSel = L; if (ns) startGame('path', L, undefined, true); else startGame('path', L); break; }
     case 'share': share(); break;
-    case 'lang': LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; store('numberfences-lang', LANG); applyLang(); break;
     case 'sound': sfx.setMuted(!sfx.muted); break;
     case 'contrast': OPT.contrast = !OPT.contrast; saveOpts(); applyPal(); break;
     case 'errors': OPT.errors = !OPT.errors; saveOpts(); break;

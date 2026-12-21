@@ -595,8 +595,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('sudoku-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1225,15 +1224,15 @@ function drawMenu() {
   if (two) { x = Math.round(SA.l + lw / 2 + 14); y = y0 + 8; }
   const opts = [
     [tr('theme') + ': ' + STR[LANG].themes[OPT.theme], 'theme'],
-    [tr('lang') + ': ' + tr('langName'), 'lang'],
     [tr('errors') + ': ' + (OPT.check === 'instant' ? tr('errInstant') : tr('errEnd')), 'check'],
     [tr('mode') + ': ' + (OPT.numFirst ? tr('modeNum') : tr('modeCell')), 'mode'],
     [tr('sound') + ': ' + (sfx.muted ? tr('off') : tr('on')), 'sound'],
     [tr('help'), 'help'],
   ];
   opts.forEach((o, k) => {
-    const bx = x + (k % 2) * (hw + 6), by = y + ((k / 2) | 0) * (optH + 8);
-    button(bx, by, hw, optH, o[0], o[1]);
+    const full = k === opts.length - 1 && opts.length % 2;
+    const bx = x + (full ? 0 : (k % 2) * (hw + 6)), by = y + ((k / 2) | 0) * (optH + 8);
+    button(bx, by, full ? cw : hw, optH, o[0], o[1]);
   });
 }
 function drawHelp() {
@@ -1299,7 +1298,6 @@ function doAction(a) {
     case 'resume': setScr('play'); break;
     case 'again': startGen(A.G ? A.G.level : A.menuLevel); break;
     case 'theme': OPT.theme = OPT.theme === 'auto' ? 'light' : OPT.theme === 'light' ? 'dark' : 'auto'; store('sudoku-theme', OPT.theme); applyTheme(); break;
-    case 'lang': LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; store('sudoku-lang', LANG); applyLang(); break;
     case 'check': OPT.check = OPT.check === 'instant' ? 'end' : 'instant'; store('sudoku-check', OPT.check); break;
     case 'mode': OPT.numFirst = !OPT.numFirst; store('sudoku-numfirst', OPT.numFirst ? '1' : '0'); A.armed = 0; break;
     case 'sound': sfx.setMuted(!sfx.muted); break;

@@ -143,7 +143,6 @@
     </div>
     <div class="opt"><span data-t="dim"></span><div class="seg" id="o-dim"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
     <div class="opt"><span data-t="sound"></span><div class="seg" id="o-snd"><button type="button" data-v="1" data-t="yes"></button><button type="button" data-v="0" data-t="no"></button></div></div>
-    <div class="opt"><span data-t="language"></span><div class="seg" id="o-lang"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button></div></div>
     <p class="foot" id="menu-foot"></p>
   </section>
   <section class="panel wide" id="s-layouts" hidden>
@@ -244,8 +243,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('mahjonggarden-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -968,7 +966,7 @@ function updateHud() {
 }
 function renderMenu() {
   const pr = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v || b.dataset.lang === v)); };
-  pr('o-dim', set.dim ? '1' : '0'); pr('o-snd', sfx.muted ? '0' : '1'); pr('o-lang', LANG);
+  pr('o-dim', set.dim ? '1' : '0'); pr('o-snd', sfx.muted ? '0' : '1');
   $('menu-title').textContent = tr('doc_title'); $('menu-sub').textContent = tr('sub');
   $('m-play').textContent = G.started && !G.won ? tr('resume') : tr('play');
   if (S) $('menu-foot').textContent = tr('foot', S.idx + 1, S.L.n) + ' · ' + lname(S.idx);
@@ -1025,7 +1023,6 @@ $('m-restart').addEventListener('click', () => { closePanel(); newGame(S.idx); }
 $('m-help').addEventListener('click', () => openPanel('help', 'menu'));
 $('o-dim').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (!v) return; set.dim = v === '1'; store('mahjonggarden-dim', v); renderMenu(); dirty = true; });
 $('o-snd').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (!v) return; sfx.unlock(); sfx.setMuted(v === '0'); });
-$('o-lang').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.lang; if (!v) return; LANG = v; store('mahjonggarden-lang', v); applyI18n(); });
 $('k-shuffle').addEventListener('click', () => { sfx.unlock(); shuffle(); });
 $('k-undo').addEventListener('click', () => { sfx.unlock(); undo(); });
 $('w-next').addEventListener('click', () => { closePanel(); newGame(Math.min(LAYOUTS.length - 1, S.idx + 1)); });

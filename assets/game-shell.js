@@ -14,6 +14,14 @@
     }
   }
 
+  // Preserve URL hash when switching language from the top bar
+  if (location.hash) {
+    document.querySelectorAll('.lang-switch a[href]').forEach(a => {
+      const h = a.getAttribute('href') || '';
+      if (h && !h.includes('#')) a.setAttribute('href', h + location.hash);
+    });
+  }
+
   function focusGame() {
     try { frame?.contentWindow?.focus(); } catch {}
   }

@@ -33,8 +33,6 @@ h1,h2,p{margin:0}
 h1,h2{font:1000 clamp(34px,7vh,65px)/1.04 "Segoe UI Black","Arial Black",system-ui,sans-serif;letter-spacing:-.045em;color:#fffbed;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 6px var(--ink);transform:rotate(-3deg);padding:0 7px}
 h1 span{color:#ffe073;white-space:nowrap}
 #start{width:min(85%,296px);min-height:56px}
-#langs{display:flex;gap:8px}
-#langs [aria-pressed=true]{background:#ffe373}
 #game{height:100%;width:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:clamp(7px,1.4vh,14px);padding:clamp(52px,8vh,80px) 0 4px}
 .tag{display:flex;align-items:center;gap:10px;justify-self:center;cursor:default;min-height:0;padding:5px 18px;font-weight:900;box-shadow:0 3px var(--ink)}
 #umbrellas{width:132px;height:28px}#stage{display:flex;min-height:0;gap:5%;align-items:center;justify-content:center}
@@ -74,7 +72,7 @@ main{width:min(100%,900px)}
 #status{grid-area:status}
 #hint{grid-area:hint;font-size:14px}
 #menu{display:grid;grid-template-columns:42% 53%;justify-items:center;align-items:center;padding-top:38px}
-#hero{grid-row:1/4;width:100%;height:70vh}
+#hero{grid-row:1/3;width:100%;height:70vh}
 #start{min-height:48px}
 #dialog{margin-top:38px;grid-template-columns:1fr 1fr;width:min(84%,580px)}
 #dialog :is(h2,p,canvas),#dialog button:only-of-type{grid-column:1/-1}
@@ -121,7 +119,6 @@ main{width:min(100%,900px)}
   <canvas id="hero" aria-hidden="true"></canvas>
   <h1></h1>
   <button class="primary" id="start"></button>
-  <div id="langs"><button lang="es">ES</button><button lang="en">EN</button><button lang="pt">PT</button></div>
 </section>
 <section id="game" hidden>
   <div class="tag" id="status"></div>
@@ -218,8 +215,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('scoopstack-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -442,7 +438,6 @@ function sync(){
     label(document.querySelector('.arcade-back'),t.back);
     document.querySelector('h1').innerHTML=t.title.replace(t.accent,'<span>'+t.accent+'</span>');
     text('start',started?t.resume:t.start);
-    for(const b of $('langs').children)b.setAttribute('aria-pressed',b.lang===lang);
   }else if(playing){
     const full=s.cone.length===s.order.length,served=s.phase==='served';
     $('status').firstChild.textContent=(s.day===7?t.free:t.day+' '+s.day)+' · '+s.count+'/5';
@@ -496,11 +491,6 @@ $('go').onclick=()=>{if(screenName==='done')advance(state);play()};
 $('repeat').onclick=()=>{advance(state,true);play()};
 $('home').onclick=()=>show('menu');
 $('audio').onclick=()=>{muted=!muted;store('scoopstack-mute',muted?'1':'0');sound(400);sync()};
-for(const b of $('langs').children)b.onclick=()=>{
-  lang=b.lang;t=STR[lang];store('scoopstack-lang',lang);
-  try{const url=new URL(location.href);url.searchParams.delete('lang');history.replaceState(null,'',url)}catch{}
-  sync();
-};
 function pauseKey(){
   if(screenName==='pause')play();else pauseGame();
 }

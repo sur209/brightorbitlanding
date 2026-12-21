@@ -178,7 +178,6 @@
     <div class="col">
       <button id="bump" data-a="bump"><span><b data-t="bumpers"></b><small id="bumpTx"></small></span><span class="sw" id="bumpSw"></span></button>
       <div class="two"><button class="btn" data-a="help" data-t="help"></button><button class="btn snd" data-a="sound"></button></div>
-      <div class="box"><div class="seg" id="segLang"><button data-lang="es">Español</button><button data-lang="en">English</button><button data-lang="pt">Português</button></div></div>
     </div>
   </section>
   <section class="scr help" id="s-help" hidden><div class="card"><h2 data-t="help"></h2><ul id="helpList"></ul><button class="btn pri" style="width:100%" data-a="menu" data-t="back"></button></div></section>
@@ -645,8 +644,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('nebulalanes-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1561,7 +1559,6 @@ function doAction(a) {
 }
 document.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => doAction(b.dataset.a)));
 document.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.click(); A.level = +b.dataset.lv; store('nebulalanes-level', String(A.level)); updateButtons(); }));
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('nebulalanes-lang', LANG); applyLang(); sfx.unlock(); sfx.click(); }));
 $('pauseBtn').addEventListener('click', () => doAction('pause'));
 function menuTexts() {
   const a = +(store('nebulalanes-best-bumpers') || 0), b = +(store('nebulalanes-best') || 0);
@@ -1571,7 +1568,6 @@ function updateButtons() {
   document.querySelectorAll('.snd').forEach(b => { b.textContent = tr('sound') + ': ' + tr(sfx.muted ? 'off' : 'on'); });
   $('bump').setAttribute('aria-pressed', String(A.bump)); $('bumpSw').textContent = tr(A.bump ? 'on' : 'off'); $('bumpTx').textContent = tr(A.bump ? 'bumpOn' : 'bumpOff');
   document.querySelectorAll('[data-lv]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.lv === A.level)));
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
 }
 function applyLang() {
   document.documentElement.lang = LANG; document.title = tr('title') + ' | Bright Orbit Games';

@@ -46,9 +46,6 @@
   .sizes button[aria-current="true"] { background: #5a4a9a; box-shadow: 0 3px 0 #2f2566, inset 0 0 0 2px #ffcf6a; }
   .sizes button svg { width: 14px; height: 14px; margin: 0 auto; }
   .lbl { margin: .55rem 0 .25rem; font-weight: 800; font-size: .85rem; color: #c9c3e6; text-transform: uppercase; letter-spacing: .06em; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: .8rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .5rem .75rem; font-size: .85rem; border-radius: 12px; }
-  .langs button[aria-pressed="true"] { background: #e9b24f; color: #2a1606; box-shadow: 0 3px 0 #8a5a12; }
   .help { text-align: left; margin: 0 0 1rem; padding-left: 1.1rem; color: #efe6cf; line-height: 1.42; font-weight: 600; font-size: .97rem; }
   .help li { margin: .35rem 0; }
   .stats { display: grid; gap: .4rem; margin: .2rem 0 .9rem; }
@@ -79,7 +76,7 @@
   @media (max-height: 540px) {
     .panel { padding: .7rem 1rem; width: min(31rem, 100%); }
     #art { display: none; } .logo { font-size: 2rem; } .logo span { display: inline; } .logo span + span { margin-left: .3em; }
-    .tag { margin-bottom: .5rem; } button { padding: .55rem .9rem; } .langs { margin-top: .5rem; }
+    .tag { margin-bottom: .5rem; } button { padding: .55rem .9rem; }
     .stats { grid-template-columns: repeat(3, 1fr); } .stat { flex-direction: column; gap: .1rem; padding: .35rem .4rem; font-size: .85rem; }
     #s-done .btns, #s-pause .btns { grid-template-columns: 1fr 1fr; } .help { font-size: .9rem; line-height: 1.3; } h2 { font-size: 1.35rem; margin-bottom: .5rem; }
   }
@@ -144,11 +141,6 @@
     <div class="row2" style="margin-top:.6rem">
       <button type="button" id="go-help" data-t="help"></button>
       <button type="button" class="snd-btn"></button>
-    </div>
-    <div class="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
     </div>
   </section>
   <section class="panel" id="s-help" hidden>
@@ -364,8 +356,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('lanternpairs-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -670,7 +661,6 @@ function refreshTexts() {
   document.title = tr('title') + ' | Bright Orbit Games';
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
   document.querySelectorAll('.snd-btn').forEach(b => { b.textContent = sfx.muted ? tr('soundOff') : tr('soundOn'); });
-  document.querySelectorAll('.langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false'));
   $('help-list').innerHTML = ''; for (const l of tr('helpL')) { const li = document.createElement('li'); li.textContent = l; $('help-list').appendChild(li); }
   $('peek-lbl').textContent = tr('peek');
   canvas.setAttribute('aria-label', tr('canvasAria'));
@@ -804,7 +794,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   sfx.unlock();
   if (b.dataset.act) act(b.dataset.act);
-  else if (b.dataset.lang) { LANG = b.dataset.lang; store('lanternpairs-lang', LANG); refreshTexts(); }
   else if (b.dataset.size !== undefined) { const lv = +b.dataset.size; if (lv <= unlocked()) { A.noSave = false; store('lanternpairs-save', null); startBoard(lv); } }
   else if (b.classList.contains('snd-btn')) sfx.setMuted(!sfx.muted);
   else if (b.id === 'go-play') { A.noSave = false; const sv = loadSaved(); if (sv) startBoard(sv.level, 0, sv); else startBoard(Math.min(A.level, unlocked())); }

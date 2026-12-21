@@ -1000,8 +1000,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('chess-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1850,7 +1849,7 @@ function drawMenu() {
   const lw = W - SA.l - SA.r, lh = H - SA.t - SA.b, land = lw > lh * 1.05 && lw >= 520;
   const saved = !!A.saved, small = lh < 480;
   const cw = Math.min(360, land ? lw * 0.44 : lw - 40), bh = small ? 46 : 54, g = small ? 8 : 11, sh = small ? 40 : 46;
-  const btnH = (saved ? bh + g : 0) + (bh + g) * 2 + (sh + g) + sh;
+  const btnH = (saved ? bh + g : 0) + (bh + g) * 2 + sh;
   let x, y, ax, ay, aw; // botones y dibujo
   if (land) {
     x = Math.round(SA.l + lw * 0.74 - cw / 2); y = Math.round(SA.t + (lh - btnH) / 2);
@@ -1876,8 +1875,7 @@ function drawMenu() {
   button(x, y, cw, bh, tr('vsCpu'), 'setup', { primary: !saved }); y += bh + g;
   button(x, y, cw, bh, tr('two'), 'two'); y += bh + g;
   const hw = (cw - g) / 2;
-  button(x, y, hw, sh, tr('opts'), 'opts'); button(x + hw + g, y, hw, sh, tr('help'), 'help'); y += sh + g;
-  button(x, y, cw, sh, tr('lang') + ': ' + tr('langName'), 'lang');
+  button(x, y, hw, sh, tr('opts'), 'opts'); button(x + hw + g, y, hw, sh, tr('help'), 'help');
 }
 function title(cx, cy, ts, maxW) {
   const s = tr('title'), z = fitSize(s, maxW, ts, 700, SERIF);
@@ -2053,7 +2051,6 @@ function doAction(a) {
     case 'opts': setScr('opts'); break;
     case 'help': setScr('help'); break;
     case 'menu': leaveGame(); setScr('menu'); break;
-    case 'lang': LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; store('chess-lang', LANG); applyLang(); break;
     case 'sound': sfx.setMuted(!sfx.muted); break;
     case 'warn': OPT.warn = !OPT.warn; store('chess-warn', OPT.warn ? '1' : '0'); break;
     case 'autoFlip': OPT.autoFlip = !OPT.autoFlip; store('chess-autoflip', OPT.autoFlip ? '1' : '0'); break;

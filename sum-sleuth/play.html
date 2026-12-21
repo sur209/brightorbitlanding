@@ -484,8 +484,7 @@ function store(k, v) { try { if (v === undefined) return localStorage.getItem(k)
 function load(k, def) { try { const s = store(k); return s ? JSON.parse(s) : def; } catch (e) { return def; } }
 function save(k, o) { store(k, JSON.stringify(o)); }
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('sumsleuth-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1058,7 +1057,6 @@ function renderPanel(id) {
     p.innerHTML = `<h2 id="h-help">${tr('help')}</h2><div class="help">${tr('help_html')}</div><div class="row"><button type="button" class="pri" data-a="close">${tr('close')}</button></div>`;
   } else if (id === 'opts') {
     p.innerHTML = `<h2 id="h-opts">${tr('opts')}</h2>
-      <div class="opt"><span>${tr('language')}</span>${seg(tr('language'), LANGS.map(l => [l, LANG_NAMES[l]]), LANG)}</div>
       <div class="opt"><span>${tr('sound')}</span>${seg(tr('sound'), [['1', tr('yes')], ['0', tr('no')]], String(OPTS.snd))}</div>
       <div class="opt"><span>${tr('contrast')}</span>${seg(tr('contrast'), [['1', tr('yes')], ['0', tr('no')]], String(OPTS.hc))}</div>
       <div class="opt"><span>${tr('show_calc')}</span>${seg(tr('show_calc'), [['1', tr('yes')], ['0', tr('no')]], String(OPTS.calc))}</div>
@@ -1066,11 +1064,10 @@ function renderPanel(id) {
       <div class="btns"><button type="button" data-a="mode">${G.mode === 'daily' ? tr('to_practice') : tr('to_daily')}</button>
       <button type="button" data-a="help">${tr('help')}</button><button type="button" class="pri" data-a="close">${tr('close')}</button></div>`;
     const segs = p.querySelectorAll('.seg');
-    segs[0].addEventListener('click', e => { const v = e.target.dataset.v; if (v) setLang(v); });
-    segs[1].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.snd = +v; saveOpts(); sfx.unlock(); if (OPTS.snd) sfx.key(); renderPanel('opts'); } });
-    segs[2].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.hc = +v; saveOpts(); updateUI(); renderPanel('opts'); } });
-    segs[3].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.calc = +v; saveOpts(); renderPanel('opts'); } });
-    if (segs[4]) segs[4].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { setPracticeLen(v); renderPanel('opts'); } });
+    segs[0].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.snd = +v; saveOpts(); sfx.unlock(); if (OPTS.snd) sfx.key(); renderPanel('opts'); } });
+    segs[1].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.hc = +v; saveOpts(); updateUI(); renderPanel('opts'); } });
+    segs[2].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.calc = +v; saveOpts(); renderPanel('opts'); } });
+    if (segs[3]) segs[3].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { setPracticeLen(v); renderPanel('opts'); } });
   } else {
     const st = statsOf(), P = practiceStore(), n = G.n, daily = G.mode === 'daily';
     let head = '';
@@ -1106,7 +1103,7 @@ function action(a) {
 }
 function setLang(l) {
   if (!LANGS.includes(l)) return;
-  LANG = l; store('sumsleuth-lang', l);           /* la cuenta y las estadísticas no cambian con el idioma */
+  LANG = l;                                       /* la cuenta y las estadísticas no cambian con el idioma */
   updateUI(); if (panelOpen()) renderPanel(curPanel);
 }
 function toggleMute() { OPTS.snd = OPTS.snd ? 0 : 1; saveOpts(); sfx.unlock(); toast(tr(OPTS.snd ? 'm_unmute' : 'm_mute')); if (curPanel === 'opts') renderPanel('opts'); }

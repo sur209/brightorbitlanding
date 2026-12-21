@@ -41,7 +41,6 @@
   button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
   .langs { display: flex; gap: .4rem; justify-content: center; margin: 1.1rem 0 0; flex-wrap: wrap; }
   .langs button { padding: .4rem .7rem; font-size: .8rem; }
-  .langs button[data-lang][aria-pressed="true"] { background: #5FE3FF; color: #04202A; border-color: #B5F3FF; }
   .best { color: #FFD866; font-weight: 800; margin: 1rem 0 0; min-height: 1.2em; line-height: 1.5; }
   .foot { color: #7C86B0; font-size: .78rem; margin: .8rem 0 0; }
   .help { text-align: left; line-height: 1.5; color: #D6DCF5; font-size: .95rem; margin: 0 0 1rem; padding-left: 1.1rem; }
@@ -103,9 +102,6 @@
       <button class="ghost" data-go="help" data-t="how_to_play"></button>
     </div>
     <div class="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
       <button type="button" class="snd-btn"></button>
     </div>
     <p class="best" id="title-best"></p>
@@ -244,8 +240,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('novabreaker-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1265,14 +1260,12 @@ function updateSoundBtns() { document.querySelectorAll('.snd-btn').forEach(b => 
 function applyI18n() {
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
   $('help-list').innerHTML = tr('help').map(s => '<li>' + s + '</li>').join('');
   const bl = $('back-link'); bl.setAttribute('aria-label', tr('back_aria')); bl.title = tr('back_aria');
   $('pause-btn').setAttribute('aria-label', tr('pause_aria'));
   updateSoundBtns();
   if (UI.screen === 'title') toTitle();
 }
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('novabreaker-lang', LANG); applyI18n(); }));
 document.querySelectorAll('.snd-btn').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); }));
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'help') { UI.screen = 'help'; show('s-help'); } else toTitle(); }));
 $('go-new').addEventListener('click', () => { UI.noSave = false; startGame(0); });

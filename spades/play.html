@@ -160,7 +160,6 @@
       <button type="button" id="m-help" data-t="help_btn"></button>
       <button type="button" id="m-opts" data-t="options"></button>
     </div>
-    <div class="opt" style="margin-top:.9rem"><span data-t="language"></span><div class="seg" id="o-lang"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button></div></div>
   </section>
   <section class="panel" id="s-opts" hidden>
     <h2 data-t="options"></h2>
@@ -828,8 +827,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('spades-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1619,7 +1617,7 @@ function renderMenu() {
   const live = gameLive();
   $('m-cont').hidden = !live;
   $('m-play').textContent = live ? tr('new_game') : tr('play'); $('m-play').className = live ? '' : 'pri';
-  pressed('o-level', OPT.level); pressed('o-target', OPT.target); pressed('o-lang', LANG, 'lang');
+  pressed('o-level', OPT.level); pressed('o-target', OPT.target);
   const lv = REC[OPT.level];
   let note = lv.won + lv.lost ? tr('st_line', tr(OPT.level), lv.won, lv.lost) : tr('st_none');
   if (live && (G.level !== OPT.level || G.target !== OPT.target)) note = tr('next_note');
@@ -1719,7 +1717,6 @@ $('g-other').addEventListener('click', () => openPanel('menu'));
 const segVal = e => e.target && e.target.dataset ? e.target.dataset.v : undefined;
 $('o-level').addEventListener('click', e => { const v = segVal(e); if (!v) return; OPT.level = v; saveOpt(); renderMenu(); });
 $('o-target').addEventListener('click', e => { const v = segVal(e); if (!v) return; OPT.target = +v; saveOpt(); renderMenu(); });
-$('o-lang').addEventListener('click', e => { const v = e.target && e.target.dataset ? e.target.dataset.lang : undefined; if (!v) return; LANG = v; store('spades-lang', v); applyI18n(); });
 $('o-snd').addEventListener('click', e => { const v = segVal(e); if (!v) return; sfx.unlock(); sfx.setSound(v === '1'); renderOpts(); });
 $('o-hint').addEventListener('click', e => { if (!ALLOW_HINT) return; const v = segVal(e); if (!v) return; OPT.hint = v === '1'; saveOpt(); renderOpts(); });
 $('o-pace').addEventListener('click', e => { const v = segVal(e); if (!v) return; OPT.fast = v === '1'; saveOpt(); renderOpts(); });

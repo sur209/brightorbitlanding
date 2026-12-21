@@ -42,9 +42,7 @@
   button.ghost { background: transparent; }
   button:focus-visible, input:focus-visible { outline: 3px solid #7FE0F0; outline-offset: 2px; }
   input[type="text"] { font: inherit; font-weight: 700; padding: .6rem .7rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .28); color: #FFF8EE; min-width: 0; text-align: center; user-select: text; -webkit-user-select: text; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin-top: .9rem; flex-wrap: wrap; }
-  .langs button { padding: .42rem .72rem; font-size: .8rem; font-weight: 600; }
-  .langs button[aria-pressed="true"], .seg button[aria-pressed="true"] { border-color: #FFC46E; color: #FFC46E; background: rgba(255, 160, 60, .14); }
+  .seg button[aria-pressed="true"] { border-color: #FFC46E; color: #FFC46E; background: rgba(255, 160, 60, .14); }
   .seg { display: flex; gap: .4rem; justify-content: center; align-items: center; margin-top: .8rem; flex-wrap: wrap; font-size: .85rem; color: #E3CDB6; }
   .seg button { padding: .42rem .75rem; font-size: .83rem; }
   .note { color: #CDB49B; font-size: .85rem; margin: .2rem 0 .7rem; line-height: 1.4; }
@@ -93,7 +91,7 @@
     .panel { padding: .7rem 1rem; } .logo { font-size: 2rem; margin: 0 0 .2rem; } .logo small { display: inline; margin-left: .4rem; }
     .tag { margin-bottom: .5rem; font-size: .88rem; } .btns { gap: .4rem; } button { padding: .5rem .9rem; }
     #s-title .btns { grid-template-columns: 1fr 1fr; } h2 { margin-bottom: .5rem; font-size: 1.05rem; }
-    .slot { min-height: 5rem; } .slot canvas, .pilot canvas { width: 2.4rem; height: 2.4rem; } .langs { margin-top: .5rem; }
+    .slot { min-height: 5rem; } .slot canvas, .pilot canvas { width: 2.4rem; height: 2.4rem; }
   }
 </style>
 <style>
@@ -134,9 +132,6 @@
       <button id="m-online" data-t="online"></button>
       <button class="ghost" data-go="s-help" data-t="help"></button>
       <button class="ghost" data-go="s-opts" data-t="options"></button>
-    </div>
-    <div class="langs" role="group" id="langs" aria-label="Language / Idioma">
-      <button data-lang="es">Español</button><button data-lang="en">English</button><button data-lang="pt">Português</button>
     </div>
   </section>
 
@@ -2161,8 +2156,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('pocketriders-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -4131,7 +4125,6 @@ function applyLang() {
   const back = $('back-link'); back.setAttribute('aria-label', tr('back_arcade')); back.title = tr('back_arcade');
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tr(e.dataset.t);
   $('logo').textContent = tr('logo1'); $('logo').append(el('small', '', tr('logo2')));
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false');
   $('join-code').placeholder = 'ABCDE';
   if (curScreen && render[curScreen]) render[curScreen]();
 }
@@ -4163,7 +4156,6 @@ on('p-restart', restartPlay);
 on('p-help', () => { helpBack = 's-pause'; show('s-help'); });
 on('p-menu', () => { if (G.play && G.play.kind === 'online') NET.leave(); else { sfx.tempo = 1; G.play = null; toTitle(); } });
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => { sfx.unlock(); sfx.blip(); if (b.dataset.go === 's-help') helpBack = 's-title'; if (b.dataset.go === 's-title') toTitle(); else show(b.dataset.go); });
-for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => { LANG = b.dataset.lang; store('pocketriders-lang', LANG); applyLang(); });
 window.addEventListener('pointerdown', () => sfx.unlock());
 
 /* ---------- bucle */

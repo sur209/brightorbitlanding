@@ -251,8 +251,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('slidemerge-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -402,7 +401,7 @@ function resize() {
     let y = y0 + 6;
     Lay.title = { x: x0 + 58, y, w: lw - 66, h: 44, align: 'left' }; y += 52;
     const sh = 54; Lay.stats = rowRects(x0 + 8, y, lw - 16, sh, 3, 8, 140); y += sh + 8;
-    const bh = 54; Lay.tools = rowRects(x0 + 8, y, lw - 16, bh, 5, 6, 86); Lay.toolsV = true; y += bh + 12;
+    const bh = 54; Lay.tools = rowRects(x0 + 8, y, lw - 16, bh, 4, 6, 96); Lay.toolsV = true; y += bh + 12;
     B = Math.floor(Math.min(lw - 16, lh - (y - y0) - 10, 560));
     Lay.bx = Math.round(x0 + (lw - B) / 2);
     Lay.by = Math.round(y + Math.max(0, (lh - (y - y0) - 10 - B) * 0.35));
@@ -411,8 +410,8 @@ function resize() {
     B = Math.floor(Math.min(lh - 20, lw - pw - 48, 640));
     const tx = Math.round(x0 + (lw - (pw + 28 + B)) / 2);
     Lay.bx = tx + pw + 28; Lay.by = Math.round(y0 + (lh - B) / 2);
-    const k = Math.max(38, Math.min(58, (lh - 104) / 6));
-    const used = 52 + 3 * k + 12 + 14 + 3 * k + 12;
+    const k = Math.max(38, Math.min(58, (lh - 98) / 5));
+    const used = 52 + 3 * k + 12 + 14 + 2 * k + 6;
     let y = Math.round(y0 + Math.max(6, (lh - used) / 2));
     const tl = Math.max(tx, x0 + 58);
     Lay.title = { x: tl, y, w: tx + pw - tl, h: 44, align: 'left' }; y += 52;
@@ -421,7 +420,7 @@ function resize() {
     y += 8;
     Lay.tools = [];
     const cw = (pw - 8) / 2;
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       const c = i % 2, r = (i / 2) | 0;
       Lay.tools.push({ x: Math.round(tx + c * (cw + 8)), y: Math.round(y + r * (k + 6)), w: Math.round(cw), h: Math.round(k) });
     }
@@ -574,12 +573,10 @@ function icon(kind, cx, cy, s, col) {
       ctx.beginPath(); ctx.arc(cx + s * 0.02, cy, s * 0.2, -0.8, 0.8); ctx.stroke();
       ctx.beginPath(); ctx.arc(cx + s * 0.02, cy, s * 0.36, -0.8, 0.8); ctx.stroke();
     }
-  } else if (kind === 'lang') {
-    ctx.font = '900 ' + Math.round(s * 0.5) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(LANG.toUpperCase(), cx, cy + s * 0.03);
   }
   ctx.restore();
 }
-const TOOLS = [['undo', 'undo'], ['new', 'newG'], ['help', 'help'], ['sound', 'sound'], ['lang', 'lang']];
+const TOOLS = [['undo', 'undo'], ['new', 'newG'], ['help', 'help'], ['sound', 'sound']];
 function toolBtn(i) {
   const b = Lay.tools[i], [kind, lbl] = TOOLS[i];
   const disabled = kind === 'undo' && !(A.G && canUndo(A.G));
@@ -858,7 +855,6 @@ function doAction(a) {
     case 'newPractice': startGame(true); break;
     case 'help': setScr('help'); break;
     case 'sound': sfx.setMuted(!sfx.muted); break;
-    case 'lang': LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; store('slidemerge-lang', LANG); applyLang(); break;
     case 'pause': if (A.scr === 'play') setScr('pause'); break;
     case 'resume': case 'back': case 'keep': setScr('play'); break;
   }

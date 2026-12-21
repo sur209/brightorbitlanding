@@ -291,8 +291,7 @@ function store(k, v) { try { if (v === undefined) return localStorage.getItem(k)
 function load(k, def) { try { const s = store(k); return s ? JSON.parse(s) : def; } catch (e) { return def; } }
 function save(k, o) { store(k, JSON.stringify(o)); }
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('wordburrow-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -803,15 +802,13 @@ function renderPanel(id) {
     p.innerHTML = `<h2 id="h-help">${tr('help')}</h2><div class="help">${tr('help_html')}</div><div class="row"><button type="button" class="pri" data-a="close">${tr('close')}</button></div>`;
   } else if (id === 'opts') {
     p.innerHTML = `<h2 id="h-opts">${tr('opts')}</h2>
-      <div class="opt"><span>${tr('language')}</span>${seg(tr('language'), LANGS.map(l => [l, LANG_NAMES[l]]), LANG)}</div>
       <div class="opt"><span>${tr('sound')}</span>${seg(tr('sound'), [['1', tr('yes')], ['0', tr('no')]], String(OPTS.snd))}</div>
       <div class="opt"><span>${tr('contrast')}</span>${seg(tr('contrast'), [['1', tr('yes')], ['0', tr('no')]], String(OPTS.hc))}</div>
       <div class="btns"><button type="button" data-a="mode">${G.mode === 'daily' ? tr('to_practice') : tr('to_daily')}</button>
       <button type="button" data-a="help">${tr('help')}</button><button type="button" class="pri" data-a="close">${tr('close')}</button></div>`;
     const segs = p.querySelectorAll('.seg');
-    segs[0].addEventListener('click', e => { const v = e.target.dataset.v; if (v) setLang(v); });
-    segs[1].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.snd = +v; saveOpts(); sfx.unlock(); if (OPTS.snd) sfx.tap(); renderPanel('opts'); } });
-    segs[2].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.hc = +v; saveOpts(); updateUI(); renderPanel('opts'); } });
+    segs[0].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.snd = +v; saveOpts(); sfx.unlock(); if (OPTS.snd) sfx.tap(); renderPanel('opts'); } });
+    segs[1].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.hc = +v; saveOpts(); updateUI(); renderPanel('opts'); } });
   } else {
     const st = statsOf(G.lang), P = practiceStore(), n = G.n, daily = G.mode === 'daily';
     let head = '';
@@ -846,7 +843,7 @@ function action(a) {
 }
 function setLang(l) {
   if (!LANGS.includes(l)) return;
-  LANG = l; G.lang = l; store('wordburrow-lang', l);
+  LANG = l; G.lang = l;
   if (G.mode === 'practice') startPractice(undefined, false); else startDaily();
   layout(); updateUI(); if (panelOpen()) renderPanel(curPanel);
 }

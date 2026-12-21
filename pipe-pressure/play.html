@@ -401,7 +401,6 @@ dialog button{width:100%;margin-top:8px}
   <h2></h2>
   <p id="help"></p>
   <label><span id="levelLabel"></span><select id="levels"></select></label>
-  <label><span id="langLabel"></span><select id="lang"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
   <button id="sound" type="button"></button>
   <button id="resume" type="button"></button>
 </dialog>
@@ -1124,8 +1123,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch {}
-  const savedLang = store('pipepressure-lang'); if (LANGS.includes(savedLang)) return savedLang;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch {}
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1458,8 +1456,6 @@ function updateUI() {
   $('help').textContent = t.help;
   $('resume').textContent = t.resume;
   $('levelLabel').textContent = t.stage;
-  $('langLabel').textContent = t.language;
-  $('lang').value = lang;
   $('sound').textContent = muted ? t.off : t.on;
 
   $('kDist').textContent = t.dist;
@@ -1610,11 +1606,6 @@ function toggleSound() {
   updateUI();
   if (!muted) tone('triangle', 320, 420, 0.08, 0.1);
 }
-function changeLang(v) {
-  lang = v;
-  write('pipepressure-lang', lang);
-  updateUI();
-}
 
 $('pauseBtn').onclick = pause;
 $('flush').onclick = () => { unlockAudio(); if (!paused && triggerFast(state)) { drainEvents(); updateUI(); } };
@@ -1622,7 +1613,6 @@ $('restart').onclick = () => { unlockAudio(); enterLevel(state.level, true); };
 $('next').onclick = () => { unlockAudio(); state.level === LEVELS.length - 1 ? pause() : enterLevel(state.level + 1, false); };
 $('resume').onclick = resume;
 $('sound').onclick = toggleSound;
-$('lang').onchange = e => changeLang(e.target.value);
 $('levels').onchange = e => { resume(); enterLevel(Number(e.target.value), false); };
 menu.addEventListener('cancel', e => { e.preventDefault(); resume(); });
 document.addEventListener('pointerdown', unlockAudio, { passive: true });

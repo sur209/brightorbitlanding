@@ -109,9 +109,6 @@
   #ov button:focus-visible, #act button:focus-visible, #pause-btn:focus-visible, .cell:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
   .btns { display: grid; gap: .6rem; }
   .row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: .7rem; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: .6rem 0 0; flex-wrap: wrap; }
-  #ov .langs button { padding: .4rem .7rem; font-size: .8rem; }
-  #ov .langs button[aria-pressed="true"] { background: #FFC861; color: #3A2200; border-color: #FFE7AE; }
   #s-title { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; gap: .8rem; min-height: 100%; }
   #s-title .bottom { width: min(30rem, 100%); }
   #s-title .bottom > .pri { width: 100%; }
@@ -151,7 +148,7 @@
     .panel { padding: .9rem 1.1rem; width: min(34rem, calc(100% - 112px)); }
     #s-title .bottom { width: min(40rem, 100%); display: flex; flex-wrap: wrap; gap: .4rem .6rem; justify-content: center; align-items: center; }
     #s-title .bottom > .pri { width: auto; }
-    #s-title .row, #s-title .langs { margin: 0; }
+    #s-title .row { margin: 0; }
     #s-title .row button { padding: .45rem .8rem; font-size: .82rem; }
     .meta { width: 100%; margin: 0; }
   }
@@ -222,11 +219,6 @@
     <div class="bottom">
       <button class="pri big" id="go-play" type="button"></button>
       <div class="row"><button type="button" id="go-new" data-t="new_game"></button><button type="button" data-go="s-help" data-t="help"></button><button type="button" data-go="s-options" data-t="options"></button></div>
-      <div class="langs">
-        <button type="button" data-lang="es">Español</button>
-        <button type="button" data-lang="en">English</button>
-        <button type="button" data-lang="pt">Português</button>
-      </div>
       <p class="meta" id="title-meta"></p>
     </div>
   </section>
@@ -635,8 +627,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('diceporch-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1219,7 +1210,6 @@ function applyI18n() {
   document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
   document.title = tr('doc_title') + ' | Bright Orbit Games';
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
   $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
   $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
   updateToggles(); renderTitle(); renderHelp(); refresh();
@@ -1298,7 +1288,6 @@ function showEnd() {
 
 /* ============================================================ entrada */
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); show(b.dataset.go); }));
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('diceporch-lang', LANG); applyI18n(); }));
 for (const id of ['snd-btn', 'pause-sound']) $(id).addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
 for (const id of ['tips-btn', 'pause-tips']) $(id).addEventListener('click', () => { OPT.tips = !OPT.tips; store('diceporch-tips', OPT.tips ? '1' : '0'); computeTip(); updateToggles(); refresh(); sfx.play('click'); });
 $('pace-btn').addEventListener('click', () => { OPT.pace = OPT.pace === 1 ? 2 : 1; store('diceporch-pace', String(OPT.pace)); updateToggles(); sfx.play('click'); });

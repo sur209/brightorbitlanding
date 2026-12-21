@@ -55,11 +55,9 @@
   .sub { text-align: center; color: #d2e4f6; font-weight: 600; font-size: 15px; line-height: 1.35; margin-bottom: 4px; }
   .btn { box-sizing: border-box; min-height: 50px; padding: 8px 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(34, 62, 104, .96); font-weight: 800; font-size: 18px; }
   .btn.pri { border-color: #ffe39a; color: #2a1a02; background: linear-gradient(#ffe9a6, #ffc83d 60%, #f0a524); }
-  .btn:hover, .seg button:hover { filter: brightness(1.12); }
-  .btn:focus-visible, .seg button:focus-visible, #pauseBtn:focus-visible, #skipBtn:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+  .btn:hover { filter: brightness(1.12); }
+  .btn:focus-visible, #pauseBtn:focus-visible, #skipBtn:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
   .two { display: flex; gap: 10px; } .two > * { flex: 1 1 0; min-width: 0; }
-  .seg { display: flex; gap: 6px; } .seg button { flex: 1 1 0; min-width: 0; min-height: 40px; border-radius: 12px; border: 1px solid transparent; background: rgba(255, 255, 255, .07); font-weight: 700; font-size: 15px; padding: 4px 6px; }
-  .seg button[aria-pressed="true"] { background: rgba(159, 227, 255, .2); border-color: var(--ice); color: #fff; }
   .stat { text-align: center; color: #a9c4de; font-size: 14px; font-weight: 600; min-height: 18px; }
   #helpList { margin: 0; padding: 0 0 0 18px; font-size: 15px; line-height: 1.42; font-weight: 500; } #helpList li { margin-bottom: 6px; }
   .big { text-align: center; font-size: 22px; font-weight: 800; }
@@ -115,7 +113,6 @@
     <button class="btn pri" data-act="cpu" data-t="playCpu"></button>
     <button class="btn" data-act="pvp" data-t="play2"></button>
     <div class="two"><button class="btn" data-act="practice" data-t="practice"></button><button class="btn" data-act="help" data-t="howTo"></button></div>
-    <div class="seg" id="langSeg"><button data-lang="es">Español</button><button data-lang="en">English</button><button data-lang="pt">Português</button></div>
     <button class="btn" id="muteBtn" data-act="mute"></button>
     <div class="stat" id="stat"></div>
   </div></section>
@@ -339,8 +336,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -660,7 +656,6 @@ function applyLang() {
   $('pauseBtn').setAttribute('aria-label', tr('pauseAria'));
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
   $('helpList').innerHTML = ''; for (const l of tr('help')) { const li = document.createElement('li'); li.textContent = l; $('helpList').appendChild(li); }
-  document.querySelectorAll('#langSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false'));
   $('muteBtn').textContent = sfx.muted ? tr('soundOff') : tr('soundOn');
   const g = +store('games') || 0; $('stat').textContent = g ? tr('stat', +store('wins') || 0, g) : '';
   updateHud(); updateHint();
@@ -707,7 +702,6 @@ function backAction() {
   else if (A.scr === 'help' || A.scr === 'over' || A.scr === 'pdone') doAction('menu');
 }
 document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => doAction(b.dataset.act)));
-document.querySelectorAll('#langSeg button').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; save('lang', LANG); sfx.unlock(); sfx.ui(); applyLang(); }));
 $('pauseBtn').addEventListener('click', () => doAction('pause'));
 $('skipBtn').addEventListener('click', () => { save('practiced', '1'); startMatch('cpu'); });
 $('banBtn').addEventListener('click', () => { sfx.unlock(); continueEnd(); });

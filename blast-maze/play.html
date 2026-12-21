@@ -41,7 +41,6 @@
   button:focus-visible, input:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
   .langs { display: flex; gap: .4rem; justify-content: center; margin: 1.1rem 0 0; flex-wrap: wrap; }
   .langs button { padding: .4rem .7rem; font-size: .8rem; }
-  .langs button[data-lang][aria-pressed="true"] { background: #FFB43A; color: #2A1606; border-color: #FFD27A; }
   .slots { display: grid; gap: .5rem; margin: .6rem 0 .4rem; text-align: left; }
   .slot { display: flex; align-items: center; gap: .55rem; background: rgba(255, 255, 255, .04); border-radius: 8px; padding: .45rem .6rem; min-height: 2.3rem; }
   .sw { width: 1.1rem; height: 1.1rem; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35) inset; }
@@ -109,10 +108,7 @@
       <button data-go="join" data-t="join_room"></button>
       <button class="ghost" data-go="help" data-t="how_to_play"></button>
     </div>
-    <div class="langs" id="langs">
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Português</button>
+    <div class="langs">
       <button type="button" id="snd-btn"></button>
     </div>
     <p class="best" id="title-best"></p>
@@ -324,8 +320,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('blastmaze-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1536,7 +1531,6 @@ function applyI18n() {
   document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
   document.title = tr('doc_title') + ' | Bright Orbit Games';
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
   $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
   $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
   cv.setAttribute('aria-label', tr('doc_title'));
@@ -1571,7 +1565,6 @@ document.addEventListener('click', e => {
   else if (go === 'help') show('s-help');
   else if (go === 'host') openHostRoom();
   else if (go === 'join') openJoin('');
-  if (b.dataset.lang) { LANG = b.dataset.lang; store('blastmaze-lang', LANG); applyI18n(); }
 });
 $('snd-btn').addEventListener('click', () => sfx.setMuted(!sfx.muted));
 function toTitle(notice) {

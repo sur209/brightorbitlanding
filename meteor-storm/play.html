@@ -39,9 +39,6 @@
   button.ghost { background: transparent; }
   button:focus-visible { outline: 3px solid #FFD866; outline-offset: 2px; }
   .hint { margin: -.25rem 0 .15rem; font-size: .8rem; color: #8F8BBE; line-height: 1.35; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
-  .langs button { padding: .45rem .75rem; font-size: .82rem; font-weight: 600; }
-  .langs button[aria-pressed="true"] { border-color: #5FF3FF; color: #5FF3FF; background: rgba(95, 243, 255, .1); }
   .best { color: #FFD866; font-weight: 700; margin: .9rem 0 0; min-height: 1.2em; }
   .foot { color: #6E6A99; font-size: .78rem; margin: .7rem 0 0; }
   .help { text-align: left; line-height: 1.5; color: #CFCDEB; font-size: .93rem; }
@@ -62,7 +59,7 @@
     .logo { font-size: 2rem; margin: 0 0 .3rem; } .logo small { margin-top: .2rem; }
     .tag { margin-bottom: .6rem; font-size: .9rem; }
     .btns { gap: .45rem; } button { padding: .55rem 1rem; }
-    .hint, .best, .foot { margin-top: .35rem; } .langs { margin-top: .5rem; }
+    .hint, .best, .foot { margin-top: .35rem; }
     .stats { grid-template-columns: repeat(4, 1fr); }
   }
 </style>
@@ -106,9 +103,6 @@
       <p class="hint" id="ctrl-hint"></p>
       <button data-go="s-opts" data-t="options"></button>
       <button class="ghost" data-go="s-help" data-t="help"></button>
-    </div>
-    <div class="langs" role="group" id="langs">
-      <button data-lang="es">Español</button><button data-lang="en">English</button><button data-lang="pt">Português</button>
     </div>
     <p class="best" id="title-best"></p>
     <p class="foot" id="title-foot" data-t="foot"></p>
@@ -236,8 +230,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('meteorstorm-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1434,8 +1427,6 @@ function applyLang() {
   canvas.setAttribute('aria-label', tr('name1') + ' ' + tr('name2'));
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
   $('help-body').innerHTML = tr('help_html');
-  $('langs').setAttribute('aria-label', 'Language / Idioma');
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false');
   refreshMenus();
 }
 function refreshMenus() {
@@ -1490,7 +1481,6 @@ $('o-ctrl').addEventListener('click', toggleCtrl);
 $('o-sound').addEventListener('click', () => { sfx.unlock(); toggleMute(); sfx.blip(); });
 $('o-shake').addEventListener('click', () => { settings.shake = !settings.shake; store('meteorstorm-shake', settings.shake ? '1' : '0'); sfx.blip(); refreshMenus(); });
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => { sfx.unlock(); sfx.blip(); show(b.dataset.go); });
-for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => { LANG = b.dataset.lang; store('meteorstorm-lang', LANG); sfx.unlock(); sfx.blip(); applyLang(); });
 ov.addEventListener('pointerdown', e => { sfx.unlock(); if (e.pointerType === 'touch') setTouch(true); else if (e.pointerType === 'mouse') setTouch(false); });
 
 /* ------------------------------------------------------------ bucle */

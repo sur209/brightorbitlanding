@@ -183,8 +183,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('orchardlines-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -404,7 +403,7 @@ function closeMenu(){
   $('options').replaceChildren();buttons=[];
 }
 function back(){
-  if(menu==='language'||(menu==='new'||menu==='help')&&previous==='pause')openMenu('pause');
+  if((menu==='new'||menu==='help')&&previous==='pause')openMenu('pause');
   else if(menu)closeMenu();else openMenu('pause');
 }
 function openMenu(name){
@@ -422,12 +421,7 @@ function openMenu(name){
     add('resume',closeMenu,'primary');
     add('new',()=>openMenu('new'));
     add('reset',()=>reset());
-    add('language',()=>openMenu('language'));
     add('help',()=>openMenu('help'),'plain');
-  }else if(menu==='language'){
-    for(const code of LANGS)add(({es:'Español',en:'English',pt:'Português'})[code],()=>{
-      lang=code;store('orchardlines-lang',lang);translate();openMenu('pause');resize();
-    },lang===code?'primary':'',true);
   }else{
     for(const text of ['how','controls']){
       const p=document.createElement('p');p.textContent=t(text);options.append(p);

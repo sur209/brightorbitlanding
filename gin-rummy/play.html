@@ -174,7 +174,6 @@ body{padding-right:max(8px,env(safe-area-inset-right));padding-left:max(8px,env(
     <div class="mast-actions">
       <button type="button" id="help" data-t="help"></button>
       <button type="button" id="settings" data-t="settings"></button>
-      <label><select id="language" aria-label="Language"><option value="es">ES</option><option value="en">EN</option><option value="pt">PT</option></select></label>
     </div>
   </header>
   <div class="frame"><div class="felt">
@@ -857,8 +856,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('ginrummy-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1232,8 +1230,6 @@ function setLanguage() {
   document.documentElement.lang = lang;
   document.title = STR[lang].title + ' | Bright Orbit Games';
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  $('language').value = lang;
-  $('language').setAttribute('aria-label',tr('language'));
   $('sort').setAttribute('aria-label',tr('sort'));
   $('back-link').setAttribute('aria-label',tr('back'));
   $('back-link').title = tr('back');
@@ -1678,11 +1674,6 @@ $('help').onclick=()=>showDialog('help');
 $('stats').onclick=()=>showDialog('stats');
 $('rules').onchange=paintMenu;
 $('level').onchange=paintMenu;
-$('language').onchange=e=>{
-  lang=e.target.value; store('ginrummy-lang',lang);
-  if (!state) $('rules').value=defaultRule();
-  setLanguage(); render();
-};
 $('pause').onclick=togglePause;
 $('undo').onclick=()=>{ if (ALLOW_UNDO) takeBack(); };
 $('stock').onclick=()=>draw('stock');

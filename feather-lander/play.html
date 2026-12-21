@@ -42,9 +42,6 @@
   button.big { font-size: 1.3rem; padding: 1rem 1.6rem; }
   button.ghost { background: rgba(30, 36, 84, .85); }
   button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: .7rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .4rem .7rem; font-size: .8rem; }
-  .langs button[data-lang][aria-pressed="true"] { background: #FFD66E; color: #3A2400; border-color: #FFF1BE; }
   #s-title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;
              padding: max(62px, calc(env(safe-area-inset-top) + 56px)) 16px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; }
   #s-title .mid { flex: 1; }
@@ -98,7 +95,7 @@
     .tag { margin-top: .35rem; font-size: .9rem; }
     #s-title .bottom { width: min(46rem, calc(100% - 8px)); display: flex; flex-wrap: wrap; gap: .4rem .6rem; justify-content: center; align-items: center; }
     #s-title .bottom > .pri { width: auto; font-size: 1.05rem; padding: .6rem 1.5rem; }
-    #s-title .row, #s-title .langs { margin: 0; gap: .4rem; }
+    #s-title .row { margin: 0; gap: .4rem; }
     #s-title .row button { padding: .42rem .8rem; font-size: .8rem; }
     .meta { margin: 0; width: 100%; font-size: .85rem; order: -1; }
     .meta:empty { display: none; }
@@ -180,11 +177,6 @@
     <div class="opt">
       <button id="snd-btn" type="button"></button>
       <button id="assist-btn" type="button"></button>
-    </div>
-    <div class="langs">
-      <button type="button" class="ghost" data-lang="es">Español</button>
-      <button type="button" class="ghost" data-lang="en">English</button>
-      <button type="button" class="ghost" data-lang="pt">Português</button>
     </div>
     <div class="row"><button class="pri" data-go="s-title" data-t="back"></button></div>
   </section>
@@ -680,8 +672,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('featherlander-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1292,7 +1283,6 @@ function applyI18n() {
   document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
   document.title = tr('doc_title') + ' | Bright Orbit Games';
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
   $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
   $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
   for (const b of TB) b.el.setAttribute('aria-label', tr('tb_' + b.k));
@@ -1388,7 +1378,6 @@ function drawFinal() {
 function showFinal() { UI.screen = 'final'; $('fin-text').textContent = tr('final_text', totalStars()); drawFinal(); sfx.play('final'); show('s-final'); }
 
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); if (b.dataset.go === 's-levels') openLevels('s-title'); else show(b.dataset.go); }));
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('featherlander-lang', LANG); applyI18n(); }));
 for (const id of ['snd-btn', 'pause-sound']) $(id).addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
 $('assist-btn').addEventListener('click', () => { OPT.assist = !OPT.assist; store('featherlander-assist', OPT.assist ? '1' : '0'); G.assist = OPT.assist; updateToggles(); sfx.play('click'); });
 $('go-play').addEventListener('click', () => { const i = firstOpen(); if (i < 0) openLevels('s-title'); else startLevel(i); });

@@ -45,9 +45,6 @@
   button.big { font-size: 1.25rem; padding: .95rem 1.5rem; }
   button.ghost { background: rgba(70, 40, 20, .9); }
   button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: .6rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .4rem .7rem; font-size: .8rem; }
-  .langs button[aria-pressed="true"] { background: #FFCF6B; color: #3A2200; border-color: #FFF0C4; }
   #s-title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;
              padding: max(60px, calc(env(safe-area-inset-top) + 54px)) 16px max(14px, env(safe-area-inset-bottom)); box-sizing: border-box; }
   #s-title .mid { flex: 1; }
@@ -75,7 +72,7 @@
     .tag { margin-top: .3rem; font-size: .88rem; }
     #s-title .bottom { width: min(46rem, calc(100% - 8px)); display: flex; flex-wrap: wrap; gap: .4rem .6rem; justify-content: center; align-items: center; }
     #s-title .bottom > button { font-size: 1rem; padding: .55rem 1.2rem; }
-    #s-title .row, #s-title .langs { margin: 0; gap: .4rem; }
+    #s-title .row { margin: 0; gap: .4rem; }
     #s-title .row button { padding: .42rem .8rem; font-size: .8rem; }
     .meta { margin: 0; width: 100%; font-size: .85rem; order: -1; }
     .meta:empty { display: none; }
@@ -129,11 +126,6 @@
       <button class="pri big" id="go-play" data-t="play"></button>
       <button id="go-cont" hidden></button>
       <div class="row"><button class="ghost" data-go="s-help" data-t="help"></button><button class="ghost" id="snd-btn" type="button"></button></div>
-      <div class="langs">
-        <button type="button" class="ghost" data-lang="es">Español</button>
-        <button type="button" class="ghost" data-lang="en">English</button>
-        <button type="button" class="ghost" data-lang="pt">Português</button>
-      </div>
     </div>
   </section>
 
@@ -495,8 +487,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('quiltrunner-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1075,7 +1066,6 @@ function applyI18n() {
   document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
   document.title = tr('doc_title') + ' | Bright Orbit Games';
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
   const back = document.querySelector('.arcade-back'); back.setAttribute('aria-label', tr('back_arcade')); back.title = tr('back_arcade');
   $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
   cv.setAttribute('aria-label', tr('canvas'));
@@ -1133,7 +1123,6 @@ function showEnd() {
 }
 
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); show(b.dataset.go); }));
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('quiltrunner-lang', LANG); applyI18n(); }));
 for (const id of ['snd-btn', 'pause-sound']) $(id).addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
 $('go-play').addEventListener('click', () => startGame(1, HASH > 0));
 $('go-cont').addEventListener('click', () => startGame(REC.level, false));

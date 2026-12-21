@@ -65,11 +65,9 @@
   }
   .wordmark { display: flex; align-items: center; gap: 12px; }
   .wordmark h1 { font: 700 clamp(24px, 3.6vw, 40px)/1 Georgia, serif; letter-spacing: -.045em; }
-  .buttons, .langs { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-  .langs { flex-wrap: nowrap; gap: 0; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: #fff9ee; }
-  .langs button { border: 0; min-height: 34px; min-width: 38px; border-radius: 4px; padding: 5px 7px; font-weight: 700; font-size: .75rem; }
-  .langs button[aria-pressed="true"], .primary { background: var(--pine); color: #fffaf0; border-color: var(--pine); }
-  .langs button[aria-pressed="true"]:hover, .primary:hover:not(:disabled) { background: #32634e; }
+  .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .primary { background: var(--pine); color: #fffaf0; border-color: var(--pine); }
+  .primary:hover:not(:disabled) { background: #32634e; }
   .primary { font-weight: 750; }
   .layout {
     display: grid; align-items: start; justify-items: center; gap: 15px; margin: 0 auto;
@@ -176,11 +174,6 @@
 <header class="header">
   <div class="wordmark"><h1 id="title"></h1></div>
   <div class="buttons">
-    <div class="langs" role="group" data-aria="language">
-      <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
-      <button type="button" data-lang="es" lang="es" aria-label="Español">ES</button>
-      <button type="button" data-lang="pt" lang="pt" aria-label="Português">PT</button>
-    </div>
     <button class="quiet" id="pause" type="button" data-t="pause" hidden></button>
   </div>
 </header>
@@ -723,9 +716,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
     try { return JSON.parse(store(key)); } catch { return null; }
   }
   function detectLang() {
-    try { const q = new URLSearchParams(location.search).get('lang'); if (langs.includes(q)) return q; } catch { /* no query */ }
-    const saved = store('ludo-lang');
-    if (langs.includes(saved)) return saved;
+    try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (langs.includes(q)) return q; } catch { /* no query */ }
     let tz = '';
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* no time zone */ }
     if (TZ_ES.test(tz)) return 'es';
@@ -866,9 +857,6 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
     back.title = tr('back');
     document.querySelectorAll('[data-t]').forEach(node => { node.textContent = tr(node.dataset.t); });
     document.querySelectorAll('[data-aria]').forEach(node => { node.setAttribute('aria-label', tr(node.dataset.aria)); });
-    document.querySelectorAll('[data-lang]').forEach(node => {
-      node.setAttribute('aria-pressed', String(node.dataset.lang === lang));
-    });
     seatsUI();
     menuUI();
     if (screen === 'game') refresh();
@@ -1582,16 +1570,6 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
   }
   function toggleSound() { options.sound = !options.sound; setVolume(); writeGame(); }
 
-  document.querySelectorAll('[data-lang]').forEach(button => {
-    button.addEventListener('click', () => {
-      const previousDefault = lang === 'es' ? 'parchis' : 'ludo';
-      lang = button.dataset.lang;
-      store('ludo-lang', lang);
-      if (screen === 'menu' && !saved && draft.rule === previousDefault) draft.rule = lang === 'es' ? 'parchis' : 'ludo';
-      backdropDirty = frameDirty = true;
-      i18n();
-    });
-  });
   $('rule').addEventListener('change', () => { draft.rule = $('rule').value; setupChanged(); });
   $('count').addEventListener('change', () => { draft.count = +$('count').value; setupChanged(); });
   $('play').addEventListener('click', () => { if (saved) openModal('confirm'); else start(draft); });
@@ -1634,7 +1612,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
       event.preventDefault();
       if (isCPU() || state.phase === 'roll') mainAction();
     } else if (event.key === 'Enter') {
-      if (event.target === $('pause') || event.target.closest('[data-lang]')) return;
+      if (event.target === $('pause')) return;
       if (event.target.closest('[data-piece]') && selection < 0) return;
       event.preventDefault();
       mainAction();

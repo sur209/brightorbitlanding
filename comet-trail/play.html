@@ -50,9 +50,58 @@
 
 const COLS = 20, ROWS = 20;
 const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+const STR = {
+  en: {
+    classic: 'CLASSIC', classic_hint: 'Walls are deadly',
+    wrap: 'NO WALLS', wrap_hint: 'Fly through the edges',
+    swipe_start: 'Swipe to start', key_start: 'Press an arrow key to start',
+    score: 'SCORE', best: 'BEST', best_lbl: 'Best', best_colon: 'Best:',
+    game_over: 'GAME OVER', new_best: 'NEW BEST!', play_again: 'PLAY AGAIN',
+    menu: 'MENU', paused: 'PAUSED', resume: 'RESUME',
+    tagline: 'Collect stardust. Grow your trail. Don’t hit yourself.',
+    hint_touch: 'Tap a mode to play  ·  Swipe to steer',
+    hint_keys: 'Arrows / WASD to steer  ·  Enter to play  ·  P pause  ·  M sound',
+  },
+  es: {
+    classic: 'CLÁSICO', classic_hint: 'Los bordes son letales',
+    wrap: 'SIN MUROS', wrap_hint: 'Atraviesa los bordes',
+    swipe_start: 'Desliza para empezar', key_start: 'Pulsa una flecha para empezar',
+    score: 'PUNTOS', best: 'RÉCORD', best_lbl: 'Récord', best_colon: 'Récord:',
+    game_over: 'FIN DE PARTIDA', new_best: '¡NUEVO RÉCORD!', play_again: 'OTRA VEZ',
+    menu: 'MENÚ', paused: 'PAUSA', resume: 'SEGUIR',
+    tagline: 'Recoge polvo estelar. Haz crecer tu estela. No choques contigo.',
+    hint_touch: 'Toca un modo para jugar  ·  Desliza para girar',
+    hint_keys: 'Flechas / WASD para girar  ·  Enter jugar  ·  P pausa  ·  M sonido',
+  },
+  pt: {
+    classic: 'CLÁSSICO', classic_hint: 'As bordas são mortais',
+    wrap: 'SEM MUROS', wrap_hint: 'Atravesse as bordas',
+    swipe_start: 'Deslize para começar', key_start: 'Pressione uma seta para começar',
+    score: 'PONTOS', best: 'RECORDE', best_lbl: 'Recorde', best_colon: 'Recorde:',
+    game_over: 'FIM DE JOGO', new_best: 'NOVO RECORDE!', play_again: 'JOGAR DE NOVO',
+    menu: 'MENU', paused: 'PAUSADO', resume: 'CONTINUAR',
+    tagline: 'Colete poeira estelar. Aumente sua cauda. Não bata em si mesmo.',
+    hint_touch: 'Toque em um modo para jogar  ·  Deslize para virar',
+    hint_keys: 'Setas / WASD para virar  ·  Enter jogar  ·  P pausar  ·  M som',
+  },
+};
+function detectLang() {
+  try {
+    const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+    if (q === 'en' || q === 'es' || q === 'pt') return q;
+  } catch (e) {}
+  const nav = (navigator.language || '').toLowerCase();
+  if (/^pt\b/.test(nav)) return 'pt';
+  if (/^es\b/.test(nav)) return 'es';
+  return 'en';
+}
+const LANG = detectLang();
+document.documentElement.lang = LANG;
+const tr = k => (STR[LANG] && STR[LANG][k]) || STR.en[k] || k;
+
 const MODES = [
-  { id: 'classic', label: 'CLASSIC', hint: 'Walls are deadly' },
-  { id: 'wrap', label: 'NO WALLS', hint: 'Fly through the edges' },
+  { id: 'classic', label: tr('classic'), hint: tr('classic_hint') },
+  { id: 'wrap', label: tr('wrap'), hint: tr('wrap_hint') },
 ];
 const S = { TITLE: 0, READY: 1, PLAY: 2, OVER: 3 };
 
@@ -298,7 +347,8 @@ function button(id, label, x, y, w, h, color, selected) {
   ctx.fill();
   ctx.lineWidth = Math.max(1.5, dpr * 1.5);
   ctx.strokeStyle = color; ctx.stroke();
-  text(label, x + w / 2, y + h / 2 + 1, h * 0.36, selected ? '#1B1236' : '#FFFFFF', 'center', 'bold', 1, 0.08);
+  const fs = Math.min(h * 0.36, (w * 0.84) / Math.max(1, label.length * 0.72));
+  text(label, x + w / 2, y + h / 2 + 1, fs, selected ? '#1B1236' : '#FFFFFF', 'center', 'bold', 1, 0.08);
 }
 
 /* ------------------------------------------------------------ render */
@@ -318,7 +368,7 @@ function render() {
   drawBoard();
   drawHud();
   if (state === S.READY && !paused) {
-    text(touchMode ? 'Swipe to start' : 'Press an arrow key to start', W / 2, L.by + L.size * 0.68, L.font * 1.05, '#FFFFFF', 'center', 'bold', 0.55 + 0.45 * Math.sin(time * 4));
+    text(touchMode ? tr('swipe_start') : tr('key_start'), W / 2, L.by + L.size * 0.68, L.font * 1.05, '#FFFFFF', 'center', 'bold', 0.55 + 0.45 * Math.sin(time * 4));
   }
   if (state === S.OVER) drawOver();
   if (paused) drawPause();
@@ -423,11 +473,11 @@ function drawHud() {
   ctx.fillRect(p.x + p.w / 2 + bw, p.y + p.h / 2 - bh / 2, bw, bh);
   L.buttons.push({ id: 'pause', x: p.x, y: p.y, w: p.w, h: p.h });
 
-  text('SCORE', W / 2, y - f * 0.55, f * 0.6, '#A9A3D6', 'center', 'bold', 1, 0.15);
+  text(tr('score'), W / 2, y - f * 0.55, f * 0.6, '#A9A3D6', 'center', 'bold', 1, 0.15);
   text(String(score), W / 2, y + f * 0.45, f * 1.3, '#FFFFFF');
   const rx = L.bx + L.size;
-  text(`BEST ${best[mode]}`, rx, y - f * 0.35, f * 0.72, '#FFD27A', 'right');
-  text(mode === 'classic' ? 'CLASSIC' : 'NO WALLS', rx, y + f * 0.55, f * 0.6, '#A9A3D6', 'right', 'bold', 1, 0.12);
+  text(`${tr('best')} ${best[mode]}`, rx, y - f * 0.35, f * 0.72, '#FFD27A', 'right');
+  text(mode === 'classic' ? tr('classic') : tr('wrap'), rx, y + f * 0.55, f * 0.6, '#A9A3D6', 'right', 'bold', 1, 0.12);
 }
 
 function panel(h) {
@@ -443,28 +493,28 @@ function drawOver() {
   ctx.globalAlpha = a;
   const pn = panel(f * 13.5);
   let y = pn.y + f * 2;
-  text('GAME OVER', W / 2, y, f * 1.9, '#FF8FB1', 'center', 'bold', a, 0.12);
+  text(tr('game_over'), W / 2, y, Math.min(f * 1.9, (pn.w * 0.88) / Math.max(1, tr('game_over').length * 0.74)), '#FF8FB1', 'center', 'bold', a, 0.12);
   y += f * 2.4;
-  text('SCORE', W / 2, y, f * 0.65, '#A9A3D6', 'center', 'bold', a, 0.15);
+  text(tr('score'), W / 2, y, f * 0.65, '#A9A3D6', 'center', 'bold', a, 0.15);
   y += f * 1.3;
   text(String(score), W / 2, y, f * 2.2, '#FFFFFF', 'center', 'bold', a);
   y += f * 1.7;
-  if (newBest) text('NEW BEST!', W / 2, y, f * 0.95, '#FFE45C', 'center', 'bold', a * (0.6 + 0.4 * Math.sin(time * 6)));
-  else text(`Best: ${best[mode]}`, W / 2, y, f * 0.85, '#FFD27A', 'center', 'bold', a);
+  if (newBest) text(tr('new_best'), W / 2, y, f * 0.95, '#FFE45C', 'center', 'bold', a * (0.6 + 0.4 * Math.sin(time * 6)));
+  else text(`${tr('best_colon')} ${best[mode]}`, W / 2, y, f * 0.85, '#FFD27A', 'center', 'bold', a);
   y += f * 1.6;
   const bh = f * 2.3, bw = (pn.w - f * 2.5) / 2;
-  button('again', 'PLAY AGAIN', pn.x + f, y, bw, bh, '#9FB4FF', menuSel === 0);
-  button('menu', 'MENU', pn.x + f * 1.5 + bw, y, bw, bh, '#C38BFF', menuSel === 1);
+  button('again', tr('play_again'), pn.x + f, y, bw, bh, '#9FB4FF', menuSel === 0);
+  button('menu', tr('menu'), pn.x + f * 1.5 + bw, y, bw, bh, '#C38BFF', menuSel === 1);
   ctx.globalAlpha = 1;
 }
 
 function drawPause() {
   ctx.fillStyle = 'rgba(5,4,15,0.6)'; ctx.fillRect(0, 0, W, H);
   const f = L.font, pn = panel(f * 9.5);
-  text('PAUSED', W / 2, pn.y + f * 2, f * 1.9, '#FFFFFF', 'center', 'bold', 1, 0.2);
+  text(tr('paused'), W / 2, pn.y + f * 2, f * 1.9, '#FFFFFF', 'center', 'bold', 1, 0.2);
   const bh = f * 2.3, bw = (pn.w - f * 2.5) / 2, y = pn.y + f * 4.6;
-  button('resume', 'RESUME', pn.x + f, y, bw, bh, '#9FB4FF', menuSel === 0);
-  button('menu', 'MENU', pn.x + f * 1.5 + bw, y, bw, bh, '#C38BFF', menuSel === 1);
+  button('resume', tr('resume'), pn.x + f, y, bw, bh, '#9FB4FF', menuSel === 0);
+  button('menu', tr('menu'), pn.x + f * 1.5 + bw, y, bw, bh, '#C38BFF', menuSel === 1);
 }
 
 function drawTitle() {
@@ -485,7 +535,8 @@ function drawTitle() {
 
   text('COMET', cx, H * 0.26, u * 0.12, '#FFFFFF', 'center', '900', 1, 0.1);
   text('TRAIL', cx, H * 0.36, u * 0.07, '#FFD27A', 'center', 'bold', 1, 0.5);
-  text('Collect stardust. Grow your trail. Don’t hit yourself.', cx, H * 0.45, Math.max(L.font * 0.8, u * 0.022), '#C9C3F0', 'center', 'normal');
+  const tag = tr('tagline');
+  text(tag, cx, H * 0.45, Math.min(Math.max(L.font * 0.8, u * 0.022), (W * 0.92) / Math.max(1, tag.length * 0.52)), '#C9C3F0', 'center', 'normal');
 
   const bw = Math.min(W * 0.36, L.font * 11), bh = L.font * 2.6, gap = L.font, y = H * 0.54;
   const total = bw * 2 + gap, x0 = cx - total / 2;
@@ -493,12 +544,10 @@ function drawTitle() {
     const x = x0 + i * (bw + gap);
     button(m.id, m.label, x, y, bw, bh, i === 0 ? '#9FB4FF' : '#C38BFF', menuSel === i);
     text(m.hint, x + bw / 2, y + bh + L.font * 0.9, L.font * 0.7, '#A9A3D6', 'center', 'normal');
-    text(`Best ${best[m.id]}`, x + bw / 2, y + bh + L.font * 2, L.font * 0.72, '#FFD27A');
+    text(`${tr('best_lbl')} ${best[m.id]}`, x + bw / 2, y + bh + L.font * 2, L.font * 0.72, '#FFD27A');
   });
-  const hint = touchMode
-    ? 'Tap a mode to play  ·  Swipe to steer'
-    : 'Arrows / WASD to steer  ·  Enter to play  ·  P pause  ·  M sound';
-  text(hint, cx, H * 0.9, L.font * 0.75, '#8E88BF', 'center', 'normal');
+  const hint = touchMode ? tr('hint_touch') : tr('hint_keys');
+  text(hint, cx, H * 0.9, Math.min(L.font * 0.75, (W * 0.94) / Math.max(1, hint.length * 0.52)), '#8E88BF', 'center', 'normal');
   text('BRIGHT ORBIT GAMES', cx, H * 0.95, L.font * 0.6, '#5F5A8C', 'center', 'bold', 1, 0.25);
 }
 

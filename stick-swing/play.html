@@ -68,8 +68,6 @@ svg{width:24px;height:24px;fill:currentColor;display:block}
 #grid button{padding:0;border-radius:12px;font-size:16px;position:relative}
 #grid button.badge::after{content:"\2605";position:absolute;top:-10px;right:-8px;color:#ffb400;font-size:17px;-webkit-text-stroke:1px var(--ink)}
 #grid button.now{background:#ffe7a8}
-#langs{display:flex;gap:8px;justify-content:center}
-#langs [aria-pressed=true]{background:var(--gold)}
 #dialogLayer{justify-content:center}
 #dialog{width:min(100%,380px)}
 #dialog .badgeRow{font-size:42px;line-height:1;color:#ffb400;-webkit-text-stroke:2px var(--ink);margin:0}
@@ -96,7 +94,6 @@ svg{width:24px;height:24px;fill:currentColor;display:block}
 .accent small{font-size:10px}
 #help{font-size:12px}#help small{font-size:12px}
 #gridLabel{display:none}
-#langs{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom))}
 #dialog{width:min(70vw,520px);grid-template-columns:1fr 1fr}
 #dialog>:is(h2,p){grid-column:1/-1}
 }
@@ -148,7 +145,6 @@ svg{width:24px;height:24px;fill:currentColor;display:block}
     <p id="help"></p>
     <div id="gridLabel"></div>
     <div id="grid"></div>
-    <div id="langs"><button data-lang="es">ES</button><button data-lang="en">EN</button><button data-lang="pt">PT</button></div>
   </div>
 </section>
 <section id="dialogLayer" class="layer" hidden>
@@ -409,14 +405,11 @@ const STR={
     scene:'Um boneco de palito com cachecol laranja balança entre terraços ao pôr do sol.',lang:'Idioma'}
 };
 const LANGS=['es','en','pt'];
-const HAS_LANG_PARAM=(()=>{try{return LANGS.includes(new URLSearchParams(location.search).get('lang'))}catch(e){return false}})();
-if(IS_EMBEDDED&&HAS_LANG_PARAM)$('langs').hidden=true;
 const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('stickswing-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -789,8 +782,7 @@ function frameOf(c,j){
 let menuArea=null;
 function measureMenu(){
   const sg=$('sign').getBoundingClientRect(),cd=document.querySelector('#menu .card').getBoundingClientRect();
-  const lg=$('langs').getBoundingClientRect();
-  menuArea=cd.top>sg.bottom+40?{x0:0,x1:W,y0:sg.bottom+6,y1:cd.top-6}:{x0:0,x1:Math.max(80,cd.left-6),y0:sg.bottom+6,y1:lg.width>0&&lg.right<cd.left?lg.top-4:H-8};
+  menuArea=cd.top>sg.bottom+40?{x0:0,x1:W,y0:sg.bottom+6,y1:cd.top-6}:{x0:0,x1:Math.max(80,cd.left-6),y0:sg.bottom+6,y1:H-8};
 }
 function camOf(f){
   let top=TOP_SPACE(),bot=H<500?14:30,left=6,aw=W-12,ah=H-top-bot;
@@ -1374,9 +1366,7 @@ function applyLang(){
   $('pause').setAttribute('aria-label',tr('pauseBtn'));$('pause').title=tr('pauseBtn');
   $('retry').setAttribute('aria-label',tr('restartBtn'));$('retry').title=tr('restartBtn');
   $('lamp').setAttribute('aria-label',tr('lamp'));$('lamp').title=tr('lamp');
-  $('langs').setAttribute('aria-label',tr('lang'));
   cv.setAttribute('aria-label',tr('scene'));
-  document.querySelectorAll('#langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===LANG?'true':'false'));
   buildMenu();updateHud();updateHint();
   if(scr==='pause'||scr==='done'||scr==='over')openDialog(dialogKind);
 }
@@ -1404,7 +1394,6 @@ $('dAlt').onclick=()=>{
   persist();resetJuice();startHints();show('game');
 };
 $('dMenu').onclick=()=>{wakeAudio();sfx.ui();show('menu')};
-document.querySelectorAll('#langs button').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;store('stickswing-lang',LANG);sfx.ui();applyLang()});
 cv.addEventListener('pointerdown',e=>{
   touchMode=e.pointerType==='touch';wakeAudio();
   if(scr==='game'){e.preventDefault();letGo()}

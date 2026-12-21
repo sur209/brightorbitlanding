@@ -51,9 +51,6 @@
   .prow { display: flex; gap: .5rem; align-items: center; }
   .prow .sw { width: 2.6rem; height: 2.6rem; padding: 0; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .7); flex: none; font-weight: 900; color: #10122A; }
   .prow input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; color: #F1F3FF; background: #0B0A1E; border: 1px solid rgba(255, 255, 255, .18); border-radius: 10px; padding: .6rem .7rem; user-select: text; -webkit-user-select: text; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
-  .langs button { padding: .45rem .75rem; font-size: .82rem; font-weight: 600; }
-  .langs button[aria-pressed="true"] { border-color: #9BEA9B; color: #9BEA9B; background: rgba(124, 224, 124, .1); }
   .foot { color: #77799F; font-size: .78rem; margin: .8rem 0 0; }
   .help { text-align: left; line-height: 1.5; color: #D3D6F0; font-size: .93rem; }
   .help h3 { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: #FFD34D; margin: .9rem 0 .3rem; }
@@ -114,9 +111,6 @@
       <button class="pri" data-go="s-course" data-t="play"></button>
       <button data-go="s-opts" data-t="options"></button>
       <button class="ghost" data-go="s-help" data-t="help"></button>
-    </div>
-    <div class="langs" role="group" id="langs">
-      <button data-lang="es">Español</button><button data-lang="en">English</button><button data-lang="pt">Português</button>
     </div>
     <p class="foot" id="title-foot" data-t="foot"></p>
   </section>
@@ -526,8 +520,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('puttplanet-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1208,8 +1201,6 @@ function applyLang() {
   const back = $('back-link'); back.setAttribute('aria-label', tr('back_arcade')); back.title = tr('back_arcade');
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
   $('help-body').innerHTML = tr('help_html');
-  $('langs').setAttribute('aria-label', 'Language / Idioma');
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false');
   renderPlayers(); refreshMenus();
 }
 function renderPlayers() {
@@ -1294,7 +1285,6 @@ $('p-card').addEventListener('click', () => {
 });
 $('o-guide').addEventListener('click', () => { G.guideAlways = !G.guideAlways; store('puttplanet-guide', G.guideAlways ? '1' : '0'); sfx.blip(); refreshMenus(); });
 $('o-sound').addEventListener('click', () => { sfx.unlock(); toggleMute(); sfx.blip(); });
-for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => { LANG = b.dataset.lang; store('puttplanet-lang', LANG); sfx.unlock(); sfx.blip(); applyLang(); });
 ov.addEventListener('pointerdown', e => { sfx.unlock(); touchMode = e.pointerType !== 'mouse'; });
 function toggleMute() { sfx.setMute(!sfx.muted); refreshMenus(); }
 

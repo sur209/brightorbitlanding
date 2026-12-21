@@ -66,9 +66,6 @@
   .panel button.pri:hover { background: #3A6EA6; }
   .panel button.ghost { background: transparent; }
   .panel button:focus-visible { outline: 3px solid #2F5C8F; outline-offset: 2px; }
-  .langs { display: flex; gap: .4rem; justify-content: center; margin: 1rem 0 0; flex-wrap: wrap; }
-  .langs button { padding: .35rem .75rem; font-size: .88rem; min-height: 40px; }
-  .langs button[aria-pressed="true"] { background: #2F5C8F; border-color: #1D3E63; color: #FFF; }
   .foot { color: #6E7685; font-size: .78rem; margin: .85rem 0 0; }
   .help { text-align: left; line-height: 1.5; color: #343B46; font-size: .95rem; margin: 0 0 1rem; padding-left: 1.15rem; }
   .help li { margin: .3rem 0; }
@@ -88,7 +85,7 @@
   body.hc { background: #FFF; }
   body.hc .panel { background: #FFF; border-color: #000; }
   body.hc .panel button { background: #FFF; border-color: #000; color: #000; }
-  body.hc .panel button.pri, body.hc .langs button[aria-pressed="true"] { background: #000; color: #FFF; }
+  body.hc .panel button.pri { background: #000; color: #FFF; }
   @media (max-width: 420px) {
     #dock { gap: 6px; padding: 6px 8px max(10px, env(safe-area-inset-bottom)); }
     #dock > button { padding: 0 10px; font-size: 13px; height: 44px; }
@@ -150,11 +147,6 @@
       </div>
       <button class="ghost" data-go="opts" data-t="options"></button>
     </div>
-    <div class="langs">
-      <button type="button" data-lang="es">Espa&#241;ol</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Portugu&#234;s</button>
-    </div>
     <p class="foot">Bright Orbit Games</p>
   </section>
 
@@ -180,11 +172,6 @@
     <h2 data-t="options"></h2>
     <div class="opt"><span data-t="sound"></span><button type="button" id="opt-snd"></button></div>
     <div class="opt"><span data-t="contrast"></span><button type="button" id="opt-hc"></button></div>
-    <div class="langs">
-      <button type="button" data-lang="es">Espa&#241;ol</button>
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="pt">Portugu&#234;s</button>
-    </div>
     <div class="btns" style="margin-top:.9rem"><button class="pri" data-go="back" data-back data-t="back"></button></div>
   </section>
 
@@ -933,8 +920,7 @@ function loadJSON(k, def) { try { const s = store(k); return s ? JSON.parse(s) :
 function saveJSON(k, o) { store(k, JSON.stringify(o)); }
 
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('tilespan-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1065,7 +1051,6 @@ function applyI18n() {
   $('b-pause').setAttribute('aria-label', tr('pause_aria'));
   $('btn-play').textContent = tr('play', { n: STATS.reached });
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false'));
   $('help-list').innerHTML = [1, 2, 3, 4].map(i => `<li>${tr('help_' + i)}</li>`).join('');
   updateToggles();
   updateHUD();
@@ -1494,9 +1479,6 @@ function pollPad(dt) {
 }
 
 /* ============================================================ botones */
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
-  LANG = b.dataset.lang; store('tilespan-lang', LANG); applyI18n();
-}));
 $('opt-snd').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); });
 $('p-snd').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); });
 $('opt-hc').addEventListener('click', () => { OPTS.hc = !OPTS.hc; saveJSON('tilespan-opts', OPTS); updateToggles(); });
@@ -1551,7 +1533,7 @@ window.TS = {
   clear() { doClear(); },
   hint() { doHint(); return UI.hintBox; },
   generate,
-  setLang(l) { if (LANGS.includes(l)) { LANG = l; store('tilespan-lang', l); applyI18n(); } },
+  setLang(l) { const x = String(l || '').toLowerCase(); if (LANGS.includes(x)) { LANG = x; applyI18n(); } },
   cellCenter(r, c) { return { x: L.bx + (c + 0.5) * L.cell, y: L.by + (r + 0.5) * L.cell }; },
   openPanel(id) { showPanel(id); },
   closePanel() { showPanel(G ? 'play' : 'title'); },

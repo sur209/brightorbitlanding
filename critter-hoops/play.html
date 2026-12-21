@@ -1629,8 +1629,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('critterhoops-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -3101,7 +3100,7 @@ function drawMenu() {
   const bw = Math.min(300, W - 48), bh = Math.min(50, Math.max(40, H * 0.075)), gap = 9;
   const items = [];
   if (TOUR || TOUR2) { items.push([tr('cont'), 'cont', true]); items.push([tr('tour'), 'tour', false]); } else items.push([tr('tour'), 'tour', true]);
-  items.push([tr('match'), 'match', false], [tr('how'), 'help', false], [tr('opts'), 'opts', false], [tr('langLbl') + ': ' + tr('langName'), 'lang', false]);
+  items.push([tr('match'), 'match', false], [tr('how'), 'help', false], [tr('opts'), 'opts', false]);
   const total = items.length * (bh + gap);
   let top = land ? Math.max(SA.t + ts * 1.9 + 20, (H - total) / 2 + 10) : Math.max(SA.t + ts * 1.9 + 24, H - SA.b - total - 16);
   if (land && top + total > H - SA.b - 4) top = H - SA.b - 4 - total;
@@ -3663,7 +3662,6 @@ function doAction(a, dir) {
     case 'opts': A.back = A.scr; setScr('opts'); break;
     case 'back': if (A.scr === 'pick' && A.pick.fmt === 2 && pickUndo(A.pick)) break; setScr(A.scr === 'pick' ? (A.pick.forTour ? 'tourfmt' : 'setup') : (A.back || 'menu')); break;
     case 'menu': case 'exit': A.G = null; setScr('menu'); break;
-    case 'lang': LANG = LANGS[(LANGS.indexOf(LANG) + dir + LANGS.length) % LANGS.length]; store('critterhoops-lang', LANG); applyLang(); break;
     case 'sound': sfx.setSound(!OPT.sound); if (OPT.sound) sfx.play('click'); break;
     case 'music': sfx.setMusic(!OPT.music); break;
     case 'vib': OPT.vib = !OPT.vib; saveOpt(); vibrate(30); break;
