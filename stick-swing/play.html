@@ -1319,926 +1319,1641 @@ button.toggle-off {
 
 <script id="rules">
 'use strict';
-// --- levels.js ---
+// --- levels/core.js ---
 'use strict';
 
-// Stick Swing — Dark Sketch Platformer & Rope-Swinging Levels
+// Stick Swing — Modular Level Registry & Builder Helpers
 // Pure deterministic JS (zero DOM dependencies).
-// Exposes: LEVEL_DEFS, buildLevel(idx), buildEndlessLevel(seed), extendEndless(level, upToX)
+// Exposes: LEVEL_DEFS, _LEVEL_REGISTRY, makeLevelBuilder(def), buildLevel(idx)
 
 const LEVEL_DEFS = [
-  { id: 1,  code: 'I',    nameKey: 'lvl0',  theme: 'ash',       skyPeak: -650,  deathY: 360 },
-  { id: 2,  code: 'II',   nameKey: 'lvl1',  theme: 'ash',       skyPeak: -650,  deathY: 360 },
-  { id: 3,  code: 'III',  nameKey: 'lvl2',  theme: 'abyss',     skyPeak: -700,  deathY: 360 },
-  { id: 4,  code: 'IV',   nameKey: 'lvl3',  theme: 'sky',       skyPeak: -1450, deathY: 380 },
-  { id: 5,  code: 'V',    nameKey: 'lvl4',  theme: 'foundry',   skyPeak: -850,  deathY: 360 },
-  { id: 6,  code: 'VI',   nameKey: 'lvl5',  theme: 'canyon',    skyPeak: -950,  deathY: 380 },
-  { id: 7,  code: 'VII',  nameKey: 'lvl6',  theme: 'spire',     skyPeak: -1550, deathY: 380 },
-  { id: 8,  code: 'VIII', nameKey: 'lvl7',  theme: 'sawmill',   skyPeak: -900,  deathY: 360 },
-  { id: 9,  code: 'IX',   nameKey: 'lvl8',  theme: 'clockwork', skyPeak: -1400, deathY: 380 },
-  { id: 10, code: 'X',    nameKey: 'lvl9',  theme: 'ridge',     skyPeak: -1200, deathY: 380 },
-  { id: 11, code: 'XI',   nameKey: 'lvl10', theme: 'summit',    skyPeak: -1650, deathY: 380 }
+  { id: 1,  code: 'I',    nameKey: 'lvl0',  theme: 'ash',       skyPeak: -750,  deathY: 360 },
+  { id: 2,  code: 'II',   nameKey: 'lvl1',  theme: 'ash',       skyPeak: -950,  deathY: 360 },
+  { id: 3,  code: 'III',  nameKey: 'lvl2',  theme: 'abyss',     skyPeak: -1050, deathY: 360 },
+  { id: 4,  code: 'IV',   nameKey: 'lvl3',  theme: 'sky',       skyPeak: -1650, deathY: 380 },
+  { id: 5,  code: 'V',    nameKey: 'lvl4',  theme: 'foundry',   skyPeak: -1150, deathY: 360 },
+  { id: 6,  code: 'VI',   nameKey: 'lvl5',  theme: 'canyon',    skyPeak: -1350, deathY: 380 },
+  { id: 7,  code: 'VII',  nameKey: 'lvl6',  theme: 'spire',     skyPeak: -1750, deathY: 380 },
+  { id: 8,  code: 'VIII', nameKey: 'lvl7',  theme: 'sawmill',   skyPeak: -1200, deathY: 360 },
+  { id: 9,  code: 'IX',   nameKey: 'lvl8',  theme: 'clockwork', skyPeak: -1600, deathY: 380 },
+  { id: 10, code: 'X',    nameKey: 'lvl9',  theme: 'ridge',     skyPeak: -1500, deathY: 380 },
+  { id: 11, code: 'XI',   nameKey: 'lvl10', theme: 'summit',    skyPeak: -1850, deathY: 380 }
 ];
 
-const _LEVEL_BUILDERS = (function () {
-  function makeBuilder(def) {
-    const lvl = {
-      id: def.id,
-      code: def.code,
-      nameKey: def.nameKey,
-      theme: def.theme,
-      skyPeak: def.skyPeak,
-      deathY: def.deathY || 360,
-      spawn: { x: 90, y: 0 },
-      goal: null,
-      solids: [],
-      oneWays: [],
-      ladders: [],
-      hooks: [],
-      spikes: [],
-      crumbles: [],
-      movers: [],
-      crushers: [],
-      saws: [],
-      firebars: [],
-      springs: [],
-      checkpoints: [],
-      signs: []
-    };
+const _LEVEL_REGISTRY = new Array(LEVEL_DEFS.length);
 
-    const B = {
-      lvl,
-      spawn(x, y) {
-        lvl.spawn = { x, y };
-        return B;
-      },
-      goal(x, y) {
-        lvl.goal = { x, y };
-        return B;
-      },
-      // Deep architectural pillar extending below deathY
-      pillar(x, y, w, kind) {
-        const h = Math.max(480, (lvl.deathY + 140) - y);
-        lvl.solids.push({ x, y, w, h, kind: kind || 'stone' });
-        return B;
-      },
-      // Floating structural beam / girder / ceiling
-      beam(x, y, w, h, kind) {
-        lvl.solids.push({ x, y, w, h: h || 30, kind: kind || 'girder' });
-        return B;
-      },
-      solid(x, y, w, h, kind) {
-        lvl.solids.push({ x, y, w, h, kind: kind || 'stone' });
-        return B;
-      },
-      oneWay(x, y, w) {
+function makeLevelBuilder(def) {
+  const lvl = {
+    id: def.id,
+    code: def.code,
+    nameKey: def.nameKey,
+    theme: def.theme,
+    skyPeak: def.skyPeak,
+    deathY: def.deathY || 360,
+    spawn: { x: 90, y: 0 },
+    goal: null,
+    solids: [],
+    oneWays: [],
+    ladders: [],
+    hooks: [],
+    spikes: [],
+    crumbles: [],
+    movers: [],
+    crushers: [],
+    saws: [],
+    firebars: [],
+    springs: [],
+    checkpoints: [],
+    signs: []
+  };
+
+  const B = {
+    lvl,
+    spawn(x, y) {
+      lvl.spawn = { x, y };
+      return B;
+    },
+    goal(x, y) {
+      lvl.goal = { x, y };
+      return B;
+    },
+    // Deep architectural pillar extending below deathY
+    pillar(x, y, w, kind) {
+      const h = Math.max(480, (lvl.deathY + 140) - y);
+      lvl.solids.push({ x, y, w, h, kind: kind || 'stone' });
+      return B;
+    },
+    // Floating structural beam / girder / suspended upper floor over pure void
+    beam(x, y, w, h, kind) {
+      lvl.solids.push({ x, y, w, h: h || 32, kind: kind || 'girder' });
+      return B;
+    },
+    solid(x, y, w, h, kind) {
+      lvl.solids.push({ x, y, w, h, kind: kind || 'stone' });
+      return B;
+    },
+    oneWay(x, y, w) {
+      lvl.oneWays.push({ x, y, w });
+      return B;
+    },
+    // Suspended upper floor over pure void (either 'girder'|'iron'|'stone' beam or 'oneWay' grate)
+    voidFloor(x, y, w, style) {
+      if (style === 'oneWay') {
         lvl.oneWays.push({ x, y, w });
-        return B;
-      },
-      ladder(x, yTop, yBot, w) {
-        lvl.ladders.push({ x, yTop, yBot, w: w || 34 });
-        return B;
-      },
-      // Clean ladder with guaranteed clear interior + top oneWay hatch
-      shaftLadder(x, yBot, yTop, deckLeft, deckRight) {
-        lvl.ladders.push({ x, yTop, yBot, w: 34 });
-        const lx = deckLeft !== undefined ? deckLeft : x - 70;
-        const rx = deckRight !== undefined ? deckRight : x + 90;
-        lvl.oneWays.push({ x: lx, y: yTop, w: rx - lx });
-        return B;
-      },
-      hook(x, y, r, ropeMax) {
-        lvl.hooks.push({ x, y, r: r || 315, ropeMax: ropeMax || 255 });
-        return B;
-      },
-      floorSpikes(x, floorY, w, h) {
-        const sh = h || 16;
-        lvl.spikes.push({ x, y: floorY - sh, w, h: sh, dir: 'up' });
-        return B;
-      },
-      ceilSpikes(x, ceilBottomY, w, h) {
-        const sh = h || 16;
-        lvl.spikes.push({ x, y: ceilBottomY, w, h: sh, dir: 'down' });
-        return B;
-      },
-      crumble(x, y, w, delay, respawn, h) {
-        lvl.crumbles.push({
-          x,
-          y,
-          w: w || 86,
-          h: h || 22,
-          delay: delay !== undefined ? delay : 0.46,
-          respawn: respawn !== undefined ? respawn : 3.0
-        });
-        return B;
-      },
-      crumbleSpan(xStart, y, count, w, gap, delay, respawn) {
-        const cw = w || 84;
-        const g = gap || 56;
-        for (let i = 0; i < count; i++) {
-          B.crumble(xStart + i * (cw + g), y, cw, delay, respawn);
-        }
-        return B;
-      },
-      mover(x, y, w, h, dx, dy, period, phase) {
-        lvl.movers.push({
-          x,
-          y,
-          w,
-          h: h || 22,
-          dx: dx || 0,
-          dy: dy || 0,
-          period: period || 3.2,
-          phase: phase || 0
-        });
-        return B;
-      },
-      // Crusher mounted above floorY; resting clearance leaves room to run beneath,
-      // dropY = floorY - h so bottom slams flush onto floorY.
-      crusher(x, floorY, w, h, clearance, period, phase, hold, telegraph) {
-        const ch = h || 66;
-        const clr = clearance || 120;
-        lvl.crushers.push({
-          x,
-          y: floorY - clr - ch,
-          w: w || 66,
-          h: ch,
-          dropY: floorY - ch,
-          period: period || 2.3,
-          phase: phase || 0,
-          hold: hold !== undefined ? hold : 0.55,
-          telegraph: telegraph !== undefined ? telegraph : 0.45
-        });
-        return B;
-      },
-      saw(x, y, r, dx, dy, period, phase) {
-        lvl.saws.push({
-          x,
-          y,
-          r: r || 24,
-          dx: dx || 0,
-          dy: dy || 0,
-          period: period || 2.6,
-          phase: phase || 0
-        });
-        return B;
-      },
-      firebar(x, y, len, blades, speed, phase) {
-        lvl.firebars.push({
-          x,
-          y,
-          len: len || 92,
-          blades: blades || 4,
-          speed: speed !== undefined ? speed : 2.0,
-          phase: phase || 0
-        });
-        return B;
-      },
-      spring(x, floorY, w, power) {
-        lvl.springs.push({ x, y: floorY, w: w || 36, power: power || 860 });
-        return B;
-      },
-      checkpoint(x, floorY) {
-        lvl.checkpoints.push({ x, y: floorY });
-        return B;
-      },
-      sign(x, floorY, kind, tipKey) {
-        lvl.signs.push({ x, y: floorY, kind: kind || 'move', tipKey: tipKey || null });
-        return B;
+      } else {
+        lvl.solids.push({ x, y, w, h: 32, kind: style || 'girder' });
       }
-    };
-    return B;
-  }
+      return B;
+    },
+    // Helper: creates a pure-void upward rope-vault from launchEdgeX, launchY up to a higher floating floor
+    // No ground or ladder below! Returns B for chaining.
+    voidVault(launchEdgeX, launchY, rise, upperW, opts) {
+      const o = opts || {};
+      const r = Math.max(120, Math.min(240, rise || 175));
+      const hx = launchEdgeX + (o.hookDx !== undefined ? o.hookDx : 200);
+      const hy = launchY - (o.hookDy !== undefined ? o.hookDy : (r + 125));
+      const ux = hx + (o.landDx !== undefined ? o.landDx : 130);
+      const uy = launchY - r;
+      lvl.hooks.push({ x: hx, y: hy, r: o.hookR || 345, ropeMax: o.ropeMax || 260 });
+      if (o.style === 'oneWay') {
+        lvl.oneWays.push({ x: ux, y: uy, w: upperW || 240 });
+      } else if (o.style === 'crumble') {
+        lvl.crumbles.push({ x: ux, y: uy, w: upperW || 110, h: 22, delay: o.delay || 0.52, respawn: o.respawn || 2.8 });
+      } else {
+        lvl.solids.push({ x: ux, y: uy, w: upperW || 240, h: 32, kind: o.style || 'girder' });
+      }
+      return B;
+    },
+    ladder(x, yTop, yBot, w) {
+      lvl.ladders.push({ x, yTop, yBot, w: w || 34 });
+      return B;
+    },
+    // Clean ladder with guaranteed clear interior + top oneWay hatch
+    shaftLadder(x, yBot, yTop, deckLeft, deckRight) {
+      lvl.ladders.push({ x, yTop, yBot, w: 34 });
+      const lx = deckLeft !== undefined ? deckLeft : x - 70;
+      const rx = deckRight !== undefined ? deckRight : x + 90;
+      lvl.oneWays.push({ x: lx, y: yTop, w: rx - lx });
+      return B;
+    },
+    hook(x, y, r, ropeMax) {
+      lvl.hooks.push({ x, y, r: r || 340, ropeMax: ropeMax || 260 });
+      return B;
+    },
+    floorSpikes(x, floorY, w, h) {
+      const sh = h || 16;
+      lvl.spikes.push({ x, y: floorY - sh, w, h: sh, dir: 'up' });
+      return B;
+    },
+    ceilSpikes(x, ceilBottomY, w, h) {
+      const sh = h || 16;
+      lvl.spikes.push({ x, y: ceilBottomY, w, h: sh, dir: 'down' });
+      return B;
+    },
+    crumble(x, y, w, delay, respawn, h) {
+      lvl.crumbles.push({
+        x,
+        y,
+        w: w || 86,
+        h: h || 22,
+        delay: delay !== undefined ? delay : 0.46,
+        respawn: respawn !== undefined ? respawn : 3.0
+      });
+      return B;
+    },
+    crumbleSpan(xStart, y, count, w, gap, delay, respawn) {
+      const cw = w || 84;
+      const g = gap || 56;
+      for (let i = 0; i < count; i++) {
+        B.crumble(xStart + i * (cw + g), y, cw, delay, respawn);
+      }
+      return B;
+    },
+    mover(x, y, w, h, dx, dy, period, phase) {
+      lvl.movers.push({
+        x,
+        y,
+        w,
+        h: h || 22,
+        dx: dx || 0,
+        dy: dy || 0,
+        period: period || 3.2,
+        phase: phase || 0
+      });
+      return B;
+    },
+    crusher(x, floorY, w, h, clearance, period, phase, hold, telegraph) {
+      const ch = h || 66;
+      const clr = clearance || 120;
+      lvl.crushers.push({
+        x,
+        y: floorY - clr - ch,
+        w: w || 66,
+        h: ch,
+        dropY: floorY - ch,
+        period: period || 2.3,
+        phase: phase || 0,
+        hold: hold !== undefined ? hold : 0.55,
+        telegraph: telegraph !== undefined ? telegraph : 0.45
+      });
+      return B;
+    },
+    saw(x, y, r, dx, dy, period, phase) {
+      lvl.saws.push({
+        x,
+        y,
+        r: r || 24,
+        dx: dx || 0,
+        dy: dy || 0,
+        period: period || 2.6,
+        phase: phase || 0
+      });
+      return B;
+    },
+    firebar(x, y, len, blades, speed, phase) {
+      lvl.firebars.push({
+        x,
+        y,
+        len: len || 92,
+        blades: blades || 4,
+        speed: speed !== undefined ? speed : 2.0,
+        phase: phase || 0
+      });
+      return B;
+    },
+    spring(x, floorY, w, power) {
+      lvl.springs.push({ x, y: floorY, w: w || 36, power: power || 860 });
+      return B;
+    },
+    checkpoint(x, floorY) {
+      lvl.checkpoints.push({ x, y: floorY });
+      return B;
+    },
+    sign(x, floorY, kind, tipKey) {
+      lvl.signs.push({ x, y: floorY, kind: kind || 'move', tipKey: tipKey || null });
+      return B;
+    }
+  };
+  return B;
+}
 
+function buildLevel(idx) {
+  const i = Math.max(0, Math.min(LEVEL_DEFS.length - 1, idx | 0));
+  const fn = _LEVEL_REGISTRY[i];
+  if (typeof fn !== 'function') {
+    throw new Error('Missing level builder for index ' + i);
+  }
+  return fn(LEVEL_DEFS[i]);
+}
+
+// --- levels/pack1.js ---
+'use strict';
+
+// Stick Swing — Campaign Level Pack 1 (Levels I & II)
+// Registers _LEVEL_REGISTRY[0] (Level I Tutorial) and _LEVEL_REGISTRY[1] (Level II — The Ash Yards).
+// Pure deterministic JS (zero DOM dependencies). Requires core.js (_LEVEL_REGISTRY, makeLevelBuilder).
+
+(function registerPack1() {
   // =========================================================================
-  // LEVEL 1 (I) — First Ascent / Primer Ascenso (Playable Tutorial, ~3855u, skyPeak -650)
-  // Step-by-step tutorial teaching running, jumping, grapple swinging, pumping
-  // momentum & chaining hooks, crumbling stone & floor spikes, and sky-ladder ascent.
+  // LEVEL 1 (I) — First Ascent (Playable Tutorial, ~4,760u, skyPeak -750, 3 checkpoints)
+  // Teaches running, jumping, first grapple swing, pumping momentum across a
+  // 2-hook chasm, signature Void Rope-Vaults (girder + one-way grate over pure
+  // void), crumbling slabs & floor spikes, sky-ladder ascent, and final vault
+  // onto the high Exit Spire.
   // =========================================================================
-  function buildLvl0(def) {
-    const b = makeBuilder(def);
-    // Section 1: Run & Jump (0..1180)
+  _LEVEL_REGISTRY[0] = function buildLvl0(def) {
+    const b = makeLevelBuilder(def);
+
+    // Section 1: Run & Jump (0..1075)
+    // Full 360u opening runway from spawn(80, 0) for crisp sprint-jump onboarding
     b.pillar(0, 0, 440, 'stone')
       .spawn(80, 0)
       .sign(165, 0, 'move', 'tut_move')
-      .sign(360, 0, 'jump', 'tut_jump');
+      .sign(355, 0, 'jump', 'tut_jump');
 
     // Forgiving pit gap 105u
-    b.pillar(545, 0, 260, 'stone');
+    b.pillar(545, 0, 210, 'stone');
 
-    // Step up -55u across 115u gap
-    b.pillar(920, -55, 260, 'stone')
-      .checkpoint(1000, -55)
-      .sign(1105, -55, 'swing', 'tut_swing');
+    // Step up 55u across 110u gap
+    b.pillar(865, -55, 210, 'stone')
+      .sign(1005, -55, 'swing', 'tut_swing');
 
-    // Section 2: First Grapple Swing (1180..1820)
-    // Generous 330u chasm with forgiving overhead hook
-    b.hook(1355, -245, 340, 250);
-    b.pillar(1510, -55, 310, 'stone')
-      .sign(1725, -55, 'pump', 'tut_pump');
+    // Section 2: First Grapple Swing -> Checkpoint 1 (1075..1655)
+    // Generous 320u chasm with forgiving overhead hook
+    b.hook(1240, -245, 345, 255);
+    b.pillar(1395, -55, 260, 'stone')
+      .checkpoint(1475, -55)
+      .sign(1585, -55, 'pump', 'tut_pump');
 
-    // Section 3: Pump Speed & Chain Swing (1820..2600)
-    // Wide 520u canyon with two well-spaced hooks
-    b.hook(2000, -255, 340, 255)
-      .hook(2250, -270, 340, 255);
-    b.pillar(2340, -60, 260, 'stone')
-      .checkpoint(2430, -60)
-      .sign(2520, -60, 'danger', 'tut_trap');
+    // Section 3: Pump Speed across 2-Hook Chasm (1655..2385)
+    // Wide 495u canyon with two well-spaced overhead hooks
+    b.hook(1830, -255, 345, 260)
+      .hook(2065, -270, 345, 260);
+    b.pillar(2150, -60, 235, 'stone')
+      .sign(2310, -60, 'swing', 'tut_vault');
 
-    // Section 4: Traps Intro — Crumble & Spikes (2600..3175)
-    b.crumble(2660, -60, 100, 0.65, 2.5);
-    b.pillar(2815, -60, 360, 'stone')
-      .floorSpikes(2955, -60, 44, 16)
-      .sign(3095, -60, 'climb', 'tut_climb');
+    // Section 4: Signature Void Rope-Vault Lesson (2385..3695)
+    // Vault 1: Classic lower floor (-60) -> hook over PURE VOID -> suspended girder (-225, +165 rise!)
+    b.voidVault(2385, -60, 165, 230, {
+      hookDx: 190,
+      hookDy: 287,
+      landDx: 150,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'girder'
+    });
+    // Girder spans 2725..2955 at y = -225
 
-    // Section 5: Sky-Ladder Ascent & Exit Bell (3120..3855)
-    // 2-stage scaffold/ladder climb (-60 -> -260 -> -460)
-    b.shaftLadder(3135, -60, -260, 3000, 3210)
-      .shaftLadder(3050, -260, -460, 2990, 3130)
-      .beam(3130, -460, 180, 34, 'girder')
-      .sign(3240, -460, 'swing', 'tut_goal');
+    // Vault 2: Immediate upward under-hang oneWay grate vault (-225 -> -390, +165 rise over PURE VOID!)
+    b.voidVault(2955, -225, 165, 220, {
+      hookDx: 190,
+      hookDy: 287,
+      landDx: 135,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'oneWay'
+    });
+    // One-way grate spans 3280..3500 at y = -390; flush solid girder continues 3500..3695
+    b.beam(3500, -390, 195, 32, 'girder')
+      .checkpoint(3560, -390)
+      .sign(3640, -390, 'danger', 'tut_trap');
 
-    // Final high swing onto exit spire
-    b.hook(3465, -650, 340, 255);
-    b.pillar(3605, -470, 250, 'spire')
-      .goal(3730, -470);
+    // Section 5: Crumble Slab & Floor Spikes (3695..4195, at y = -390)
+    b.crumble(3745, -390, 100, 0.65, 2.6);
+    b.beam(3895, -390, 300, 32, 'girder')
+      .floorSpikes(4005, -390, 44, 16)
+      .sign(4105, -390, 'climb', 'tut_climb');
 
-    return b.lvl;
-  }
+    // Section 6: Sky-Ladder Ascent (-390 -> -620 into the clouds) -> Checkpoint 3
+    // Stage 1: -390 -> -505 (cleanly anchored on girder 3895..4195)
+    // Stage 2: -505 -> -620 (cleanly anchored on Stage 1 top hatch 4025..4215)
+    b.shaftLadder(4155, -390, -505, 4025, 4215)
+      .shaftLadder(4070, -505, -620, 4010, 4140)
+      .beam(4140, -620, 195, 32, 'girder')
+      .checkpoint(4190, -620)
+      .sign(4275, -620, 'goal', 'tut_goal');
 
-  // =========================================================================
-  // LEVEL 2 (II) — The Ash Yards / Patios de Ceniza (~4100u, skyPeak -650)
-  // Classic Mario pit jumps, rope swings, crumbling bridges, and a
-  // watchtower sky-ladder climb to swing onto the exit spire.
-  // =========================================================================
-  function buildLvl1(def) {
-    const b = makeBuilder(def);
-    // Section A: Yards & Mario jumps (0..1580)
-    b.pillar(0, 0, 420, 'stone')
-      .spawn(90, 0)
-      .sign(160, 0, 'move')
-      .sign(350, 0, 'jump');
-
-    // Gap 115 -> flat stone yard
-    b.pillar(535, 0, 310, 'stone');
-
-    // Gap 135, step up 50
-    b.pillar(980, -50, 270, 'stone');
-
-    // Sprint-jump gap 185, flat -50
-    b.pillar(1435, -50, 290, 'stone')
-      .checkpoint(1555, -50)
-      .sign(1655, -50, 'swing');
-
-    // Section B: First rope swings & first crumbling bridge (1725..3480)
-    // Chasm 370u, generous single hook
-    b.hook(1900, -255, 325, 255);
-    b.pillar(2095, -50, 250, 'stone')
-      .sign(2265, -50, 'pump');
-
-    // Wider chasm 540u with 2 forgiving hooks (spaced 260u)
-    b.hook(2505, -260, 325, 255)
-      .hook(2765, -275, 325, 255);
-
-    b.pillar(2885, -60, 190, 'stone');
-
-    // First crumbling bridge across 340u trench
-    b.crumble(3120, -60, 92, 0.56, 2.8)
-      .crumble(3260, -60, 92, 0.56, 2.8);
-
-    // Watchtower Base (3400..3660)
-    b.pillar(3400, -60, 260, 'stone')
-      .checkpoint(3475, -60)
-      .sign(3545, -60, 'climb');
-
-    // Section C: Watchtower Dual-Stage Sky-Ladder (-60 -> -290 -> -520)
-    b.shaftLadder(3600, -60, -290, 3440, 3670)
-      .shaftLadder(3495, -290, -520, 3435, 3570)
-      .beam(3570, -520, 185, 34, 'girder');
-
-    // High aerial swing from Watchtower (-520) to Exit Spire (-530)
-    b.hook(3900, -720, 325, 255);
-    b.pillar(4045, -530, 240, 'spire')
-      .goal(4165, -530);
+    // Section 7: Final Void Rope-Vault up to Exit Spire (4335..4895, y = -660)
+    b.hook(4525, -805, 345, 260);
+    b.pillar(4675, -660, 220, 'spire')
+      .goal(4785, -660);
 
     return b.lvl;
-  }
+  };
 
   // =========================================================================
-  // LEVEL 2 (II) — The Pitfall Trenches / Fosas de Hierro (~4520u, skyPeak -700)
-  // Classic Mario pit gauntlets, floor spikes, crumbling bridge sequences,
-  // sprint-jumps over wide shafts, spring climb & mid-air grapple rescues.
+  // LEVEL 2 (II) — The Ash Yards (~6,955u, skyPeak -950, 3 checkpoints)
+  // Dark-urban vertical obstacle course: fast rooftop pit-jumps, pure-void
+  // rope-vaults, crumble spans, a 3-step ascending Void Staircase (girder +
+  // under-hang one-way grate + sky girder), high-altitude girder sprint into a
+  // drop-and-catch hook swoop, crumble+spike gauntlet, a 580u Double-Hook
+  // Ascending Slingshot, Watchtower Sky-Ladder, and final Void Rope-Vault.
   // =========================================================================
-  function buildLvl2(def) {
-    const b = makeBuilder(def);
-    // Section A: Trench pit gauntlet + first spikes (0..1380)
-    b.pillar(0, 0, 350, 'stone')
+  _LEVEL_REGISTRY[1] = function buildLvl1(def) {
+    const b = makeLevelBuilder(def);
+
+    // Section A: Fast Opening Rooftop Pit-Jumps (0..1230)
+    b.pillar(0, 0, 320, 'stone')
       .spawn(85, 0)
-      .sign(270, 0, 'danger');
+      .sign(160, 0, 'move')
+      .sign(265, 0, 'jump');
 
-    // Gap 130, up 30, guarded by floor spike
-    b.pillar(480, -30, 210, 'stone')
-      .floorSpikes(565, -30, 40);
+    // Gap 130u, flat y = 0
+    b.pillar(450, 0, 170, 'stone');
 
-    // Gap 135, up 40, spike in middle
-    b.pillar(825, -70, 225, 'stone')
-      .floorSpikes(915, -70, 44);
+    // Gap 145u, step up 45u (0 -> -45)
+    b.pillar(765, -45, 155, 'stone');
 
-    // Sprint-jump gap 175
-    b.pillar(1225, -70, 255, 'stone')
-      .checkpoint(1355, -70);
+    // Gap 145u, drop back to y = 0 for clean first Void Rope-Vault launch
+    b.pillar(1065, 0, 165, 'stone')
+      .sign(1180, 0, 'swing');
 
-    // Section B: Crumbling bridge trench + overhead rescue hook + spring (1480..2580)
-    b.crumbleSpan(1535, -70, 4, 86, 54, 0.46, 3.0)
-      .hook(1805, -280, 320, 255); // optional bold rope skip or rescue!
+    // Section B: First Void Rope-Vault (y = 0 -> -180, PURE VOID!) (1230..1765)
+    b.voidVault(1230, 0, 180, 195, {
+      hookDx: 190,
+      hookDy: 302,
+      landDx: 150,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'girder'
+    });
+    // Suspended girder spans 1570..1765 at y = -180
+    b.sign(1710, -180, 'crumble');
 
-    b.pillar(2095, -70, 235, 'iron')
-      .spring(2255, -70, 36, 860);
+    // Section C: Crumble Span over Chasm -> Checkpoint 1 (1765..2405)
+    // 3 crumbling slabs across 435u chasm (gap 50u on entry/between/exit)
+    b.crumbleSpan(1815, -180, 3, 78, 50, 0.52, 2.8);
+    // Last slab ends at 1815 + 2*128 + 78 = 2149; gap 51u -> Checkpoint 1 deck at 2200
+    b.beam(2200, -180, 205, 32, 'girder')
+      .checkpoint(2275, -180)
+      .sign(2355, -180, 'swing');
 
-    // Spring climbs 180u up onto High Trench Deck
-    b.pillar(2320, -250, 310, 'iron')
-      .checkpoint(2475, -250);
+    // Section D: 3-Step Ascending Void Rope-Vault Staircase (-180 -> -350 -> -520 -> -690)
+    // Pure empty void beneath every suspended girder and floating iron grate!
+    // Step 1: -180 -> -350 (+170 rise onto suspended girder, 2745..2940)
+    b.voidVault(2405, -180, 170, 195, {
+      hookDx: 190,
+      hookDy: 292,
+      landDx: 150,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'girder'
+    });
 
-    // Section C: Wide Sprint-Jump Shafts & Spike Alcoves (2630..4580)
-    // Wide sprint-jump 210u
-    b.pillar(2840, -250, 240, 'stone')
-      .floorSpikes(2935, -250, 48);
+    // Step 2: -350 -> -520 (+170 rise up through floating oneWay iron grate, 3265..3475)
+    b.voidVault(2940, -350, 170, 210, {
+      hookDx: 190,
+      hookDy: 292,
+      landDx: 135,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'oneWay'
+    });
 
-    // Sprint-jump 215u dropping 30u
-    b.pillar(3295, -220, 230, 'stone');
+    // Step 3: -520 -> -690 (+170 rise onto high-altitude steel girder, 3815..4015)
+    b.voidVault(3475, -520, 170, 200, {
+      hookDx: 190,
+      hookDy: 292,
+      landDx: 150,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'girder'
+    });
 
-    // Deep Trench Chasm 600u with ascending double-swing
-    b.hook(3685, -425, 325, 255)
-      .hook(3975, -495, 325, 260);
+    // Section E: High-Altitude Girder Sprint + Drop-and-Catch Hook Swoop (-690 -> -200) -> Checkpoint 2
+    // Gap 135u at y = -690 onto floating iron deck (4150..4340)
+    b.voidFloor(4150, -690, 190, 'iron')
+      .floorSpikes(4225, -690, 42, 16)
+      .sign(4305, -690, 'swing');
 
-    b.pillar(4110, -340, 210, 'iron');
+    // Drop-and-catch swoop hook over pure void: plunge off (4340, -690), latch mid-fall, arc onto Checkpoint 2 deck (4680..5000, y = -200)
+    b.hook(4500, -450, 350, 260);
+    b.beam(4680, -200, 320, 32, 'girder')
+      .checkpoint(4830, -200)
+      .sign(4940, -200, 'danger');
 
-    // Trench Watch-Shaft Ladder up to -580
-    b.shaftLadder(4170, -340, -580, 4100, 4270);
+    // Section F: Crumble + Spike Gauntlet (5000..5635, at y = -200)
+    b.crumble(5050, -200, 84, 0.48, 2.8);
+    b.beam(5185, -200, 145, 32, 'iron')
+      .floorSpikes(5238, -200, 40, 16);
+    b.crumble(5380, -200, 84, 0.48, 2.8);
+    b.beam(5510, -200, 140, 32, 'girder')
+      .sign(5595, -200, 'pump');
 
-    // Final jump 125u onto Exit Monolith
-    b.pillar(4395, -580, 245, 'spire')
-      .goal(4520, -580);
+    // Section G: Double-Hook Ascending Slingshot over 580u Pure Abyss (-200 -> -460, +260 climb!)
+    // Launch edge: (5650, -200) -> 580u pure void -> Floating Iron Deck at (6230, -460)
+    b.hook(5840, -440, 345, 260)
+      .hook(6080, -585, 345, 260);
+    b.voidFloor(6230, -460, 215, 'iron')
+      .sign(6320, -460, 'climb');
 
-    return b.lvl;
-  }
+    // Section H: Watchtower Sky-Ladder (-460 -> -780) -> Checkpoint 3
+    // Stage 1: -460 -> -620 (anchored on floating iron deck 6230..6445)
+    // Stage 2: -620 -> -780 (anchored on Stage 1 top hatch 6275..6465)
+    b.shaftLadder(6405, -460, -620, 6275, 6465)
+      .shaftLadder(6320, -620, -780, 6260, 6390)
+      .beam(6390, -780, 175, 32, 'girder')
+      .checkpoint(6445, -780)
+      .sign(6520, -780, 'swing');
 
-  // =========================================================================
-  // LEVEL 3 (III) — Ladder to the Sky / Escalera al Cielo (~4320u, skyPeak -1450)
-  // HUGE vertical showcase! Starts at y = 0, climbs through girders & a
-  // breathtaking multi-stage sky-ladder shaft up to y = -1380 above the clouds!
-  // =========================================================================
-  function buildLvl3(def) {
-    const b = makeBuilder(def);
-    // Section A: Lower girders (0..1380)
-    b.pillar(0, 0, 360, 'stone')
-      .spawn(90, 0);
-
-    b.pillar(500, -40, 240, 'iron');
-    b.hook(895, -250, 320, 255);
-    b.pillar(1085, -90, 330, 'iron')
-      .checkpoint(1225, -90)
-      .sign(1320, -90, 'climb');
-
-    // Section B: Monumental Sky-Ladder Ascent (-90 -> -390 -> -760 -> -950 -> -1380!)
-    // Stage 1: 300u climb
-    b.shaftLadder(1365, -90, -390, 1290, 1620);
-
-    // Stage 2: Jump 130u across sky gap to girder, dodge spike, climb 340u!
-    b.beam(1750, -420, 240, 30, 'girder')
-      .floorSpikes(1835, -420, 36);
-    b.shaftLadder(1940, -420, -760, 1660, 2010);
-
-    // Stage 3: Spring at left side of deck bounces straight up through oneWay at -950 (190u rise)
-    b.spring(1725, -760, 36, 860)
-      .oneWay(1600, -950, 280)
-      .beam(1880, -950, 280, 34, 'girder')
-      .checkpoint(1990, -950);
-
-    // Stage 4: Colossal 430u Sky-Ladder straight into the upper clouds!
-    b.shaftLadder(2110, -950, -1380, 2040, 2180)
-      .beam(2180, -1380, 290, 34, 'girder')
-      .checkpoint(2315, -1380);
-
-    // Section C: High-Altitude Sky-Walk & Cloud Swing (-1380)
-    // Gap 145u
-    b.beam(2615, -1390, 190, 28, 'girder');
-
-    // High-altitude crumbling walkway
-    b.crumbleSpan(2860, -1390, 3, 86, 56, 0.48, 3.0);
-
-    // Wind-swept launch beam
-    b.beam(3280, -1390, 230, 30, 'girder');
-
-    // Grand Cloud Swing across 590u open sky!
-    b.hook(3665, -1585, 330, 260)
-      .hook(3955, -1600, 330, 260);
-
-    // Final Sky Beacon Spire
-    b.beam(4100, -1390, 280, 44, 'spire')
-      .solid(4195, -1346, 90, 520, 'spire')
-      .goal(4245, -1390);
-
-    return b.lvl;
-  }
-
-  // =========================================================================
-  // LEVEL 4 (IV) — The Iron Foundry / La Fundición (~4680u, skyPeak -850)
-  // Heavy Thwomp crushers, sprint corridors, spike alcoves, upper/lower route
-  // split (safe high ladder vs fast crusher floor), low-ceiling rope vaults.
-  // =========================================================================
-  function buildLvl4(def) {
-    const b = makeBuilder(def);
-    // Section A: First Foundry Crusher Hall (0..1800)
-    b.pillar(0, 0, 430, 'iron')
-      .spawn(90, 0)
-      .sign(340, 0, 'danger');
-
-    // Continuous iron floor + heavy girder ceiling housing 3 staggered crushers
-    b.pillar(430, 0, 990, 'iron')
-      .beam(430, -228, 990, 36, 'iron')
-      .crusher(550, 0, 68, 68, 120, 2.4, 0.0)
-      .floorSpikes(705, 0, 36)
-      .crusher(815, 0, 68, 68, 120, 2.4, 0.8)
-      .floorSpikes(970, 0, 36)
-      .crusher(1080, 0, 68, 68, 120, 2.4, 1.6);
-
-    // Pit 140u to Checkpoint 1
-    b.pillar(1560, 0, 290, 'iron')
-      .checkpoint(1680, 0);
-
-    // Section B: Route Split! Upper Safe Catwalk vs Lower Fast Crusher Floor (1850..3260)
-    // Ladder up at 1800 (clear of ceiling which starts at 1875!)
-    b.shaftLadder(1800, 0, -320, 1735, 1930);
-
-    // LOWER ROUTE (fast, 4 rhythmic crushers)
-    b.pillar(1850, 0, 1020, 'iron')
-      .beam(1875, -220, 995, 32, 'iron')
-      .crusher(1975, 0, 64, 64, 118, 1.9, 0.0)
-      .crusher(2210, 0, 64, 64, 118, 1.9, 0.48)
-      .crusher(2445, 0, 64, 64, 118, 1.9, 0.96)
-      .crusher(2680, 0, 64, 64, 118, 1.9, 1.44);
-
-    // UPPER ROUTE (catwalk + spike + high swing, drops onto checkpoint deck)
-    b.beam(1930, -320, 260, 28, 'girder')
-      .beam(2330, -340, 240, 28, 'girder')
-      .floorSpikes(2430, -340, 40)
-      .hook(2730, -530, 320, 250)
-      .beam(2880, -320, 190, 28, 'girder');
-
-    // Convergence Deck (pit 150u from lower floor, easy drop from upper deck)
-    b.pillar(3020, 0, 290, 'iron')
-      .checkpoint(3155, 0);
-
-    // Section C: Low-Ceiling Rope Vaults & Foundry Chimney Climb (3310..4720)
-    // Overhead iron roof across 620u chasm — low hooks hang beneath rafters
-    b.beam(3310, -310, 620, 34, 'iron')
-      .hook(3485, -258, 320, 242)
-      .hook(3775, -258, 320, 242);
-
-    b.pillar(3910, -20, 320, 'iron')
-      .beam(3920, -245, 220, 32, 'iron')
-      .crusher(3995, -20, 64, 64, 118, 2.2, 0.4);
-
-    // Chimney Ascent (-20 -> -360 -> -550 -> -760)
-    b.shaftLadder(4180, -20, -360, 4110, 4310)
-      .spring(4265, -360, 36, 860)
-      .oneWay(4200, -550, 220)
-      .shaftLadder(4370, -550, -760, 4305, 4440)
-      .pillar(4440, -760, 280, 'spire')
-      .goal(4585, -760);
+    // Section I: Final Void Rope-Vault (-780 -> -910) onto the High Exit Spire
+    // Launch edge: (6565, -780); Hook at (6755, -1035); Exit Spire at (6905..7125, y = -910)
+    b.hook(6755, -1035, 345, 260);
+    b.pillar(6905, -910, 220, 'spire')
+      .goal(7015, -910);
 
     return b.lvl;
-  }
-
-  // =========================================================================
-  // LEVEL 5 (V) — Pendulum Canyon / Cañón de Cuerdas (~5160u, skyPeak -950)
-  // Epic rope-swinging playground! Wide chasms with multi-hook chains,
-  // alternating high/low hooks, and vertical wall-climb breaks.
-  // =========================================================================
-  function buildLvl5(def) {
-    const b = makeBuilder(def);
-    // Section A: 3-Hook Canyon Opening (0..1760)
-    b.pillar(0, 0, 380, 'stone')
-      .spawn(90, 0)
-      .sign(295, 0, 'pump');
-
-    // Chasm 1: 1,080u wide with 3 soaring hooks (355u spacing)
-    b.hook(550, -210, 330, 260)
-      .hook(905, -265, 335, 265)
-      .hook(1265, -245, 335, 265);
-
-    b.pillar(1460, -110, 300, 'stone')
-      .checkpoint(1610, -110);
-
-    // Section B: High/Low Rollercoaster Canyon + Wall-Climb Break (1760..3460)
-    // Chasm 2: 1,100u wide — dip low to build huge swing velocity, launch high!
-    b.hook(1930, -320, 330, 265)
-      .hook(2290, -205, 335, 265)
-      .hook(2650, -385, 335, 270);
-
-    b.pillar(2860, -220, 270, 'stone');
-
-    // Canyon Wall-Climb Break (-220 -> -560)
-    b.shaftLadder(3075, -220, -560, 3005, 3180)
-      .pillar(3180, -560, 290, 'stone')
-      .checkpoint(3325, -560);
-
-    // Section C: The Grand Ascending Sky-Canyon (3470..5200)
-    // 1,410u chasm with 4 rising hooks + optional mid-canyon stone pinnacle!
-    b.hook(3640, -770, 335, 265)
-      .hook(3990, -830, 335, 265);
-
-    // Optional breather pinnacle in the middle of the canyon
-    b.pillar(4160, -650, 125, 'spire');
-
-    b.hook(4430, -905, 335, 270)
-      .hook(4750, -965, 335, 265);
-
-    // Final Canyon Peak
-    b.pillar(4890, -760, 300, 'spire')
-      .goal(5050, -760);
-
-    return b.lvl;
-  }
-
-  // =========================================================================
-  // LEVEL 6 (VI) — The Broken Spire / La Torre Quebrada (~4560u, skyPeak -1550)
-  // Vertical zigzag tower climb mixing springs, crumbling ledges, sky-ladders,
-  // moving pulley lifts, and exterior swings rising from y = 0 to y = -1500!
-  // =========================================================================
-  function buildLvl6(def) {
-    const b = makeBuilder(def);
-    // Section A: Tower Base, Crumble Steps & Pulley Lift (0..1920)
-    b.pillar(0, 0, 410, 'stone')
-      .spawn(90, 0);
-
-    b.pillar(550, -40, 250, 'stone')
-      .crumble(860, -90, 88, 0.48, 2.8)
-      .crumble(1005, -140, 88, 0.48, 2.8);
-
-    b.pillar(1150, -180, 300, 'stone');
-
-    // Vertical Pulley Lift (-180 up to -370; safe under both sin and 0..1)
-    b.mover(1490, -265, 106, 22, 0, -100, 3.2, 0);
-
-    b.pillar(1630, -370, 300, 'stone')
-      .checkpoint(1775, -370);
-
-    // Section B: Exterior Cliffside Swings & Zigzag Sky-Ladder (-370 -> -1000)
-    // Exterior Swing across 550u abyss
-    b.hook(2090, -580, 330, 260)
-      .hook(2365, -640, 330, 260);
-
-    b.beam(2485, -470, 265, 34, 'stone')
-      .solid(2560, -436, 120, 620, 'stone');
-
-    // Zigzag Tower Climb: Ladder up 340u, walk left, Spring up 190u through oneWay!
-    b.shaftLadder(2700, -470, -810, 2450, 2765)
-      .spring(2515, -810, 36, 860)
-      .oneWay(2445, -1000, 295)
-      .beam(2740, -1000, 290, 34, 'stone')
-      .checkpoint(2885, -1000);
-
-    // Section C: High Pulley Lift, Final Sky-Ladder & Crown Swing (-1000 -> -1500!)
-    // Horizontal pulley lift across 430u chasm (gap <= 105u under both mover formulas)
-    b.mover(3135, -1000, 112, 22, 110, 0, 3.4, 0);
-
-    b.beam(3460, -1000, 270, 32, 'girder');
-
-    // Sky-ladder (-1000 -> -1330) + Spring (-1330 -> -1500)
-    b.shaftLadder(3680, -1000, -1330, 3610, 3845)
-      .spring(3795, -1330, 36, 860)
-      .oneWay(3740, -1500, 120)
-      .beam(3860, -1500, 190, 32, 'spire');
-
-    // Dizzying Exterior Crown Swing at -1500 altitude!
-    b.hook(4200, -1690, 325, 255);
-    b.beam(4350, -1500, 260, 42, 'spire')
-      .solid(4435, -1458, 90, 600, 'spire')
-      .goal(4485, -1500);
-
-    return b.lvl;
-  }
-
-  // =========================================================================
-  // LEVEL 7 (VII) — Sawmill Crossing / Puente de Sierras (~4920u, skyPeak -900)
-  // Patrolling buzzsaws on rails, moving lifts over bottomless pits, Mario
-  // firebars guarding narrow ledges, and overhead hooks to vault over blades.
-  // =========================================================================
-  function buildLvl7(def) {
-    const b = makeBuilder(def);
-    // Section A: Saw Decks & First Firebar (0..1920)
-    b.pillar(0, 0, 410, 'iron')
-      .spawn(90, 0)
-      .sign(325, 0, 'danger');
-
-    // Long Sawmill Deck with 2 patrolling rail saws + overhead vault hook
-    b.pillar(410, 0, 640, 'iron')
-      .saw(615, -22, 24, 90, 0, 2.6, 0)
-      .hook(735, -210, 310, 245)
-      .saw(920, -22, 24, 65, 0, 2.2, 1.4);
-
-    // Gap 145 -> Firebar Bridge
-    b.pillar(1195, -50, 345, 'iron')
-      .firebar(1365, -70, 92, 4, 2.0, 0);
-
-    // Gap 140 -> Checkpoint 1
-    b.pillar(1680, -50, 270, 'iron')
-      .checkpoint(1815, -50);
-
-    // Section B: Moving Lifts Over Pits + Vertical Blade + Sawmill Elevator (1950..3400)
-    // Pit 1 (320u): mover x=2055, w=108, dx=85 -> gaps <= 105 under 0..1, <= 20 under sin
-    b.mover(2055, -50, 108, 22, 85, 0, 3.0, 0);
-
-    // Mid-pit island guarded by vertical patrolling saw
-    b.pillar(2270, -50, 180, 'iron')
-      .saw(2360, -110, 23, 0, 52, 2.4, 0.4);
-
-    // Pit 2 (320u)
-    b.mover(2555, -50, 108, 22, 85, 0, 3.0, 1.6);
-
-    b.pillar(2770, -50, 270, 'iron');
-
-    // Sawmill Shaft Ladder (-50 -> -400)
-    b.shaftLadder(2990, -50, -400, 2925, 3120)
-      .pillar(3120, -400, 290, 'iron')
-      .checkpoint(3265, -400);
-
-    // Section C: Blade Vault Chasm, Dual Firebars & Mill Tower (3410..4950)
-    b.beam(3410, -400, 255, 32, 'girder')
-      .saw(3535, -424, 24, 62, 0, 2.0, 0);
-
-    // Chasm 500u with floating vertical saw & high hooks to swing cleanly over it
-    b.saw(3915, -405, 26, 0, 56, 2.5, 0.8)
-      .hook(3815, -610, 325, 255)
-      .hook(4055, -660, 325, 255);
-
-    // High Mill Deck with Dual Counter-Rotating Firebars
-    b.pillar(4165, -470, 485, 'iron')
-      .firebar(4305, -490, 94, 4, 2.1, 0)
-      .firebar(4510, -490, 94, 4, -2.1, 1.6);
-
-    // Final Mill Tower Climb (-470 -> -760)
-    b.shaftLadder(4605, -470, -760, 4540, 4685)
-      .pillar(4685, -760, 275, 'spire')
-      .goal(4830, -760);
-
-    return b.lvl;
-  }
-
-  // =========================================================================
-  // LEVEL 8 (VIII) — The Sky Drop / Caída del Reloj (~5360u, skyPeak -1400)
-  // TWIST! Starts HIGH IN THE SKY (y = -1250)! Controlled plunges catching
-  // mid-air grapple hooks, firebars, descending shaft ladders, then a brutal
-  // sprint + spring + ladder climb back up!
-  // =========================================================================
-  function buildLvl8(def) {
-    const b = makeBuilder(def);
-    // Section A: Sky Belfry Start at y = -1250 & Plunge Swings! (0..2160)
-    b.beam(0, -1250, 420, 42, 'spire')
-      .solid(120, -1208, 120, 720, 'spire')
-      .spawn(90, -1250)
-      .sign(340, -1250, 'swing');
-
-    // Plunge 1: Launch out from -1250, drop & catch lower hook at -1095!
-    b.hook(595, -1385, 335, 260)
-      .hook(920, -1095, 340, 265);
-
-    // Mid-Sky Belfry at -880 with Firebar
-    b.beam(1080, -880, 330, 34, 'iron')
-      .firebar(1245, -900, 92, 4, 2.1, 0);
-
-    // Plunge 2: Jump off -880, catch mid-drop hook at -775, swing onto -520!
-    b.hook(1620, -775, 340, 265);
-
-    b.beam(1840, -520, 320, 36, 'iron')
-      .checkpoint(1995, -520);
-
-    // Section B: Descending Clockwork Shaft & Deep Pendulum Floor (-520 -> 0)
-    // Descending Ladder 1 through oneWay hatch
-    b.oneWay(2160, -520, 150)
-      .ladder(2235, -520, -240, 34);
-
-    // Mid-Shaft Gear Deck at -240
-    b.beam(2130, -240, 390, 32, 'iron')
-      .firebar(2375, -260, 88, 4, -2.2, 0.5);
-
-    // Descending Ladder 2 through oneWay hatch down to y = 0
-    b.oneWay(2520, -240, 150)
-      .ladder(2595, -240, 0, 34);
-
-    // Deep Clockwork Floor (2520..3420, y = 0) with Crushers & Firebar
-    b.pillar(2520, 0, 900, 'iron')
-      .beam(2690, -222, 570, 32, 'iron')
-      .crusher(2755, 0, 66, 66, 120, 2.0, 0.0)
-      .firebar(2960, -22, 90, 4, 2.2, 0.7)
-      .crusher(3145, 0, 66, 66, 120, 2.0, 1.0);
-
-    // Gap 160 -> Checkpoint 2
-    b.pillar(3580, 0, 270, 'iron')
-      .checkpoint(3700, 0);
-
-    // Section C: Brutal Spring + Crumble + Ladder Climb BACK UP! (3850..5450)
-    b.spring(3800, 0, 36, 860);
-
-    // Lands at -195 (195u rise, 120u right)
-    b.beam(3915, -195, 225, 30, 'girder')
-      .crumble(4210, -220, 86, 0.44, 2.8);
-
-    b.beam(4370, -240, 230, 30, 'girder')
-      .spring(4545, -240, 36, 860);
-
-    // Second spring climb (-240 -> -435)
-    b.beam(4615, -435, 235, 32, 'girder');
-
-    // Clockwork Sky-Ladder (-435 -> -810)
-    b.shaftLadder(4800, -435, -810, 4730, 4930);
-
-    // Final Ascending Sky Swing (-810 -> -900)
-    b.hook(5065, -1025, 330, 255);
-    b.beam(5210, -900, 260, 40, 'spire')
-      .solid(5295, -860, 90, 620, 'spire')
-      .goal(5345, -900);
-
-    return b.lvl;
-  }
-
-  // =========================================================================
-  // LEVEL 9 (IX) — Gallow's Ridge / Filo Sombrío (~5720u, skyPeak -1200)
-  // Hard dark Mario-castle gauntlet combining crushers, buzzsaws, crumbling
-  // bridges, spike pits, moving lifts, and high-speed swing gaps.
-  // =========================================================================
-  function buildLvl9(def) {
-    const b = makeBuilder(def);
-    // Section A: Castle Ramparts — Spikes, Saw, Crumble Bridge (0..1880)
-    b.pillar(0, 0, 360, 'stone')
-      .spawn(90, 0);
-
-    b.pillar(495, -30, 200, 'stone')
-      .floorSpikes(570, -30, 44);
-
-    b.pillar(840, -70, 225, 'stone')
-      .saw(950, -92, 22, 55, 0, 2.1, 0);
-
-    // Crumbling bridge over bottomless moat
-    b.crumbleSpan(1130, -70, 3, 84, 58, 0.42, 2.8);
-
-    b.pillar(1580, -70, 300, 'stone')
-      .checkpoint(1725, -70);
-
-    // Section B: Crusher Keep + Tower Ascent + High Saw-Lift (1880..3680)
-    b.pillar(1880, -70, 810, 'stone')
-      .beam(1880, -290, 680, 34, 'iron')
-      .crusher(1985, -70, 64, 64, 118, 1.85, 0.0)
-      .floorSpikes(2100, -70, 36)
-      .crusher(2205, -70, 64, 64, 118, 1.85, 0.62)
-      .floorSpikes(2320, -70, 36)
-      .crusher(2425, -70, 64, 64, 118, 1.85, 1.24);
-
-    // Keep Tower Sky-Ladder (-70 -> -430) + Spring (-430 -> -620)
-    b.shaftLadder(2635, -70, -430, 2565, 2755)
-      .spring(2710, -430, 36, 860)
-      .oneWay(2660, -620, 120)
-      .beam(2780, -620, 260, 34, 'stone');
-
-    // High Moving Lift Crossing (320u pit) with Vertical Buzzsaw
-    b.mover(3145, -620, 108, 22, 85, 0, 2.8, 0)
-      .saw(3200, -695, 22, 0, 52, 2.3, 0.5);
-
-    b.pillar(3360, -620, 320, 'stone')
-      .checkpoint(3520, -620);
-
-    // Section C: High-Speed 3-Hook Swing, Dual Firebars & Summit Keep (3680..5760)
-    // 1,060u chasm with rising hooks & low hazard saw
-    b.hook(3850, -830, 330, 260)
-      .saw(4030, -650, 24, 0, 48, 2.4, 0)
-      .hook(4210, -890, 335, 265)
-      .hook(4570, -950, 335, 265);
-
-    // Upper Ridge Firebar Gauntlet
-    b.pillar(4740, -740, 415, 'stone')
-      .firebar(4875, -760, 92, 4, 2.3, 0)
-      .firebar(5035, -760, 92, 4, -2.3, 1.5);
-
-    // Final Ridge Sky-Ladder (-740 -> -1100)
-    b.shaftLadder(5110, -740, -1100, 5040, 5205);
-
-    // Crumble sprint to Summit Keep
-    b.crumble(5260, -1100, 84, 0.42, 2.8)
-      .crumble(5395, -1100, 84, 0.42, 2.8);
-
-    b.pillar(5530, -1100, 260, 'spire')
-      .goal(5665, -1100);
-
-    return b.lvl;
-  }
-
-  // =========================================================================
-  // LEVEL 10 (X) — The Black Summit / La Cima Negra (~6240u, skyPeak -1650)
-  // GRAND FINALE! Brutal trench & foundry trap run (y = 0), colossal sky-ladder
-  // & spring ascent up to y = -1580 above the clouds, and an exhilarating
-  // high-altitude chain-swing & saw/firebar sprint to the Summit Bell Tower!
-  // =========================================================================
-  function buildLvl10(def) {
-    const b = makeBuilder(def);
-    // Section A: Trench & Foundry Trap Run (0..2310)
-    b.pillar(0, 0, 360, 'iron')
-      .spawn(90, 0);
-
-    b.pillar(505, -30, 200, 'iron')
-      .floorSpikes(580, -30, 42);
-
-    b.crumble(775, -50, 84, 0.42, 2.8);
-
-    b.pillar(935, -50, 250, 'iron')
-      .saw(1060, -72, 23, 58, 0, 2.0, 0);
-
-    // Foundry Crusher Tunnel
-    b.pillar(1185, -50, 680, 'iron')
-      .beam(1185, -270, 680, 34, 'iron')
-      .crusher(1290, -50, 64, 64, 118, 1.8, 0.0)
-      .floorSpikes(1400, -50, 36)
-      .crusher(1510, -50, 64, 64, 118, 1.8, 0.6)
-      .floorSpikes(1620, -50, 36)
-      .crusher(1730, -50, 64, 64, 118, 1.8, 1.2);
-
-    // Pit 160 -> Checkpoint 1
-    b.pillar(2025, -50, 290, 'iron')
-      .checkpoint(2160, -50);
-
-    // Section B: Colossal Sky-Ladder & Spring Ascent (-50 -> -1580!!) (2260..3880)
-    // Stage 1: Sky-ladder 380u (-50 -> -430)
-    b.shaftLadder(2265, -50, -430, 2195, 2485);
-
-    // Stage 2: Jump 140 -> Firebar girder + Spring (-470 -> -660)
-    b.beam(2625, -470, 250, 30, 'girder')
-      .firebar(2730, -490, 86, 4, 2.2, 0)
-      .spring(2842, -470, 36, 860);
-
-    b.oneWay(2770, -660, 280);
-
-    // Stage 3: Sky-ladder 380u (-660 -> -1040) onto Cloud Sanctuary!
-    b.shaftLadder(3000, -660, -1040, 2930, 3120)
-      .beam(3120, -1040, 290, 34, 'girder')
-      .checkpoint(3260, -1040);
-
-    // Stage 4: Spring (-1040 -> -1230) + Final Summit Sky-Ladder (-1230 -> -1580!)
-    b.spring(3365, -1040, 36, 860)
-      .oneWay(3315, -1230, 255)
-      .shaftLadder(3520, -1230, -1580, 3450, 3610)
-      .beam(3610, -1580, 280, 36, 'spire')
-      .checkpoint(3745, -1580);
-
-    // Section C: High-Altitude Cloud Chain-Swing & Bell Tower Sprint (3890..6280)
-    // Epic 4-Hook Cloud Abyss (1,380u wide at -1580 altitude!)
-    b.hook(4060, -1780, 335, 265)
-      .hook(4410, -1810, 335, 265)
-      .crumble(4575, -1580, 86, 0.44, 2.8) // optional floating breather slab
-      .hook(4770, -1800, 335, 265)
-      .hook(5110, -1810, 335, 265);
-
-    // Final Saw & Firebar Sprint Bridge at -1580
-    b.beam(5270, -1580, 410, 34, 'iron')
-      .saw(5390, -1604, 23, 62, 0, 1.9, 0)
-      .firebar(5565, -1600, 92, 4, 2.4, 0.5);
-
-    // Last Crumble Sprint over the Void
-    b.crumble(5735, -1580, 84, 0.42, 2.8)
-      .crumble(5870, -1580, 84, 0.42, 2.8);
-
-    // The Black Summit Bell Tower
-    b.beam(6005, -1590, 285, 46, 'spire')
-      .solid(6100, -1544, 96, 700, 'spire')
-      .goal(6150, -1590);
-
-    return b.lvl;
-  }
-
-  return [
-    buildLvl0,
-    buildLvl1,
-    buildLvl2,
-    buildLvl3,
-    buildLvl4,
-    buildLvl5,
-    buildLvl6,
-    buildLvl7,
-    buildLvl8,
-    buildLvl9,
-    buildLvl10
-  ];
+  };
 })();
 
-function buildLevel(idx) {
-  const safeIdx = Math.max(0, Math.min(LEVEL_DEFS.length - 1, idx | 0));
-  const def = LEVEL_DEFS[safeIdx];
-  return _LEVEL_BUILDERS[safeIdx](def);
-}
+// --- levels/pack2.js ---
+'use strict';
+
+// Stick Swing — Level Pack 2:
+//   _LEVEL_REGISTRY[2] = Level III (lvl2) — The Pitfall Trenches (~7,758u, 4 checkpoints)
+//   _LEVEL_REGISTRY[3] = Level IV  (lvl3) — Ladder to the Sky   (~7,805u, 4 checkpoints)
+// Uses helpers from src/levels/core.js: makeLevelBuilder, _LEVEL_REGISTRY.
+
+(function () {
+  // =========================================================================
+  // LEVEL III (index 2, lvl2) — The Pitfall Trenches (~7,758u, skyPeak -1050)
+  // Opening Mario pit & floor-spike gauntlets, pure-void Rope-Vaults (including
+  // an overhang oneWay grate vault and a crumbling-deck double vault), 600u
+  // double-hook ascending slingshot, high-speed mid-air catch drop, spring
+  // boost into a 2-step Void Rope-Vault staircase, and final Exit Spire vault.
+  // =========================================================================
+  _LEVEL_REGISTRY[2] = function buildLvl2(def) {
+    const b = makeLevelBuilder(def);
+
+    // Section 1: Opening Mario pit & floor-spike gauntlets (y = 0, x: 0..815)
+    b.pillar(0, 0, 250, 'stone')
+      .spawn(85, 0)
+      .sign(195, 0, 'danger');
+
+    // Gap 115u -> spiked trench pillar
+    b.pillar(365, 0, 165, 'stone')
+      .floorSpikes(428, 0, 40);
+
+    // Gap 120u -> spiked launch pillar before first Void Rope-Vault
+    b.pillar(650, 0, 165, 'stone')
+      .floorSpikes(705, 0, 38)
+      .sign(775, 0, 'swing');
+
+    // Section 2: Pure-Void Rope-Vault (0 -> -185) + Crumble Bridge -> CP1 (x: 815..2045)
+    // Vault #1: rise 185u over pure abyss onto suspended girder (1215..1405)
+    b.voidVault(815, 0, 185, 190, {
+      hookDx: 185,
+      hookDy: 340,
+      landDx: 215,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'girder'
+    });
+
+    // Crumbling bridge across chasm with overhead rescue/skip hook
+    b.crumbleSpan(1455, -185, 3, 82, 50, 0.48, 2.9)
+      .hook(1630, -405, 345, 260);
+
+    // Checkpoint 1 iron bastion (1855..2045, y = -185)
+    b.pillar(1855, -185, 190, 'iron')
+      .checkpoint(1950, -185)
+      .sign(2010, -185, 'pump');
+
+    // Section 3: Overhang oneWay Void Vault (-185 -> -360) + Spike & Crumble Run (x: 2045..3290)
+    // Vault #2: swing UP THROUGH a floating iron grate over pure void (2340..2540)
+    b.voidVault(2045, -185, 175, 200, {
+      hookDx: 185,
+      hookDy: 310,
+      landDx: 110,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'oneWay'
+    });
+
+    // Spike-and-crumble run at y = -360
+    b.beam(2645, -360, 175, 32, 'iron')
+      .floorSpikes(2712, -360, 40);
+
+    b.crumble(2875, -360, 82, 0.48, 2.9)
+      .crumble(3010, -360, 82, 0.48, 2.9);
+
+    // Slingshot launch girder (3145..3290, y = -360)
+    b.beam(3145, -360, 145, 32, 'girder');
+
+    // Section 4: Double-Hook Ascending Slingshot over 600u void (-360 -> -640) -> CP2 (x: 3290..4085)
+    b.hook(3465, -670, 345, 260)
+      .hook(3695, -830, 345, 260);
+
+    // Checkpoint 2 high trench deck (3890..4085, y = -640; chasm = 600u pure void!)
+    b.pillar(3890, -640, 195, 'iron')
+      .checkpoint(3990, -640);
+
+    // Section 5: Descending Sprint Drop (-640 -> -240) with Mid-Air Hook Catch + Spring (x: 4085..4720)
+    // Run/leap off -640 into open abyss, snag mid-air catch hook and swing onto lower deck (-240)
+    b.hook(4300, -555, 345, 260);
+
+    b.pillar(4475, -240, 245, 'iron')
+      .spring(4665, -240, 36, 860);
+
+    // Section 6: Spring Launch + 2-Step Void Rope-Vault Staircase (-240 -> -430 -> -620) -> CP3 (x: 4720..5870)
+    // Step 1: Spring boosts player soaring into Void Vault (-240 -> -430, rise 190u, girder 5120..5295)
+    b.voidVault(4720, -240, 190, 175, {
+      hookDx: 185,
+      hookDy: 345,
+      landDx: 215,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'girder'
+    });
+
+    // Step 2: Immediate Void Vault (-430 -> -620, rise 190u, floating iron deck 5695..5885)
+    b.voidVault(5295, -430, 190, 190, {
+      hookDx: 185,
+      hookDy: 345,
+      landDx: 215,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'iron'
+    });
+    b.checkpoint(5790, -620);
+
+    // Section 7: Crumbling-Deck Void Vault (-620 -> -790 -> -950) -> CP4 (x: 5885..6955)
+    // Vault A: lands directly on a suspended crumble slab (6270..6400, y = -790)
+    b.voidVault(5885, -620, 170, 130, {
+      hookDx: 180,
+      hookDy: 325,
+      landDx: 205,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'crumble',
+      delay: 0.65,
+      respawn: 2.6
+    });
+
+    // Vault B: immediately vault off the crumbling slab (-790 -> -950, rise 160u, deck 6785..6965)
+    b.voidVault(6400, -790, 160, 180, {
+      hookDx: 180,
+      hookDy: 315,
+      landDx: 205,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'iron'
+    });
+    b.checkpoint(6875, -950);
+
+    // Section 8: Final Sprint-Jump & Void Rope-Vault onto Exit Spire (-980) (x: 6965..7700)
+    // Sprint-jump 145u onto cantilever launch girder at y = -840 (7110..7245)
+    b.beam(7110, -840, 135, 30, 'girder');
+
+    // Final Void Rope-Vault (-840 -> -980, rise 140u) over pure abyss onto Exit Spire!
+    b.hook(7430, -1145, 345, 260);
+    b.beam(7645, -980, 225, 44, 'spire')
+      .solid(7720, -936, 78, 560, 'spire')
+      .goal(7758, -980);
+
+    return b.lvl;
+  };
+
+  // =========================================================================
+  // LEVEL IV (index 3, lvl3) — Ladder to the Sky (~7,805u, skyPeak -1650)
+  // Pure-void upward Rope-Vaults (ZERO ground blocks or ladders under hooks!)
+  // combined with colossal sky-ladders piercing through cloud layers all the
+  // way to stratosphere height (y = -1560..-1590), high-altitude cloud vaults,
+  // crumbling sky-slabs, and a sweeping double-hook sky-void finale.
+  // =========================================================================
+  _LEVEL_REGISTRY[3] = function buildLvl3(def) {
+    const b = makeLevelBuilder(def);
+
+    // Section 1: Opening sky-yard & sprint jumps (y = 0, x: 0..955)
+    b.pillar(0, 0, 290, 'stone')
+      .spawn(90, 0)
+      .sign(215, 0, 'jump');
+
+    // Gap 135u -> elevated iron beam
+    b.beam(425, -25, 180, 34, 'iron');
+
+    // Gap 145u -> launch deck before twin Pure-Void Rope-Vaults (750..955)
+    b.beam(750, 0, 205, 34, 'iron')
+      .sign(890, 0, 'swing');
+
+    // Section 2: Twin Pure-Void Rope-Vaults (0 -> -190 -> -385, PURE VOID!) (x: 955..2235)
+    // Vault #1: 0 -> -190 (rise 190u, NO ground block or ladder beneath!) -> floating girder (1355..1575)
+    b.voidVault(955, 0, 190, 220, {
+      hookDx: 185,
+      hookDy: 345,
+      landDx: 215,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'girder'
+    });
+
+    // Vault #2: -190 -> -385 (rise 195u, NO ground block or ladder beneath!) -> suspended platform (1975..2235)
+    b.voidVault(1575, -190, 195, 260, {
+      hookDx: 185,
+      hookDy: 350,
+      landDx: 215,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'girder'
+    });
+    b.sign(2080, -385, 'climb');
+
+    // Section 3: First Colossal Sky-Ladder (-385 -> -820, piercing first cloud layer!) -> CP1 (x: 2095..2545)
+    b.shaftLadder(2165, -385, -820, 2095, 2245)
+      .voidFloor(2245, -820, 300, 'girder')
+      .checkpoint(2385, -820)
+      .sign(2485, -820, 'pump');
+
+    // Section 4: High-Altitude Void Rope-Vault Staircase ABOVE the Clouds (-820 -> -1010 -> -1200) -> CP2
+    // Step 1: Pure-Void Rope-Vault (-820 -> -1010, rise 190u, floating girder 2945..3155)
+    b.voidVault(2545, -820, 190, 210, {
+      hookDx: 185,
+      hookDy: 345,
+      landDx: 215,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'girder'
+    });
+
+    // Mid-staircase cloud-sprint across crumbling sky-slabs to second launch girder (3495..3665)
+    b.crumbleSpan(3210, -1010, 2, 84, 58, 0.48, 2.9);
+    b.voidFloor(3495, -1010, 170, 'girder');
+
+    // Step 2: Overhang oneWay Pure-Void Rope-Vault (-1010 -> -1200, rise 190u, iron grate 3960..4175)
+    b.voidVault(3665, -1010, 190, 215, {
+      hookDx: 185,
+      hookDy: 325,
+      landDx: 110,
+      hookR: 345,
+      ropeMax: 260,
+      style: 'oneWay'
+    });
+
+    // Checkpoint 2 high-cloud iron deck (4175..4435, y = -1200)
+    b.voidFloor(4175, -1200, 260, 'iron')
+      .checkpoint(4305, -1200);
+
+    // Section 5: Spring + Second Sky-Ladder Ascent soaring to y = -1560! -> CP3 (x: 4435..5460)
+    // Gap 130u -> spring deck with floor spike (4565..4780, y = -1200)
+    b.beam(4565, -1200, 215, 32, 'iron')
+      .floorSpikes(4638, -1200, 38)
+      .spring(4730, -1200, 36, 860);
+
+    // Spring launches unobstructed up through oneWay sky-grate at y = -1370 (4655..4865)
+    b.oneWay(4655, -1370, 210);
+
+    // Gap 105u -> suspended girder base for Second Sky-Ladder (4970..5180, y = -1320)
+    b.voidFloor(4970, -1320, 210, 'girder')
+      .sign(5040, -1320, 'climb');
+
+    // Second Colossal Sky-Ladder: unobstructed 240u climb straight to stratosphere y = -1560!
+    b.shaftLadder(5115, -1320, -1560, 5045, 5195)
+      .voidFloor(5195, -1560, 275, 'girder')
+      .checkpoint(5330, -1560);
+
+    // Section 6: Stratosphere Gauntlet & Double-Hook Sky-Void Vault (-1560 -> -1380 -> -1580) -> CP4
+    // Narrow sky-girder (5595..5745)
+    b.voidFloor(5595, -1560, 150, 'girder');
+
+    // Crumbling cloud-slabs across the stratosphere (5810..6176)
+    b.crumbleSpan(5810, -1560, 3, 84, 56, 0.48, 2.9);
+
+    // Narrow guarded launch girder (6245..6430, y = -1560)
+    b.voidFloor(6245, -1560, 185, 'iron')
+      .floorSpikes(6316, -1560, 36);
+
+    // Double-Hook Sky-Void Vault (-1560 -> pendulum dip -1380 -> vault up to -1580 over pure sky void!)
+    b.hook(6610, -1655, 345, 260)
+      .hook(6900, -1775, 345, 260);
+
+    // Checkpoint 4 stratosphere deck (7110..7320, y = -1580)
+    b.voidFloor(7110, -1580, 210, 'iron')
+      .checkpoint(7215, -1580);
+
+    // Section 7: Final Sweeping Cloud-Abyss Swing to Summit Exit Spire (-1590) (x: 7320..7930)
+    b.hook(7500, -1795, 345, 260);
+    b.beam(7680, -1590, 250, 44, 'spire')
+      .solid(7765, -1546, 80, 640, 'spire')
+      .goal(7805, -1590);
+
+    return b.lvl;
+  };
+})();
+
+// --- levels/pack3.js ---
+'use strict';
+
+// Stick Swing — Level Pack 3: Level V (The Iron Foundry) & Level VI (Pendulum Canyon)
+// Pure deterministic JS (zero DOM dependencies).
+// Registers _LEVEL_REGISTRY[4] and _LEVEL_REGISTRY[5].
+
+// =========================================================================
+// LEVEL V (index 4, lvl4) — The Iron Foundry (~7,840u, skyPeak -1150, 4 CPs)
+// Heavy Thwomp crusher corridors, pure-void rope-vault escapes, upper/lower
+// foundry split, 2-step void vault staircase, plunge catch, double-hook
+// ascending slingshot, crusher-guarded crumble bridge, and chimney spire!
+// =========================================================================
+_LEVEL_REGISTRY[4] = function buildLvl4(def) {
+  const b = makeLevelBuilder(def);
+
+  // --- Section 1: Staggered Thwomp Crusher Corridor (y = 0) -> Pure-Void Vault (0 -> -190) ---
+  b.pillar(0, 0, 360, 'iron')
+    .spawn(90, 0)
+    .sign(280, 0, 'danger');
+
+  // Continuous iron furnace floor + heavy overhead ceiling rafters housing 3 staggered crushers
+  // Crusher 0 at x=465 ensures (cr.x - 90 = 375, y=0) rests safely on solid iron floor
+  b.pillar(360, 0, 880, 'iron')
+    .beam(375, -228, 825, 36, 'iron')
+    .crusher(465, 0, 68, 68, 120, 2.35, 0.0)
+    .floorSpikes(610, 0, 34)
+    .crusher(720, 0, 68, 68, 120, 2.35, 0.78)
+    .floorSpikes(865, 0, 34)
+    .crusher(975, 0, 68, 68, 120, 2.35, 1.56)
+    .sign(1165, 0, 'swing');
+
+  // Pure-Void Rope-Vault #1 (0 -> -190) escaping over deep furnace chasm onto upper iron catwalk
+  b.voidVault(1240, 0, 190, 250, {
+    hookDx: 195,
+    hookDy: 315,
+    landDx: 125,
+    hookR: 345,
+    ropeMax: 260,
+    style: 'iron'
+  });
+  // Suspended iron catwalk spans 1560..1810 at y = -190
+  b.checkpoint(1685, -190);
+
+  // --- Section 2: Upper/Lower Foundry Route Split + 2-Step Void Rope-Vault Staircase ---
+  // HIGH ROUTE: Pure-Void Rope-Vault (-190 -> -380) onto suspended oneWay foundry grates
+  b.voidVault(1810, -190, 190, 275, {
+    hookDx: 195,
+    hookDy: 315,
+    landDx: 125,
+    hookR: 345,
+    ropeMax: 260,
+    style: 'oneWay'
+  });
+  // First high grate: 2130..2405 at y = -380; second high grate: 2535..2790 at y = -380
+  b.oneWay(2535, -380, 255);
+
+  // LOWER ROUTE: Fast suspended iron deck (y = -170) with 4 rhythmic Thwomp crushers
+  // Rafters start at x=2150 so the High Void Rope-Vault swing arc off x=1810 has zero ceiling snag!
+  // Crusher h=56, clearance=120 -> rest top at -346; rafters bottom at -348, top at -368 (below -380 grates)
+  b.beam(1920, -170, 995, 34, 'iron')
+    .beam(2150, -368, 700, 20, 'iron')
+    .crusher(2175, -170, 58, 56, 120, 1.95, 0.0)
+    .crusher(2350, -170, 58, 56, 120, 1.95, 0.48)
+    .crusher(2525, -170, 58, 56, 120, 1.95, 0.96)
+    .crusher(2700, -170, 58, 56, 120, 1.95, 1.44);
+
+  // Shared rejoin hook: vaults lower route (-170 -> -380, rise 210u) OR swings upper route across
+  b.hook(2995, -505, 345, 260)
+    .oneWay(3065, -380, 105)
+    .beam(3170, -380, 185, 32, 'iron')
+    .sign(3285, -380, 'pump');
+
+  // 2-Step Void Rope-Vault Staircase (-380 -> -565 -> -750, pure void!)
+  b.voidVault(3355, -380, 185, 200, {
+    hookDx: 195,
+    hookDy: 310,
+    landDx: 125,
+    hookR: 345,
+    ropeMax: 260,
+    style: 'girder'
+  });
+  // Floating girder spans 3675..3875 at y = -565
+  b.voidVault(3875, -565, 185, 255, {
+    hookDx: 195,
+    hookDy: 310,
+    landDx: 125,
+    hookR: 345,
+    ropeMax: 260,
+    style: 'iron'
+  });
+  // High iron landing spans 4195..4450 at y = -750
+  b.checkpoint(4322, -750);
+
+  // --- Section 3: High Furnace Bridge -> Plunge Catch (-400) -> Double-Hook Slingshot (-400 -> -690) ---
+  b.beam(4540, -750, 560, 34, 'iron')
+    .beam(4575, -974, 445, 30, 'iron')
+    .crusher(4645, -750, 64, 64, 120, 2.15, 0.0)
+    .floorSpikes(4775, -750, 36)
+    .crusher(4885, -750, 64, 64, 120, 2.15, 1.07)
+    .floorSpikes(4995, -750, 34);
+
+  // Mid-air plunge catch down to suspended iron deck at -400
+  b.hook(5365, -565, 345, 260)
+    .oneWay(5490, -400, 75)
+    .beam(5565, -400, 245, 34, 'iron')
+    .sign(5735, -400, 'swing');
+
+  // Double-Hook Ascending Slingshot over 600u foundry abyss (5810..6410, -400 -> -690)
+  b.hook(6005, -675, 345, 260)
+    .hook(6295, -820, 345, 260)
+    .oneWay(6410, -690, 90)
+    .beam(6500, -690, 195, 34, 'iron')
+    .checkpoint(6598, -690);
+
+  // --- Section 4: Crusher-Guarded Crumble Bridge + Chimney Sky-Ladder + Final Spire Vault ---
+  b.crumble(6740, -690, 86, 0.58, 2.8)
+    .crumble(6876, -690, 86, 0.58, 2.8)
+    .crumble(7012, -690, 86, 0.58, 2.8)
+    .beam(6745, -906, 350, 26, 'iron')
+    .crusher(6753, -690, 60, 60, 120, 2.2, 0.0)
+    .crusher(7025, -690, 60, 60, 120, 2.2, 1.1);
+
+  // Chimney base deck + unobstructed Sky-Ladder (-690 -> -1020)
+  b.beam(7145, -690, 170, 34, 'iron')
+    .sign(7195, -690, 'climb')
+    .shaftLadder(7260, -690, -1020, 7180, 7350)
+    .beam(7350, -1020, 170, 34, 'iron')
+    .checkpoint(7435, -1020);
+
+  // Final Void Rope-Vault (-1020 -> -1120) onto the Foundry Exit Spire!
+  b.hook(7705, -1275, 345, 260)
+    .oneWay(7785, -1120, 105)
+    .beam(7890, -1120, 190, 42, 'spire')
+    .solid(7950, -1078, 70, 1580, 'spire')
+    .goal(7985, -1120);
+
+  return b.lvl;
+};
+
+// =========================================================================
+// LEVEL VI (index 5, lvl5) — Pendulum Canyon (~8,660u, skyPeak -1350, 4 CPs)
+// The ultimate rope-swinging & Void Rope-Vault showcase! Sweeping 3-hook
+// canyon vault, 4-step ascending Void Rope-Vault cathedral, high-dive &
+// whip-back canyon, overhang oneWay void vault + double-hook slingshot,
+// and an epic 4-hook sky-abyss finale onto the Canyon Summit Spire!
+// =========================================================================
+_LEVEL_REGISTRY[5] = function buildLvl5(def) {
+  const b = makeLevelBuilder(def);
+
+  // --- Section 1: 3-Hook Sweeping Canyon over Pure Abyss -> Void Rope-Vault (0 -> -210) ---
+  // Starting pillar 0..280, y=0 with first hook at (450, -240, 345, 260) for crisp opening swing
+  b.pillar(0, 0, 280, 'stone')
+    .spawn(90, 0)
+    .sign(225, 0, 'pump');
+
+  // 1,030u sweeping canyon chasm with 3 soaring hooks ending in Void Rope-Vault onto -210 girder
+  b.hook(450, -240, 345, 260)
+    .hook(820, -280, 345, 260)
+    .hook(1200, -340, 345, 260)
+    .oneWay(1310, -210, 80)
+    .beam(1390, -210, 240, 34, 'girder')
+    .checkpoint(1510, -210)
+    .sign(1590, -210, 'swing');
+
+  // --- Section 2: 4-Step Ascending Void Rope-Vault Cathedral (-210 -> -395 -> -580 -> -765 -> -950) ---
+  // Step 1 (-210 -> -395): Floating canyon girder over pure void (1955..2175)
+  b.voidVault(1630, -210, 185, 220, {
+    hookDx: 195,
+    hookDy: 310,
+    landDx: 130,
+    hookR: 345,
+    ropeMax: 260,
+    style: 'girder'
+  });
+
+  // Step 2 (-395 -> -580): Suspended oneWay grate over pure void (2510..2795)
+  b.voidVault(2175, -395, 185, 285, {
+    hookDx: 195,
+    hookDy: 310,
+    landDx: 140,
+    hookR: 345,
+    ropeMax: 260,
+    style: 'oneWay'
+  });
+
+  // Step 3 (-580 -> -765): Crumbling canyon ledge over pure void (3115..3385)
+  b.voidVault(2795, -580, 185, 165, {
+    hookDx: 195,
+    hookDy: 310,
+    landDx: 125,
+    hookR: 345,
+    ropeMax: 260,
+    style: 'crumble',
+    delay: 0.65,
+    respawn: 2.6
+  });
+  b.crumble(3290, -765, 95, 0.65, 2.6);
+
+  // Step 4 (-765 -> -950): High Cathedral stone balcony over pure void (3705..3955)
+  b.voidVault(3385, -765, 185, 250, {
+    hookDx: 195,
+    hookDy: 310,
+    landDx: 125,
+    hookR: 345,
+    ropeMax: 260,
+    style: 'stone'
+  });
+  b.checkpoint(3830, -950)
+    .sign(3910, -950, 'pump');
+
+  // --- Section 3: High-Dive & Catch Canyon (-950 -> -550 -> -850) across 4 Alternating Hooks ---
+  // Plunge off 3955, catch mid-dive, whip through the -550 swing trough, and soar back up to -850!
+  b.hook(4255, -830, 345, 260)
+    .hook(4605, -760, 345, 260)
+    .hook(4955, -870, 345, 260)
+    .hook(5305, -985, 345, 260)
+    .oneWay(5420, -850, 85)
+    .beam(5505, -850, 215, 34, 'girder')
+    .checkpoint(5612, -850);
+
+  // --- Section 4: Reverse/Overhang oneWay Void Vault + Double-Hook Ascending Slingshot (-850 -> -1160) ---
+  // Overhanging oneWay grate cantilevers backward beneath the vault hook (-850 -> -1000, rise 150u)
+  b.hook(5915, -1130, 345, 260)
+    .oneWay(5865, -1000, 245)
+    .beam(6110, -1000, 100, 32, 'girder');
+
+  // Double-Hook Ascending Slingshot across 610u pure canyon abyss (-1000 -> -1160)
+  b.hook(6405, -1230, 345, 260)
+    .hook(6715, -1290, 345, 260)
+    .oneWay(6820, -1160, 80)
+    .beam(6900, -1160, 210, 34, 'girder')
+    .checkpoint(7005, -1160)
+    .sign(7070, -1160, 'pump');
+
+  // --- Section 5: Epic 4-Hook Sky-Abyss Finale onto the Canyon Summit Spire (-1290) ---
+  b.hook(7310, -1385, 345, 260)
+    .hook(7660, -1330, 345, 260)
+    .hook(8010, -1410, 345, 260)
+    .hook(8355, -1425, 345, 260)
+    .oneWay(8465, -1290, 75)
+    .beam(8540, -1290, 250, 44, 'spire')
+    .solid(8625, -1246, 80, 1760, 'spire')
+    .goal(8665, -1290);
+
+  return b.lvl;
+};
+
+// --- levels/pack4.js ---
+'use strict';
+
+// Stick Swing — Campaign Level Pack 4
+// Registers:
+//   _LEVEL_REGISTRY[6] — Level VII:  The Broken Spire (~7,890u, skyPeak -1750, 4 checkpoints)
+//   _LEVEL_REGISTRY[7] — Level VIII: Sawmill Crossing (~8,235u, skyPeak -1200, 4 checkpoints)
+
+// =========================================================================
+// LEVEL VII (index 6, lvl6) — The Broken Spire (~7,890u, skyPeak -1750)
+// Epic vertical ascent from y = 0 all the way to y = -1710 above the clouds,
+// weaving Void Rope-Vaults, Moving Pulley Lifts, Crumbling Ledges, Springs,
+// and Towering Sky-Ladders.
+// =========================================================================
+_LEVEL_REGISTRY[6] = function buildLvl6(def) {
+  const b = makeLevelBuilder(def);
+
+  // -----------------------------------------------------------------------
+  // Section 1 (0..2240): Crumble Run -> 2-Step Void Rope-Vault Staircase
+  // (0 -> -185 -> -375, pure void!) -> Vertical Pulley Lift (-375 -> -615)
+  // -> Checkpoint 1 at -615
+  // -----------------------------------------------------------------------
+  b.pillar(0, 0, 240, 'stone')
+    .spawn(90, 0)
+    .sign(185, 0, 'swing');
+
+  // Opening crumbling stone run over bottomless chasm
+  b.crumbleSpan(305, 0, 2, 82, 54, 0.48, 2.8);
+
+  // Launch abutment at y = 0 (575..715)
+  b.pillar(575, 0, 140, 'stone');
+
+  // 2-Step Void Rope-Vault Staircase (0 -> -185 -> -375, pure void below!)
+  // Step 1: 0 -> -185 (rise 185u), hook at (905, -310), girder 1035..1260
+  b.voidVault(715, 0, 185, 225, {
+    hookDx: 190,
+    hookDy: 310,
+    landDx: 130,
+    style: 'girder',
+    hookR: 345,
+    ropeMax: 260
+  });
+
+  // Step 2: -185 -> -375 (rise 190u), hook at (1450, -500), stone beam 1580..1805
+  b.voidVault(1260, -185, 190, 225, {
+    hookDx: 190,
+    hookDy: 315,
+    landDx: 130,
+    style: 'stone',
+    hookR: 345,
+    ropeMax: 260
+  });
+
+  // Vertical Pulley Lift (movers[0]: clean vertical carry -375 -> -615)
+  b.mover(1845, -375, 112, 22, 0, -240, 3.6, 0);
+
+  // Checkpoint 1 Spire Deck at -615 (1995..2245)
+  b.beam(1995, -615, 250, 36, 'stone')
+    .solid(2080, -579, 86, 720, 'spire')
+    .checkpoint(2120, -615);
+
+  // -----------------------------------------------------------------------
+  // Section 2 (2245..4105): Exterior Spire Void Rope-Vaults (-615 -> -810
+  // oneWay scaffold -> spring to -1010 -> Void Rope-Vault -1010 -> -1200)
+  // -> Checkpoint 2 at -1200
+  // -----------------------------------------------------------------------
+  // Exterior Void Rope-Vault up through a suspended oneWay scaffold (-615 -> -810)
+  // Hook at (2440, -935), oneWay scaffold 2550..2790
+  b.voidVault(2245, -615, 195, 240, {
+    hookDx: 195,
+    hookDy: 320,
+    landDx: 110,
+    style: 'oneWay',
+    hookR: 345,
+    ropeMax: 260
+  });
+
+  // Crumbling masonry step + broken spire ledge with spike & launch spring
+  b.crumble(2855, -810, 86, 0.46, 2.8)
+    .beam(3005, -810, 235, 34, 'stone')
+    .floorSpikes(3068, -810, 36)
+    .spring(3200, -810, 36, 860);
+
+  // Unobstructed spring ascent (-810 -> -1010) through oneWay grate onto girder
+  b.oneWay(3150, -1010, 190)
+    .beam(3340, -1010, 165, 32, 'girder');
+
+  // High-abyss Void Rope-Vault (-1010 -> -1200, rise 190u, pure void!)
+  // Hook at (3700, -1325), stone deck 3830..4110
+  b.voidVault(3505, -1010, 190, 280, {
+    hookDx: 195,
+    hookDy: 315,
+    landDx: 130,
+    style: 'stone',
+    hookR: 345,
+    ropeMax: 260
+  });
+
+  // Checkpoint 2 at -1200
+  b.solid(3935, -1168, 76, 520, 'spire')
+    .checkpoint(3970, -1200);
+
+  // -----------------------------------------------------------------------
+  // Section 3 (4110..6115): Crumbling Sky-Bridge + Horizontal Cloud Lift ->
+  // Lift-to-Rope Void Vault (-1200 -> -1390) -> Towering Spire Sky-Ladder
+  // (-1390 -> -1680) -> Checkpoint 3 at -1680
+  // -----------------------------------------------------------------------
+  b.crumbleSpan(4175, -1200, 3, 82, 54, 0.45, 2.8)
+    .beam(4590, -1200, 155, 32, 'girder');
+
+  // Horizontal pulley lift sweeping across open clouds (4805..5135)
+  b.mover(4805, -1200, 120, 22, 210, 0, 3.8, 0);
+
+  // Lift-to-Rope Void Vault: jump off moving lift -> catch high hook -> vault UP to -1390
+  b.hook(5270, -1515, 365, 265)
+    .oneWay(5375, -1390, 110)
+    .beam(5485, -1390, 360, 34, 'stone');
+
+  // Towering Spire Sky-Ladder (-1390 -> -1680, 290u vertical climb)
+  b.shaftLadder(5770, -1390, -1680, 5700, 5875);
+
+  // Checkpoint 3 Cloud Deck at -1680 (5875..6125)
+  b.beam(5875, -1680, 250, 36, 'spire')
+    .checkpoint(6000, -1680);
+
+  // -----------------------------------------------------------------------
+  // Section 4 (6125..8065): Dizzying Upper-Spire Cloud Run, Crumbling Decks,
+  // Double-Hook High-Altitude Void Slingshot, Checkpoint 4, and Final Crown
+  // Void Rope-Vault onto the Spire Exit Bell (-1710)!
+  // -----------------------------------------------------------------------
+  b.crumble(6190, -1680, 86, 0.44, 2.8)
+    .beam(6335, -1660, 150, 32, 'spire');
+
+  // Double-Hook High-Altitude Void Slingshot over open cloud void
+  b.hook(6675, -1850, 345, 260)
+    .hook(6950, -1820, 345, 260);
+
+  // Checkpoint 4 Spire Platform at -1540 (7065..7435)
+  b.beam(7065, -1540, 370, 36, 'spire')
+    .solid(7210, -1504, 80, 560, 'spire')
+    .checkpoint(7250, -1540);
+
+  // Final Crown Void Rope-Vault (-1540 -> -1710, rise 170u) onto Spire Exit Bell
+  // Hook at (7630, -1835), crown deck 7760..8100
+  b.voidVault(7435, -1540, 170, 340, {
+    hookDx: 195,
+    hookDy: 295,
+    landDx: 130,
+    style: 'spire',
+    hookR: 345,
+    ropeMax: 260
+  });
+
+  b.solid(7875, -1678, 90, 820, 'spire')
+    .goal(7915, -1710);
+
+  return b.lvl;
+};
+
+// =========================================================================
+// LEVEL VIII (index 7, lvl7) — Sawmill Crossing (~8,235u, skyPeak -1200)
+// Patrolling buzzsaws, Mario rotating firebars, moving lifts over saw-chasms,
+// and Saw-Guarded Void Rope-Vaults climbing up to the Sawmill Exit Spire!
+// =========================================================================
+_LEVEL_REGISTRY[7] = function buildLvl7(def) {
+  const b = makeLevelBuilder(def);
+
+  // -----------------------------------------------------------------------
+  // Section 1 (0..2220): Opening Buzzsaw Bridge (y = 0) -> Saw-Guarded Void
+  // Rope-Vault (0 -> -190) -> First Rotating Firebar -> Checkpoint 1 (-190)
+  // -----------------------------------------------------------------------
+  b.pillar(0, 0, 350, 'iron')
+    .spawn(90, 0)
+    .sign(275, 0, 'danger');
+
+  // Opening Buzzsaw Bridge at y = 0 (saws[0] clean horizontal patrol at y = -22)
+  b.pillar(350, 0, 650, 'iron')
+    .saw(530, -22, 24, 130, 0, 2.6, 0)
+    .hook(710, -215, 330, 250)
+    .saw(800, -22, 24, 100, 0, 2.3, 0.45);
+
+  // Saw-Guarded Void Rope-Vault (0 -> -190, rise 190u, pure void!)
+  // Swing past vertical patrolling saw onto elevated sawmill girder (1340..1820)
+  b.voidVault(1000, 0, 190, 480, {
+    hookDx: 205,
+    hookDy: 315,
+    landDx: 135,
+    style: 'girder',
+    hookR: 345,
+    ropeMax: 260
+  });
+  b.saw(1225, -135, 24, 0, 105, 2.5, 0.25);
+
+  // First rotating Mario firebar on the elevated -190 sawmill girder
+  b.firebar(1580, -210, 88, 4, 2.0, 0);
+
+  // Checkpoint 1 Iron Deck at -190 (1940..2210)
+  b.beam(1940, -190, 270, 36, 'iron')
+    .solid(2030, -154, 90, 620, 'iron')
+    .checkpoint(2075, -190);
+
+  // -----------------------------------------------------------------------
+  // Section 2 (2210..4635): Moving Lifts Over Bottomless Saw-Chasm ->
+  // 2-Step Overhang oneWay Void Vault (-190 -> -385 -> -575, pure void!)
+  // with Buzzsaw Patrolling Below Lower Deck -> Checkpoint 2 (-575)
+  // -----------------------------------------------------------------------
+  // Moving lift 1 over bottomless chasm (2280..2524)
+  b.mover(2280, -190, 114, 22, 130, 0, 3.2, 0);
+
+  // Mid-chasm iron pier guarded by vertical overhead saw
+  b.beam(2590, -190, 150, 34, 'iron')
+    .saw(2665, -315, 22, 0, 75, 2.5, 0.3);
+
+  // Moving lift 2 (2805..3054) -> launch girder (3115..3280)
+  b.mover(2805, -190, 114, 22, 135, 0, 3.2, 0.5)
+    .beam(3115, -190, 165, 32, 'girder');
+
+  // 2-Step Overhang oneWay Void Vault (-190 -> -385 -> -575, pure void!)
+  // Step 1: -190 -> -385 (rise 195u), hook at (3475, -510), oneWay 3580..3800
+  b.voidVault(3280, -190, 195, 220, {
+    hookDx: 195,
+    hookDy: 320,
+    landDx: 105,
+    style: 'oneWay',
+    hookR: 345,
+    ropeMax: 260
+  });
+  // Buzzsaw patrolling horizontally right beneath the lower -385 overhang deck
+  b.saw(3550, -335, 23, 185, 0, 2.6, 0);
+
+  // Step 2: -385 -> -575 (rise 190u), hook at (3995, -700), oneWay 4100..4290
+  b.voidVault(3800, -385, 190, 190, {
+    hookDx: 195,
+    hookDy: 315,
+    landDx: 105,
+    style: 'oneWay',
+    hookR: 345,
+    ropeMax: 260
+  });
+
+  // Checkpoint 2 Iron Deck at -575 (4290..4645, wide 355u deck for big vaults!)
+  b.beam(4290, -575, 355, 36, 'iron')
+    .solid(4420, -539, 86, 620, 'iron')
+    .checkpoint(4465, -575);
+
+  // -----------------------------------------------------------------------
+  // Section 3 (4645..6615): Dual Counter-Rotating Mario Firebars Sky-Bridge
+  // -> Double-Hook Ascending Slingshot over Saw Abyss (-575 -> -870) ->
+  // Mill-Tower Sky-Ladder (-870 -> -1120) -> Checkpoint 3 (-1120)
+  // -----------------------------------------------------------------------
+  b.beam(4755, -575, 575, 32, 'girder')
+    .firebar(4930, -595, 92, 4, 2.1, 0)
+    .firebar(5155, -595, 92, 4, -2.1, 1.55);
+
+  // Double-Hook Ascending Slingshot over saw-filled abyss (-575 -> -870, +295u)
+  b.hook(5525, -870, 350, 260)
+    .saw(5580, -625, 25, 0, 90, 2.5, 0)
+    .saw(5815, -760, 25, 0, 95, 2.4, 0.5)
+    .hook(5870, -1010, 355, 260);
+
+  // High Mill-Tower Landing at -870 (5980..6340)
+  b.oneWay(5980, -870, 100)
+    .beam(6080, -870, 260, 34, 'iron');
+
+  // Mill-Tower Sky-Ladder (-870 -> -1120, 250u climb)
+  b.shaftLadder(6265, -870, -1120, 6195, 6370);
+
+  // Checkpoint 3 Deck at -1120 (6370..6620)
+  b.beam(6370, -1120, 250, 36, 'iron')
+    .checkpoint(6495, -1120);
+
+  // -----------------------------------------------------------------------
+  // Section 4 (6620..8435): High-Altitude Saw & Crumble Bridge ->
+  // Checkpoint 4 (-1120) -> Final Firebar Void Rope-Vault (-1120 -> -1180)
+  // onto the Sawmill Exit Spire!
+  // -----------------------------------------------------------------------
+  b.crumble(6685, -1120, 86, 0.45, 2.8)
+    .beam(6835, -1120, 285, 32, 'girder')
+    .saw(6905, -1142, 23, 140, 0, 2.2, 0)
+    .crumbleSpan(7180, -1120, 2, 84, 56, 0.44, 2.8);
+
+  // Checkpoint 4 High-Mill Platform at -1120 (7465..7715)
+  b.beam(7465, -1120, 250, 36, 'iron')
+    .solid(7550, -1084, 82, 540, 'iron')
+    .checkpoint(7590, -1120);
+
+  // Final Firebar Void Rope-Vault (-1120 -> -1180) onto Sawmill Exit Spire
+  b.hook(7915, -1355, 345, 260)
+    .firebar(7915, -1085, 84, 4, 2.1, 0.4);
+
+  b.beam(8065, -1180, 370, 40, 'spire')
+    .solid(8205, -1140, 90, 740, 'spire')
+    .goal(8245, -1180);
+
+  return b.lvl;
+};
+
+// --- levels/pack5.js ---
+'use strict';
+
+// Stick Swing — Campaign Level Pack 5 (Endgame Trilogy)
+// Registers:
+//   _LEVEL_REGISTRY[8]  — Level IX  (lvl8):  The Sky Drop      (~8,480u, skyPeak -1600, 4 checkpoints)
+//   _LEVEL_REGISTRY[9]  — Level X   (lvl9):  Gallow's Ridge    (~9,240u, skyPeak -1500, 4 checkpoints)
+//   _LEVEL_REGISTRY[10] — Level XI  (lvl10): The Black Summit  (~10,460u, skyPeak -1850, 5 checkpoints)
+
+(function () {
+  // =========================================================================
+  // LEVEL IX (index 8, lvl8) — The Sky Drop (~8,480u, skyPeak -1600)
+  // Starts HIGH IN THE SKY (y = -1350)! Plunge-and-catch hook drops into a
+  // descending shaft ladder, Mid-Sky Void Rope-Vault Staircase, second plunge
+  // to the foundry floor, crusher/firebar gauntlet, Double-Hook Ascending
+  // Slingshot, Spring + Crumble + 3-Step Void Rope-Vault Ascent, Sky-Ladder,
+  // and Final High-Altitude Void Rope-Vault onto the Exit Spire (-1420)!
+  // =========================================================================
+  _LEVEL_REGISTRY[8] = function buildLvl8(def) {
+    const b = makeLevelBuilder(def);
+
+    // Section 1: High-Altitude Launch & Plunge-and-Catch Hook Drops (-1350 -> -980)
+    b.beam(0, -1350, 290, 38, 'spire')
+      .solid(42, -1312, 72, 480, 'spire')
+      .spawn(95, -1350)
+      .sign(210, -1350, 'swing');
+
+    // Plunge-and-catch pair into mid-sky girder (-1350 -> -1135)
+    b.hook(475, -1385, 360, 265)
+      .hook(770, -1260, 360, 265)
+      .voidFloor(885, -1135, 190, 'girder')
+      .floorSpikes(960, -1135, 36);
+
+    // Second plunge hook (-1135 -> -980) with lower void saw
+    b.hook(1215, -1165, 360, 265)
+      .saw(1215, -915, 23, 0, 50, 2.3, 0)
+      .beam(1315, -980, 150, 32, 'iron');
+
+    // Section 2: Descending Shaft Ladder through oneWay hatch (-980 -> -660) + CP1
+    // ladders[0] has clean oneWay top hatch (1465..1645) with unobstructed drop-through left of shaft
+    b.shaftLadder(1555, -660, -980, 1465, 1645)
+      .solid(1425, -948, 32, 288, 'iron')
+      .solid(1650, -980, 32, 236, 'iron')
+      .beam(1455, -660, 385, 34, 'iron')
+      .checkpoint(1735, -660);
+
+    // Section 3: Mid-Sky Void Rope-Vault Staircase (-660 -> -855 -> -1050 over PURE VOID!)
+    // Vault 1 (-660 -> -855, rise 195); 250u girder puts old hook > 370u behind takeoff
+    b.voidVault(1840, -660, 195, 250, {
+      hookDx: 195, hookDy: 320, landDx: 125, hookR: 345, ropeMax: 260, style: 'girder'
+    })
+      .saw(2285, -882, 22, 0, -52, 2.2, 0);
+
+    // Vault 2 (-855 -> -1050, rise 195) onto wide suspended oneWay grate + iron anchor
+    b.voidVault(2410, -855, 195, 275, {
+      hookDx: 195, hookDy: 320, landDx: 125, hookR: 345, ropeMax: 260, style: 'oneWay'
+    })
+      .beam(3005, -1050, 115, 32, 'iron');
+
+    // Section 4: Second Plunge Down Past Firebars & Crushers (-1050 -> 0) + CP2
+    // Tier A -> Tier B (-1050 -> -720)
+    b.hook(3290, -1010, 360, 265)
+      .beam(3400, -720, 275, 32, 'iron')
+      .firebar(3545, -744, 84, 4, 2.2, 0.25);
+
+    // Tier B -> Tier C (-720 -> -360)
+    b.hook(3815, -665, 360, 265)
+      .beam(3890, -360, 270, 32, 'iron')
+      .beam(3950, -575, 165, 30, 'iron')
+      .crusher(4000, -360, 64, 64, 120, 2.0, 0.2);
+
+    // Tier C -> Bottom Floor (-360 -> 0) + Checkpoint 2
+    b.hook(4295, -310, 355, 260)
+      .pillar(4305, 0, 295, 'iron')
+      .checkpoint(4465, 0);
+
+    // Section 5: Brutal Floor Crusher + Firebar Gauntlet (y = 0)
+    b.pillar(4600, 0, 665, 'iron')
+      .beam(4635, -225, 590, 32, 'iron')
+      .crusher(4680, 0, 64, 64, 120, 1.9, 0.0)
+      .floorSpikes(4780, 0, 36)
+      .firebar(4905, -24, 84, 4, 2.25, 0.0)
+      .crusher(5030, 0, 64, 64, 120, 1.9, 0.55)
+      .crusher(5145, 0, 64, 64, 120, 1.9, 0.25);
+
+    // Section 6: Double-Hook Ascending Slingshot (0 -> -340) + CP3
+    b.hook(5455, -310, 355, 260)
+      .hook(5770, -490, 355, 260)
+      .beam(5895, -340, 240, 34, 'girder')
+      .checkpoint(5995, -340);
+
+    // Section 7: Spring + Crumble + 3-Step Void Rope-Vault Ascent (-340 -> -530 -> -720 -> -910)
+    // Spring vaults cleanly over an iron barrier onto a floating crumble runway
+    b.spring(6095, -340, 36, 880)
+      .solid(6165, -485, 36, 175, 'iron')
+      .crumble(6245, -355, 84, 0.48, 2.8)
+      .crumble(6365, -340, 84, 0.48, 2.8);
+
+    // Step 1 (-340 -> -530, rise 190) over pure void; 250u girder clears previous hook reach
+    b.voidVault(6449, -340, 190, 250, {
+      hookDx: 190, hookDy: 315, landDx: 120, hookR: 345, ropeMax: 260, style: 'girder'
+    })
+      .floorSpikes(6865, -530, 34);
+
+    // Step 2 (-530 -> -720, rise 190) onto wide suspended oneWay grate over pure void
+    b.voidVault(7009, -530, 190, 350, {
+      hookDx: 190, hookDy: 315, landDx: 120, hookR: 345, ropeMax: 260, style: 'oneWay'
+    })
+      .saw(7199, -605, 22, 0, -52, 2.1, 0.4);
+
+    // Step 3 (-720 -> -910, rise 190) onto iron ladder base
+    b.voidVault(7669, -720, 190, 190, {
+      hookDx: 190, hookDy: 315, landDx: 120, hookR: 345, ropeMax: 260, style: 'iron'
+    });
+
+    // Section 8: Sky-Ladder (-910 -> -1250) + CP4 + Final Void Rope-Vault onto Exit Spire (-1420)
+    b.shaftLadder(8105, -910, -1250, 8035, 8185)
+      .beam(8185, -1250, 165, 34, 'spire')
+      .checkpoint(8265, -1250);
+
+    // Final High-Altitude Void Rope-Vault (-1250 -> -1420, rise 170) onto Exit Spire
+    b.voidVault(8350, -1250, 170, 260, {
+      hookDx: 190, hookDy: 295, landDx: 120, hookR: 345, ropeMax: 260, style: 'spire'
+    })
+      .solid(8745, -1388, 86, 560, 'spire')
+      .goal(8790, -1420);
+
+    return b.lvl;
+  };
+
+  // =========================================================================
+  // LEVEL X (index 9, lvl9) — Gallow's Ridge (~9,240u, skyPeak -1500)
+  // Hard dark Mario-castle gauntlet combining EVERY trap + dramatic Void
+  // Rope-Vaults: Spike/crumble moat -> Saw-Guarded Void Rope-Vault ->
+  // 3-Crusher Keep -> CP1 -> Ascending Void Staircase with Crumble Landings ->
+  // Moving lift over buzzsaws -> CP2 -> 3-Hook High-Speed Pendulum Void Vault ->
+  // Dual Firebar ridge -> CP3 -> Crusher + Saw corridor -> Overhang oneWay Void
+  // Vault -> Ridge Sky-Ladder -> CP4 -> Final Void Rope-Vault to Bell Tower!
+  // =========================================================================
+  _LEVEL_REGISTRY[9] = function buildLvl9(def) {
+    const b = makeLevelBuilder(def);
+
+    // Section 1: Spike/Crumble Moat (y = 0)
+    b.pillar(0, 0, 320, 'stone')
+      .spawn(95, 0)
+      .pillar(460, 0, 190, 'stone')
+      .floorSpikes(535, 0, 40)
+      .crumbleSpan(715, 0, 3, 84, 52, 0.44, 2.8)
+      .pillar(1130, 0, 200, 'stone')
+      .floorSpikes(1195, 0, 34);
+
+    // Section 2: Saw-Guarded Void Rope-Vault (0 -> -195, rise 195)
+    b.voidVault(1330, 0, 195, 210, {
+      hookDx: 200, hookDy: 320, landDx: 130, hookR: 345, ropeMax: 260, style: 'iron'
+    })
+      .saw(1560, -105, 23, 0, -68, 2.3, 0.2);
+
+    // Section 3: 3-Crusher Keep + Checkpoint 1 (y = -195)
+    b.pillar(1870, -195, 810, 'stone')
+      .beam(1900, -420, 560, 34, 'stone')
+      .crusher(1955, -195, 64, 64, 120, 1.9, 0.0)
+      .floorSpikes(2055, -195, 36)
+      .crusher(2145, -195, 64, 64, 120, 1.9, 0.55)
+      .floorSpikes(2245, -195, 36)
+      .crusher(2335, -195, 64, 64, 120, 1.9, 0.25)
+      .checkpoint(2555, -195);
+
+    // Section 4: Ascending Void Staircase with Crumble Landings (-195 -> -385 -> -575 over PURE ABYSS!)
+    // Vault 1 (-195 -> -385, rise 190, Crumble Landing!)
+    b.voidVault(2680, -195, 190, 124, {
+      hookDx: 195, hookDy: 315, landDx: 125, hookR: 345, ropeMax: 260,
+      style: 'crumble', delay: 0.55, respawn: 2.7
+    })
+      .crumble(3185, -385, 108, 0.52, 2.7);
+
+    // Vault 2 (-385 -> -575, rise 190, Crumble Landing into Ridge Dock!)
+    b.voidVault(3293, -385, 190, 124, {
+      hookDx: 195, hookDy: 315, landDx: 125, hookR: 345, ropeMax: 260,
+      style: 'crumble', delay: 0.55, respawn: 2.7
+    })
+      .beam(3800, -575, 220, 32, 'iron');
+
+    // Section 5: Moving Lifts Over Buzzsaws + Checkpoint 2 (y = -575)
+    b.mover(4055, -575, 110, 22, 240, 0, 3.0, 0.0)
+      .saw(4220, -515, 24, 95, 0, 2.1, 0.0)
+      .beam(4435, -575, 100, 32, 'girder')
+      .saw(4485, -605, 23, 0, -75, 2.2, 0.3)
+      .mover(4570, -575, 110, 22, 220, 0, 2.8, 0.5)
+      .saw(4735, -660, 23, 0, 70, 2.3, 0.0)
+      .beam(4925, -575, 275, 34, 'stone')
+      .checkpoint(5065, -575);
+
+    // Section 6: 3-Hook High-Speed Pendulum Void Vault (-575 -> -820)
+    b.hook(5405, -830, 355, 260)
+      .hook(5765, -920, 360, 260)
+      .saw(5765, -690, 24, 0, 62, 2.2, 0.0)
+      .hook(6130, -1010, 360, 260);
+
+    // Section 7: Dual Firebar Ridge + Checkpoint 3 (y = -820)
+    b.beam(6265, -820, 855, 34, 'iron')
+      .firebar(6520, -844, 90, 4, 2.25, 0.0)
+      .floorSpikes(6655, -820, 36)
+      .firebar(6815, -844, 90, 4, -2.35, 1.4)
+      .checkpoint(7025, -820);
+
+    // Section 8: Crusher + Saw Corridor (y = -820)
+    b.beam(7120, -820, 640, 34, 'stone')
+      .beam(7160, -1045, 515, 32, 'stone')
+      .crusher(7210, -820, 64, 64, 120, 1.9, 0.0)
+      .saw(7330, -844, 22, 92, 0, 1.9, 0.2)
+      .crusher(7500, -820, 64, 64, 120, 1.9, 0.5)
+      .saw(7625, -844, 22, 0, -68, 2.0, 0.4);
+
+    // Section 9: Overhang oneWay Void Vault (-820 -> -1020, rise 200)
+    b.voidVault(7760, -820, 200, 260, {
+      hookDx: 200, hookDy: 325, landDx: 130, hookR: 345, ropeMax: 260, style: 'oneWay'
+    });
+
+    // Section 10: Ridge Sky-Ladder (-1020 -> -1340) + CP4 + Final Void Rope-Vault to Bell Tower (-1460)
+    b.beam(8350, -1020, 130, 32, 'iron')
+      .shaftLadder(8415, -1020, -1340, 8345, 8500)
+      .beam(8500, -1340, 175, 34, 'spire')
+      .checkpoint(8585, -1340);
+
+    // Crisp crumble drop-step (-1340 -> -1320) into Final Void Rope-Vault (-1320 -> -1460, rise 140)
+    b.crumble(8725, -1320, 88, 0.48, 2.8)
+      .voidVault(8813, -1320, 140, 260, {
+        hookDx: 195, hookDy: 270, landDx: 125, hookR: 345, ropeMax: 260, style: 'spire'
+      })
+      .solid(9223, -1428, 86, 540, 'spire')
+      .goal(9268, -1460);
+
+    return b.lvl;
+  };
+
+  // =========================================================================
+  // LEVEL XI (index 10, lvl10) — The Black Summit (~10,460u, skyPeak -1850)
+  // GRAND FINALE! 5-Act, 5-Checkpoint epic:
+  //   Act 1 (0..2395):     Foundry trench + Pure-Void Rope-Vault (0 -> -200) -> CP1
+  //   Act 2 (2395..4950):  4-Step Cathedral Void Rope-Vault Staircase (-200 -> -980) -> CP2
+  //   Act 3 (4950..6925):  Colossal Black Summit Sky-Ladder & Spring Shaft (-980 -> -1760) -> CP3
+  //   Act 4 (6925..8885):  Stratosphere Sprint + Double-Hook Cloud-Abyss Slingshot (-1760 -> -1580 -> -1790) -> CP4
+  //   Act 5 (8885..10465): Final High-Altitude Void Rope-Vault Gauntlet -> CP5 -> Grand Summit Bell Tower (-1820)!
+  // =========================================================================
+  _LEVEL_REGISTRY[10] = function buildLvl10(def) {
+    const b = makeLevelBuilder(def);
+
+    // Act 1 (0..2395): Foundry Trench + Pure-Void Rope-Vault (0 -> -200) -> CP1
+    b.pillar(0, 0, 290, 'iron')
+      .spawn(95, 0)
+      .pillar(430, 0, 185, 'iron')
+      .floorSpikes(505, 0, 38)
+      .crumbleSpan(675, 0, 3, 84, 48, 0.44, 2.8);
+
+    // Foundry Crusher Trench
+    b.pillar(1080, 0, 680, 'iron')
+      .beam(1120, -225, 585, 32, 'iron')
+      .crusher(1170, 0, 64, 64, 120, 1.85, 0.0)
+      .floorSpikes(1275, 0, 36)
+      .crusher(1370, 0, 64, 64, 120, 1.85, 0.55)
+      .floorSpikes(1475, 0, 36)
+      .crusher(1570, 0, 64, 64, 120, 1.85, 0.25);
+
+    // Pure-Void Rope-Vault (0 -> -200, rise 200) -> Checkpoint 1
+    b.voidVault(1760, 0, 200, 305, {
+      hookDx: 200, hookDy: 325, landDx: 130, hookR: 345, ropeMax: 260, style: 'iron'
+    })
+      .checkpoint(2255, -200);
+
+    // Act 2 (2395..4950): 4-Step Cathedral Void Rope-Vault Staircase (-200 -> -395 -> -590 -> -785 -> -980) -> CP2
+    // Step 1 (-200 -> -395, rise 195, floating iron girder; 250u clears previous hook reach)
+    b.voidVault(2395, -200, 195, 250, {
+      hookDx: 200, hookDy: 320, landDx: 130, hookR: 345, ropeMax: 260, style: 'girder'
+    })
+      .floorSpikes(2830, -395, 36);
+
+    // Step 2 (-395 -> -590, rise 195, wide suspended oneWay grate prevents high-speed overshoot)
+    b.voidVault(2975, -395, 195, 360, {
+      hookDx: 200, hookDy: 320, landDx: 130, hookR: 345, ropeMax: 260, style: 'oneWay'
+    });
+
+    // Step 3 (-590 -> -785, rise 195, Saw-Guarded Void Vault onto iron girder)
+    b.voidVault(3665, -590, 195, 250, {
+      hookDx: 200, hookDy: 320, landDx: 130, hookR: 345, ropeMax: 260, style: 'iron'
+    })
+      .saw(3890, -700, 23, 0, -60, 2.2, 0.25)
+      .saw(4120, -810, 22, 0, -55, 2.1, 0.0);
+
+    // Step 4 (-785 -> -980, rise 195, oneWay grate into Checkpoint 2 Deck)
+    b.voidVault(4245, -785, 195, 190, {
+      hookDx: 200, hookDy: 320, landDx: 130, hookR: 345, ropeMax: 260, style: 'oneWay'
+    })
+      .beam(4765, -980, 245, 34, 'iron')
+      .checkpoint(4870, -980);
+
+    // Act 3 (5010..6985): Colossal Black Summit Sky-Ladder & Spring Shaft (-980 -> -1760!) -> CP3
+    // Stage 3A: Storm Sky-Ladder #1 (-980 -> -1260, 280u climb)
+    b.shaftLadder(4955, -980, -1260, 4885, 5075)
+      .beam(5075, -1260, 245, 32, 'girder')
+      .saw(5190, -1284, 22, 52, 0, 2.0, 0.0);
+
+    // Stage 3B: Spring Shaft Launch #1 (-1260 -> -1460, completely unobstructed overhead!)
+    b.beam(5445, -1260, 175, 32, 'iron')
+      .spring(5545, -1260, 36, 920)
+      .oneWay(5485, -1460, 250)
+      .crumble(5795, -1460, 86, 0.44, 2.8)
+      .crumble(5925, -1460, 86, 0.44, 2.8);
+
+    // Stage 3C: Storm Spire Barrier Spring #2 (-1460, clear of firebar & ceiling!)
+    b.beam(6060, -1460, 305, 32, 'iron')
+      .firebar(6175, -1484, 84, 4, 2.2, 0.2)
+      .spring(6325, -1460, 36, 900)
+      .solid(6405, -1590, 42, 160, 'iron')
+      .beam(6500, -1460, 215, 32, 'girder');
+
+    // Stage 3D: Colossal Summit Sky-Ladder #2 (-1460 -> -1760, 300u climb into stratosphere!) -> CP3
+    b.shaftLadder(6650, -1460, -1760, 6580, 6740)
+      .beam(6740, -1760, 245, 34, 'spire')
+      .checkpoint(6865, -1760);
+
+    // Act 4 (6985..8945): Stratosphere Sprint + Double-Hook Cloud-Abyss Slingshot (-1760 -> -1580 -> -1790) -> CP4
+    b.beam(7105, -1760, 390, 32, 'iron')
+      .saw(7195, -1784, 22, 56, 0, 1.85, 0.0)
+      .firebar(7385, -1784, 86, 4, -2.35, 0.6)
+      .crumble(7555, -1760, 84, 0.42, 2.8)
+      .crumble(7685, -1760, 84, 0.42, 2.8)
+      .beam(7810, -1760, 115, 32, 'girder');
+
+    // Cloud-Abyss plunge (-1760 -> -1580) into Double-Hook Slingshot (-1580 -> -1790) -> CP4
+    b.voidFloor(8050, -1580, 150, 'girder')
+      .hook(8380, -1840, 355, 260)
+      .hook(8680, -1935, 360, 260)
+      .beam(8805, -1790, 220, 34, 'spire')
+      .checkpoint(8910, -1790);
+
+    // Act 5 (9025..10535): Final High-Altitude Void Rope-Vault Gauntlet -> CP5 -> Grand Summit Bell Tower (-1820)
+    // Drop onto high-altitude vault runway (-1790 -> -1660)
+    b.beam(9085, -1660, 125, 32, 'girder');
+
+    // Summit Void Rope-Vault #1 (-1660 -> -1820, rise 160, Saw-Guarded onto wide oneWay grate!)
+    b.voidVault(9210, -1660, 160, 300, {
+      hookDx: 195, hookDy: 290, landDx: 125, hookR: 345, ropeMax: 260, style: 'oneWay'
+    })
+      .saw(9420, -1725, 23, 0, -55, 2.1, 0.2);
+
+    // Checkpoint 5 Sanctuary (-1660)
+    b.beam(9885, -1660, 185, 34, 'spire')
+      .checkpoint(9970, -1660);
+
+    // Grand Finale Void Rope-Vault #2 (-1660 -> -1820, rise 160) straight onto Grand Summit Bell Tower!
+    b.voidVault(10070, -1660, 160, 290, {
+      hookDx: 195, hookDy: 290, landDx: 125, hookR: 345, ropeMax: 260, style: 'spire'
+    })
+      .solid(10485, -1788, 96, 760, 'spire')
+      .goal(10535, -1820);
+
+    return b.lvl;
+  };
+})();
+
+// --- levels/endless.js ---
+'use strict';
 
 // =========================================================================
 // ENDLESS MODE — Deterministic Procedural Dark Platformer & Swing Generator
+// Pure deterministic JS (zero DOM dependencies).
+// Exposes: buildEndlessLevel(seed), extendEndless(level, upToX)
 // =========================================================================
+
 function _nextRand(state) {
   let t = (state.s += 0x6D2B79F5);
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -2252,6 +2967,62 @@ function _randRange(state, min, max) {
 
 function _randInt(state, min, max) {
   return Math.floor(_randRange(state, min, max + 0.999));
+}
+
+function _pickEndlessType(st) {
+  // When very high in the sky (< -820), trigger a dramatic descent wave!
+  if (st.cy < -820) {
+    return 12;
+  }
+
+  // Weighted archetype table:
+  //   0..7  = classic 8 platformer/trap archetypes
+  //   8..11 = 4 dedicated pure-void upward Rope-Vault archetypes (generously weighted)
+  const pool = [
+    [0, 10],  // Mario Pit Hopping
+    [1, 9],   // Crumbling Bridge over Abyss
+    [2, 10],  // Rope Canyon
+    [3, 8],   // Mini Sky-Ladder Tower Ascent
+    [4, 8],   // Crusher Hall
+    [5, 8],   // Buzzsaw Bridge
+    [6, 8],   // Firebar Ledges
+    [7, 9],   // Pulley Lift OR Spring Vault
+    [8, 16],  // Classic Void Rope-Vault
+    [9, 13],  // 2-Step Ascending Void Terrace
+    [10, 14], // Under-Hang oneWay Void Vault
+    [11, 12]  // Saw-Guarded Void Rope-Vault
+  ];
+
+  let total = 0;
+  const eligible = [];
+  for (let i = 0; i < pool.length; i++) {
+    const t = pool[i][0];
+    let w = pool[i][1];
+
+    // Avoid immediate repeats
+    if (t === st.lastType) continue;
+
+    // Early chunk stays welcoming (skip crushers, firebars, saw-guarded vault on chunk 0)
+    if (st.chunkIdx === 0 && (t === 4 || t === 6 || t === 11)) continue;
+
+    // Avoid multi-story climbs near the upper altitude band so we stay smoothly inside [-1080, +20]
+    if (st.cy < -730 && (t === 3 || t === 9)) continue;
+
+    // Slightly favor Void Rope-Vaults near base altitude so Endless climbs into dramatic height waves
+    if (st.cy >= -120 && (t === 8 || t === 9 || t === 10 || t === 11)) {
+      w = Math.round(w * 1.25);
+    }
+
+    eligible.push([t, w]);
+    total += w;
+  }
+
+  let roll = _nextRand(st) * total;
+  for (let i = 0; i < eligible.length; i++) {
+    roll -= eligible[i][1];
+    if (roll <= 0) return eligible[i][0];
+  }
+  return eligible[eligible.length - 1][0];
 }
 
 function buildEndlessLevel(seed) {
@@ -2299,6 +3070,12 @@ function extendEndless(level, upToX) {
   if (!level || !level._endless) return level;
   const st = level._endless;
   const deathY = level.deathY || 380;
+  const ALT_MIN_Y = -1080;
+  const ALT_MAX_Y = 20;
+
+  function clampAlt(v) {
+    return Math.max(ALT_MIN_Y, Math.min(ALT_MAX_Y, v));
+  }
 
   function addPillar(x, y, w, kind) {
     const h = Math.max(480, (deathY + 140) - y);
@@ -2306,19 +3083,12 @@ function extendEndless(level, upToX) {
   }
 
   function addBeam(x, y, w, h, kind) {
-    level.solids.push({ x, y, w, h: h || 30, kind: kind || 'girder' });
+    level.solids.push({ x, y, w, h: h || 32, kind: kind || 'girder' });
   }
 
   while (st.cx < upToX) {
     const diff = Math.min(1, st.cx / 12000);
-    // Pick next chunk archetype (0..7), avoiding immediate repeats and clamping height
-    let type = _randInt(st, 0, 7);
-    if (type === st.lastType) type = (type + 1 + _randInt(st, 0, 5)) % 8;
-
-    // If very high in the sky, bias away from climbing even higher
-    if (st.cy <= -780 && type === 3) type = 2; // Rope canyon descent!
-    // Early chunks stay friendly (skip crushers/firebars on chunk 0)
-    if (st.chunkIdx === 0 && (type === 4 || type === 6)) type = 0;
+    const type = _pickEndlessType(st);
 
     st.lastType = type;
     st.chunkIdx++;
@@ -2332,7 +3102,7 @@ function extendEndless(level, upToX) {
       for (let i = 0; i < count; i++) {
         const gap = Math.round(_randRange(st, 125, 170 + 45 * diff));
         const dy = Math.round(_randRange(st, -55, 65));
-        const ny = Math.max(-880, Math.min(20, y + dy));
+        const ny = clampAlt(y + dy);
         // If stepping UP significantly, keep gap tight
         const safeGap = ny < y - 30 ? Math.min(gap, 155) : gap;
         x += safeGap;
@@ -2367,7 +3137,7 @@ function extendEndless(level, upToX) {
         level.hooks.push({
           x: Math.round((startX + x) * 0.5),
           y: y - 210,
-          r: 320,
+          r: 325,
           ropeMax: 255
         });
       }
@@ -2382,7 +3152,7 @@ function extendEndless(level, upToX) {
       const endDeltaY = y < -550
         ? Math.round(_randRange(st, 80, 220))   // descend smoothly when high up
         : Math.round(_randRange(st, -90, 90));
-      const targetY = Math.max(-880, Math.min(20, y + endDeltaY));
+      const targetY = clampAlt(y + endDeltaY);
 
       let hx = x + 165;
       for (let i = 0; i < hooks; i++) {
@@ -2391,7 +3161,7 @@ function extendEndless(level, upToX) {
         level.hooks.push({
           x: hx,
           y: midY - 210,
-          r: 330,
+          r: 335,
           ropeMax: 260
         });
         hx += spacing;
@@ -2403,8 +3173,8 @@ function extendEndless(level, upToX) {
       x += landW;
     } else if (type === 3) {
       // 3: Mini Sky-Ladder Tower Ascent! (Dedicated open-air porch so no prior ceiling blocks it)
-      const rise = Math.round(_randRange(st, 230, 350));
-      const topY = Math.max(-940, y - rise);
+      const rise = Math.round(_randRange(st, 230, 340));
+      const topY = Math.max(-1060, y - rise);
       addPillar(x, y, 140, 'iron');
       const ladX = x + 70;
       level.ladders.push({ x: ladX, yTop: topY, yBot: y, w: 34 });
@@ -2454,10 +3224,10 @@ function extendEndless(level, upToX) {
       addPillar(x, y, w, 'iron');
       const period = Number((2.6 - 0.55 * diff).toFixed(2));
       level.saws.push({
-        x: Math.round(x + w * 0.5),
+        x: Math.round(x + w * 0.28),
         y: y - 22,
         r: 23,
-        dx: Math.round(w * 0.22),
+        dx: Math.round(w * 0.44),
         dy: 0,
         period,
         phase: 0
@@ -2465,7 +3235,7 @@ function extendEndless(level, upToX) {
       level.hooks.push({
         x: Math.round(x + w * 0.5),
         y: y - 215,
-        r: 315,
+        r: 320,
         ropeMax: 245
       });
       x += w;
@@ -2487,13 +3257,13 @@ function extendEndless(level, upToX) {
         });
         x += w;
       }
-    } else {
+    } else if (type === 7) {
       // 7: Pulley Lift OR Spring Vault
-      if (y > -650 && _nextRand(st) < 0.5) {
-        // Spring Vault up 185u on its own open-air pad!
+      if (y > -780 && _nextRand(st) < 0.5) {
+        // Spring Vault up 185u on its own unobstructed open-air pad
         addPillar(x, y, 120, 'iron');
         level.springs.push({ x: x + 60, y, w: 36, power: 860 });
-        const ny = y - 185;
+        const ny = clampAlt(y - 185);
         x += 175;
         const w = Math.round(_randRange(st, 230, 310));
         addBeam(x, ny, w, 32, 'girder');
@@ -2515,6 +3285,146 @@ function extendEndless(level, upToX) {
         const w = Math.round(_randRange(st, 210, 275));
         addPillar(x, y, w, 'stone');
         x += w;
+      }
+    } else if (type === 8) {
+      // 8: Classic Void Rope-Vault
+      // Pure empty void after launch ledge + overhead hook -> floating upper girder (+165..+205 higher)
+      const rise = Math.round(_randRange(st, 165, 205));
+      const uy = clampAlt(y - rise);
+      const actualRise = y - uy;
+      const hx = x + 200;
+      const hy = y - (actualRise + 125);
+      level.hooks.push({ x: hx, y: hy, r: 350, ropeMax: 260 });
+
+      const ux = hx + 130;
+      const upperW = Math.round(_randRange(st, 225, 295));
+      addBeam(ux, uy, upperW, 32, 'girder');
+      x = ux + upperW;
+      y = uy;
+    } else if (type === 9) {
+      // 9: 2-Step Ascending Void Terrace
+      // Two consecutive pure-void rope-vaults stepping upward (+160, then +165) onto suspended girders / oneWay grates
+      const firstOneWay = _nextRand(st) < 0.45;
+      const secondOneWay = !firstOneWay && _nextRand(st) < 0.65;
+
+      // Step 1 (+160)
+      const uy1 = clampAlt(y - 160);
+      const rise1 = y - uy1;
+      const hx1 = x + 200;
+      const hy1 = y - (rise1 + 125);
+      level.hooks.push({ x: hx1, y: hy1, r: 350, ropeMax: 260 });
+      const ux1 = hx1 + (firstOneWay ? 80 : 128);
+      const w1 = firstOneWay
+        ? Math.round(_randRange(st, 285, 330))
+        : Math.round(_randRange(st, 225, 270));
+      if (firstOneWay) {
+        level.oneWays.push({ x: ux1, y: uy1, w: w1 });
+      } else {
+        addBeam(ux1, uy1, w1, 32, 'girder');
+      }
+      x = ux1 + w1;
+      y = uy1;
+
+      // Step 2 (+165)
+      const uy2 = clampAlt(y - 165);
+      const rise2 = y - uy2;
+      const hx2 = x + 200;
+      const hy2 = y - (rise2 + 125);
+      level.hooks.push({ x: hx2, y: hy2, r: 350, ropeMax: 260 });
+      const ux2 = hx2 + (secondOneWay ? 75 : 128);
+      const w2 = secondOneWay
+        ? Math.round(_randRange(st, 305, 355))
+        : Math.round(_randRange(st, 240, 295));
+      if (secondOneWay) {
+        level.oneWays.push({ x: ux2, y: uy2, w: w2 });
+      } else {
+        addBeam(ux2, uy2, w2, 32, 'girder');
+      }
+      x = ux2 + w2;
+      y = uy2;
+    } else if (type === 10) {
+      // 10: Under-Hang oneWay Void Vault
+      // Overhead hook over pure void launching upward right through a suspended iron oneWay grate (+170..+200 higher)
+      const rise = Math.round(_randRange(st, 170, 200));
+      const uy = clampAlt(y - rise);
+      const actualRise = y - uy;
+      const hx = x + 195;
+      const hy = y - (actualRise + 125);
+      level.hooks.push({ x: hx, y: hy, r: 355, ropeMax: 260 });
+
+      const ux = hx + 55;
+      const grateW = Math.round(_randRange(st, 335, 395));
+      level.oneWays.push({ x: ux, y: uy, w: grateW });
+      x = ux + grateW;
+      y = uy;
+    } else if (type === 11) {
+      // 11: Saw-Guarded Void Rope-Vault
+      // Patrolling buzzsaw hovering below the arc over pure void while you vault UP onto an elevated sanctuary beam (+170)
+      const uy = clampAlt(y - 170);
+      const actualRise = y - uy;
+      const hx = x + 205;
+      const hy = y - (actualRise + 125);
+      level.hooks.push({ x: hx, y: hy, r: 350, ropeMax: 260 });
+
+      const sawPeriod = Number((2.7 - 0.55 * diff).toFixed(2));
+      level.saws.push({
+        x: hx - 75,
+        y: y + 38,
+        r: 23,
+        dx: 150,
+        dy: 0,
+        period: sawPeriod,
+        phase: Number(_nextRand(st).toFixed(2))
+      });
+
+      const ux = hx + 130;
+      const upperW = Math.round(_randRange(st, 240, 305));
+      addBeam(ux, uy, upperW, 32, 'girder');
+      x = ux + upperW;
+      y = uy;
+    } else {
+      // 12: High-Altitude Descent Wave (triggered when cy < -820)
+      if (_nextRand(st) < 0.6) {
+        // Dramatic High-Drop-and-Catch Swoop across open sky chasm
+        const drop = Math.round(_randRange(st, 300, 420));
+        const targetY = clampAlt(y + drop);
+        const hx1 = x + 195;
+        const hy1 = Math.round(y + drop * 0.28) - 180;
+        level.hooks.push({ x: hx1, y: hy1, r: 360, ropeMax: 265 });
+
+        const hx2 = hx1 + 345;
+        const hy2 = targetY - 210;
+        level.hooks.push({ x: hx2, y: hy2, r: 365, ropeMax: 265 });
+
+        const landX = hx2 + 175;
+        const landW = Math.round(_randRange(st, 245, 315));
+        addBeam(landX, targetY, landW, 32, 'girder');
+        x = landX + landW;
+        y = targetY;
+      } else {
+        // Descending Sky-Scaffold (two stepped decks + final swoop-hook chasm)
+        x += 140;
+        y = clampAlt(y + Math.round(_randRange(st, 100, 130)));
+        const w1 = Math.round(_randRange(st, 180, 220));
+        level.oneWays.push({ x, y, w: w1 });
+        x += w1;
+
+        x += 145;
+        y = clampAlt(y + Math.round(_randRange(st, 105, 135)));
+        const w2 = Math.round(_randRange(st, 185, 230));
+        addBeam(x, y, w2, 30, 'girder');
+        x += w2;
+
+        const ny = clampAlt(y + Math.round(_randRange(st, 105, 145)));
+        const hx = x + 185;
+        const hy = ny - 205;
+        level.hooks.push({ x: hx, y: hy, r: 350, ropeMax: 260 });
+
+        const landX = hx + 170;
+        const landW = Math.round(_randRange(st, 235, 300));
+        addBeam(landX, ny, landW, 32, 'girder');
+        x = landX + landW;
+        y = ny;
       }
     }
 
@@ -2545,14 +3455,14 @@ var PHYS = {
   CLIMB_SPRINT_SPEED: 265,
   ROPE_MIN_LEN: 52,
   ROPE_DEFAULT_MAX: 260,
-  ROPE_DEFAULT_RADIUS: 275,
+  ROPE_DEFAULT_RADIUS: 310,
   COYOTE_TIME: 0.11,
   JUMP_BUFFER: 0.12,
   AUTO_SPRINT_DELAY: 0.65,
   MAX_FALL_SPEED: 1120,
-  ROPE_CLIMB_SPEED: 165,
+  ROPE_CLIMB_SPEED: 195,
   ROPE_MAX_TANGENTIAL: 780,
-  ROPE_PUMP_ACCEL: 1050,
+  ROPE_PUMP_ACCEL: 1180,
   REGRAB_COOLDOWN: 0.22,
   LADDER_COOLDOWN: 0.18,
   DROP_THROUGH_TIME: 0.20,
@@ -3373,14 +4283,14 @@ function _releaseRope(world, explicitJumpOff, events) {
   var vx = cosA * p.ropeLen * p.ropeAngVel;
   var vy = -sinA * p.ropeLen * p.ropeAngVel;
   var speed = Math.abs(p.ropeAngVel * p.ropeLen);
-  var upswing = vy < -30;
+  var upswing = p.ropeAngle * p.ropeAngVel > 0 && speed > 220;
 
-  if (upswing && speed > 220) {
-    vx *= 1.12;
-    vy *= 1.12;
+  if (upswing) {
+    vx *= 1.16;
+    vy *= 1.16;
   }
-  if (vy < 0 || explicitJumpOff) {
-    vy -= 85;
+  if (upswing || vy < 0 || explicitJumpOff) {
+    vy -= 125;
   }
   if (explicitJumpOff && vy > -260) {
     vy = Math.min(vy, -320);
@@ -9112,6 +10022,8 @@ const Renderer = (() => {
       tut_swing_touch: 'SWING\nHold near a hook to latch',
       tut_pump: '← →  ON THE ROPE\nPump for speed · Release rising',
       tut_pump_touch: '◀ ▶  ON THE ROPE\nPump for speed · Release rising',
+      tut_vault: 'VAULT HIGHER!\nRelease rising to land on the upper floor',
+      tut_vault_touch: 'VAULT HIGHER!\nRelease SWING rising to reach above',
       tut_trap: 'WATCH OUT!\nCrumbling slabs & deadly spikes',
       tut_climb: '↑ / W  ON LADDERS\nClimb to the sky · Space jumps off',
       tut_climb_touch: '▲  ON LADDERS\nClimb to the sky · Jump to leap',
@@ -9206,6 +10118,8 @@ const Renderer = (() => {
       tut_swing_touch: 'CUERDA\nMantén cerca del gancho',
       tut_pump: '← →  EN LA CUERDA\nBombea velocidad · Suelta al subir',
       tut_pump_touch: '◀ ▶  EN LA CUERDA\nBombea velocidad · Suelta al subir',
+      tut_vault: '¡SALTA MÁS ARRIBA!\nSuelta al subir para llegar al piso superior',
+      tut_vault_touch: '¡SALTA MÁS ARRIBA!\nSuelta CUERDA al subir hacia el piso alto',
       tut_trap: '¡CUIDADO!\nBloques que caen y pinchos letales',
       tut_climb: '↑ / W  EN ESCALERAS\nSube al cielo · Espacio para saltar',
       tut_climb_touch: '▲  EN ESCALERAS\nSube al cielo · Salta para soltarte',
@@ -9300,6 +10214,8 @@ const Renderer = (() => {
       tut_swing_touch: 'CORDA\nSegure perto do gancho',
       tut_pump: '← →  NA CORDA\nImpulsione · Solte na subida',
       tut_pump_touch: '◀ ▶  NA CORDA\nImpulsione · Solte na subida',
+      tut_vault: 'SALTE MAIS ALTO!\nSolte na subida para alcançar o piso acima',
+      tut_vault_touch: 'SALTE MAIS ALTO!\nSolte CORDA na subida até o piso acima',
       tut_trap: 'CUIDADO!\nBlocos frágeis e espinhos letais',
       tut_climb: '↑ / W  NAS ESCADAS\nSuba ao céu · Espaço para saltar',
       tut_climb_touch: '▲  NAS ESCADAS\nSuba ao céu · Pule para sair',
@@ -9546,7 +10462,7 @@ const Renderer = (() => {
     if (typeof p.activeHookCandidate === 'number' && p.activeHookCandidate >= 0) return true;
     const hooks = w.level.hooks;
     const py = p.y - (p.h || 48) * 0.6;
-    const defR = (typeof PHYS !== 'undefined' && PHYS.ROPE_DEFAULT_RADIUS) ? PHYS.ROPE_DEFAULT_RADIUS : 275;
+    const defR = (typeof PHYS !== 'undefined' && PHYS.ROPE_DEFAULT_RADIUS) ? PHYS.ROPE_DEFAULT_RADIUS : 310;
     for (let i = 0; i < hooks.length; i++) {
       const h = hooks[i];
       const r = h.r || defR;
