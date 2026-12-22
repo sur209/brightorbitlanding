@@ -4506,11 +4506,12 @@ var PHYS = {
   CLIMB_SPEED: 265,
   CLIMB_SPRINT_SPEED: 265,
   ROPE_MIN_LEN: 52,
+  ROPE_REACH_SCALE: 1.5,
   ROPE_DEFAULT_MAX: 260,
   ROPE_DEFAULT_RADIUS: 310,
-  ROPE_CAST_SPEED: 1180,
-  ROPE_CAST_MAX_RANGE: 370,
-  ROPE_CAST_BLIND_RANGE: 285,
+  ROPE_CAST_SPEED: 1450,
+  ROPE_CAST_MAX_RANGE: 555,
+  ROPE_CAST_BLIND_RANGE: 428,
   ROPE_CAST_RETRACT_TIME: 0.24,
   ROPE_CAST_COOLDOWN: 0.20,
   ROPE_HOOK_HIT_RADIUS: 32,
@@ -4546,6 +4547,14 @@ var _EMPTY_INPUT = {
 
 function _clamp(v, lo, hi) {
   return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function _hookReach(h) {
+  return Math.round(((h && h.r) || PHYS.ROPE_DEFAULT_RADIUS) * PHYS.ROPE_REACH_SCALE);
+}
+
+function _hookRopeMax(h) {
+  return Math.round(((h && h.ropeMax) || PHYS.ROPE_DEFAULT_MAX) * PHYS.ROPE_REACH_SCALE);
 }
 
 function _pointToSegDistSq(px, py, ax, ay, bx, by) {
@@ -4965,7 +4974,7 @@ function findBestHook(world, input) {
 
     var dx = h.x - handX;
     var dy = h.y - handY;
-    var maxR = h.r || PHYS.ROPE_DEFAULT_RADIUS;
+    var maxR = _hookReach(h);
     var dist = Math.hypot(dx, dy);
     if (dist > maxR) continue;
 
@@ -5037,7 +5046,7 @@ function _findAimHook(world, input) {
     var dx = h.x - handX;
     var dy = h.y - handY;
     var dist = Math.hypot(dx, dy);
-    if (dist > 620) continue;
+    if (dist > 930) continue;
 
     var score;
     if (hasPointer) {
@@ -5479,7 +5488,7 @@ function _startRopeCast(world, input, byJump, events) {
           if (i === p.regrabHookIdx && p.regrabTimer > 0) continue;
           var ch = hooks[i];
           if ((ch.x - handX) * facing < -24) continue;
-          if (Math.hypot(ch.x - handX, ch.y - handY) > 620) continue;
+          if (Math.hypot(ch.x - handX, ch.y - handY) > 930) continue;
           var cd = Math.hypot(ch.x - input.pointerWorldX, ch.y - input.pointerWorldY);
           if (cd <= bestClickDist) {
             bestClickDist = cd;
@@ -5534,7 +5543,7 @@ function _startRopeCast(world, input, byJump, events) {
   var maxDist;
   if (targetHookIdx >= 0 && hooks[targetHookIdx]) {
     var th = hooks[targetHookIdx];
-    maxDist = Math.min(PHYS.ROPE_CAST_MAX_RANGE, (th.r || PHYS.ROPE_DEFAULT_RADIUS) + 12);
+    maxDist = Math.min(PHYS.ROPE_CAST_MAX_RANGE, _hookReach(th) + 16);
   } else {
     maxDist = PHYS.ROPE_CAST_BLIND_RANGE;
   }
@@ -5598,8 +5607,8 @@ function _stepRopeCast(world, input, dt, events) {
         rc.dirY = toY / toLen;
       }
       var targetMaxReach = Math.min(
-        PHYS.ROPE_CAST_MAX_RANGE + 20,
-        (th.r || PHYS.ROPE_DEFAULT_RADIUS) + 28
+        PHYS.ROPE_CAST_MAX_RANGE + 24,
+        _hookReach(th) + 32
       );
       if (
         rc.dist >= toLen - 16 &&
@@ -5635,8 +5644,8 @@ function _stepRopeCast(world, input, dt, events) {
 
       var handToHook = Math.hypot(handX - h.x, handY - h.y);
       var maxReach = Math.min(
-        PHYS.ROPE_CAST_MAX_RANGE + 20,
-        (h.r || PHYS.ROPE_DEFAULT_RADIUS) + 28
+        PHYS.ROPE_CAST_MAX_RANGE + 24,
+        _hookReach(h) + 32
       );
       if (handToHook > maxReach) continue;
 
@@ -5694,7 +5703,7 @@ function _latchToHook(world, hookIdx, input, latchedByJump, events) {
   var dx = p.x - h.x;
   var dy = p.y - h.y;
   var dist = Math.sqrt(dx * dx + dy * dy);
-  var ropeMax = h.ropeMax || PHYS.ROPE_DEFAULT_MAX;
+  var ropeMax = _hookRopeMax(h);
 
   p.swinging = true;
   p.hookIdx = hookIdx;
@@ -5799,7 +5808,7 @@ function _stepSwinging(world, input, dt, events, justLatched) {
     return;
   }
 
-  var ropeMax = h.ropeMax || PHYS.ROPE_DEFAULT_MAX;
+  var ropeMax = _hookRopeMax(h);
   var oldLen = p.ropeLen;
 
   // Climb up / slide down rope
