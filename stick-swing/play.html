@@ -4961,7 +4961,6 @@ function findBestHook(world, input) {
   for (var i = 0; i < hooks.length; i++) {
     if (i === p.regrabHookIdx && p.regrabTimer > 0) continue;
     var h = hooks[i];
-    if (h.y >= p.y + 45) continue;
     if ((h.x - handX) * facing < -24) continue;
 
     var dx = h.x - handX;
@@ -4976,7 +4975,7 @@ function findBestHook(world, input) {
       var pdy = h.y - input.pointerWorldY;
       score = Math.hypot(pdx, pdy) + dist * 0.25;
     } else {
-      score = dist + (dx * facing > -10 ? -48 : 36);
+      score = dist + (dx * facing > -10 ? -48 : 36) + (dy < 0 ? -14 : 14);
     }
 
     if (score < bestScore) {
@@ -5033,7 +5032,6 @@ function _findAimHook(world, input) {
   for (var i = 0; i < hooks.length; i++) {
     if (i === p.regrabHookIdx && p.regrabTimer > 0) continue;
     var h = hooks[i];
-    if (h.y >= p.y + 45) continue;
     if ((h.x - handX) * facing < -24) continue;
 
     var dx = h.x - handX;
@@ -5048,7 +5046,7 @@ function _findAimHook(world, input) {
       var dot = (dx * rnx + dy * rny) / hLen;
       score = pd + (1 - dot) * 260 + dist * 0.2;
     } else {
-      score = dist + (dx * facing > -10 ? -48 : 36);
+      score = dist + (dx * facing > -10 ? -48 : 36) + (dy < 0 ? -14 : 14);
     }
 
     if (score < bestScore) {
@@ -5480,7 +5478,6 @@ function _startRopeCast(world, input, byJump, events) {
         for (var i = 0; i < hooks.length; i++) {
           if (i === p.regrabHookIdx && p.regrabTimer > 0) continue;
           var ch = hooks[i];
-          if (ch.y >= p.y + 45) continue;
           if ((ch.x - handX) * facing < -24) continue;
           if (Math.hypot(ch.x - handX, ch.y - handY) > 620) continue;
           var cd = Math.hypot(ch.x - input.pointerWorldX, ch.y - input.pointerWorldY);
@@ -5840,14 +5837,17 @@ function _stepSwinging(world, input, dt, events, justLatched) {
   var prevY = p.y;
   p.ropeAngle += p.ropeAngVel * dt;
 
-  // Prevent looping rigidly past overhead limit
-  var maxAngle = 2.38;
-  if (p.ropeAngle > maxAngle) {
+  // Prevent looping rigidly past overhead limit when swinging upward (allow smooth downward swoop when latching from above!)
+  var maxAngle = 2.42;
+  if (p.ropeAngle > maxAngle && p.ropeAngVel > 0) {
     p.ropeAngle = maxAngle;
-    if (p.ropeAngVel > 0) p.ropeAngVel *= -0.35;
-  } else if (p.ropeAngle < -maxAngle) {
+    p.ropeAngVel *= -0.35;
+  } else if (p.ropeAngle < -maxAngle && p.ropeAngVel < 0) {
     p.ropeAngle = -maxAngle;
-    if (p.ropeAngVel < 0) p.ropeAngVel *= -0.35;
+    p.ropeAngVel *= -0.35;
+  }
+  if (Math.abs(p.ropeAngle) > 2.95 && Math.abs(p.ropeAngVel) < 0.4) {
+    p.ropeAngVel += (p.ropeAngle >= 0 ? -1 : 1) * 1.4 * dt;
   }
 
   var nx = h.x + Math.sin(p.ropeAngle) * p.ropeLen;
