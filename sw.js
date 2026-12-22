@@ -1,5 +1,5 @@
 /* Bright Orbit Games PWA Service Worker */
-const SHELL_CACHE = 'bog-shell-v1-64';
+const SHELL_CACHE = 'bog-shell-v2-64';
 const RUNTIME_CACHE = 'bog-games-v1';
 const PRECACHE = ["/","/es/","/pt/","/offline.html","/manifest.webmanifest","/favicon.svg?v=2","/assets/icon-192.png","/assets/portal.css","/assets/portal.js","/assets/game-shell.css","/assets/game-shell.js","/assets/pwa.js","/privacy-choices.css","/privacy-choices.js","/assets/holiday.css","/assets/holiday.js"];
 

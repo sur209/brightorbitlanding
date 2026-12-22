@@ -11,6 +11,41 @@
     ad_user_data: 'denied',
     ad_personalization: 'denied'
   };
+  const optInTimeZones = new Set([
+    'Atlantic/Azores',
+    'Atlantic/Canary',
+    'Atlantic/Faroe',
+    'Atlantic/Madeira',
+    'Atlantic/Reykjavik',
+    'Asia/Nicosia',
+    'Arctic/Longyearbyen',
+    'America/Guadeloupe',
+    'America/Martinique',
+    'America/Cayenne',
+    'Indian/Reunion',
+    'Indian/Mayotte',
+    'WET',
+    'CET',
+    'EET',
+    'MET',
+    'GB',
+    'GB-Eire',
+    'Eire',
+    'Portugal',
+    'Poland',
+    'Iceland'
+  ]);
+
+  function isOptInRegion() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      return tz.startsWith('Europe/') || optInTimeZones.has(tz);
+    } catch {
+      return false;
+    }
+  }
+
+  const optInRequired = isOptInRegion() || navigator.globalPrivacyControl === true;
   const labels = {
     en: {
       title: 'Analytics cookies',
@@ -50,6 +85,10 @@
     window.dataLayer.push(arguments);
   }
 
+  window.bogAnalyticsEnabled = function bogAnalyticsEnabled() {
+    return choice === 'granted';
+  };
+
   window.bogTrack = function bogTrack(eventName, params) {
     if (!eventName || typeof eventName !== 'string') return;
     const payload = params && typeof params === 'object' ? { ...params } : {};
@@ -69,7 +108,7 @@
     }
   }
 
-  gtag('consent', 'default', { ...advertisingConsent, analytics_storage: 'denied' });
+  gtag('consent', 'default', { ...advertisingConsent, analytics_storage: optInRequired ? 'denied' : 'granted' });
 
   function enableAnalytics() {
     window[disableKey] = false;
@@ -169,10 +208,15 @@
     return value === 'granted' || value === 'denied' ? value : null;
   }
 
+  function resolveChoice(stored) {
+    if (stored) return stored;
+    return optInRequired ? null : 'granted';
+  }
+
   try {
-    applyChoice(readChoice(localStorage.getItem(consentKey)));
+    applyChoice(resolveChoice(readChoice(localStorage.getItem(consentKey))));
   } catch {
-    window[disableKey] = true;
+    applyChoice(resolveChoice(null));
   }
 
   for (const button of document.querySelectorAll('[data-analytics-preferences]')) {
@@ -184,7 +228,7 @@
 
   window.addEventListener('storage', event => {
     if (event.key !== consentKey && event.key !== null) return;
-    applyChoice(readChoice(event.newValue));
+    applyChoice(resolveChoice(readChoice(event.newValue)));
     if (choice && panel) panel.hidden = true;
     if (!choice && location.pathname !== '/website-privacy.html') showPreferences();
   });

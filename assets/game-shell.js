@@ -107,6 +107,9 @@
   }
 
   function hasAnalyticsConsent() {
+    if (typeof window.bogAnalyticsEnabled === 'function') {
+      try { return Boolean(window.bogAnalyticsEnabled()); } catch { return false; }
+    }
     try { return localStorage.getItem('bright-orbit-analytics') === 'granted'; } catch { return false; }
   }
 
