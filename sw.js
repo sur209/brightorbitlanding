@@ -1,7 +1,7 @@
 /* Bright Orbit Games PWA Service Worker */
-const SHELL_CACHE = 'bog-shell-v2-64';
+const SHELL_CACHE = 'bog-shell-v3-64';
 const RUNTIME_CACHE = 'bog-games-v1';
-const PRECACHE = ["/","/es/","/pt/","/offline.html","/manifest.webmanifest","/favicon.svg?v=2","/assets/icon-192.png","/assets/portal.css","/assets/portal.js","/assets/game-shell.css","/assets/game-shell.js","/assets/pwa.js","/privacy-choices.css","/privacy-choices.js","/assets/holiday.css","/assets/holiday.js"];
+const PRECACHE = ["/","/es/","/pt/","/offline.html","/manifest.webmanifest","/favicon.svg?v=2","/assets/icon-192.png","/assets/portal.css","/assets/portal.js","/assets/game-shell.css","/assets/game-shell.js","/assets/pwa.js","/assets/daily-hub.css","/assets/daily-hub.js","/privacy-choices.css","/privacy-choices.js","/assets/holiday.css","/assets/holiday.js"];
 
 self.addEventListener('install', event => {
   event.waitUntil(
