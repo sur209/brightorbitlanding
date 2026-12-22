@@ -5509,13 +5509,6 @@ function _stepRopeCast(world, input, dt, events) {
   var deathY = (world.level && world.level.deathY != null) ? world.level.deathY : 360;
 
   if (rc.state === 'shooting') {
-    var released = rc.byJump ? (!input.jump && !input.grapple) : !input.grapple;
-    if (released) {
-      rc.state = 'retract';
-      rc.retractTimer = PHYS.ROPE_CAST_RETRACT_TIME * 0.7;
-      return false;
-    }
-
     var prevTipX = rc.tipX;
     var prevTipY = rc.tipY;
 
@@ -5698,7 +5691,7 @@ function _releaseRope(world, explicitJumpOff, events) {
   p.swingSpeed = 0;
   p.latchedByJump = false;
   p.jumpBuf = 0;
-  p.jumpHeld = explicitJumpOff;
+  p.jumpHeld = false;
 
   if (speed > 310 && p.vy < -180) {
     p.flipAngle = (p.vx >= 0 ? 1 : -1) * 0.01;
@@ -5723,23 +5716,11 @@ function _stepSwinging(world, input, dt, events, justLatched) {
     return;
   }
 
-  // Check release conditions (never auto-detach on the exact tick we just latched)
-  if (!justLatched) {
-    if (p.latchedByJump) {
-      if (!input.jump && !input.grapple) {
-        _releaseRope(world, false, events);
-        return;
-      }
-    } else {
-      if (input.jumpPressed) {
-        _releaseRope(world, true, events);
-        return;
-      }
-      if (!input.grapple) {
-        _releaseRope(world, false, events);
-        return;
-      }
-    }
+  // Single-press toggle: stay attached automatically without holding any button;
+  // only detach when the player presses grapple or jump again (never on the exact latch tick).
+  if (!justLatched && (input.grapplePressed || input.jumpPressed)) {
+    _releaseRope(world, true, events);
+    return;
   }
 
   var ropeMax = h.ropeMax || PHYS.ROPE_DEFAULT_MAX;
@@ -6252,19 +6233,13 @@ function stepWorld(world, input, events) {
   // Always update catchable hook candidate for renderer highlight & latch checks
   p.activeHookCandidate = p.swinging ? p.hookIdx : findBestHook(world, input);
 
-  // Check rope cast trigger & step flying rope projectile when not already swinging
+  // Check single-press rope cast trigger & step flying rope projectile when not already swinging
   var justLatched = false;
   var justCast = false;
   if (!p.swinging && !p.ropeCast.active) {
     var wantExplicitCast = !!input.grapplePressed;
-    var wantHoldAutoCast = !!(
-      input.grapple &&
-      !p.grounded &&
-      !p.onLadder &&
-      p.activeHookCandidate >= 0
-    );
     var wantJumpCast = !!(!p.grounded && !p.onLadder && p.coyote <= 0 && input.jumpPressed);
-    if (wantExplicitCast || wantHoldAutoCast) {
+    if (wantExplicitCast) {
       _startRopeCast(world, input, false, events);
       justCast = true;
     } else if (wantJumpCast) {
@@ -8656,6 +8631,33 @@ const Renderer = (() => {
     d.seed = ((x * 13 + y * 29) | 0) ^ (decalCursor * 97);
   }
 
+  function findFloorBelow(L, x, y, maxDrop) {
+    if (!L) return null;
+    const minY = y - 24;
+    const maxY = y + (maxDrop || 140);
+    let bestY = null;
+
+    if (L.solids && L.solids.length) {
+      for (let i = 0; i < L.solids.length; i++) {
+        const s = L.solids[i];
+        if (!s) continue;
+        if (x >= s.x + 6 && x <= s.x + s.w - 6 && s.y >= minY && s.y <= maxY) {
+          if (bestY === null || s.y < bestY) bestY = s.y;
+        }
+      }
+    }
+    if (L.oneWays && L.oneWays.length) {
+      for (let i = 0; i < L.oneWays.length; i++) {
+        const s = L.oneWays[i];
+        if (!s) continue;
+        if (x >= s.x + 6 && x <= s.x + s.w - 6 && s.y >= minY && s.y <= maxY) {
+          if (bestY === null || s.y < bestY) bestY = s.y;
+        }
+      }
+    }
+    return bestY;
+  }
+
   function emitDust(x, y, count, dirX, spread, col) {
     for (let i = 0; i < count; i++) {
       const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 2.2;
@@ -8822,7 +8824,10 @@ const Renderer = (() => {
         }
         spawnRing(ex, dy, 6, 56, 0.36, th.red, 2.8);
         spawnRing(ex, dy, 4, 34, 0.24, th.ink, 2.0);
-        spawnDecal(ex, ey - 6, 10 + Math.random() * 7);
+        const floorY = findFloorBelow(L, ex, ey, 140);
+        if (floorY !== null) {
+          spawnDecal(ex, floorY, 10 + Math.random() * 7);
+        }
         redFlash = 0.55;
         localShake = Math.max(localShake, 10);
       } else if (type === 'win') {
@@ -10782,52 +10787,225 @@ const Renderer = (() => {
     g.restore();
   }
 
+  /* ---- Hand-Drawn Braided Beige Hemp Rope Shader ---- */
+  const _ropeStations = [];
+  function drawBraidedRope(g, pts, opts) {
+    if (!pts || pts.length < 2) return;
+    const n = pts.length;
+
+    let totalLen = 0;
+    for (let i = 1; i < n; i++) {
+      totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    }
+    if (totalLen < 0.5) return;
+
+    const o = opts || {};
+    const baseW = o.baseW !== undefined ? o.baseW : 3.6;
+    const hot = Boolean(o.hot);
+    const dim = Boolean(o.dim);
+    const spdNorm = o.spdNorm || 0;
+    const step = o.step || 7.5;
+    const halfW = baseW * 0.5;
+
+    const tracePath = () => {
+      g.beginPath();
+      g.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < n; i++) g.lineTo(pts[i].x, pts[i].y);
+    };
+
+    g.save();
+    if (o.alpha !== undefined) g.globalAlpha *= o.alpha;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+
+    /* 1. Optional subtle warm golden-beige tension aura during blistering fast swings */
+    if (hot && !dim) {
+      g.strokeStyle = spdNorm > 0.92 ? 'rgba(232, 198, 132, 0.30)' : 'rgba(227, 204, 160, 0.21)';
+      g.lineWidth = baseW + 5.0;
+      tracePath();
+      g.stroke();
+    }
+
+    /* 2. Outer dark contour so weathered hemp pops sharply against dark iron & sky */
+    g.strokeStyle = 'rgba(26, 20, 12, 0.92)';
+    g.lineWidth = baseW + 2.2;
+    tracePath();
+    g.stroke();
+
+    /* 3. Core warm rope beige fill */
+    g.strokeStyle = dim ? '#8F7D5E' : (hot ? '#E3CCA0' : '#D4BA8B');
+    g.lineWidth = baseW;
+    tracePath();
+    g.stroke();
+
+    /* 4. Crisscrossing twisted fiber shader walked uniformly along cumulative arc length */
+    if (totalLen >= step * 0.55) {
+      _ropeStations.length = 0;
+      let nextS = step * 0.5;
+      let acc = 0;
+      const endMargin = Math.min(2.0, totalLen * 0.12);
+      const maxS = totalLen - endMargin;
+
+      for (let i = 1; i < n; i++) {
+        const x0 = pts[i - 1].x, y0 = pts[i - 1].y;
+        const x1 = pts[i].x, y1 = pts[i].y;
+        const dx = x1 - x0, dy = y1 - y0;
+        const segLen = Math.hypot(dx, dy);
+        if (segLen < 0.001) continue;
+        const tx = dx / segLen, ty = dy / segLen;
+        const nx = -ty, ny = tx;
+        const segEnd = acc + segLen;
+
+        while (nextS <= segEnd && nextS <= maxS) {
+          const frac = (nextS - acc) / segLen;
+          _ropeStations.push(
+            x0 + dx * frac,
+            y0 + dy * frac,
+            tx, ty, nx, ny
+          );
+          nextS += step;
+        }
+        acc = segEnd;
+      }
+
+      if (_ropeStations.length > 0) {
+        /* ~+38° and ~-38° braided diagonal slashes across rope width */
+        const hw = halfW * 0.96;
+        const ax = hw * 1.28;
+        const hw2 = halfW * 0.88;
+        const ax2 = hw2 * 1.24;
+
+        /* Primary diagonal dark strand twist slash (+38°) */
+        g.strokeStyle = dim ? '#58462D' : '#725632';
+        g.lineWidth = 1.35;
+        g.beginPath();
+        for (let i = 0; i < _ropeStations.length; i += 6) {
+          const cx = _ropeStations[i], cy = _ropeStations[i + 1];
+          const tx = _ropeStations[i + 2], ty = _ropeStations[i + 3];
+          const nx = _ropeStations[i + 4], ny = _ropeStations[i + 5];
+          g.moveTo(cx - tx * ax - nx * hw, cy - ty * ax - ny * hw);
+          g.lineTo(cx + tx * ax + nx * hw, cy + ty * ax + ny * hw);
+        }
+        g.stroke();
+
+        /* Opposing counter-crossing subtle strand line (-38°) */
+        g.strokeStyle = dim ? '#705C3F' : '#96774B';
+        g.lineWidth = 1.0;
+        g.beginPath();
+        for (let i = 0; i < _ropeStations.length; i += 6) {
+          const cx = _ropeStations[i], cy = _ropeStations[i + 1];
+          const tx = _ropeStations[i + 2], ty = _ropeStations[i + 3];
+          const nx = _ropeStations[i + 4], ny = _ropeStations[i + 5];
+          g.moveTo(cx - tx * ax2 + nx * hw2, cy - ty * ax2 + ny * hw2);
+          g.lineTo(cx + tx * ax2 - nx * hw2, cy + ty * ax2 - ny * hw2);
+        }
+        g.stroke();
+
+        /* Crisp pale hemp highlight fleck along one braided edge */
+        g.strokeStyle = dim ? '#B6A583' : '#F2E5C6';
+        g.lineWidth = 1.0;
+        const edgeOff = -halfW * 0.56;
+        const hiAx = halfW * 0.85;
+        g.beginPath();
+        for (let i = 0; i < _ropeStations.length; i += 6) {
+          const cx = _ropeStations[i], cy = _ropeStations[i + 1];
+          const tx = _ropeStations[i + 2], ty = _ropeStations[i + 3];
+          const nx = _ropeStations[i + 4], ny = _ropeStations[i + 5];
+          g.moveTo(cx - tx * hiAx + nx * edgeOff, cy - ty * hiAx + ny * edgeOff);
+          g.lineTo(cx + tx * hiAx + nx * (edgeOff + halfW * 0.36), cy + ty * hiAx + ny * (edgeOff + halfW * 0.36));
+        }
+        g.stroke();
+      }
+    }
+
+    g.restore();
+  }
+
   function drawRope(g, th, hx, hy, gx, gy, swingSpeed) {
     const dx = gx - hx, dy = gy - hy;
     const dist = Math.hypot(dx, dy) || 1;
-    const nx = -dy / dist, ny = dx / dist;
+    const ux = dx / dist, uy = dy / dist;
+    const nx = -uy, ny = ux;
     const spdNorm = clamp((swingSpeed || 0) / 520, 0, 1.2);
     const hot = spdNorm > 0.62;
     const vib = (hot && !REDUCED) ? Math.sin(internalClock * 58) * (1.2 + spdNorm * 2.0) : 0;
     const sag = (1 - clamp(spdNorm * 1.4, 0, 1)) * 5;
 
-    g.save();
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
-
-    /* Hot bone-white glow at high swing momentum */
-    if (hot) {
-      g.strokeStyle = spdNorm > 0.92 ? th.redGlow : 'rgba(255,248,234,0.22)';
-      g.lineWidth = 6.5;
-      g.beginPath();
-      g.moveTo(hx, hy);
-      g.lineTo(gx, gy);
-      g.stroke();
-    }
-
-    /* 8-segment taut-to-vibrating hand-sketched rope polyline */
+    /* Build 8-segment taut-to-vibrating hand-sketched rope polyline */
     const segs = 8;
-    g.strokeStyle = hot ? '#FFF8EA' : th.ink;
-    g.lineWidth = hot ? 2.8 : 2.3;
-    g.beginPath();
-    g.moveTo(hx, hy);
+    const pts = new Array(segs + 1);
+    pts[0] = { x: hx, y: hy };
     for (let i = 1; i < segs; i++) {
       const f = i / segs;
       const midEnv = Math.sin(f * Math.PI);
       const boil = jt(i * 13, 37, 1.35) * midEnv;
       const offset = (vib * Math.sin(f * Math.PI * 2) + boil) * midEnv;
-      g.lineTo(hx + dx * f + nx * offset, hy + dy * f + ny * offset + sag * midEnv);
+      pts[i] = {
+        x: hx + dx * f + nx * offset,
+        y: hy + dy * f + ny * offset + sag * midEnv,
+      };
     }
-    g.lineTo(gx, gy);
+    pts[segs] = { x: gx, y: gy };
+
+    drawBraidedRope(g, pts, {
+      baseW: hot ? 4.0 : 3.6,
+      hot,
+      spdNorm,
+      dim: false,
+      step: 7.5,
+    });
+
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+
+    /* Tiny dark-beige hemp wrap collar where the rope loops onto the iron hook ring (no arrowhead) */
+    const wx = hx + ux * 6.2;
+    const wy = hy + uy * 6.2;
+    const wrapHalf = 3.2;
+    g.strokeStyle = 'rgba(26, 20, 12, 0.92)';
+    g.lineWidth = 5.2;
+    g.beginPath();
+    g.moveTo(wx - nx * wrapHalf, wy - ny * wrapHalf);
+    g.lineTo(wx + nx * wrapHalf, wy + ny * wrapHalf);
     g.stroke();
 
-    /* Tiny crimson tension knot at hook end when fast */
-    if (hot) {
-      g.fillStyle = th.red;
+    g.strokeStyle = '#B89B6B';
+    g.lineWidth = 3.0;
+    g.beginPath();
+    g.moveTo(wx - nx * wrapHalf, wy - ny * wrapHalf);
+    g.lineTo(wx + nx * wrapHalf, wy + ny * wrapHalf);
+    g.stroke();
+
+    g.strokeStyle = '#725632';
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.moveTo(wx - nx * 1.4 - ux * 1.3, wy - ny * 1.4 - uy * 1.3);
+    g.lineTo(wx - nx * 1.4 + ux * 1.3, wy - ny * 1.4 + uy * 1.3);
+    g.moveTo(wx + nx * 1.4 - ux * 1.3, wy + ny * 1.4 - uy * 1.3);
+    g.lineTo(wx + nx * 1.4 + ux * 1.3, wy + ny * 1.4 + uy * 1.3);
+    g.stroke();
+
+    /* Crimson speed sparks snapping off the vibrating rope at high velocity */
+    if (spdNorm > 0.72 && !REDUCED) {
+      const tick = (internalClock * 24) | 0;
+      const sparkCount = spdNorm > 0.95 ? 4 : 2;
+      g.strokeStyle = th.red;
+      g.lineWidth = 1.65;
+      g.globalAlpha = clamp((spdNorm - 0.70) * 2.2, 0.25, 0.9);
       g.beginPath();
-      g.arc(hx + dx * 0.08, hy + dy * 0.08, 2.2, 0, TAU);
-      g.fill();
+      for (let k = 0; k < sparkCount; k++) {
+        const f = 0.14 + Math.abs(hash3(tick, k * 19, 3)) * 0.72;
+        const side = hash3(tick, k * 23, 7) >= 0 ? 1 : -1;
+        const sx = hx + dx * f + nx * side * 3.5;
+        const sy = hy + dy * f + ny * side * 3.5;
+        const len = 6 + Math.abs(hash3(tick, k * 31, 11)) * 7;
+        g.moveTo(sx, sy);
+        g.lineTo(sx + ux * len * 0.7 + nx * side * len * 0.55, sy + uy * len * 0.7 + ny * side * len * 0.55);
+      }
+      g.stroke();
     }
+
     g.restore();
   }
 
@@ -10838,137 +11016,89 @@ const Renderer = (() => {
 
     const dx = tx - handX, dy = ty - handY;
     const dist = Math.hypot(dx, dy);
-    const invD = dist > 0.001 ? 1 / dist : 0;
-    const dirLen = (Number.isFinite(rc.dirX) && Number.isFinite(rc.dirY)) ? Math.hypot(rc.dirX, rc.dirY) : 0;
-    const ux = dirLen > 0.001 ? rc.dirX / dirLen : (dist > 0.001 ? dx * invD : 1);
-    const uy = dirLen > 0.001 ? rc.dirY / dirLen : (dist > 0.001 ? dy * invD : -1);
-    const nx = dist > 0.001 ? -dy * invD : -uy;
-    const ny = dist > 0.001 ? dx * invD : ux;
+    if (dist <= 1) return;
 
+    const invD = 1 / dist;
+    const nx = -dy * invD;
+    const ny = dx * invD;
     const segs = 8;
-    g.save();
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
+    const pts = new Array(segs + 1);
+    pts[0] = { x: handX, y: handY };
 
     if (rc.state === 'shooting') {
-      /* Faint bone-white speed backing on shooting cast */
-      if (dist > 2) {
-        g.strokeStyle = 'rgba(255,248,234,0.14)';
-        g.lineWidth = 5.2;
-        g.beginPath();
-        g.moveTo(handX, handY);
-        g.lineTo(tx, ty);
-        g.stroke();
-
-        /* 8-segment hand-sketched shooting rope with high-frequency whip wave */
-        g.strokeStyle = th.ink;
-        g.lineWidth = 2.4;
-        g.beginPath();
-        g.moveTo(handX, handY);
-        for (let i = 1; i < segs; i++) {
-          const t = i / segs;
-          const midEnv = Math.sin(t * Math.PI);
-          const wave = REDUCED ? 0 : Math.sin(t * 9 - internalClock * 42) * 3.5 * midEnv;
-          const boil = jt(i * 11, 29, 1.15) * midEnv;
-          const off = wave + boil;
-          g.lineTo(handX + dx * t + nx * off, handY + dy * t + ny * off);
-        }
-        g.lineTo(tx, ty);
-        g.stroke();
+      /* 8-segment dynamic flying whip polyline — clean rounded rope end with NO tip */
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        const midEnv = Math.sin(t * Math.PI);
+        const wave = REDUCED ? 0 : Math.sin(t * 9 - internalClock * 42) * 3.5 * midEnv;
+        const boil = jt(i * 11, 29, 1.15) * midEnv;
+        const off = wave + boil;
+        pts[i] = { x: handX + dx * t + nx * off, y: handY + dy * t + ny * off };
       }
-
-      /* Sharp inked grapple claw / weighted knot tip oriented along (dirX, dirY) */
-      const ang = Math.atan2(uy, ux);
-      g.save();
-      g.translate(tx, ty);
-      g.rotate(ang);
-
-      g.fillStyle = '#14161D';
-      g.beginPath();
-      g.moveTo(7, 0);
-      g.lineTo(-4.5, -5.5);
-      g.lineTo(-1.8, 0);
-      g.lineTo(-4.5, 5.5);
-      g.closePath();
-      g.fill();
-
-      g.strokeStyle = '#FFF8EA';
-      g.lineWidth = 2.1;
-      g.stroke();
-
-      /* Small flared grapple barbs */
-      g.strokeStyle = th.ink;
-      g.lineWidth = 1.7;
-      g.beginPath();
-      g.moveTo(-4.5, -5.5); g.lineTo(-6.5, -3.5);
-      g.moveTo(-4.5, 5.5);  g.lineTo(-6.5, 3.5);
-      g.stroke();
-
-      /* Crimson core dot */
-      g.fillStyle = th.red;
-      g.beginPath();
-      g.arc(0.5, 0, 2.2, 0, TAU);
-      g.fill();
-      g.restore();
+      pts[segs] = { x: tx, y: ty };
+      drawBraidedRope(g, pts, { baseW: 3.4, dim: false, hot: false, step: 7.5 });
     } else if (rc.state === 'retract') {
-      /* Slack, drooping dimmed rope whipping back toward the hand on a miss */
-      if (dist > 1) {
-        g.strokeStyle = th.inkDim;
-        g.lineWidth = 1.8;
-        g.beginPath();
-        g.moveTo(handX, handY);
-        for (let i = 1; i < segs; i++) {
-          const t = i / segs;
-          const midEnv = Math.sin(t * Math.PI);
-          const whip = REDUCED ? 0 : Math.sin(t * 7 + internalClock * 26) * 2.2 * midEnv;
-          const boil = jt(i * 17, 43, 1.1) * midEnv;
-          const off = whip + boil;
-          const sag = 14 * midEnv;
-          g.lineTo(handX + dx * t + nx * off, handY + dy * t + ny * off + sag);
-        }
-        g.lineTo(tx, ty);
-        g.stroke();
+      /* Slack, drooping dimmed rope whipping back toward the hand — clean slack end with NO tip */
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        const midEnv = Math.sin(t * Math.PI);
+        const whip = REDUCED ? 0 : Math.sin(t * 7 + internalClock * 26) * 2.2 * midEnv;
+        const boil = jt(i * 17, 43, 1.1) * midEnv;
+        const off = whip + boil;
+        const sag = 14 * midEnv;
+        pts[i] = { x: handX + dx * t + nx * off, y: handY + dy * t + ny * off + sag };
       }
-
-      /* Limp knot with faint crimson tip flicker */
-      const flick = REDUCED ? 0.5 : (0.36 + 0.34 * Math.sin(internalClock * 58));
-      g.fillStyle = th.red;
-      g.globalAlpha = clamp(flick, 0.18, 0.78);
-      g.beginPath();
-      g.arc(tx, ty, 2.8, 0, TAU);
-      g.fill();
-
-      g.strokeStyle = th.inkDim;
-      g.globalAlpha = 0.75;
-      g.lineWidth = 1.6;
-      g.beginPath();
-      g.arc(tx, ty, 4.0, 0, TAU);
-      g.stroke();
-      g.globalAlpha = 1;
+      pts[segs] = { x: tx, y: ty };
+      drawBraidedRope(g, pts, { baseW: 2.8, dim: true, alpha: 0.68, step: 7.5 });
     }
-
-    g.restore();
   }
 
   /* ---- Decals & Particles Rendering ---- */
   function drawDecals(g, th, vx0, vx1, vy0, vy1) {
     g.save();
     g.fillStyle = th.red;
+    g.strokeStyle = th.red;
+    g.lineCap = 'round';
     for (let i = 0; i < MAX_DECALS; i++) {
       const d = DECALS[i];
       if (!d.active) continue;
-      if (d.x + 24 < vx0 || d.x - 24 > vx1 || d.y + 24 < vy0 || d.y - 24 > vy1) continue;
-      g.globalAlpha = 0.42;
+      if (d.x + 28 < vx0 || d.x - 28 > vx1 || d.y + 16 < vy0 || d.y - 8 > vy1) continue;
+
+      /* Flattened crimson stain hugging the top surface of the floor */
+      g.globalAlpha = 0.52;
       g.beginPath();
-      g.ellipse(d.x, d.y, d.r, d.r * 0.34, 0, 0, TAU);
+      g.ellipse(d.x, d.y + 1.6, d.r * 1.15, 2.2, 0, 0, TAU);
       g.fill();
+
+      /* Deeper central pool right along the floor lip */
+      g.globalAlpha = 0.68;
+      g.beginPath();
+      g.ellipse(d.x, d.y + 1.1, d.r * 0.62, 1.25, 0, 0, TAU);
+      g.fill();
+
+      /* Horizontal surface splatter streaks hugging d.y + 1..4 */
+      g.globalAlpha = 0.44;
       for (let k = 0; k < 4; k++) {
-        const ox = hash3(d.seed, k, 0) * d.r * 2.2;
-        const oy = hash3(d.seed, k + 9, 1) * d.r * 0.8;
+        const ox = hash3(d.seed, k, 0) * d.r * 2.0;
+        const oy = 1.0 + Math.abs(hash3(d.seed, k + 9, 1)) * 2.8;
+        const rx = 2.0 + Math.abs(hash3(d.seed, k, 2)) * 3.2;
+        const ry = 0.85 + Math.abs(hash3(d.seed, k + 3, 2)) * 0.75;
         g.beginPath();
-        g.arc(d.x + ox, d.y + oy, 1.6 + Math.abs(hash3(d.seed, k, 2)) * 2.2, 0, TAU);
+        g.ellipse(d.x + ox, d.y + oy, rx, ry, 0, 0, TAU);
         g.fill();
       }
+
+      /* 2 tiny downward seep drips soaking slightly down the floor face */
+      g.globalAlpha = 0.48;
+      g.lineWidth = 1.6;
+      g.beginPath();
+      for (let k = 0; k < 2; k++) {
+        const dx = hash3(d.seed, k + 21, 0) * d.r * 1.1;
+        const dripLen = 2.5 + Math.abs(hash3(d.seed, k + 27, 1)) * 4.5;
+        g.moveTo(d.x + dx, d.y + 1.4);
+        g.lineTo(d.x + dx, d.y + 1.4 + dripLen);
+      }
+      g.stroke();
     }
     g.restore();
   }
@@ -11672,12 +11802,12 @@ const Renderer = (() => {
       tut_move_touch: '◀ ▶\nRun toward the chasm',
       tut_jump: 'SPACE  /  W  /  ↑\nHold to jump higher',
       tut_jump_touch: 'JUMP\nHold to jump higher',
-      tut_swing: 'E · CLICK · SPACE (air)\nLatch onto the overhead hook',
-      tut_swing_touch: 'SWING\nHold near a hook to latch',
-      tut_pump: '← →  ON THE ROPE\nPump for speed · Release rising',
-      tut_pump_touch: '◀ ▶  ON THE ROPE\nPump for speed · Release rising',
-      tut_vault: 'VAULT HIGHER!\nRelease rising to land on the upper floor',
-      tut_vault_touch: 'VAULT HIGHER!\nRelease SWING rising to reach above',
+      tut_swing: 'SPACE (air) · E · CLICK\nTap once to shoot & latch · Tap again to release',
+      tut_swing_touch: 'SWING\nTap once to latch · Tap again to release',
+      tut_pump: '← →  ON THE ROPE\nPump for speed · Tap Space rising to launch',
+      tut_pump_touch: '◀ ▶  ON THE ROPE\nPump for speed · Tap rising to launch',
+      tut_vault: 'VAULT HIGHER!\nTap Space rising to land on the upper floor',
+      tut_vault_touch: 'VAULT HIGHER!\nTap SWING rising to reach above',
       tut_trap: 'WATCH OUT!\nCrumbling slabs & deadly spikes',
       tut_climb: '↑ / W  ON LADDERS\nClimb to the sky · Space jumps off',
       tut_climb_touch: '▲  ON LADDERS\nClimb to the sky · Jump to leap',
@@ -11700,9 +11830,9 @@ const Renderer = (() => {
       help_climb_k: 'Climb Ladders',
       help_climb_v: '<kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> to grab and scale tall sky-ladders.',
       help_swing_k: 'Swing & Pump',
-      help_swing_v: 'Hold <kbd>E</kbd>, <kbd>K</kbd>, <kbd>X</kbd>, <kbd>Click</kbd> a hook, or press <kbd>Space</kbd> mid-air near a hook. Pump <kbd>A</kbd>/<kbd>D</kbd> at the bottom of the arc and use <kbd>W</kbd>/<kbd>S</kbd> to reel rope length.',
+      help_swing_v: 'Tap <kbd>Space</kbd> mid-air, <kbd>E</kbd>, <kbd>K</kbd>, <kbd>X</kbd>, or <kbd>Click</kbd> once to shoot your rope in your facing direction and stay latched (no holding needed). Pump <kbd>A</kbd>/<kbd>D</kbd> at the bottom of the arc and use <kbd>W</kbd>/<kbd>S</kbd> to reel rope length.',
       help_launch_k: 'Slingshot',
-      help_launch_v: 'Release the grapple (or tap <kbd>Space</kbd>) on the upswing to vault high across the abyss.',
+      help_launch_v: 'Tap <kbd>Space</kbd>, <kbd>E</kbd>, or <kbd>Click</kbd> again on the upswing to release and vault high across the abyss.',
       help_keys_k: 'Shortcuts',
       help_keys_v: '<kbd>R</kbd> Quick Restart · <kbd>P</kbd> / <kbd>Esc</kbd> Pause · <kbd>M</kbd> Mute. Gamepad & touch controls supported.'
     },
@@ -11768,12 +11898,12 @@ const Renderer = (() => {
       tut_move_touch: '◀ ▶\nCorre hacia el abismo',
       tut_jump: 'ESPACIO  /  W  /  ↑\nMantén para saltar más alto',
       tut_jump_touch: 'SALTAR\nMantén para saltar más alto',
-      tut_swing: 'E · CLIC · ESPACIO (aire)\nEngánchate al aro del gancho',
-      tut_swing_touch: 'CUERDA\nMantén cerca del gancho',
-      tut_pump: '← →  EN LA CUERDA\nBombea velocidad · Suelta al subir',
-      tut_pump_touch: '◀ ▶  EN LA CUERDA\nBombea velocidad · Suelta al subir',
-      tut_vault: '¡SALTA MÁS ARRIBA!\nSuelta al subir para llegar al piso superior',
-      tut_vault_touch: '¡SALTA MÁS ARRIBA!\nSuelta CUERDA al subir hacia el piso alto',
+      tut_swing: 'ESPACIO (aire) · E · CLIC\nToca una vez para enganchar · Otra para soltar',
+      tut_swing_touch: 'CUERDA\nToca para enganchar · Otra vez para soltar',
+      tut_pump: '← →  EN LA CUERDA\nBombea velocidad · Toca Espacio al subir',
+      tut_pump_touch: '◀ ▶  EN LA CUERDA\nBombea velocidad · Toca al subir para saltar',
+      tut_vault: '¡SALTA MÁS ARRIBA!\nToca Espacio al subir hacia el piso superior',
+      tut_vault_touch: '¡SALTA MÁS ARRIBA!\nToca CUERDA al subir hacia el piso alto',
       tut_trap: '¡CUIDADO!\nBloques que caen y pinchos letales',
       tut_climb: '↑ / W  EN ESCALERAS\nSube al cielo · Espacio para saltar',
       tut_climb_touch: '▲  EN ESCALERAS\nSube al cielo · Salta para soltarte',
@@ -11796,9 +11926,9 @@ const Renderer = (() => {
       help_climb_k: 'Escalar',
       help_climb_v: '<kbd>W</kbd> <kbd>S</kbd> o <kbd>↑</kbd> <kbd>↓</kbd> para agarrar y subir escaleras al cielo.',
       help_swing_k: 'Balancear',
-      help_swing_v: 'Mantén <kbd>E</kbd>, <kbd>K</kbd>, <kbd>X</kbd>, <kbd>Clic</kbd> hacia un gancho, o pulsa <kbd>Espacio</kbd> en el aire cerca de un gancho. Impúlsate con <kbd>A</kbd>/<kbd>D</kbd> y ajusta la cuerda con <kbd>W</kbd>/<kbd>S</kbd>.',
+      help_swing_v: 'Toca <kbd>Espacio</kbd> en el aire, <kbd>E</kbd>, <kbd>K</kbd>, <kbd>X</kbd> o <kbd>Clic</kbd> una sola vez para disparar la cuerda en la dirección que miras y quedar enganchado (sin mantener pulsado). Impúlsate con <kbd>A</kbd>/<kbd>D</kbd> y ajusta el largo con <kbd>W</kbd>/<kbd>S</kbd>.',
       help_launch_k: 'Lanzamiento',
-      help_launch_v: 'Suelta la cuerda (o pulsa <kbd>Espacio</kbd>) al subir en el arco para catapultarte.',
+      help_launch_v: 'Toca de nuevo <kbd>Espacio</kbd>, <kbd>E</kbd> o <kbd>Clic</kbd> al subir en el arco para soltarte y catapultarte sobre el abismo.',
       help_keys_k: 'Atajos',
       help_keys_v: '<kbd>R</kbd> Reiniciar · <kbd>P</kbd> / <kbd>Esc</kbd> Pausa · <kbd>M</kbd> Silencio. Compatible con mando y táctil.'
     },
@@ -11864,12 +11994,12 @@ const Renderer = (() => {
       tut_move_touch: '◀ ▶\nCorra até o abismo',
       tut_jump: 'ESPAÇO  /  W  /  ↑\nSegure para pular mais alto',
       tut_jump_touch: 'PULAR\nSegure para pular mais alto',
-      tut_swing: 'E · CLIQUE · ESPAÇO (ar)\nPrenda-se no gancho acima',
-      tut_swing_touch: 'CORDA\nSegure perto do gancho',
-      tut_pump: '← →  NA CORDA\nImpulsione · Solte na subida',
-      tut_pump_touch: '◀ ▶  NA CORDA\nImpulsione · Solte na subida',
-      tut_vault: 'SALTE MAIS ALTO!\nSolte na subida para alcançar o piso acima',
-      tut_vault_touch: 'SALTE MAIS ALTO!\nSolte CORDA na subida até o piso acima',
+      tut_swing: 'ESPAÇO (ar) · E · CLIQUE\nToque uma vez para prender · Outra para soltar',
+      tut_swing_touch: 'CORDA\nToque para prender · Outra vez para soltar',
+      tut_pump: '← →  NA CORDA\nImpulsione · Toque Espaço na subida',
+      tut_pump_touch: '◀ ▶  NA CORDA\nImpulsione · Toque na subida para saltar',
+      tut_vault: 'SALTE MAIS ALTO!\nToque Espaço na subida até o piso acima',
+      tut_vault_touch: 'SALTE MAIS ALTO!\nToque CORDA na subida até o piso acima',
       tut_trap: 'CUIDADO!\nBlocos frágeis e espinhos letais',
       tut_climb: '↑ / W  NAS ESCADAS\nSuba ao céu · Espaço para saltar',
       tut_climb_touch: '▲  NAS ESCADAS\nSuba ao céu · Pule para sair',
@@ -11892,9 +12022,9 @@ const Renderer = (() => {
       help_climb_k: 'Escalar',
       help_climb_v: '<kbd>W</kbd> <kbd>S</kbd> ou <kbd>↑</kbd> <kbd>↓</kbd> para agarrar e subir escadas para o céu.',
       help_swing_k: 'Balançar',
-      help_swing_v: 'Segure <kbd>E</kbd>, <kbd>K</kbd>, <kbd>X</kbd>, <kbd>Clique</kbd> em um gancho, ou aperte <kbd>Espaço</kbd> no ar perto de um gancho. Dê impulso com <kbd>A</kbd>/<kbd>D</kbd> e ajuste a corda com <kbd>W</kbd>/<kbd>S</kbd>.',
+      help_swing_v: 'Toque <kbd>Espaço</kbd> no ar, <kbd>E</kbd>, <kbd>K</kbd>, <kbd>X</kbd> ou <kbd>Clique</kbd> uma vez para disparar a corda na direção em que você olha e ficar preso (sem precisar segurar). Dê impulso com <kbd>A</kbd>/<kbd>D</kbd> e ajuste o comprimento com <kbd>W</kbd>/<kbd>S</kbd>.',
       help_launch_k: 'Estilingue',
-      help_launch_v: 'Solte a corda (ou aperte <kbd>Espaço</kbd>) na subida do arco para se lançar longe.',
+      help_launch_v: 'Toque novamente <kbd>Espaço</kbd>, <kbd>E</kbd> ou <kbd>Clique</kbd> na subida do arco para soltar e se lançar longe sobre o abismo.',
       help_keys_k: 'Atalhos',
       help_keys_v: '<kbd>R</kbd> Reiniciar · <kbd>P</kbd> / <kbd>Esc</kbd> Pausar · <kbd>M</kbd> Mudo. Compatível com controle e toque.'
     }
@@ -12062,9 +12192,6 @@ const Renderer = (() => {
   /* ---------------------------------------------------------------- Input State */
   const keys = Object.create(null);
   let lastVertDir = 0;
-  let spaceGrappling = false;
-  let gpJumpGrappling = false;
-  let touchJumpGrappling = false;
   let queuedJumpPress = false;
   let queuedGrapplePress = false;
 
@@ -12075,7 +12202,9 @@ const Renderer = (() => {
     clientX: 0,
     clientY: 0,
     worldX: null,
-    worldY: null
+    worldY: null,
+    shotWorldX: null,
+    shotWorldY: null
   };
 
   // Touch pad state
@@ -12223,6 +12352,7 @@ const Renderer = (() => {
 
     const p = world ? world.p : null;
     const atLadderOrSwing = !!(p && (p.onLadder || p.swinging || isPlayerAtLadder(world)));
+    const isSwinging = !!(p && p.swinging);
     const canMidAirGrapple = !!(p && !p.grounded && !p.onLadder && !p.swinging && (p.coyote || 0) <= 0);
 
     const kbLeft = !!(keys.KeyA || keys.ArrowLeft);
@@ -12236,31 +12366,39 @@ const Renderer = (() => {
     const kbSpace = !!keys.Space;
     const kbGrapple = !!(keys.KeyE || keys.KeyK || keys.KeyX || keys.KeyZ || keys.KeyC);
 
-    if (!kbSpace) spaceGrappling = false;
-    if (!gp.jump) gpJumpGrappling = false;
-    if (!touchButtons.jump) touchJumpGrappling = false;
-
     let jumpPressed = queuedJumpPress;
     let grapplePressed = queuedGrapplePress;
     queuedJumpPress = false;
     queuedGrapplePress = false;
 
     if (gp.jumpEdge) {
-      if (canMidAirGrapple) {
-        gpJumpGrappling = true;
+      if (isSwinging || canMidAirGrapple) {
         grapplePressed = true;
       } else {
         jumpPressed = true;
       }
+      gp.jumpEdge = false;
     }
     if (gp.grappleEdge) {
       grapplePressed = true;
+      gp.grappleEdge = false;
     }
 
-    if (mouseState.down) {
+    let pointerWorldX = null;
+    let pointerWorldY = null;
+    if (mouseState.shotWorldX != null && mouseState.shotWorldY != null) {
+      pointerWorldX = mouseState.shotWorldX;
+      pointerWorldY = mouseState.shotWorldY;
+      mouseState.worldX = pointerWorldX;
+      mouseState.worldY = pointerWorldY;
+      mouseState.shotWorldX = null;
+      mouseState.shotWorldY = null;
+    } else if (mouseState.down) {
       const mw = clientToWorld(mouseState.clientX, mouseState.clientY);
       mouseState.worldX = mw.x;
       mouseState.worldY = mw.y;
+      pointerWorldX = mw.x;
+      pointerWorldY = mw.y;
     } else {
       mouseState.worldX = null;
       mouseState.worldY = null;
@@ -12273,8 +12411,8 @@ const Renderer = (() => {
 
     // Separate W/ArrowUp on ladders/rope from jump cleanly
     const upAsJump = kbUp && !atLadderOrSwing;
-    const jumpHeld = (kbSpace && !spaceGrappling) || upAsJump || (touchButtons.jump && !touchJumpGrappling) || (gp.jump && !gpJumpGrappling);
-    const grappleHeld = kbGrapple || mouseState.down || touchButtons.swing || gp.grapple || spaceGrappling || gpJumpGrappling || touchJumpGrappling;
+    const jumpHeld = kbSpace || upAsJump || touchButtons.jump || gp.jump;
+    const grappleHeld = kbGrapple || mouseState.down || touchButtons.swing || gp.grapple;
 
     return {
       left,
@@ -12286,8 +12424,8 @@ const Renderer = (() => {
       sprint: false,
       grapple: grappleHeld,
       grapplePressed,
-      pointerWorldX: mouseState.down ? mouseState.worldX : null,
-      pointerWorldY: mouseState.down ? mouseState.worldY : null
+      pointerWorldX,
+      pointerWorldY
     };
   }
 
@@ -12440,13 +12578,13 @@ const Renderer = (() => {
 
     // Detect if approaching a pit or hook to jump/swing smoothly
     const hookIdx = typeof p.activeHookCandidate === 'number' ? p.activeHookCandidate : -1;
+    const ropeActive = !!(p.ropeCast && p.ropeCast.active);
     if (p.swinging) {
-      demoInput.grapple = true;
-      // Release on forward upswing
+      // Release on forward upswing via single-press toggle
       if ((p.vx || 0) > 220 && (p.vy || 0) < -90) {
-        demoInput.grapple = false;
+        demoInput.grapplePressed = true;
       }
-    } else if (!p.grounded && hookIdx >= 0 && (p.vy || 0) > -60) {
+    } else if (!p.grounded && !ropeActive && hookIdx >= 0 && (p.vy || 0) > -60) {
       demoInput.grapple = true;
       demoInput.grapplePressed = true;
     } else if (p.grounded) {
@@ -12731,15 +12869,14 @@ const Renderer = (() => {
   function clearTransientInputs() {
     for (const k in keys) keys[k] = false;
     lastVertDir = 0;
-    spaceGrappling = false;
-    gpJumpGrappling = false;
-    touchJumpGrappling = false;
     queuedJumpPress = false;
     queuedGrapplePress = false;
     mouseState.down = false;
     mouseState.pointerId = null;
     mouseState.worldX = null;
     mouseState.worldY = null;
+    mouseState.shotWorldX = null;
+    mouseState.shotWorldY = null;
     activeTouchPointers.clear();
     touchButtons.up = false;
     touchButtons.down = false;
@@ -13262,9 +13399,9 @@ const Renderer = (() => {
     if (!wasDown) {
       if (code === 'Space') {
         const p = world ? world.p : null;
-        const canMidAirGrapple = !!(p && !p.grounded && !p.onLadder && !p.swinging && (p.coyote || 0) <= 0);
-        if (canMidAirGrapple) {
-          spaceGrappling = true;
+        if (p && p.swinging) {
+          queuedGrapplePress = true;
+        } else if (p && !p.grounded && !p.onLadder && (p.coyote || 0) <= 0) {
           queuedGrapplePress = true;
         } else {
           queuedJumpPress = true;
@@ -13286,7 +13423,6 @@ const Renderer = (() => {
     const code = normKeyCode(e);
     if (code) keys[code] = false;
     if (e.code) keys[e.code] = false;
-    if (code === 'Space' || e.code === 'Space') spaceGrappling = false;
     if (code === 'ArrowUp' || code === 'KeyW') {
       if (keys.ArrowDown || keys.KeyS) lastVertDir = 1;
       else lastVertDir = 0;
@@ -13309,6 +13445,8 @@ const Renderer = (() => {
     const mw = clientToWorld(e.clientX, e.clientY);
     mouseState.worldX = mw.x;
     mouseState.worldY = mw.y;
+    mouseState.shotWorldX = mw.x;
+    mouseState.shotWorldY = mw.y;
     queuedGrapplePress = true;
 
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -13324,8 +13462,10 @@ const Renderer = (() => {
     if (mouseState.pointerId !== null && e.pointerId !== mouseState.pointerId) return;
     mouseState.down = false;
     mouseState.pointerId = null;
-    mouseState.worldX = null;
-    mouseState.worldY = null;
+    if (mouseState.shotWorldX == null) {
+      mouseState.worldX = null;
+      mouseState.worldY = null;
+    }
   }
   canvas.addEventListener('pointerup', releaseCanvasPointer);
   canvas.addEventListener('pointercancel', releaseCanvasPointer);
@@ -13350,7 +13490,6 @@ const Renderer = (() => {
     touchButtons.right = right;
     touchButtons.jump = jump;
     touchButtons.swing = swing;
-    if (!jump) touchJumpGrappling = false;
     syncTouchVisuals();
   }
 
@@ -13386,9 +13525,9 @@ const Renderer = (() => {
 
         if (id === 'tb-jump') {
           const p = world ? world.p : null;
-          const canMidAirGrapple = !!(p && !p.grounded && !p.onLadder && !p.swinging && (p.coyote || 0) <= 0);
-          if (canMidAirGrapple) {
-            touchJumpGrappling = true;
+          if (p && p.swinging) {
+            queuedGrapplePress = true;
+          } else if (p && !p.grounded && !p.onLadder && (p.coyote || 0) <= 0) {
             queuedGrapplePress = true;
           } else {
             queuedJumpPress = true;
