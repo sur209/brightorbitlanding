@@ -42,11 +42,31 @@
   let choice = null;
   let panel;
   let opener;
+  const pendingEvents = [];
 
   window.dataLayer = window.dataLayer || [];
 
   function gtag() {
     window.dataLayer.push(arguments);
+  }
+
+  window.bogTrack = function bogTrack(eventName, params) {
+    if (!eventName || typeof eventName !== 'string') return;
+    const payload = params && typeof params === 'object' ? { ...params } : {};
+    if (choice === 'granted') {
+      gtag('event', eventName, payload);
+      return;
+    }
+    if (choice === null && pendingEvents.length < 20) {
+      pendingEvents.push([eventName, payload]);
+    }
+  };
+
+  function flushPendingEvents() {
+    while (pendingEvents.length) {
+      const [name, payload] = pendingEvents.shift();
+      gtag('event', name, payload);
+    }
   }
 
   gtag('consent', 'default', { ...advertisingConsent, analytics_storage: 'denied' });
@@ -90,9 +110,11 @@
     choice = value;
     if (value === 'granted') {
       enableAnalytics();
+      flushPendingEvents();
       return;
     }
 
+    pendingEvents.length = 0;
     window[disableKey] = true;
     if (tagStarted) gtag('consent', 'update', { ...advertisingConsent, analytics_storage: 'denied' });
     for (const name of ['_ga', '_ga_' + measurementId.slice(2)]) {
