@@ -5689,9 +5689,8 @@ function _releaseRope(world, explicitJumpOff, events) {
 
   p.vx = _clamp(vx, -PHYS.ROPE_MAX_TANGENTIAL, PHYS.ROPE_MAX_TANGENTIAL);
   p.vy = _clamp(vy, -920, PHYS.MAX_FALL_SPEED);
-  var lockDir = Math.abs(p.vx) > 25 ? (p.vx > 0 ? 1 : -1) : (p.facing || 1);
-  p.facing = lockDir;
-  p.airLockFacing = lockDir;
+  p.facing = Math.abs(p.vx) > 25 ? (p.vx > 0 ? 1 : -1) : (p.facing || 1);
+  p.airLockFacing = 0;
   p.regrabHookIdx = p.hookIdx;
   p.regrabTimer = PHYS.REGRAB_COOLDOWN;
   p.swinging = false;
@@ -6348,13 +6347,6 @@ function stepWorld(world, input, events) {
           else p.vx -= (p.vx > 0 ? dec : -dec);
         }
         p.vx = _clamp(p.vx, -PHYS.MAX_MOMENTUM_SPEED, PHYS.MAX_MOMENTUM_SPEED);
-      } else if (p.airLockFacing !== 0) {
-        // Post-rope ballistic flight: allow looking left/right to aim a new rope,
-        // but keep body horizontal trajectory purely ballistic until landing
-        var ballisticDrag = 35 * dt;
-        if (Math.abs(p.vx) <= ballisticDrag) p.vx = 0;
-        else p.vx -= (p.vx > 0 ? ballisticDrag : -ballisticDrag);
-        p.vx = _clamp(p.vx, -PHYS.ROPE_MAX_TANGENTIAL, PHYS.ROPE_MAX_TANGENTIAL);
       } else {
         if (moveDir !== 0) {
           var airOverSameDir =
