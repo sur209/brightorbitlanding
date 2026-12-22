@@ -1528,7 +1528,7 @@ try { TOUR2 = JSON.parse(store('critterhoops-tour2') || 'null'); if (!TOUR2 || !
 /* ------------------------------------------------------------ textos */
 const STR = {
   es: {
-    title: 'Básquet Animal', sub: 'Básquet 2 contra 2 con animales', tour: 'Torneo', cont: 'Continuar torneo', match: 'Partido',
+    title: 'Básquet Animal', sub: 'Básquet 2 contra 2 con animales', quick: 'Partido rápido', tour: 'Torneo', cont: 'Continuar torneo', match: 'Partido',
     how: 'Cómo jugar', opts: 'Opciones', langLbl: 'Idioma', langName: 'Español', sound: 'Sonido', music: 'Música', vib: 'Vibración',
     btns: 'Botones de tiro', right: 'A la derecha', left: 'A la izquierda', on: 'Sí', off: 'No', back: 'Volver',
     rival: 'Rival', lv: ['CPU Fácil', 'CPU Normal', 'CPU Difícil'], twoP: '2 jugadores', court: 'Cancha', dur: 'Duración', mins: '{0} min',
@@ -1559,7 +1559,7 @@ const STR = {
     backAria: 'Volver a Bright Orbit Games', canvasAria: 'Básquet Animal: básquet 1 contra 1 y 2 contra 2',
   },
   en: {
-    title: 'Critter Hoops', sub: '2v2 basketball with animals', tour: 'Tournament', cont: 'Continue tournament', match: 'Match',
+    title: 'Critter Hoops', sub: '2v2 basketball with animals', quick: 'Quick Play', tour: 'Tournament', cont: 'Continue tournament', match: 'Match',
     how: 'How to play', opts: 'Options', langLbl: 'Language', langName: 'English', sound: 'Sound', music: 'Music', vib: 'Vibration',
     btns: 'Shoot buttons', right: 'On the right', left: 'On the left', on: 'On', off: 'Off', back: 'Back',
     rival: 'Opponent', lv: ['CPU Easy', 'CPU Normal', 'CPU Hard'], twoP: '2 players', court: 'Court', dur: 'Length', mins: '{0} min',
@@ -1590,7 +1590,7 @@ const STR = {
     backAria: 'Back to Bright Orbit Games', canvasAria: 'Critter Hoops: 1v1 and 2v2 basketball',
   },
   pt: {
-    title: 'Basquete Animal', sub: 'Basquete 2 contra 2 com animais', tour: 'Torneio', cont: 'Continuar torneio', match: 'Partida',
+    title: 'Basquete Animal', sub: 'Basquete 2 contra 2 com animais', quick: 'Partida rápida', tour: 'Torneio', cont: 'Continuar torneio', match: 'Partida',
     how: 'Como jogar', opts: 'Opções', langLbl: 'Idioma', langName: 'Português', sound: 'Som', music: 'Música', vib: 'Vibração',
     btns: 'Botões de arremesso', right: 'À direita', left: 'À esquerda', on: 'Sim', off: 'Não', back: 'Voltar',
     rival: 'Adversário', lv: ['CPU Fácil', 'CPU Normal', 'CPU Difícil'], twoP: '2 jogadores', court: 'Quadra', dur: 'Duração', mins: '{0} min',
@@ -2968,6 +2968,16 @@ function startTour2Match() {
   const r = TOUR2.round, me = TOUR2.c, op = TOUR2.pairs[tour2Opp()];
   startMatch({ mode: TOUR2.hum === 2 ? '2pt' : '1p', level: r === 0 ? 1 : 2, mate: 1, court: r === 0 ? 1 : 2, dur: 120, round: r, j: [me[0], op[0], me[1], op[1]] });
 }
+function startQuickMatch() {
+  const S = A.setup, lv = S.opp2 < 3 ? S.opp2 : S.lv2;
+  let me0, me1;
+  if (A.v2 && A.ch && A.ch.length === 4) { me0 = A.ch[0]; me1 = A.ch[2]; }
+  else if (TOUR2 && TOUR2.c && TOUR2.c.length === 2) { me0 = TOUR2.c[0]; me1 = TOUR2.c[1]; }
+  else { me0 = A.pick.sel[0] || 0; me1 = (me0 + 3) % 8; }
+  const pool = [0, 1, 2, 3, 4, 5, 6, 7].filter(c => c !== me0 && c !== me1);
+  shuffle(pool, Math.random);
+  startMatch({ mode: '1p', level: lv, mate: lv, court: S.court, dur: DURS[S.dur], j: [me0, pool[0], me1, pool[1]] });
+}
 
 /* ------------------------------------------------------------ escena */
 function drawScene(view, court, live) {
@@ -3093,18 +3103,27 @@ function drawMenu() {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(30,15,45,0.35)'); g.addColorStop(0.5, 'rgba(30,15,45,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   A.btns = [];
   const land = V.land, ts = Math.min(56, W / 9, H / 8);
-  title(tr('title'), W / 2, SA.t + 22 + ts * 0.6, ts);   /* title() lo achica si no entra */
-  textO(tr('sub'), W / 2, SA.t + 22 + ts * 1.35, Math.max(13, ts * 0.32), '#fff', 'center', 4);
-  const bw = Math.min(300, W - 48), bh = Math.min(50, Math.max(40, H * 0.075)), gap = 9;
+  const titleY = SA.t + (land && H < 460 ? 14 : 22) + ts * 0.6;
+  const subFs = Math.max(13, ts * 0.32), subY = titleY + ts * 0.75;
+  title(tr('title'), W / 2, titleY, ts);   /* title() lo achica si no entra */
+  textO(tr('sub'), W / 2, subY, subFs, '#fff', 'center', 4);
+  const headBot = subY + subFs * 0.7 + 12;
   const items = [];
-  if (TOUR2) { items.push([tr('cont'), 'cont', true]); items.push([tr('tour'), 'tour', false]); } else items.push([tr('tour'), 'tour', true]);
+  if (TOUR2) { items.push([tr('cont'), 'cont', true], [tr('quick'), 'quick', false], [tr('tour'), 'tour', false]); }
+  else { items.push([tr('quick'), 'quick', true], [tr('tour'), 'tour', false]); }
   items.push([tr('match'), 'match', false], [tr('how'), 'help', false], [tr('opts'), 'opts', false]);
-  const total = items.length * (bh + gap);
-  let top = land ? Math.max(SA.t + ts * 1.9 + 20, (H - total) / 2 + 10) : Math.max(SA.t + ts * 1.9 + 24, H - SA.b - total - 16);
-  if (land && top + total > H - SA.b - 4) top = H - SA.b - 4 - total;
+  const won = Math.floor(Object.values(STATS.pairs || {}).reduce((a, b) => a + b, 0) / 2) + Object.values(STATS.tours || {}).reduce((a, b) => a + b, 0);
+  const botPad = !land && won ? 28 : 12;
+  const avail = Math.max(140, H - SA.b - botPad - headBot);
+  const gap = Math.min(9, Math.max(5, Math.floor(avail * 0.025)));
+  const maxBh = (avail - (items.length - 1) * gap) / items.length;
+  const bh = Math.min(50, Math.max(30, Math.min(maxBh, Math.max(40, H * 0.075))));
+  const bw = Math.min(300, W - 48);
+  const total = items.length * bh + (items.length - 1) * gap;
+  let top = land ? Math.max(headBot, (H - total) / 2 + 12) : Math.max(headBot, H - SA.b - botPad - total);
+  if (top + total > H - SA.b - botPad) top = Math.max(headBot, H - SA.b - botPad - total);
   const x = (W - bw) / 2;
   items.forEach((it, k) => button(x, top + k * (bh + gap), bw, bh, it[0], it[1], it[2]));
-  const won = Math.floor(Object.values(STATS.pairs || {}).reduce((a, b) => a + b, 0) / 2) + Object.values(STATS.tours || {}).reduce((a, b) => a + b, 0);
   if (won) text(tr('tourWon', won), W - SA.r - 12, H - SA.b - 14, 13, 'rgba(255,255,255,0.85)', 'right', 700);
 }
 
@@ -3639,6 +3658,7 @@ function doAction(a, dir) {
   dir = dir || 1;
   const S = A.setup;
   switch (a) {
+    case 'quick': startQuickMatch(); break;
     case 'tour': A.tourMode = 'new'; setScr('tourfmt'); break;
     case 'tour2a': case 'tour2b': A.pick = mkPick2(a === 'tour2a' ? '1p' : '2pt', true); A.dev = ['kbL', 'kbR']; setScr('pick'); break;
     case 'cont': setScr('bracket2'); break;

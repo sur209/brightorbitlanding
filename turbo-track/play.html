@@ -118,6 +118,7 @@
     <p class="tag" data-t="tagline"></p>
     <div class="btns">
       <button class="pri" id="b-1p" data-t="one_player"></button>
+      <button id="b-tracks" data-t="tracks"></button>
       <button id="b-mp" data-t="multi"></button>
       <button data-go="s-opts" data-t="options"></button>
       <button class="ghost" data-go="s-help" data-t="help"></button>
@@ -544,7 +545,7 @@ const STR = {
   es: {
     doc_title: 'Pista Turbo | Bright Orbit Games', back_arcade: 'Volver a Bright Orbit Games', logo1: 'PISTA', logo2: 'TURBO',
     tagline: 'Carreras de autitos de juguete vistos desde arriba. Contra la CPU o con hasta 4 amigos.',
-    one_player: '1 jugador', multi: 'Varios jugadores', options: 'Opciones', help: 'Ayuda', back: 'Volver', foot: 'P pausa · M sonido',
+    one_player: '1 jugador', tracks: 'Pistas', multi: 'Varios jugadores', options: 'Opciones', help: 'Ayuda', back: 'Volver', foot: 'P pausa · M sonido',
     choose_track: 'Elige la pista', locked_hint: 'Termina entre los 3 primeros en la anterior', rec: 'Vuelta {0} · Carrera {1}', no_rec: 'Sin récords',
     t0: 'Mesa de madera', t1: 'Jardín', t2: 'Playa', t3: 'Alfombra', t4: 'Cocina', t5: 'Nieve', t6: 'Cañón', t7: 'Luna',
     cpu_level: 'Nivel de la CPU', cpu_short: 'CPU:', lv_easy: 'Fácil', lv_normal: 'Normal', lv_hard: 'Difícil',
@@ -568,7 +569,7 @@ const STR = {
   en: {
     doc_title: 'Turbo Track | Bright Orbit Games', back_arcade: 'Back to Bright Orbit Games', logo1: 'TURBO', logo2: 'TRACK',
     tagline: 'Top-down toy car racing. Against the CPU or with up to 4 friends.',
-    one_player: '1 player', multi: 'Multiplayer', options: 'Options', help: 'Help', back: 'Back', foot: 'P pause · M sound',
+    one_player: '1 player', tracks: 'Tracks', multi: 'Multiplayer', options: 'Options', help: 'Help', back: 'Back', foot: 'P pause · M sound',
     choose_track: 'Choose a track', locked_hint: 'Finish in the top 3 on the previous one', rec: 'Lap {0} · Race {1}', no_rec: 'No records yet',
     t0: 'Wooden Table', t1: 'Garden', t2: 'Beach', t3: 'Play Rug', t4: 'Kitchen', t5: 'Snow', t6: 'Canyon', t7: 'Moon',
     cpu_level: 'CPU level', cpu_short: 'CPU:', lv_easy: 'Easy', lv_normal: 'Normal', lv_hard: 'Hard',
@@ -592,7 +593,7 @@ const STR = {
   pt: {
     doc_title: 'Pista Turbo | Bright Orbit Games', back_arcade: 'Voltar para Bright Orbit Games', logo1: 'PISTA', logo2: 'TURBO',
     tagline: 'Corridas de carrinhos de brinquedo vistos de cima. Contra a CPU ou com até 4 amigos.',
-    one_player: '1 jogador', multi: 'Vários jogadores', options: 'Opções', help: 'Ajuda', back: 'Voltar', foot: 'P pausa · M som',
+    one_player: '1 jogador', tracks: 'Pistas', multi: 'Vários jogadores', options: 'Opções', help: 'Ajuda', back: 'Voltar', foot: 'P pausa · M som',
     choose_track: 'Escolha a pista', locked_hint: 'Termine entre os 3 primeiros na anterior', rec: 'Volta {0} · Corrida {1}', no_rec: 'Sem recordes',
     t0: 'Mesa de Madeira', t1: 'Jardim', t2: 'Praia', t3: 'Tapete', t4: 'Cozinha', t5: 'Neve', t6: 'Cânion', t7: 'Lua',
     cpu_level: 'Nível da CPU', cpu_short: 'CPU:', lv_easy: 'Fácil', lv_normal: 'Normal', lv_hard: 'Difícil',
@@ -1419,7 +1420,15 @@ function showResults() {
   show('s-res');
 }
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => { sfx.unlock(); sfx.blip(); show(b.dataset.go); });
-$('b-1p').addEventListener('click', () => { sfx.unlock(); sfx.blip(); G.multi = false; show('s-tracks'); });
+function nextPlayTrack() {
+  for (let n = 0; n < unlocked && n < TRACKS.length; n++) {
+    const b = best[TRACKS[n].id];
+    if (!b || !b.race) return n;
+  }
+  return unlocked < TRACKS.length ? unlocked - 1 : 0;
+}
+$('b-1p').addEventListener('click', () => { sfx.unlock(); sfx.blip(); G.multi = false; goFullscreen(); startRace({ track: nextPlayTrack(), level: G.level }); });
+$('b-tracks').addEventListener('click', () => { sfx.unlock(); sfx.blip(); G.multi = false; show('s-tracks'); });
 $('b-mp').addEventListener('click', () => { sfx.unlock(); sfx.blip(); G.multi = true; show('s-tracks'); });
 for (const b of document.querySelectorAll('[data-lvl]')) b.addEventListener('click', () => {
   G.level = b.dataset.lvl; store('turbotrack-cpu', G.level); goFullscreen();

@@ -110,6 +110,7 @@
     <p class="tag" data-t="tagline"></p>
     <div class="btns">
       <button class="pri" id="go-play" data-t="play"></button>
+      <button id="go-maps" data-t="maps"></button>
       <button class="ghost" data-go="s-help" data-t="how_to_play"></button>
     </div>
     <div class="langs">
@@ -1196,7 +1197,12 @@ function toTitle() { G.screen = 'title'; G.paused = false; closeMenu(); show('s-
 
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); if (b.dataset.go === 's-title') toTitle(); else show(b.dataset.go); }));
 $('snd-btn').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
-$('go-play').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); toMaps(); });
+function nextPlayMap() {
+  for (let i = 0; i < MAPS.length; i++) if (mapUnlocked(i) && STARS[i] === 0) return i;
+  return 0;
+}
+$('go-play').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); startMap(nextPlayMap(), false); });
+$('go-maps').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); toMaps(); });
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('pause-resume').addEventListener('click', () => { if (G.paused) togglePause(); });
 $('pause-restart').addEventListener('click', () => startMap(G.mi, G.noSave));

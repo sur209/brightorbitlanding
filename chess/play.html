@@ -917,7 +917,7 @@ function store(k, v) {
 const STR = {
   es: {
     backAria: 'Volver a Bright Orbit Games', canvasAria: 'Tablero de ajedrez', title: 'Ajedrez', tag: 'Una partida tranquila junto a la ventana',
-    cont: 'Continuar', vsCpu: 'Contra la CPU', two: '2 jugadores', opts: 'Opciones', help: 'Ayuda', lang: 'Idioma', langName: 'Español', back: 'Volver', play: 'Jugar',
+    cont: 'Continuar', vsCpu: 'Contra la CPU', two: '2 jugadores', diff: 'Dificultad', opts: 'Opciones', help: 'Ayuda', lang: 'Idioma', langName: 'Español', back: 'Volver', play: 'Jugar',
     lv: ['Novato', 'Fácil', 'Medio', 'Difícil', 'Experto'],
     lvD: ['Para aprender', 'Se equivoca seguido', 'Piensa un poco', 'Casi no perdona', 'Juega en serio'],
     stat: '{0} G · {1} P · {2} T', noStat: 'Sin partidas', level: 'Nivel', color: 'Tu color', white: 'Blancas', black: 'Negras', random: 'Al azar',
@@ -942,7 +942,7 @@ const STR = {
   },
   en: {
     backAria: 'Back to Bright Orbit Games', canvasAria: 'Chess board', title: 'Chess', tag: 'A quiet game by the window',
-    cont: 'Continue', vsCpu: 'Play the CPU', two: '2 players', opts: 'Options', help: 'Help', lang: 'Language', langName: 'English', back: 'Back', play: 'Play',
+    cont: 'Continue', vsCpu: 'Play the CPU', two: '2 players', diff: 'Difficulty', opts: 'Options', help: 'Help', lang: 'Language', langName: 'English', back: 'Back', play: 'Play',
     lv: ['Beginner', 'Easy', 'Medium', 'Hard', 'Expert'],
     lvD: ['For learning', 'Often slips up', 'Thinks a little', 'Rarely forgives', 'Plays for real'],
     stat: '{0} W · {1} L · {2} D', noStat: 'No games yet', level: 'Level', color: 'Your color', white: 'White', black: 'Black', random: 'Random',
@@ -967,7 +967,7 @@ const STR = {
   },
   pt: {
     backAria: 'Voltar para Bright Orbit Games', canvasAria: 'Tabuleiro de xadrez', title: 'Xadrez', tag: 'Uma partida tranquila à janela',
-    cont: 'Continuar', vsCpu: 'Contra a CPU', two: '2 jogadores', opts: 'Opções', help: 'Ajuda', lang: 'Idioma', langName: 'Português', back: 'Voltar', play: 'Jogar',
+    cont: 'Continuar', vsCpu: 'Contra a CPU', two: '2 jogadores', diff: 'Dificuldade', opts: 'Opções', help: 'Ajuda', lang: 'Idioma', langName: 'Português', back: 'Voltar', play: 'Jogar',
     lv: ['Novato', 'Fácil', 'Médio', 'Difícil', 'Especialista'],
     lvD: ['Para aprender', 'Erra com frequência', 'Pensa um pouco', 'Quase não perdoa', 'Joga a sério'],
     stat: '{0} V · {1} D · {2} E', noStat: 'Sem partidas', level: 'Nível', color: 'Sua cor', white: 'Brancas', black: 'Pretas', random: 'Ao acaso',
@@ -1608,11 +1608,11 @@ function button(x, y, w, h, label, act, o) {
   if (o.primary) { const q = ctx.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, C.acc); q.addColorStop(1, C.acc2); ctx.fillStyle = q; } else ctx.fillStyle = o.on ? C.btnOn : C.btn;
   ctx.fill();
   ctx.lineWidth = foc ? 3 : o.on ? 2 : 1; ctx.strokeStyle = foc ? C.focus : o.on ? C.acc : C.line; ctx.stroke();
-  const ink = o.primary ? C.accInk : o.warn ? '#ffb3a4' : C.text, cx = x + w / 2;
+  const ink = o.primary ? C.accInk : o.warn ? '#ffb3a4' : C.text, cx = x + w / 2, pad = w < 120 ? 12 : 18;
   if (o.sub) {
-    text(label, cx, y + h * 0.37, fitSize(label, w - 18, Math.min(18, h * 0.35)), ink);
-    text(o.sub, cx, y + h * 0.71, fitSize(o.sub, w - 18, Math.min(13, h * 0.26), 500), o.primary ? ink : C.sub, 'center', 500);
-  } else text(label, cx, y + h / 2 + 1, fitSize(label, w - 18, Math.min(18, h * 0.4)), ink);
+    text(label, cx, y + h * 0.37, fitSize(label, w - pad, Math.min(18, h * 0.35)), ink);
+    text(o.sub, cx, y + h * 0.71, fitSize(o.sub, w - pad, Math.min(13, h * 0.26), 500), o.primary ? ink : C.sub, 'center', 500);
+  } else text(label, cx, y + h / 2 + 1, fitSize(label, w - pad, Math.min(18, h * 0.4)), ink);
 }
 function icon(k, cx, cy, s, col) {
   ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.7, s * 0.11); ctx.lineCap = ctx.lineJoin = 'round';
@@ -1872,10 +1872,12 @@ function drawMenu() {
     const o = A.saved, what = (o.mode === 'two' ? tr('two') : STR[LANG].lv[clampI(o.level, 0, 4)]) + ' · ' + tr('moveNo', Math.floor(o.line.length / 2) + 1);
     button(x, y, cw, bh, tr('cont'), 'cont', { primary: true, sub: what }); y += bh + g;
   }
-  button(x, y, cw, bh, tr('vsCpu'), 'setup', { primary: !saved }); y += bh + g;
-  button(x, y, cw, bh, tr('two'), 'two'); y += bh + g;
-  const hw = (cw - g) / 2;
-  button(x, y, hw, sh, tr('opts'), 'opts'); button(x + hw + g, y, hw, sh, tr('help'), 'help');
+  button(x, y, cw, bh, tr('vsCpu'), 'start', { primary: !saved, sub: STR[LANG].lv[A.level] }); y += bh + g;
+  button(x, y, cw, bh, tr('two'), 'startTwo'); y += bh + g;
+  const tw3 = (cw - g * 2) / 3;
+  button(x, y, tw3, sh, tr('diff'), 'setup');
+  button(x + tw3 + g, y, tw3, sh, tr('opts'), 'opts');
+  button(x + (tw3 + g) * 2, y, tw3, sh, tr('help'), 'help');
 }
 function title(cx, cy, ts, maxW) {
   const s = tr('title'), z = fitSize(s, maxW, ts, 700, SERIF);

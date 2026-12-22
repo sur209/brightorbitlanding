@@ -104,12 +104,15 @@
     <div class="logo" id="logo"></div>
     <p class="tag" data-t="tagline"></p>
     <div class="btns">
-      <button class="pri" data-go="themes" data-t="play"></button>
+      <button class="pri" id="go-play" data-t="play"></button>
       <div class="row2">
+        <button data-go="themes" data-t="to_themes"></button>
         <button data-go="help" data-t="how_to"></button>
-        <button data-go="stats" data-t="stats"></button>
       </div>
-      <button class="ghost" data-go="opts" data-t="options"></button>
+      <div class="row2">
+        <button class="ghost" data-go="stats" data-t="stats"></button>
+        <button class="ghost" data-go="opts" data-t="options"></button>
+      </div>
     </div>
     <p class="foot">Bright Orbit Games</p>
   </section>
@@ -766,7 +769,7 @@ const sfx = (() => {
 const cv = $('c'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, G = null;
 const L = { cell: 60, bx: 0, by: 0, cols: 6, rows: 5, side: false, sa: { t: 0, r: 0, b: 0, l: 0 }, font: 20 };
-const UI = { screen: 'title', ret: 'title', intro: 0, endT: 0, endKind: '', noSave: false, theme: 1, time: 0, shake: 0, wasRecord: false };
+const UI = { screen: 'title', ret: 'title', intro: 0, endT: 0, endKind: '', noSave: false, theme: (PROG.last >= 1 && PROG.last <= 6) ? (PROG.last | 0) : 1, time: 0, shake: 0, wasRecord: false };
 const PAL = {};
 function setPalette() {
   const hc = !!OPTS.hc;
@@ -1261,7 +1264,7 @@ function startLevel(theme, level, score, hearts, seed) {
   G = newLevel(theme, level, seed === undefined ? (Math.random() * 4294967296) >>> 0 : seed >>> 0, { cols: L.cols, rows: L.rows, hearts, score });
   UI.theme = theme; UI.screen = 'play'; UI.intro = 1.4; UI.endT = 0; UI.wasRecord = false; resetFx(); fitFont();
   if (!UI.noSave) {
-    PROG[theme] = { level, score }; saveJSON('numberpond-progress', PROG);
+    PROG[theme] = { level, score }; PROG.last = theme; saveJSON('numberpond-progress', PROG);
     const s = STATS.th[theme]; s.lvl = Math.max(s.lvl, level); saveStats();
   }
   show(null);
@@ -1354,7 +1357,7 @@ function handleEvents() {
             if (G.level >= 21) STATS.perfect21++;
           }
           saveStats();
-          PROG[G.theme] = { level: G.level + 1, score: G.score }; saveJSON('numberpond-progress', PROG);
+          PROG[G.theme] = { level: G.level + 1, score: G.score }; PROG.last = G.theme; saveJSON('numberpond-progress', PROG);
         }
         break;
       case 'lost': UI.endT = 1.9; UI.endKind = 'lost'; break;
@@ -1464,6 +1467,13 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
   else if (go === 'back') goBack();
   else toTitle();
 }));
+$('go-play').addEventListener('click', () => {
+  sfx.unlock();
+  UI.noSave = false;
+  const t = (UI.theme >= 1 && UI.theme <= 6) ? UI.theme : 1;
+  const q = PROG[t] || { level: 1, score: 0 };
+  startLevel(t, q.level || 1, q.score || 0, 3);
+});
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); if (UI.screen === 'play') togglePause(); });
 $('pause-resume').addEventListener('click', togglePause);
 $('pause-menu').addEventListener('click', () => { G = null; showThemes(); });

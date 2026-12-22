@@ -108,7 +108,8 @@
     <div class="logo">PUTT<small>PLANET</small></div>
     <p class="tag" data-t="tagline"></p>
     <div class="btns">
-      <button class="pri" data-go="s-course" data-t="play"></button>
+      <button class="pri" id="go-play" data-t="play"></button>
+      <button data-go="s-course" data-t="courses_players"></button>
       <button data-go="s-opts" data-t="options"></button>
       <button class="ghost" data-go="s-help" data-t="help"></button>
     </div>
@@ -446,7 +447,7 @@ const STR = {
   es: {
     doc_title: 'Putt Planet | Bright Orbit Games', back_arcade: 'Volver a Bright Orbit Games',
     tagline: 'Minigolf en pequeños planetas flotantes. Para 1 a 4 jugadores en el mismo dispositivo.',
-    play: 'Jugar', options: 'Opciones', help: 'Ayuda', back: 'Volver', foot: 'P pausa · M sonido',
+    play: 'Jugar', courses_players: 'Campos y jugadores', options: 'Opciones', help: 'Ayuda', back: 'Volver', foot: 'P pausa · M sonido',
     choose_course: 'Elige recorrido', c_pradera: 'Pradera', c_luna: 'Luna',
     d_pradera: '9 hoyos · fácil · par 25', d_luna: '9 hoyos · algo más difícil · par 29', best_c: 'Récord: {0} ({1})',
     players: 'Jugadores', start: 'Empezar', player_n: 'Jugador {0}', color_n: 'Cambiar color del jugador {0}',
@@ -468,7 +469,7 @@ const STR = {
   en: {
     doc_title: 'Putt Planet | Bright Orbit Games', back_arcade: 'Back to Bright Orbit Games',
     tagline: 'Mini golf on tiny floating planets. For 1 to 4 players on the same device.',
-    play: 'Play', options: 'Options', help: 'Help', back: 'Back', foot: 'P pause · M sound',
+    play: 'Play', courses_players: 'Courses & Players', options: 'Options', help: 'Help', back: 'Back', foot: 'P pause · M sound',
     choose_course: 'Choose a course', c_pradera: 'Meadow', c_luna: 'Moon',
     d_pradera: '9 holes · easy · par 25', d_luna: '9 holes · a bit harder · par 29', best_c: 'Best: {0} ({1})',
     players: 'Players', start: 'Start', player_n: 'Player {0}', color_n: 'Change player {0} color',
@@ -490,7 +491,7 @@ const STR = {
   pt: {
     doc_title: 'Putt Planet | Bright Orbit Games', back_arcade: 'Voltar para Bright Orbit Games',
     tagline: 'Minigolfe em pequenos planetas flutuantes. Para 1 a 4 jogadores no mesmo aparelho.',
-    play: 'Jogar', options: 'Opções', help: 'Ajuda', back: 'Voltar', foot: 'P pausa · M som',
+    play: 'Jogar', courses_players: 'Campos e jogadores', options: 'Opções', help: 'Ajuda', back: 'Voltar', foot: 'P pausa · M som',
     choose_course: 'Escolha o percurso', c_pradera: 'Pradaria', c_luna: 'Lua',
     d_pradera: '9 buracos · fácil · par 25', d_luna: '9 buracos · um pouco mais difícil · par 29', best_c: 'Recorde: {0} ({1})',
     players: 'Jogadores', start: 'Começar', player_n: 'Jogador {0}', color_n: 'Mudar a cor do jogador {0}',
@@ -624,9 +625,9 @@ function fireworks() {
 }
 
 /* ------------------------------------------------------------ partida */
-function newGame(course, startHole) {
+function newGame(course, startHole, playerCount) {
   G.course = course; G.practice = startHole > 0; G.mode = 'play'; G.paused = false;
-  const n = clamp(setup.n, 1, 4);
+  const n = clamp(playerCount || setup.n, 1, 4);
   G.players = [];
   for (let i = 0; i < n; i++) G.players.push({ name: (setup.names[i] || '').trim() || tr('player_n', i + 1), color: COLORS[setup.colors[i] % COLORS.length], num: i + 1, scores: [], ball: null, strokes: 0, done: false, shotX: 0, shotY: 0 });
   loadHole(course, startHole || 0);
@@ -1260,13 +1261,14 @@ function showCard() {
     $('card-msg').textContent = msg;
     if (G.practice) $('card-note').textContent = tr('practice');
     const m = document.createElement('button'); m.className = 'ghost'; m.textContent = tr('menu'); m.addEventListener('click', () => { sfx.blip(); toTitle(); });
-    const a = document.createElement('button'); a.className = 'pri'; a.textContent = tr('play_again'); a.addEventListener('click', () => { sfx.blip(); newGame(G.course, 0); });
+    const a = document.createElement('button'); a.className = 'pri'; a.textContent = tr('play_again'); a.addEventListener('click', () => { sfx.blip(); newGame(G.course, 0, G.players.length); });
     row.append(m, a);
     if (win.length) { sfx.fanfare(); }
   }
   show('s-card');
 }
 let chosenCourse = 'pradera';
+$('go-play').addEventListener('click', () => { sfx.unlock(); goFullscreen(); newGame('pradera', 0, 1); });
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => { sfx.unlock(); sfx.blip(); show(b.dataset.go); });
 for (const b of document.querySelectorAll('[data-course]')) b.addEventListener('click', () => { sfx.blip(); chosenCourse = b.dataset.course; renderPlayers(); show('s-players'); });
 for (const b of $('count').children) b.addEventListener('click', () => { setup.n = +b.dataset.n; sfx.blip(); renderPlayers(); });

@@ -102,7 +102,8 @@
     <div class="logo" data-t="title"></div>
     <p class="tag" data-t="tagline"></p>
     <div class="btns">
-      <button class="pri" data-go="setup" data-t="local_match"></button>
+      <button class="pri" id="go-quick" data-t="quick_play"></button>
+      <button data-go="setup" data-t="local_match"></button>
       <button data-go="host" data-t="create_room"></button>
       <button data-go="join" data-t="join_room"></button>
       <button class="ghost" data-go="help" data-t="how_to_play"></button>
@@ -171,7 +172,7 @@
 const STR = {
   en: {
     title: 'CRATER', tagline: 'Turn-based artillery. Read the wind, pick your weapon, blow the ground away.',
-    foot: 'M: sound on/off', local_match: 'Local match', create_room: 'Create online room', join_room: 'Join online room', how_to_play: 'How to play',
+    foot: 'M: sound on/off', quick_play: 'Quick Play', local_match: 'Local match', create_room: 'Create online room', join_room: 'Join online room', how_to_play: 'How to play',
     back: 'Back', start: 'Start', rounds: 'Round wins needed', human: 'Human', cpu0: 'CPU · Easy', cpu1: 'CPU · Normal', cpu2: 'CPU · Hard',
     off: 'Off', open: 'Open seat', closed: 'Closed', player_n: 'Player {0}', cpu_n: 'CPU {0}', gunner: 'Gunner',
     need_two: 'You need at least two players.', your_name: 'Your name', room_code: 'Room code', join: 'Join',
@@ -215,7 +216,7 @@ const STR = {
   },
   es: {
     title: 'CRÁTER', tagline: 'Artillería por turnos. Lee el viento, elige arma y vuela el terreno.',
-    foot: 'M: activar/silenciar sonido', local_match: 'Partida local', create_room: 'Crear sala online', join_room: 'Unirse a una sala', how_to_play: 'Cómo se juega',
+    foot: 'M: activar/silenciar sonido', quick_play: 'Jugar ahora', local_match: 'Partida local', create_room: 'Crear sala online', join_room: 'Unirse a una sala', how_to_play: 'Cómo se juega',
     back: 'Volver', start: 'Empezar', rounds: 'Rondas para ganar', human: 'Humano', cpu0: 'CPU · Fácil', cpu1: 'CPU · Normal', cpu2: 'CPU · Difícil',
     off: 'Nadie', open: 'Plaza libre', closed: 'Cerrada', player_n: 'Jugador {0}', cpu_n: 'CPU {0}', gunner: 'Artillero',
     need_two: 'Hacen falta al menos dos jugadores.', your_name: 'Tu nombre', room_code: 'Código de sala', join: 'Unirse',
@@ -259,7 +260,7 @@ const STR = {
   },
   pt: {
     title: 'CRATERA', tagline: 'Artilharia por turnos. Leia o vento, escolha sua arma e exploda o terreno.',
-    foot: 'M: ativar/silenciar som', local_match: 'Partida local', create_room: 'Criar sala online', join_room: 'Entrar em uma sala', how_to_play: 'Como jogar',
+    foot: 'M: ativar/silenciar som', quick_play: 'Jogar agora', local_match: 'Partida local', create_room: 'Criar sala online', join_room: 'Entrar em uma sala', how_to_play: 'Como jogar',
     back: 'Voltar', start: 'Começar', rounds: 'Rodadas para vencer', human: 'Humano', cpu0: 'CPU · Fácil', cpu1: 'CPU · Normal', cpu2: 'CPU · Difícil',
     off: 'Desligado', open: 'Vaga livre', closed: 'Fechada', player_n: 'Jogador {0}', cpu_n: 'CPU {0}', gunner: 'Artilheiro',
     need_two: 'São necessários pelo menos dois jogadores.', your_name: 'Seu nome', room_code: 'Código da sala', join: 'Entrar',
@@ -1915,7 +1916,18 @@ function renderSetup() {
   makeSeg($('setup-rounds'), [1, 2, 3], setup.tw, v => { setup.tw = v; });
   $('setup-err').textContent = '';
 }
+let lastLocalQuick = false;
+function startQuick() {
+  lastLocalQuick = true;
+  const ps = [
+    makePlayer(0, cleanName(setup.slots[0] && setup.slots[0].nm) || defaultName(0, 'human'), 0, 'human', 1),
+    makePlayer(1, defaultName(1, 'cpu1'), 1, 'cpu', 1),
+  ];
+  G.mode = 'local'; G.turnTime = 40;
+  startMatch(ps, 2);
+}
 function startLocal() {
+  lastLocalQuick = false;
   const ps = [];
   setup.slots.forEach((s, i) => {
     if (s.ty === 'off') return;
@@ -1927,6 +1939,7 @@ function startLocal() {
   G.mode = 'local'; G.turnTime = 40;
   startMatch(ps, setup.tw);
 }
+$('go-quick').addEventListener('click', () => { sfx.unlock(); $('title-notice').textContent = ''; startQuick(); });
 $('setup-start').addEventListener('click', () => { sfx.unlock(); startLocal(); });
 
 /* ---------- pausa y resultados */
@@ -1978,6 +1991,7 @@ $('res-next').addEventListener('click', () => {
   if (NET.role === 'guest') return;
   if (!G.matchOver) nextRound();
   else if (G.mode === 'online') startOnline();
+  else if (lastLocalQuick) startQuick();
   else startLocal();
 });
 $('res-menu').addEventListener('click', () => {

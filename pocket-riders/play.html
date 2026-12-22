@@ -90,7 +90,7 @@
     #ov { padding-top: 10px; padding-bottom: 10px; }
     .panel { padding: .7rem 1rem; } .logo { font-size: 2rem; margin: 0 0 .2rem; } .logo small { display: inline; margin-left: .4rem; }
     .tag { margin-bottom: .5rem; font-size: .88rem; } .btns { gap: .4rem; } button { padding: .5rem .9rem; }
-    #s-title .btns { grid-template-columns: 1fr 1fr; } h2 { margin-bottom: .5rem; font-size: 1.05rem; }
+    #s-title .btns { grid-template-columns: 1fr 1fr; } #s-title .btns .pri { grid-column: 1 / -1; } h2 { margin-bottom: .5rem; font-size: 1.05rem; }
     .slot { min-height: 5rem; } .slot canvas, .pilot canvas { width: 2.4rem; height: 2.4rem; }
   }
 </style>
@@ -127,6 +127,7 @@
     <p class="tag" data-t="tagline"></p>
     <div class="btns">
       <button class="pri" id="m-cup"></button>
+      <button id="m-cups" data-t="cups_pilots"></button>
       <button id="m-tt" data-t="tt"></button>
       <button id="m-duel" data-t="duel"></button>
       <button id="m-online" data-t="online"></button>
@@ -2051,7 +2052,7 @@ const STR = {
   es: {
     doc_title: 'Motos de Bolsillo | Bright Orbit Games', back_arcade: 'Volver a Bright Orbit Games',
     logo1: 'Motos de', logo2: 'bolsillo', tagline: 'Motos del tamaño de una moneda corriendo en una casa gigante.',
-    cup_btn: 'Campeonato', cup_resume: 'Seguir copa', tt: 'Contrarreloj', duel: 'Duelo', online: 'En línea', help: 'Ayuda', options: 'Opciones',
+    cup_btn: 'Campeonato', cup_resume: 'Seguir copa', play_btn: 'Jugar', cup_resume_race: 'Seguir copa · Carrera {0}', cups_pilots: 'Copas y pilotos', tt: 'Contrarreloj', duel: 'Duelo', online: 'En línea', help: 'Ayuda', options: 'Opciones',
     back: 'Volver', menu: 'Menú', next: 'Siguiente', start: 'Largar', go_on: 'Empezar', again: 'Otra vez', quit: 'Salir', yes: 'Sí', no: 'No',
     choose_pilot: 'Elegí tu piloto', change_pilot: 'Cambiar piloto', cups: 'Copas', cups_note: 'Terminá entre los 2 primeros para abrir la copa siguiente.',
     cup1: 'Copa Galletita', cup2: 'Copa Lápiz', cup3: 'Copa Escarcha', cup4: 'Copa Tuerca', cup_locked: 'Ganá la copa anterior', cup_open: 'Disponible',
@@ -2082,7 +2083,7 @@ const STR = {
   en: {
     doc_title: 'Pocket Riders | Bright Orbit Games', back_arcade: 'Back to Bright Orbit Games',
     logo1: 'Pocket', logo2: 'riders', tagline: 'Coin-sized motorbikes racing around a giant house.',
-    cup_btn: 'Championship', cup_resume: 'Resume cup', tt: 'Time trial', duel: 'Duel', online: 'Online', help: 'How to play', options: 'Options',
+    cup_btn: 'Championship', cup_resume: 'Resume cup', play_btn: 'Play', cup_resume_race: 'Continue Cup · Race {0}', cups_pilots: 'Cups & Pilots', tt: 'Time trial', duel: 'Duel', online: 'Online', help: 'How to play', options: 'Options',
     back: 'Back', menu: 'Menu', next: 'Next', start: 'Race', go_on: 'Start', again: 'Again', quit: 'Quit', yes: 'Yes', no: 'No',
     choose_pilot: 'Choose your rider', change_pilot: 'Change rider', cups: 'Cups', cups_note: 'Finish in the top 2 to open the next cup.',
     cup1: 'Cookie Cup', cup2: 'Pencil Cup', cup3: 'Frost Cup', cup4: 'Bolt Cup', cup_locked: 'Beat the previous cup', cup_open: 'Open',
@@ -2113,7 +2114,7 @@ const STR = {
   pt: {
     doc_title: 'Motos de Bolso | Bright Orbit Games', back_arcade: 'Voltar à Bright Orbit Games',
     logo1: 'Motos de', logo2: 'bolso', tagline: 'Motos do tamanho de uma moeda correndo numa casa gigante.',
-    cup_btn: 'Campeonato', cup_resume: 'Continuar copa', tt: 'Contra o relógio', duel: 'Duelo', online: 'Online', help: 'Como jogar', options: 'Opções',
+    cup_btn: 'Campeonato', cup_resume: 'Continuar copa', play_btn: 'Jogar', cup_resume_race: 'Continuar copa · Corrida {0}', cups_pilots: 'Copas e pilotos', tt: 'Contra o relógio', duel: 'Duelo', online: 'Online', help: 'Como jogar', options: 'Opções',
     back: 'Voltar', menu: 'Menu', next: 'Avançar', start: 'Largar', go_on: 'Começar', again: 'De novo', quit: 'Sair', yes: 'Sim', no: 'Não',
     choose_pilot: 'Escolha seu piloto', change_pilot: 'Trocar piloto', cups: 'Copas', cups_note: 'Termine entre os 2 primeiros para abrir a próxima copa.',
     cup1: 'Copa Biscoito', cup2: 'Copa Lápis', cup3: 'Copa Geada', cup4: 'Copa Porca', cup_locked: 'Vença a copa anterior', cup_open: 'Disponível',
@@ -3658,7 +3659,7 @@ function toTitle() {
 /* ---------- pilotos */
 function needPilot(then) { if (PROG.pilot >= 0) { then(); return; } UI.pilotThen = then; show('s-pilot'); }
 const render = {
-  's-title'() { const saved = storeJSON('pocketriders-cup'); $('m-cup').textContent = tr(saved ? 'cup_resume' : 'cup_btn'); },
+  's-title'() { const saved = storeJSON('pocketriders-cup'), active = saved && saved.rivals && saved.race < 4; $('m-cup').textContent = active ? tr('cup_resume_race', saved.race + 1) : tr('play_btn'); },
   's-pilot'() {
     const box = $('pilots'); box.textContent = '';
     PILOTS.forEach((P, i) => {
@@ -3740,6 +3741,15 @@ function drawBikeCard(cv, bike, pilot) {
 
 /* ---------- campeonato */
 function saveCup() { if (!UI.cupNoSave) storeJSON('pocketriders-cup', UI.cup); }
+function quickPlayCup() {
+  sfx.unlock();
+  if (PROG.pilot < 0) { PROG.pilot = 0; saveProg(); }
+  const saved = storeJSON('pocketriders-cup');
+  if (saved && saved.rivals && saved.race < 4) { UI.cup = saved; UI.cupNoSave = false; }
+  else { UI.cupNoSave = false; UI.cup = cupNew(0, PROG.pilot, (Math.random() * 4294967296) >>> 0); saveCup(); }
+  raceCup();
+}
+function openCupsMenu() { needPilot(() => show('s-cups')); }
 function openCup() {
   needPilot(() => {
     const saved = storeJSON('pocketriders-cup');
@@ -4129,7 +4139,8 @@ function applyLang() {
   if (curScreen && render[curScreen]) render[curScreen]();
 }
 function on(id, fn) { $(id).addEventListener('click', () => { sfx.unlock(); sfx.blip(); fn(); }); }
-on('m-cup', openCup);
+on('m-cup', quickPlayCup);
+on('m-cups', openCupsMenu);
 on('m-tt', () => needPilot(() => show('s-tt')));
 on('m-duel', () => { UI.join = [null, null, null, null]; show('s-join'); });
 on('m-online', () => NET.open());   // PeerJS se carga recién al crear o unirse
