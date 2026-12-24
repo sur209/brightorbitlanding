@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://brightorbitgames.com/fluff-pile/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Fluff Pile | Bright Orbit Games</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(_){document.documentElement.classList.add('embedded');}</script>
 <style>
   :root { color-scheme: dark; --round: ui-rounded, "Arial Rounded MT Bold", "Nunito", "Quicksand", "Trebuchet MS", system-ui, sans-serif; }
   html, body { margin: 0; height: 100%; background: #2b2038; overflow: hidden; }
@@ -93,8 +94,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -575,7 +576,7 @@ const STR = {
     play: 'Jugar', newGame: 'Nueva partida', resumeGame: 'Continuar', help: 'Ayuda', helpT: 'Cómo jugar', back: 'Volver',
     soundOn: 'Sonido: sí', soundOff: 'Sonido: no', paused: 'Pausa', resume: 'Continuar', menu: 'Menú', startOver: 'Empezar de nuevo',
     confirmT: '¿Empezar de nuevo?', confirmS: 'Se pierde la partida actual.', cancel: 'Cancelar',
-    score: 'Puntos', best: 'Récord', next: 'Sigue', topFluff: 'Pelusa máxima', levelOf: '{0} de 10', again: 'Otra vez',
+    score: 'Puntos', best: 'Récord', next: 'Sigue', topFluff: 'Pelusa máxima', levelOf: '{0} de 10', again: 'Jugar de nuevo',
     overT: 'Canasta llena', newBest: '¡Nuevo récord!', newTop: '¡Tu pelusa más grande!', bestLine: 'Récord: {0} · Pelusa {1} de 10',
     shake: 'Sacudir', shakeAria: 'Sacudir la canasta. Quedan {0}', bonus: '+1 sacudida', second: '¡Segunda oportunidad!', party: '¡Fiesta de pelusas!',
     hint1: 'Mueve y suelta', hint2: 'Junta dos iguales',
@@ -646,12 +647,14 @@ function tr(k, ...a) {
 let NF = null, NFL = '';
 const fmt = n => { if (NFL !== LANG) { NFL = LANG; NF = new Intl.NumberFormat(LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : 'es-AR'); } return NF.format(Math.round(n)); };
 
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 /* ------------------------------------------------------------ sonido (suave: senoidales y triangulares) */
 const PENT = [0, 2, 4, 7, 9];
 const sfx = {
   ctx: null, out: null, nbuf: null, muted: store('fluffpile-mute') === '1', VOL: 0.25,
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
@@ -661,6 +664,7 @@ const sfx = {
       this.nbuf = b;
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.VOL; store('fluffpile-mute', m ? '1' : '0'); updateSoundButtons(); },
   tone(f, d, type, v, f2, at) {
     const c = this.ctx; if (!c || this.muted) return;
@@ -838,11 +842,13 @@ function renderFluff(lv, px) { // px = radio en píxeles
   const g = cv.getContext('2d'), c = FL[lv], rd = srand(lv * 977 + 5);
   g.translate(S / 2, S / 2);
   accBack(g, lv, r, c);
+  g.beginPath(); g.arc(0, 0, r * 1.01, 0, TAU); g.fillStyle = 'rgba(26,10,22,.42)'; g.fill();
   const n = Math.round(clamp(20 + r * 0.6, 22, 110)), w = TAU / n;
   for (let i = 0; i < n; i++) tuft(g, (i + rd() * 0.5) * w, r * 0.8, r * (0.99 + rd() * 0.06), w * 0.75, (rd() - 0.4) * w * 1.2, c.d);
   const gr = g.createRadialGradient(0, -r * 0.1, r * 0.1, 0, 0, r * 0.98);
   gr.addColorStop(0, c.l); gr.addColorStop(0.5, c.b); gr.addColorStop(0.92, c.b); gr.addColorStop(1, c.d);
   g.beginPath(); g.arc(0, 0, r * 0.94, 0, TAU); g.fillStyle = gr; g.fill();
+  g.lineWidth = Math.max(1.2, r * 0.055); g.strokeStyle = 'rgba(36,16,28,.45)'; g.stroke();
   for (let i = 0; i < n; i++) tuft(g, (i + 0.5 + rd() * 0.4) * w, r * 0.72, r * (0.94 + rd() * 0.06), w * 0.62, (rd() - 0.4) * w * 1.1, i % 3 ? c.b : c.l);
   if (r > 9) { // pelo por dentro
     const m = Math.round(clamp(r * 1.5, 14, 170));
@@ -884,7 +890,7 @@ function icon(lv, px) { // dibujo chico para la tira
 function iconDark(lv, px) { // silueta de las que faltan
   const im = icon(lv, px); if (ICO.k[lv]) return ICO.k[lv];
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-  const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#93705f'; g.fillRect(0, 0, c.width, c.height);
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#d4b49e'; g.fillRect(0, 0, c.width, c.height);
   return (ICO.k[lv] = c);
 }
 /* cara: 0 despierta, 1 dormida, 2 parpadeo, 3 sorpresa, 4 feliz */
@@ -947,7 +953,7 @@ function layout() {
   if (L.side) {
     L.s = sSide; L.x0 = ax + aw / 2 - BW / 2 * L.s; L.y0 = ay + (ah - wh * L.s) / 2 - WT * L.s;
     const le = X(WL) - 14, re = X(WR) + 14, cw = Math.min(220, le - ax - 10);
-    let x = le - cw, y = ay + (x < ax + 58 ? 60 : 14);
+    let x = le - cw, y = ay + (!IS_EMBEDDED && x < ax + 58 ? 60 : 14);
     L.score = { x, y, w: cw, h: 96 };
     y += 96 + 12;
     const cols = cw >= 150 ? 5 : 2, rows = 10 / cols, cell = Math.min(cw >= 150 ? 42 : 38, (cw - 16) / cols);
@@ -966,7 +972,7 @@ function layout() {
     const top = Math.min(spare, 84);
     L.x0 = ax + aw / 2 - BW / 2 * L.s; L.y0 = ay + 66 + top - WT * L.s;
     const pw = Math.min(aw, 620), px = ax + (aw - pw) / 2, nw = 100;
-    const sx = Math.max(px + 8, ax + 58), ex = Math.min(px + pw - 8, ax + aw - 58);
+    const sx = Math.max(px + 8, ax + (IS_EMBEDDED ? 8 : 58)), ex = Math.min(px + pw - 8, ax + aw - 58);
     L.next = { x: ex - nw, y: ay + 6, w: nw, h: 56 };
     L.score = { x: sx, y: ay + 6, w: ex - nw - 8 - sx, h: 56 };
     const yb = Y(WB), free = ay + ah - yb, y = yb + Math.max(3, (free - block) / 2 - 1);
@@ -1242,11 +1248,19 @@ function drawGuide(G) {
   const lv = G.cur, r = RAD[lv], x = clampX(lv, A.aim), ready = G.wait <= 0.2, ly = landingY(G, lv, x);
   const sx = X(x), y0 = Y(HOLD_Y + r + 8), y1 = Y(ly - r);
   if (ready) {
-    ctx.save(); ctx.strokeStyle = 'rgba(255,240,210,.62)'; ctx.lineWidth = Math.max(2, 3 * L.s); ctx.lineCap = 'round'; ctx.setLineDash([1, Math.max(8, 13 * L.s)]);
+    ctx.save(); ctx.lineCap = 'round'; ctx.setLineDash([1, Math.max(8, 13 * L.s)]);
     if (!reduceMotion) ctx.lineDashOffset = -(A.t * 26) % Math.max(9, 14 * L.s);
-    if (y1 > y0) { ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(sx, y1); ctx.stroke(); }
+    if (y1 > y0) {
+      ctx.strokeStyle = 'rgba(26,10,18,.55)'; ctx.lineWidth = Math.max(4, 5.2 * L.s);
+      ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(sx, y1); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,244,218,.84)'; ctx.lineWidth = Math.max(2, 3 * L.s);
+      ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(sx, y1); ctx.stroke();
+    }
     ctx.restore();
-    ctx.beginPath(); ctx.arc(sx, Y(ly), Math.max(1, r * L.s - 1), 0, TAU); ctx.fillStyle = 'rgba(255,240,210,.09)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,240,210,.28)'; ctx.stroke();
+    const gr = Math.max(1, r * L.s - 1);
+    ctx.beginPath(); ctx.arc(sx, Y(ly), gr, 0, TAU); ctx.fillStyle = 'rgba(255,244,214,.16)'; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(24,10,18,.62)'; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,244,214,.86)'; ctx.stroke();
   }
   const k = G.wait >= 0.2 ? 0 : 1 - G.wait / 0.2, kk = k * (2 - k);
   if (kk > 0.02) drawFluff(ctx, sprite(lv), lv, sx, Y(HOLD_Y) + (reduceMotion ? 0 : Math.sin(A.t * 3) * 1.6 * L.s), r * L.s * kk, reduceMotion ? 0 : Math.sin(A.t * 2.1) * 0.05, (A.t % 4) < 0.13 ? 2 : 0, 0, 0.8);
@@ -1259,8 +1273,11 @@ function drawLine(G, top) {
   for (let i = 0; i < G.b.length; i++) { const o = G.b[i]; if (o.age > 1 && o.y - o.r < LINE_Y + 46) { near = true; break; } }
   const pulse = 0.5 + 0.5 * Math.sin(A.t * (dg ? 11 : 4));
   ctx.save(); ctx.lineCap = 'round'; ctx.setLineDash([10 * L.s, 10 * L.s]);
-  ctx.lineWidth = (dg ? 4 + pulse * 2 : near ? 3.2 : 2.4) * Math.max(0.6, L.s);
-  ctx.strokeStyle = dg ? `rgba(255,${90 + pulse * 60 | 0},80,1)` : near ? `rgba(255,196,96,${0.65 + pulse * 0.3})` : 'rgba(255,225,185,.34)';
+  ctx.lineWidth = ((dg ? 4 + pulse * 2 : near ? 3.2 : 2.6) + 2) * Math.max(0.6, L.s);
+  ctx.strokeStyle = 'rgba(24,10,18,.52)';
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  ctx.lineWidth = (dg ? 4 + pulse * 2 : near ? 3.2 : 2.6) * Math.max(0.6, L.s);
+  ctx.strokeStyle = dg ? `rgba(255,${90 + pulse * 60 | 0},80,1)` : near ? `rgba(255,204,104,${0.78 + pulse * 0.22})` : 'rgba(255,232,196,.64)';
   ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore();
   if (dg) {
     const g = ctx.createLinearGradient(0, Y(0), 0, y); g.addColorStop(0, 'rgba(255,70,60,0)'); g.addColorStop(1, `rgba(255,70,60,${0.1 + 0.16 * pulse})`);
@@ -1361,9 +1378,14 @@ function drawHUD(G) {
   for (let i = 0; i < 10; i++) {
     const cx = t.x + (t.w - t.cell * t.cols) / 2 + t.cell * (i % t.cols + 0.5), cy = t.y + (t.h - t.cell * (10 / t.cols)) / 2 + t.cell * (Math.floor(i / t.cols) + 0.5) + t.cell * 0.05;
     const lv2 = i + 1, got = lv2 <= G.maxLv, r = t.cell * (0.25 + i * 0.008), px = t.cell * 0.34, s = r * PAD;
-    if (lv2 === G.maxLv) { ctx.beginPath(); ctx.arc(cx, cy - t.cell * 0.03, t.cell * 0.47, 0, TAU); ctx.fillStyle = 'rgba(255,226,150,.22)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,226,150,.75)'; ctx.stroke(); }
+    if (lv2 === G.maxLv) { ctx.beginPath(); ctx.arc(cx, cy - t.cell * 0.03, t.cell * 0.47, 0, TAU); ctx.fillStyle = 'rgba(255,226,130,.32)'; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#ffe28a'; ctx.stroke(); }
     if (got) { drawFluff(ctx, icon(lv2, px), lv2, cx, cy, r, 0, 0, 0, 0.2); }
-    else { ctx.globalAlpha = lv2 <= rec.lv ? 0.85 : 0.6; ctx.drawImage(iconDark(lv2, px), cx - s, cy - s, s * 2, s * 2); ctx.globalAlpha = 1; }
+    else {
+      ctx.beginPath(); ctx.arc(cx, cy - t.cell * 0.02, r * 1.04, 0, TAU);
+      ctx.fillStyle = 'rgba(20,10,22,.46)'; ctx.fill();
+      ctx.lineWidth = 1.25; ctx.strokeStyle = lv2 <= rec.lv ? 'rgba(255,228,186,.52)' : 'rgba(255,228,186,.32)'; ctx.stroke();
+      ctx.globalAlpha = lv2 <= rec.lv ? 0.92 : 0.72; ctx.drawImage(iconDark(lv2, px), cx - s, cy - s, s * 2, s * 2); ctx.globalAlpha = 1;
+    }
   }
 }
 function render(al) {
@@ -1504,11 +1526,20 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('pointerup', e => { if (PTR.id !== e.pointerId) return; PTR.id = null; if (A.scr === 'play') { aimTo(e.clientX); doDrop(); } });
 canvas.addEventListener('pointercancel', e => { if (PTR.id === e.pointerId) PTR.id = null; });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 function menuNav(d) {
   const sec = $('s-' + A.scr); if (!sec) return;
   const it = Array.from(sec.querySelectorAll('button')).filter(b => !b.hidden && b.offsetParent !== null), i = it.indexOf(document.activeElement);
-  if (it.length) it[i < 0 ? 0 : (i + d + it.length) % it.length].focus();
+  if (it.length) it[i < 0 ? 0 : (i + d + it.length) % it.length].focus({ preventScroll: true });
 }
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1546,8 +1577,11 @@ function pollPad() {
   }
   for (const k in PADP) PADP[k] = PADN[k];
 }
-window.addEventListener('blur', () => { KEYS.l = KEYS.r = false; pauseGame(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); saveGame(); } });
+window.addEventListener('blur', () => { KEYS.l = KEYS.r = false; if (!IS_EMBEDDED) pauseGame(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { KEYS.l = KEYS.r = false; pauseGame(); saveGame(); sfx.suspend(); }
+  else { last = performance.now(); }
+});
 window.addEventListener('pagehide', saveGame);
 window.addEventListener('resize', layout);
 
@@ -1630,7 +1664,7 @@ layout();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

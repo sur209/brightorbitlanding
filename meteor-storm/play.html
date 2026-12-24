@@ -14,7 +14,7 @@
   html, body { margin: 0; height: 100%; background: #070614; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
          font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #EEF0FF; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
   #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #ov { position: fixed; inset: 0; display: flex; padding: 16px; padding-top: max(60px, env(safe-area-inset-top));
@@ -84,8 +84,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -126,7 +126,7 @@
 
   <section class="panel" id="s-pause" hidden>
     <h2 data-t="paused"></h2>
-    <div class="btns"><button class="pri" id="p-resume" data-t="resume"></button><button class="ghost" id="p-menu" data-t="menu"></button></div>
+    <div class="btns"><button class="pri" id="p-resume" data-t="resume"></button><button id="p-restart" data-t="restart"></button><button class="ghost" id="p-menu" data-t="menu"></button></div>
   </section>
 
   <section class="panel" id="s-over" hidden>
@@ -149,6 +149,9 @@
    startWave, setInvulnerable, runBot, stress).
    ===================================================================== */
 
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+
 /* ------------------------------------------------------------ textos */
 const STR = {
   es: {
@@ -159,7 +162,7 @@ const STR = {
     hint_classic: 'Giras y aceleras por separado, como en los clásicos.',
     options: 'Opciones', help: 'Ayuda', back: 'Volver', sound: 'Sonido: {0}', shake: 'Temblor de pantalla: {0}', on: 'Sí', off: 'No',
     foot: 'P pausa · M sonido', best_line: 'Récord: {0} pts · oleada {1}',
-    paused: 'Pausa', resume: 'Seguir', menu: 'Menú', play_again: 'Jugar otra vez', over: 'Fin de la partida',
+    paused: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', menu: 'Menú', play_again: 'Jugar de nuevo', over: 'Fin de la partida',
     st_score: 'Puntos', st_wave: 'Oleada', st_acc: 'Precisión', st_best: 'Récord', new_record: '¡Nuevo récord!', practice: 'Partida de práctica: no guarda récord.',
     wave_n: 'OLEADA {0}', wave_hud: 'OLEADA {0}', wave_clear: '¡OLEADA SUPERADA!', bonus: 'Bonus +{0}', get_ready: 'Prepárate…',
     waiting: 'Esperando zona libre…', extra_life: '¡Vida extra!', pu_triple: 'Disparo triple', pu_shield: 'Escudo',
@@ -167,7 +170,7 @@ const STR = {
     help_html: `<h3>Objetivo</h3><p>Rompe todos los meteoros para pasar de oleada. Los grandes se parten en medianos y los medianos en chicos. Lo que sale por un borde entra por el opuesto.</p>
       <p style="margin-top:.4rem">Desde la oleada 4 aparece un dron cazador: si lo derribas suelta un power-up (<b>disparo triple</b> o <b>escudo</b>, que aguanta un golpe).</p>
       <h3>Controles</h3><ul>
-      <li><b>Teclado:</b> ← → o A D girar · ↑ o W acelerar · Espacio disparar · Shift o ↓ escudo · P pausa · M sonido</li>
+      <li><b>Teclado:</b> ← → o A D girar · ↑ o W acelerar · Espacio disparar · E, ↓ o Shift escudo · P pausa · M sonido</li>
       <li><b>Ratón:</b> la nave apunta al puntero · clic izquierdo dispara · clic derecho acelera</li>
       <li><b>Táctil:</b> joystick a la izquierda · FUEGO y ESCUDO a la derecha</li>
       <li><b>Mando:</b> stick izquierdo · A o RT acelerar · X o RB disparar · B escudo · Start pausa</li></ul>
@@ -181,7 +184,7 @@ const STR = {
     hint_classic: 'Turn and thrust separately, old-school style.',
     options: 'Options', help: 'Help', back: 'Back', sound: 'Sound: {0}', shake: 'Screen shake: {0}', on: 'On', off: 'Off',
     foot: 'P pause · M sound', best_line: 'Best: {0} pts · wave {1}',
-    paused: 'Paused', resume: 'Resume', menu: 'Menu', play_again: 'Play again', over: 'Game over',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart', menu: 'Menu', play_again: 'Play again', over: 'Game over',
     st_score: 'Score', st_wave: 'Wave', st_acc: 'Accuracy', st_best: 'Best', new_record: 'New best!', practice: 'Practice game: best score not saved.',
     wave_n: 'WAVE {0}', wave_hud: 'WAVE {0}', wave_clear: 'WAVE CLEARED!', bonus: 'Bonus +{0}', get_ready: 'Get ready…',
     waiting: 'Waiting for a clear zone…', extra_life: 'Extra life!', pu_triple: 'Triple shot', pu_shield: 'Shield',
@@ -189,7 +192,7 @@ const STR = {
     help_html: `<h3>Goal</h3><p>Destroy every meteor to clear the wave. Big ones split into medium ones, and medium ones into small ones. Whatever leaves one edge comes back on the opposite one.</p>
       <p style="margin-top:.4rem">From wave 4 a hunter drone shows up: shoot it down and it drops a power-up (<b>triple shot</b> or a <b>shield</b> that takes one hit).</p>
       <h3>Controls</h3><ul>
-      <li><b>Keyboard:</b> ← → or A D turn · ↑ or W thrust · Space fire · Shift or ↓ shield · P pause · M sound</li>
+      <li><b>Keyboard:</b> ← → or A D turn · ↑ or W thrust · Space fire · E, ↓ or Shift shield · P pause · M sound</li>
       <li><b>Mouse:</b> the ship aims at the pointer · left click fires · right click thrusts</li>
       <li><b>Touch:</b> joystick on the left · FIRE and SHIELD on the right</li>
       <li><b>Gamepad:</b> left stick · A or RT thrust · X or RB fire · B shield · Start pause</li></ul>
@@ -203,7 +206,7 @@ const STR = {
     hint_classic: 'Você gira e acelera separadamente, como nos clássicos.',
     options: 'Opções', help: 'Ajuda', back: 'Voltar', sound: 'Som: {0}', shake: 'Tremor de tela: {0}', on: 'Sim', off: 'Não',
     foot: 'P pausa · M som', best_line: 'Recorde: {0} pts · onda {1}',
-    paused: 'Pausa', resume: 'Continuar', menu: 'Menu', play_again: 'Jogar de novo', over: 'Fim de jogo',
+    paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', menu: 'Menu', play_again: 'Jogar de novo', over: 'Fim de jogo',
     st_score: 'Pontos', st_wave: 'Onda', st_acc: 'Precisão', st_best: 'Recorde', new_record: 'Novo recorde!', practice: 'Partida de treino: o recorde não é salvo.',
     wave_n: 'ONDA {0}', wave_hud: 'ONDA {0}', wave_clear: 'ONDA SUPERADA!', bonus: 'Bônus +{0}', get_ready: 'Prepare-se…',
     waiting: 'Esperando área livre…', extra_life: 'Vida extra!', pu_triple: 'Tiro triplo', pu_shield: 'Escudo',
@@ -211,7 +214,7 @@ const STR = {
     help_html: `<h3>Objetivo</h3><p>Destrua todos os meteoros para passar de onda. Os grandes se partem em médios e os médios em pequenos. O que sai por uma borda entra pela oposta.</p>
       <p style="margin-top:.4rem">A partir da onda 4 aparece um drone caçador: derrube-o e ele solta um power-up (<b>tiro triplo</b> ou <b>escudo</b>, que aguenta um golpe).</p>
       <h3>Controles</h3><ul>
-      <li><b>Teclado:</b> ← → ou A D girar · ↑ ou W acelerar · Espaço atirar · Shift ou ↓ escudo · P pausa · M som</li>
+      <li><b>Teclado:</b> ← → ou A D girar · ↑ ou W acelerar · Espaço atirar · E, ↓ ou Shift escudo · P pausa · M som</li>
       <li><b>Mouse:</b> a nave aponta para o cursor · clique esquerdo atira · clique direito acelera</li>
       <li><b>Toque:</b> joystick à esquerda · FOGO e ESCUDO à direita</li>
       <li><b>Controle:</b> analógico esquerdo · A ou RT acelerar · X ou RB atirar · B escudo · Start pausa</li></ul>
@@ -268,9 +271,9 @@ const MET_HIT = 0.85;   // el círculo de choque de la roca es algo menor que su
 const MET_MAX = 40, SPAWN_SAFE = 250, CLEAR_R = 160, INVUL_T = 3, ESH_T = 1, ESH_CD = 8, ESH_R = 32;
 const DRONE_WAVE = 4, DRONE_GAP = 20, DRONE_FIRST = 12, DRONE_SHOT = 2, DRONE_WARN = 0.55, DRONE_BSPD = 250, DRONE_ERR = 15 * DEG;
 const DRONE_PTS = 300, DRONE_R = 16, DRONE_SPD = 115, DRONE_LIFE = 16, EB_LIFE = 2.6;
-const TRIPLE_T = 10, LIFE_EVERY = 10000, WAVE_BONUS = 500, CALM_T = 2, START_LIVES = 3, PU_LIFE = 10;
-const BIG_START = 3, BIG_MAX = 8, SPD_STEP = 0.05, SPD_CAP = 0.6;
-const EARLY_SPD = [0.75, 0.85, 0.95];   // oleadas 1-3 más lentas (tutorial disfrazado); desde la 4, la curva del plan
+const TRIPLE_T = 10, LIFE_EVERY = 10000, WAVE_BONUS = 500, CALM_T = 1.4, START_LIVES = 3, PU_LIFE = 10;
+const BIG_START = 4, BIG_MAX = 8, SPD_STEP = 0.05, SPD_CAP = 0.6;
+const EARLY_SPD = [0.92, 0.96, 1.0];    // ritmo vivo desde la oleada 1; desde la 4, la curva del plan
 
 /* colores (índices para agrupar el dibujo de partículas) */
 const COL = ['#FFFFFF', '#5FF3FF', '#FFA463', '#FFD866', '#FF7FAE', '#FF5FE0', '#7DFFB0', '#8C86B8'];
@@ -300,8 +303,9 @@ const sfx = {
         for (const fr of [118, 121.5]) { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = fr; o.connect(this.humG); o.start(); }
       } catch (e) { this.ctx = null; }
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMute(m) { this.muted = m; store('meteorstorm-mute', m ? '1' : '0'); if (this.master) this.master.gain.value = m ? 0 : this.vol; },
   ok(id, gap = 0.03) {
     if (!this.ctx || G.headless) return false;
@@ -927,7 +931,7 @@ function layout() {
   V.OX = sa.l + (aw - G.FW * V.S) / 2; V.OY = sa.t + (ah - G.FH * V.S) / 2;
   V.LW = 2 * dpr / V.S;
   const u = dpr;
-  UI.pause = { x: Math.max(6 * u, sa.l) + 50 * u, y: Math.max(6 * u, sa.t), w: 44 * u, h: 44 * u };
+  UI.pause = { x: Math.max(6 * u, sa.l) + (IS_EMBEDDED ? 0 : 50 * u), y: Math.max(6 * u, sa.t), w: 44 * u, h: 44 * u };
   const R = UI.joyR = clamp(Math.min(cw, ch) * 0.13, 46 * u, 74 * u);
   UI.jx = sa.l + 16 * u + R * 1.15; UI.jy = ch - sa.b - 16 * u - R * 1.15;
   UI.fr = R * 0.92; UI.fx = cw - sa.r - 16 * u - UI.fr * 1.1; UI.fy = ch - sa.b - 16 * u - UI.fr * 1.1;
@@ -1305,7 +1309,7 @@ function resetInputs() {
   mouse.fire = mouse.thrust = false;
 }
 canvas.addEventListener('pointerdown', e => {
-  e.preventDefault(); canvas.focus(); sfx.unlock();
+  e.preventDefault(); canvas.focus({ preventScroll: true }); sfx.unlock();
   const X = e.clientX * dpr, Y = e.clientY * dpr;
   if (e.pointerType === 'mouse') setTouch(false); else { setTouch(true); lastDev = 'touch'; }
   if (G.mode !== 'play' || G.paused) return;
@@ -1338,8 +1342,13 @@ function pointerEnd(e) {
 canvas.addEventListener('pointerup', pointerEnd);
 canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  if (!ov.hidden && ov.contains(e.target)) return;
+  e.preventDefault();
+}, { passive: false });
 
-const GAME_KEYS = /^(Key[WASDPM]|Arrow(Up|Down|Left|Right)|Space|ShiftLeft|ShiftRight|Escape)$/;
+const GAME_KEYS = /^(Key[WASDPMEFX]|Arrow(Up|Down|Left|Right)|Space|ShiftLeft|ShiftRight|Escape)$/;
 window.addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !e.repeat) { sfx.unlock(); toggleMute(); e.preventDefault(); return; }
   if (!ov.hidden) { menuKey(e); return; }
@@ -1348,13 +1357,13 @@ window.addEventListener('keydown', e => {
   sfx.unlock(); setTouch(false); lastDev = 'kb';
   if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) openPause(); return; }
   if (/^(ArrowLeft|ArrowRight|KeyA|KeyD)$/.test(e.code) || (modeFor('kb') === 'direct' && /^(Arrow|Key[WS])/.test(e.code))) mouse.aim = false;
-  if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || (modeFor('kb') === 'classic' && (e.code === 'ArrowDown' || e.code === 'KeyS')))) shieldQ = true;
+  if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'KeyX' || (modeFor('kb') === 'classic' && (e.code === 'ArrowDown' || e.code === 'KeyS')))) shieldQ = true;
   keys.add(e.code);
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
 function autoPause() { resetInputs(); if (G.mode === 'play' && !G.paused && !BOT.on) openPause(); }
-window.addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+window.addEventListener('blur', () => { resetInputs(); if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { sfx.suspend(); autoPause(); } });
 
 function pollPad() {
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -1400,14 +1409,14 @@ function show(id) {
   canvas.style.cursor = 'default';
   if (!touchMode) setTimeout(focusFirst, 0);
 }
-function focusFirst() { const s = ov.querySelector('section:not([hidden])'); if (!s) return; const b = s.querySelector('button.pri') || s.querySelector('button'); if (b) b.focus(); }
+function focusFirst() { const s = ov.querySelector('section:not([hidden])'); if (!s) return; const b = s.querySelector('button.pri') || s.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
 const ovIs = id => !ov.hidden && !$(id).hidden;
-function hideOv() { ov.hidden = true; canvas.style.cursor = touchMode ? 'default' : 'crosshair'; canvas.focus(); }
+function hideOv() { ov.hidden = true; canvas.style.cursor = touchMode ? 'default' : 'crosshair'; canvas.focus({ preventScroll: true }); }
 function visibleButtons() { return [...ov.querySelectorAll('section:not([hidden]) button')].filter(el => el.offsetParent !== null); }
 function focusMove(d) {
   const els = visibleButtons(); if (!els.length) return;
   const i = els.indexOf(document.activeElement);
-  els[i < 0 ? 0 : (i + d + els.length) % els.length].focus();
+  els[i < 0 ? 0 : (i + d + els.length) % els.length].focus({ preventScroll: true });
 }
 function menuBack() {
   if (ovIs('s-pause')) closePause();
@@ -1450,6 +1459,7 @@ function toTitle() {
   show('s-title');
 }
 function goFullscreen() {
+  if (IS_EMBEDDED) return;
   const el = document.documentElement;
   if (!touchMode || document.fullscreenElement || !el.requestFullscreen) return;
   try { el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* no disponible */ }
@@ -1462,7 +1472,7 @@ function startGame() {
   hideOv();
 }
 function openPause() { if (G.mode !== 'play' || G.paused) return; G.paused = true; sfx.blip(); show('s-pause'); }
-function closePause() { G.paused = false; sfx.blip(); hideOv(); }
+function closePause() { sfx.unlock(); G.paused = false; sfx.blip(); hideOv(); }
 function showOver() {
   const acc = G.shots ? Math.round(G.hits / G.shots * 100) : 0;
   const stats = [[fmt(G.score), 'st_score'], [G.wave, 'st_wave'], [acc + ' %', 'st_acc'], [fmt(best.score), 'st_best']];
@@ -1475,6 +1485,7 @@ $('b-play').addEventListener('click', startGame);
 $('g-again').addEventListener('click', startGame);
 $('g-menu').addEventListener('click', () => { sfx.blip(); toTitle(); });
 $('p-resume').addEventListener('click', closePause);
+$('p-restart').addEventListener('click', () => { sfx.blip(); startGame(); });
 $('p-menu').addEventListener('click', () => { sfx.blip(); toTitle(); });
 $('b-ctrl').addEventListener('click', toggleCtrl);
 $('o-ctrl').addEventListener('click', toggleCtrl);
@@ -1524,7 +1535,7 @@ if (location.hash === '#bot') { BOT.on = true; newGame(1); hideOv(); }   // ver 
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

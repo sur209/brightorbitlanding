@@ -14,7 +14,7 @@
   html, body { margin: 0; height: 100%; background: #06051A; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
          font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #F1EEFF; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
   #safe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
           padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px 16px; box-sizing: border-box; overflow: auto; z-index: 5;
@@ -83,8 +83,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -119,6 +119,7 @@
     <h2 data-t="paused"></h2>
     <div class="btns">
       <button class="pri" id="pause-resume" data-t="resume"></button>
+      <button id="pause-restart" data-t="restart"></button>
       <button type="button" class="snd-btn"></button>
       <button type="button" class="auto-btn"></button>
       <button id="pause-menu" data-t="menu"></button>
@@ -146,18 +147,21 @@
    Mesa lógica de 600 × 1100; física a 480 Hz (8 subpasos por cuadro de 60 Hz).
    ===================================================================== */
 
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 
 /* ============================================================ textos */
 const STR = {
   es: {
     tagline: 'Una mesa de flipper en la Estación Órbita. Mantén la bola en juego, enciende las luces y sube el multiplicador.',
-    play: 'Jugar', how_to_play: 'Cómo jugar', back: 'Volver', menu: 'Menú', again: 'Otra vez',
-    paused: 'Pausa', resume: 'Seguir', sound_on: '♪ Sonido: sí', sound_off: '♪ Sonido: no',
+    play: 'Jugar', how_to_play: 'Cómo jugar', back: 'Volver', menu: 'Menú', again: 'Jugar de nuevo',
+    paused: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', sound_on: '♪ Sonido: sí', sound_off: '♪ Sonido: no',
     auto_on: 'Lanzamiento automático: sí', auto_off: 'Lanzamiento automático: no',
     best: 'Récord: {0}',
     help: ['<b>Objetivo:</b> no dejes caer la bola y golpea los objetivos. Derriba las 3 dianas para subir el multiplicador.',
-      '<b>Teclado:</b> Z o ← paleta izquierda · → o / paleta derecha · mantén Espacio o ↓ y suelta para lanzar.',
+      '<b>Teclado:</b> Z, A o ← paleta izquierda · →, D o / paleta derecha · mantén Espacio o ↓ y suelta para lanzar.',
       '<b>Táctil:</b> toca la mitad izquierda o derecha. Para lanzar, desliza hacia abajo sobre el lanzador y suelta.',
       '<b>Mando:</b> gatillos o botones superiores para las paletas · mantén A y suelta para lanzar.',
       '<b>P</b> o <b>Esc</b> pausa · <b>M</b> sonido.'],
@@ -173,11 +177,11 @@ const STR = {
   en: {
     tagline: 'A pinball table on Orbit Station. Keep the ball alive, light everything up and raise the multiplier.',
     play: 'Play', how_to_play: 'How to play', back: 'Back', menu: 'Menu', again: 'Play again',
-    paused: 'Paused', resume: 'Resume', sound_on: '♪ Sound: on', sound_off: '♪ Sound: off',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart', sound_on: '♪ Sound: on', sound_off: '♪ Sound: off',
     auto_on: 'Auto launch: on', auto_off: 'Auto launch: off',
     best: 'Best: {0}',
     help: ['<b>Goal:</b> don\'t let the ball drain and hit the targets. Drop all 3 targets to raise the multiplier.',
-      '<b>Keyboard:</b> Z or ← left flipper · → or / right flipper · hold Space or ↓ and release to launch.',
+      '<b>Keyboard:</b> Z, A or ← left flipper · →, D or / right flipper · hold Space or ↓ and release to launch.',
       '<b>Touch:</b> tap the left or right half. To launch, swipe down on the plunger and let go.',
       '<b>Gamepad:</b> triggers or bumpers for the flippers · hold A and release to launch.',
       '<b>P</b> or <b>Esc</b> pause · <b>M</b> sound.'],
@@ -193,11 +197,11 @@ const STR = {
   pt: {
     tagline: 'Uma mesa de pinball na Estação Órbita. Mantenha a bola em jogo, acenda as luzes e suba o multiplicador.',
     play: 'Jogar', how_to_play: 'Como jogar', back: 'Voltar', menu: 'Menu', again: 'Jogar de novo',
-    paused: 'Pausa', resume: 'Continuar', sound_on: '♪ Som: sim', sound_off: '♪ Som: não',
+    paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', sound_on: '♪ Som: sim', sound_off: '♪ Som: não',
     auto_on: 'Lançamento automático: sim', auto_off: 'Lançamento automático: não',
     best: 'Recorde: {0}',
     help: ['<b>Objetivo:</b> não deixe a bola cair e acerte os alvos. Derrube os 3 alvos para subir o multiplicador.',
-      '<b>Teclado:</b> Z ou ← palheta esquerda · → ou / palheta direita · segure Espaço ou ↓ e solte para lançar.',
+      '<b>Teclado:</b> Z, A ou ← palheta esquerda · →, D ou / palheta direita · segure Espaço ou ↓ e solte para lançar.',
       '<b>Toque:</b> toque na metade esquerda ou direita. Para lançar, deslize para baixo no lançador e solte.',
       '<b>Controle:</b> gatilhos ou botões superiores para as palhetas · segure A e solte para lançar.',
       '<b>P</b> ou <b>Esc</b> pausa · <b>M</b> som.'],
@@ -551,7 +555,7 @@ function update(dt) {
 const sfx = {
   ctx: null, out: null, nbuf: null, muted: store('neonpinball-mute') === '1',
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
@@ -560,6 +564,7 @@ const sfx = {
       const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('neonpinball-mute', m ? '1' : '0'); updateButtons(); },
   tone(f, d, type, v, f2, at) {
     const c = this.ctx; if (!c || this.muted) return;
@@ -675,7 +680,7 @@ function layout() {
     L.s = Math.min((aw - 8) / W, (L.vh - sa.b - 4 - top) / H);
     L.ox = sa.l + (aw - W * L.s) / 2; L.oy = top;
     L.bh = BH; L.by = sa.t + 4;
-    const x0 = Math.max(L.ox, sa.l + 56), x1 = Math.min(L.ox + W * L.s, L.vw - sa.r - 56);
+    const x0 = Math.max(L.ox, sa.l + (IS_EMBEDDED ? 8 : 56)), x1 = Math.min(L.ox + W * L.s, L.vw - sa.r - 56);
     L.bx = x0; L.bw = Math.max(120, x1 - x0);
   }
   STATIC = null; GLOW = new Map(); BALLSPR = null;
@@ -973,7 +978,7 @@ function drawBoard(rdt) {
 const KEYS = { l: false, r: false, c: false };
 const PTR = new Map(); // dedo → 'L' | 'R' | 'P'
 const INP = { padPrevA: false, plStart: 0, hL: false, hR: false };
-const KEY_L = ['KeyZ', 'ArrowLeft', 'ShiftLeft'], KEY_R = ['ArrowRight', 'Slash', 'ShiftRight', 'NumpadDivide'], KEY_C = ['Space', 'ArrowDown'];
+const KEY_L = ['KeyZ', 'KeyA', 'ArrowLeft', 'ShiftLeft'], KEY_R = ['ArrowRight', 'KeyD', 'Slash', 'ShiftRight', 'NumpadDivide'], KEY_C = ['Space', 'ArrowDown', 'KeyS'];
 window.addEventListener('keydown', e => {
   const k = e.key, code = e.code;
   if (k === 'm' || k === 'M') { sfx.unlock(); sfx.setMuted(!sfx.muted); return; }
@@ -1015,12 +1020,21 @@ window.addEventListener('pointermove', e => {
   if (PTR.get(e.pointerId) === 'P') CTL.drag = clamp((e.clientY - INP.plStart) / Math.max(60, 90 * L.s / 0.6), 0, 1);
 });
 function endPointer(e) {
-  if (PTR.get(e.pointerId) === 'P') CTL.drag = -1; // al soltar, update() lanza con la fuerza cargada
+  if (PTR.get(e.pointerId) === 'P') {
+    if (CTL.drag >= 0 && CTL.drag < 0.08 && G.inPl) CTL.launchP = 0.85;
+    CTL.drag = -1; // al soltar, update() lanza con la fuerza cargada
+  }
   PTR.delete(e.pointerId);
 }
 window.addEventListener('pointerup', endPointer);
 window.addEventListener('pointercancel', endPointer);
 cv.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  const ov = $('ov');
+  if (ov && !ov.hidden && ov.contains(e.target)) return;
+  e.preventDefault();
+}, { passive: false });
 
 function pads() { const a = navigator.getGamepads ? navigator.getGamepads() : []; return Array.from(a || []).filter(p => p && p.connected); }
 function readInput() {
@@ -1060,7 +1074,7 @@ function startGame() {
 }
 function togglePause() {
   if (UI.screen === 'play') { UI.screen = 'pause'; clearInput(); show('s-pause'); }
-  else if (UI.screen === 'pause') { UI.screen = 'play'; show(null); }
+  else if (UI.screen === 'pause') { sfx.unlock(); UI.screen = 'play'; show(null); }
 }
 function showOver() {
   UI.screen = 'over';
@@ -1089,12 +1103,13 @@ document.querySelectorAll('.auto-btn').forEach(b => b.addEventListener('click', 
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'help') { UI.screen = 'help'; show('s-help'); } else toTitle(); }));
 $('go-play').addEventListener('click', () => { UI.noSave = false; startGame(); });
 $('pause-resume').addEventListener('click', togglePause);
+$('pause-restart').addEventListener('click', startGame);
 $('pause-menu').addEventListener('click', () => { saveBest(); toTitle(); });
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); if (UI.screen === 'play') togglePause(); });
 $('over-again').addEventListener('click', () => { UI.noSave = false; startGame(); });
 $('over-menu').addEventListener('click', toTitle);
-window.addEventListener('blur', () => { if (UI.screen === 'play') togglePause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && UI.screen === 'play') togglePause(); });
+window.addEventListener('blur', () => { clearInput(); if (!IS_EMBEDDED && UI.screen === 'play') togglePause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearInput(); sfx.suspend(); if (UI.screen === 'play') togglePause(); } });
 window.addEventListener('resize', layout);
 
 /* mando en menús */
@@ -1115,8 +1130,8 @@ function padMenus() {
     if (sec) {
       const items = Array.from(sec.querySelectorAll('button')).filter(el => el.offsetParent !== null);
       const i = items.indexOf(document.activeElement);
-      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a') && items.includes(document.activeElement)) { sfx.unlock(); INP.padPrevA = true; document.activeElement.click(); }
       if (edge('b')) { const back = sec.querySelector('[data-go="title"], #pause-resume, #over-menu'); if (back) back.click(); }
     }
@@ -1159,7 +1174,7 @@ layout(); applyI18n(); toTitle();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

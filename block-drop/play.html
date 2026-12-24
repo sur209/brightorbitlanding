@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://brightorbitgames.com/block-drop/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Block Drop | Bright Orbit Games</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(_){document.documentElement.classList.add('embedded');}</script>
 <style>
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; background: #070818; overflow: hidden; }
@@ -92,8 +93,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -144,6 +145,7 @@
     <h2 data-t="pause"></h2>
     <div class="btns">
       <button class="pri" id="pause-resume" data-t="resume"></button>
+      <button id="pause-restart" data-t="restart"></button>
       <button id="pause-opts" data-t="options"></button>
       <button id="pause-quit" data-t="quit"></button>
     </div>
@@ -182,7 +184,7 @@ const STR = {
     tagline: 'Encaja las piezas que caen y completa filas.',
     play: 'Jugar', start_level: 'Nivel inicial', records: 'Récords', options: 'Opciones', how_to_play: 'Cómo se juega',
     back: 'Volver', sound_on: '🔊 Sonido', sound_off: '🔇 Sin sonido', back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Seguir', quit: 'Salir al menú', game_over: 'Fin de la partida', play_again: 'Jugar otra vez', menu: 'Menú',
+    pause: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', quit: 'Salir al menú', game_over: 'Fin de la partida', play_again: 'Jugar de nuevo', menu: 'Menú',
     score: 'Puntos', lines: 'Líneas', level: 'Nivel', best: 'Récord: {0}',
     new_record: '¡Nuevo récord!', ranked: 'Puesto {0} en tus récords', test_game: 'Partida de prueba: no guarda récord',
     no_records: 'Todavía no hay récords. ¡Juega una partida!',
@@ -201,7 +203,7 @@ const STR = {
     tagline: 'Fit the falling pieces and clear lines.',
     play: 'Play', start_level: 'Starting level', records: 'High scores', options: 'Options', how_to_play: 'How to play',
     back: 'Back', sound_on: '🔊 Sound', sound_off: '🔇 Muted', back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause',
-    pause: 'Paused', resume: 'Resume', quit: 'Quit to menu', game_over: 'Game over', play_again: 'Play again', menu: 'Menu',
+    pause: 'Paused', resume: 'Resume', restart: 'Restart', quit: 'Quit to menu', game_over: 'Game over', play_again: 'Play again', menu: 'Menu',
     score: 'Score', lines: 'Lines', level: 'Level', best: 'Best: {0}',
     new_record: 'New high score!', ranked: 'Number {0} in your high scores', test_game: 'Test game: score not saved',
     no_records: 'No high scores yet. Play a game!',
@@ -220,7 +222,7 @@ const STR = {
     tagline: 'Encaixe as peças que caem e complete linhas.',
     play: 'Jogar', start_level: 'Nível inicial', records: 'Recordes', options: 'Opções', how_to_play: 'Como jogar',
     back: 'Voltar', sound_on: '🔊 Som', sound_off: '🔇 Sem som', back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Continuar', quit: 'Sair para o menu', game_over: 'Fim de jogo', play_again: 'Jogar de novo', menu: 'Menu',
+    pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', quit: 'Sair para o menu', game_over: 'Fim de jogo', play_again: 'Jogar de novo', menu: 'Menu',
     score: 'Pontos', lines: 'Linhas', level: 'Nível', best: 'Recorde: {0}',
     new_record: 'Novo recorde!', ranked: '{0}º lugar nos seus recordes', test_game: 'Partida de teste: não salva recorde',
     no_records: 'Ainda não há recordes. Jogue uma partida!',
@@ -260,19 +262,31 @@ function tr(k, ...a) {
 }
 const fmt = n => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : 'es-ES');
 
-/* ============================================================ sonido (suave: senoidales y triangulares, volumen ~0,25) */
+/* ============================================================ sonido (suave: senoidales y triangulares, volumen ~0,25, filtro pasabajos maestro ~3200 Hz) */
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 const VOL = 0.25;
 const sfx = {
-  ctx: null, out: null, mus: null, muted: store('blockdrop-mute') === '1', silent: false,
+  ctx: null, out: null, mus: null, lpf: null, muted: store('blockdrop-mute') === '1', silent: false,
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
-      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : VOL; this.out.connect(this.ctx.destination);
+      this.lpf = this.ctx.createBiquadFilter();
+      this.lpf.type = 'lowpass';
+      this.lpf.frequency.value = 3200;
+      this.lpf.Q.value = 0.7;
+      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : VOL;
+      this.out.connect(this.lpf);
+      this.lpf.connect(this.ctx.destination);
       this.mus = this.ctx.createGain(); this.mus.gain.value = 0.32; this.mus.connect(this.out);
     } catch (e) { this.ctx = null; }
     if (G.screen === 'play' && !G.paused) musicStart();
+  },
+  suspend() {
+    musicStop();
+    if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
   },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('blockdrop-mute', m ? '1' : '0'); updateSoundBtn(); },
   tone(f, d, type, v, at, f2, dest) {
@@ -612,8 +626,18 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => { KEYS.delete(e.code); });
-addEventListener('blur', () => { KEYS.clear(); autoPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { KEYS.clear(); autoPause(); } });
+addEventListener('blur', () => { KEYS.clear(); if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { KEYS.clear(); autoPause(); sfx.suspend(); } });
+document.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 /* El primer paso lateral se encola en el mismo evento, para que un toque muy breve nunca se pierda;
    después, mientras se mantiene, la repetición automática sigue en el paso de simulación. */
 function pressDir(d) { lastLR = d; if (d < 0) IN.q.mL++; else IN.q.mR++; G.hDir = d; G.dasT = 0; G.arrT = 0; }
@@ -652,8 +676,8 @@ function pollPads() {
     if (sec) {
       const items = Array.from(sec.querySelectorAll('button')).filter(el => !el.disabled && el.offsetParent !== null);
       const i = items.indexOf(document.activeElement);
-      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a') && items.includes(document.activeElement)) { sfx.unlock(); document.activeElement.click(); }
       if (edge('b')) { const back = sec.querySelector('[data-go="s-title"], #opt-back, #pause-resume, #over-menu'); if (back) back.click(); }
     }
@@ -746,7 +770,8 @@ function placeHud(btnH) {
   // horizontal: pozo al centro, reserva a la izquierda, siguientes y marcador a la derecha
   const sideCell = Math.min((bottom - sa.t - 14) / 20, (W - sa.l - sa.r - 24) / 21.2);
   // vertical: franja arriba (entre los botones de las esquinas) y pozo a lo ancho
-  const aw = W - sa.l - sa.r - 112;
+  const leftPad = IS_EMBEDDED ? 8 : 56;
+  const aw = W - sa.l - sa.r - leftPad - 56;
   const b = Math.max(30, Math.min(74, aw / 4.3, H * 0.095));
   const topY = sa.t + 6 + b + 10;
   const topCell = Math.min((W - sa.l - sa.r - 12) / 10, (bottom - topY) / 20);
@@ -759,13 +784,13 @@ function placeHud(btnH) {
     L.nextBox = { x: L.wx + 10 * c + g, y: L.wy, w: bw, h: 8.4 * c };
     L.stats = { x: L.wx + 10 * c + g, y: L.wy + 9.4 * c, w: bw, h: 5.3 * c };
     // en horizontal, si la reserva choca con el botón de volver, se baja un poco
-    if (L.holdBox.x < sa.l + 56 && L.holdBox.y < sa.t + 54) L.holdBox.y = sa.t + 56;
+    if (!IS_EMBEDDED && L.holdBox.x < sa.l + 56 && L.holdBox.y < sa.t + 54) L.holdBox.y = sa.t + 56;
     return true;
   }
   const c = L.cell = Math.floor(topCell);
   L.mode = 'top';
   L.wx = Math.round((W - 10 * c) / 2); L.wy = Math.round(topY);
-  const x0 = sa.l + 56 + (aw - 4.3 * b) / 2, y0 = sa.t + 6;
+  const x0 = sa.l + leftPad + (aw - 4.3 * b) / 2, y0 = sa.t + 6;
   L.holdBox = { x: x0, y: y0, w: b, h: b };
   L.stats = { x: x0 + 1.15 * b, y: y0, w: 1.3 * b, h: b };
   L.nextBox = { x: x0 + 2.6 * b, y: y0, w: 1.7 * b, h: b };
@@ -1084,7 +1109,7 @@ function togglePause() {
   if (G.paused) { if (!$('s-pause').hidden || $('ov').hidden) resume(); return; }
   G.paused = true; KEYS.clear(); musicStop(); show('s-pause');
 }
-function resume() { G.paused = false; show(null); musicStart(); }
+function resume() { sfx.unlock(); G.paused = false; show(null); musicStart(); }
 function showOver() {
   G.screen = 'over';
   let rank = -1;
@@ -1108,6 +1133,7 @@ $('lv-up').addEventListener('click', () => { OPT.start = Math.min(10, OPT.start 
 $('opt-back').addEventListener('click', () => show(optFrom));
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('pause-resume').addEventListener('click', resume);
+$('pause-restart').addEventListener('click', () => { sfx.unlock(); const lv = G.startLevel; G.bot = false; newGame(lv, null, { noRecord: G.noRecord }); show(null); sfx.play('start'); musicStart(); });
 $('pause-opts').addEventListener('click', () => { optFrom = 's-pause'; show('s-options'); });
 $('pause-quit').addEventListener('click', toTitle);
 $('over-again').addEventListener('click', () => { const lv = G.startLevel; G.bot = false; newGame(lv, null, { noRecord: G.noRecord }); show(null); sfx.play('start'); musicStart(); });
@@ -1306,7 +1332,7 @@ if (/^#nivel-\d+$/.test(location.hash)) startGame();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

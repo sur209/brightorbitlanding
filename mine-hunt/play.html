@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://brightorbitgames.com/minesweeper/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Mine Hunt | Bright Orbit Games</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(_){document.documentElement.classList.add('embedded');}</script>
 <style>
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; background: #0B1A14; overflow: hidden; }
@@ -20,8 +21,22 @@
   [hidden] { display: none !important; }
   #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px 16px; box-sizing: border-box; overflow: auto; z-index: 5;
         background: linear-gradient(180deg, rgba(6, 16, 11, .45), rgba(6, 16, 11, .85)); }
+  .embedded #ov { padding-top: max(16px, env(safe-area-inset-top)); }
   #ov.dim { background: rgba(6, 16, 11, .86); }
   #ov.end { background: rgba(6, 16, 11, .38); }
+  #ov.win-mode { background: transparent; pointer-events: none; align-items: flex-end; justify-content: center;
+                 padding: 12px 12px max(12px, env(safe-area-inset-bottom)); overflow: visible; }
+  #ov.win-mode #s-win { pointer-events: auto; margin: 0 auto; width: min(26rem, 100%); padding: .85rem 1.05rem;
+                        background: rgba(12, 30, 22, .88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+                        box-shadow: 0 0 0 1px rgba(255, 216, 107, .24), 0 14px 36px rgba(0, 0, 0, .55); }
+  #ov.win-mode #s-win h2 { margin: 0 0 .45rem; font-size: 1.25rem; }
+  #ov.win-mode #s-win .stats { margin: .15rem 0 .3rem; gap: .4rem; }
+  #ov.win-mode #s-win .stat { padding: .35rem .3rem; }
+  #ov.win-mode #s-win .stat b { font-size: 1.2rem; }
+  #ov.win-mode #s-win .rec { margin: .25rem 0; min-height: 0; font-size: .9rem; }
+  #ov.win-mode #s-win .rec:empty { display: none; }
+  #ov.win-mode #s-win .row { margin-top: .55rem; }
+  #ov.win-mode #s-win button { padding: .55rem 1rem; font-size: .9rem; }
   .panel { width: min(27rem, 100%); margin: auto; box-sizing: border-box; background: rgba(15, 36, 26, .96);
            border: 2px solid #2E5C42; border-radius: 16px; padding: 1.3rem 1.4rem;
            box-shadow: 0 0 0 1px rgba(255, 216, 107, .10), 0 24px 70px rgba(0, 0, 0, .6); text-align: center; touch-action: auto; }
@@ -37,6 +52,9 @@
   button:active { transform: translateY(2px); box-shadow: 0 1px 0 #06120C; }
   button.pri { background: #FFD86B; border-color: #FFF0B8; color: #241A00; }
   button.pri:hover { background: #FFE38E; }
+  button:disabled { opacity: .42; cursor: default; filter: grayscale(.35); box-shadow: 0 2px 0 #06120C; pointer-events: none; }
+  button:disabled:hover, button:disabled:active { background: #1B3D2B; transform: none; box-shadow: 0 2px 0 #06120C; }
+  button.pri:disabled, button.pri:disabled:hover { background: #1B3D2B; border-color: #3A6E50; color: #9CBFA5; }
   button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
   button.size { display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: left; gap: .1rem .8rem; padding: .7rem 1rem; }
   button.size b { font-size: 1.1rem; }
@@ -96,8 +114,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -144,6 +162,7 @@
     <h2 data-t="pause"></h2>
     <div class="btns">
       <button class="pri" id="pause-resume" data-t="resume"></button>
+      <button id="pause-restart" data-t="restart"></button>
       <button id="pause-quit" data-t="quit"></button>
     </div>
   </section>
@@ -155,7 +174,7 @@
       <div class="stat"><b id="win-best">—</b><span data-t="best_l"></span></div>
     </div>
     <p class="rec" id="win-rec"></p>
-    <div class="row"><button class="pri" id="win-again" data-t="again"></button><button id="win-menu" data-t="menu"></button></div>
+    <div class="row"><button class="pri" id="win-again" data-t="next_board"></button><button id="win-menu" data-t="menu"></button></div>
   </section>
 
   <section class="panel" id="s-lose" hidden>
@@ -176,6 +195,9 @@
    ===================================================================== */
 
 const $ = id => document.getElementById(id);
+const ALLOW_UNDO = false, ALLOW_HINT = false;
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 function vibe(ms) { try { const ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(ms); } catch (e) { /* nada */ } }
 const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
@@ -438,9 +460,9 @@ const STR = {
     easy_d: '9 × 9 · 10 minas', medium_d: '16 × 16 · 40 minas', hard_d: '30 × 16 · 99 minas',
     help: 'Ayuda', back: 'Volver', sound_on: 'Sonido: sí', sound_off: 'Sonido: no',
     back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Seguir', quit: 'Salir al menú',
+    pause: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', quit: 'Salir al menú',
     win_t: '¡Jardín despejado!', lose_t: '¡Una mina-erizo!', lose_p: 'Destapaste una mina.',
-    undo: 'Deshacer el último toque', again: 'Otra', menu: 'Menú',
+    undo: 'Deshacer el último toque', again: 'Reintentar', next_board: 'Siguiente partida', menu: 'Menú',
     time: 'Tiempo', best_l: 'Récord', new_record: '¡Nuevo récord!',
     no_rec: 'Con pista o deshacer, el tiempo no cuenta para el récord.', test_game: 'Partida de prueba: no guarda récord.',
     hint: 'Pista', dig: 'Pala', flagw: 'Bandera', mode_l: 'Cambiar entre pala y bandera',
@@ -457,9 +479,9 @@ const STR = {
     easy_d: '9 × 9 · 10 mines', medium_d: '16 × 16 · 40 mines', hard_d: '30 × 16 · 99 mines',
     help: 'Help', back: 'Back', sound_on: 'Sound: on', sound_off: 'Sound: off',
     back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause',
-    pause: 'Paused', resume: 'Resume', quit: 'Quit to menu',
+    pause: 'Paused', resume: 'Resume', restart: 'Restart', quit: 'Quit to menu',
     win_t: 'Garden cleared!', lose_t: 'A hedgehog mine!', lose_p: 'You uncovered a mine.',
-    undo: 'Undo last move', again: 'New game', menu: 'Menu',
+    undo: 'Undo last move', again: 'Try again', next_board: 'Next board', menu: 'Menu',
     time: 'Time', best_l: 'Best', new_record: 'New record!',
     no_rec: 'With a hint or undo, the time does not count as a record.', test_game: 'Test game: no record saved.',
     hint: 'Hint', dig: 'Shovel', flagw: 'Flag', mode_l: 'Switch between shovel and flag',
@@ -476,9 +498,9 @@ const STR = {
     easy_d: '9 × 9 · 10 minas', medium_d: '16 × 16 · 40 minas', hard_d: '30 × 16 · 99 minas',
     help: 'Ajuda', back: 'Voltar', sound_on: 'Som: sim', sound_off: 'Som: não',
     back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Continuar', quit: 'Sair para o menu',
+    pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', quit: 'Sair para o menu',
     win_t: 'Jardim limpo!', lose_t: 'Uma mina-ouriço!', lose_p: 'Você descobriu uma mina.',
-    undo: 'Desfazer o último toque', again: 'Outra', menu: 'Menu',
+    undo: 'Desfazer o último toque', again: 'Tentar de novo', next_board: 'Próxima partida', menu: 'Menu',
     time: 'Tempo', best_l: 'Recorde', new_record: 'Novo recorde!',
     no_rec: 'Com dica ou desfazer, o tempo não conta para o recorde.', test_game: 'Partida de teste: não salva recorde.',
     hint: 'Dica', dig: 'Pá', flagw: 'Bandeira', mode_l: 'Alternar entre pá e bandeira',
@@ -667,15 +689,17 @@ function win(delay) {
   $('win-best').textContent = best ? fmtTime(best) : '—';
   $('win-rec').textContent = rec;
   setTimeout(() => sfx.play('win'), delay * 1000);
-  G.endT = G.clock + delay + 0.6;
+  G.endT = G.clock + delay + 1.5;
   updateHud();
 }
 function undoLast() {
+  if (!ALLOW_UNDO) return;
   const g = G.g; if (!g || g.over !== 'lose' || G.undoUsed || !G.lastSnap) return;
   restore(g, G.lastSnap); G.lastSnap = null; G.undoUsed = true; G.endT = 0;
   sfx.play('undo'); show(null); updateHud();
 }
 function useHint() {
+  if (!ALLOW_HINT) return;
   const g = G.g; if (!g || g.over || G.pending || !inGame()) return;
   const near = G.cur.show ? G.cur.y * g.w + G.cur.x : G.lastCell;
   const i = hintCell(g, near); if (i < 0) return;
@@ -695,16 +719,24 @@ addEventListener('keydown', e => {
   if (mv) { e.preventDefault(); moveCursor(mv[0], mv[1]); return; }
   if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (e.repeat) return; c.show = true; const i = c.y * g.w + c.x; if (g.st[i] === 1) doChord(i); else doReveal(i); }
   else if (e.code === 'KeyF') { if (e.repeat) return; c.show = true; doFlag(c.y * g.w + c.x); }
-  else if (e.code === 'KeyH') { if (!e.repeat) useHint(); }
+  else if (e.code === 'KeyH') { if (ALLOW_HINT && !e.repeat) useHint(); }
 });
 function moveCursor(dx, dy) {
   const g = G.g, c = G.cur;
   if (c.show) { c.x = Math.max(0, Math.min(g.w - 1, c.x + dx)); c.y = Math.max(0, Math.min(g.h - 1, c.y + dy)); }
   c.show = true; ensureVisible(c.y * g.w + c.x);
 }
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-function autoPause() { if (G.screen === 'play' && !G.paused && G.g && !G.g.over && G.g.mine) togglePause(); }
+function clearGestures() { cancelLong(); gest = null; PT.clear(); G.press = -1; }
+addEventListener('blur', () => { clearGestures(); if (!IS_EMBEDDED) return; });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearGestures();
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {});
+  } else {
+    last = performance.now(); acc = 0;
+    if (sfx.ctx && sfx.ctx.state === 'suspended' && !sfx.muted) sfx.ctx.resume().catch(() => {});
+  }
+});
 
 /* ============================================================ entrada: mando */
 let padPrev = {}, padRep = { k: '', t: 0 };
@@ -733,14 +765,14 @@ function pollPads() {
     const g = G.g, i = G.cur.y * g.w + G.cur.x;
     if (edge('a')) { sfx.unlock(); G.cur.show = true; if (g.st[i] === 1) doChord(i); else doReveal(i); }
     if (edge('x')) { G.cur.show = true; doFlag(i); }
-    if (edge('y')) useHint();
+    if (edge('y') && ALLOW_HINT) useHint();
   } else if (!$('ov').hidden) {
     const sec = Array.from($('ov').querySelectorAll('section')).find(s => !s.hidden);
     if (sec) {
       const items = Array.from(sec.querySelectorAll('button')).filter(el => !el.disabled && el.offsetParent !== null);
       const k = items.indexOf(document.activeElement);
-      if (edge('down') || edge('right')) (items[(k + 1) % items.length] || items[0]).focus();
-      if (edge('up') || edge('left')) (items[(k - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down') || edge('right')) (items[(k + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up') || edge('left')) (items[(k - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a') && items.includes(document.activeElement)) { sfx.unlock(); document.activeElement.click(); }
       if (edge('b')) { const back = sec.querySelector('[data-go="s-title"], #pause-resume, #win-menu, #lose-menu'); if (back) back.click(); }
     }
@@ -759,7 +791,16 @@ function cellAt(x, y) {
   return cx < 0 || cy < 0 || cx >= g.w || cy >= g.h ? -1 : cy * g.w + cx;
 }
 function cancelLong() { if (longTimer) { clearTimeout(longTimer); longTimer = 0; } }
-cv.addEventListener('contextmenu', e => e.preventDefault());
+function isScrollableTarget(el) {
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => { if (!isScrollableTarget(e.target)) e.preventDefault(); }, { passive: false });
 cv.addEventListener('pointerdown', e => {
   sfx.unlock();
   if (!inGame()) return;
@@ -1004,12 +1045,14 @@ function show(id) {
   const ov = $('ov'); ov.hidden = !id;
   for (const s of ov.querySelectorAll('section')) s.hidden = s.id !== id;
   ov.classList.toggle('dim', id === 's-pause');
-  ov.classList.toggle('end', id === 's-win' || id === 's-lose');
+  ov.classList.toggle('end', id === 's-lose');
+  ov.classList.toggle('win-mode', id === 's-win');
   const play = G.screen === 'play';
   $('hud').hidden = !play; $('bar').hidden = !play || !!id;
+  $('hint-btn').disabled = !ALLOW_HINT;
   $('pause-btn').hidden = !(play && !id && G.g && !G.g.over);
   if (!play) $('busy').hidden = true;
-  if (id) setTimeout(() => { const b = $(id).querySelector('button.pri:not([hidden]), button:not([hidden])'); if (b && !TOUCH) b.focus({ preventScroll: true }); }, 0);
+  if (id) setTimeout(() => { const b = $(id).querySelector('button.pri:not([hidden]):not(:disabled), button:not([hidden]):not(:disabled)'); if (b && !TOUCH) b.focus({ preventScroll: true }); }, 0);
   else cv.focus({ preventScroll: true });
 }
 function applyI18n() {
@@ -1043,24 +1086,35 @@ for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('clic
 $('snd-btn').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('pause-resume').addEventListener('click', togglePause);
+$('pause-restart').addEventListener('click', () => { sfx.unlock(); startGame(G.size); });
 $('pause-quit').addEventListener('click', toTitle);
 $('win-again').addEventListener('click', () => startGame(G.size));
 $('win-menu').addEventListener('click', toTitle);
 $('lose-again').addEventListener('click', () => startGame(G.size));
 $('lose-menu').addEventListener('click', toTitle);
-$('lose-undo').addEventListener('click', undoLast);
-$('hint-btn').addEventListener('click', () => { sfx.unlock(); useHint(); });
+$('lose-undo').addEventListener('click', () => { if (ALLOW_UNDO) undoLast(); });
+$('hint-btn').addEventListener('click', () => { if (!ALLOW_HINT) return; sfx.unlock(); useHint(); });
 $('mode-btn').addEventListener('click', () => { sfx.unlock(); G.mode = G.mode === 'dig' ? 'flag' : 'dig'; sfx.play('click'); updateHud(); });
 
 /* ============================================================ simulación (60 Hz fijos) */
 function step(dt) {
+  if (document.hidden) return;
   G.clock += dt;
   if (G.screen !== 'play' || G.paused || !G.g) return;
   const g = G.g;
   if (g.mine && !g.over && !G.pending) G.time += dt;
   if (g.over && G.endT && G.clock >= G.endT) {
     G.endT = 0;
-    if (g.over === 'lose') $('lose-undo').hidden = G.undoUsed || !G.lastSnap;
+    if (g.over === 'lose') {
+      const u = $('lose-undo');
+      if (!ALLOW_UNDO) {
+        u.hidden = false; u.disabled = true; u.classList.remove('pri');
+        $('lose-again').classList.add('pri');
+      } else {
+        u.hidden = G.undoUsed || !G.lastSnap; u.disabled = false;
+        u.classList.toggle('pri', !u.hidden); $('lose-again').classList.toggle('pri', u.hidden);
+      }
+    }
     show(g.over === 'win' ? 's-win' : 's-lose');
   }
   updateHud();
@@ -1106,7 +1160,7 @@ toTitle();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

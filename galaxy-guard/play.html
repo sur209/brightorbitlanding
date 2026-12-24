@@ -87,8 +87,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -131,6 +131,7 @@
     <h2 data-t="pause"></h2>
     <div class="btns">
       <button class="pri" id="pause-resume" data-t="resume"></button>
+      <button id="pause-restart" data-t="restart"></button>
       <button id="pause-opts" data-t="options"></button>
       <button id="pause-quit" data-t="quit"></button>
     </div>
@@ -166,12 +167,12 @@ const DRONE = 0, WASP = 1, CMD = 2;
 const PTS = [[50, 100], [80, 160], [150, 400]];          // [en formación, en picada]
 const ENT = 0, FORM = 1, DIVE = 2, RET = 3;               // entrando | en_formacion | picada | volviendo
 const ST_NAMES = ['entrando', 'en_formacion', 'picada', 'volviendo'];
-const FIRE_CD = 0.22, MAX_SHOTS = 3, PSPEED = 250, PB_SPEED = 470;
+const FIRE_CD = 0.20, MAX_SHOTS = 3, PSPEED = 255, PB_SPEED = 500;
 const INVULN = 2.5, RESPAWN_T = 1.2, SHIELD_INV = 1.2;
 const DOUBLE_T = 15, PICK_SPEED = 80, MAX_LIVES = 5;
 const POW_DOUBLE = 1, POW_SHIELD = 2;
 const R_EN = 12, R_PLAYER = 9, R_EB = 4, R_PB = 3, R_BODY = 8;
-const BANNER_T = 1.8, CLEAR_T = 2.4;
+const BANNER_T = 1.6, CLEAR_T = 1.9;
 const FF = [0, 0.9, 0.6];                         // intervalo del disparo desde la formación en 3–5, 6–9 y 10+ (0 = nunca)
 
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -218,7 +219,7 @@ function waveParams(w) {
   else if (w <= 9) p = { n: 28, bs: 150, bmax: 3, dmax: 2, dint: 2.2, dsp: 185 };
   else p = { n: 32, bs: 170, bmax: 4, dmax: 3, dint: 1.6, dsp: 195 };
   p.mult = mult; p.dint /= mult; p.dsp *= mult;
-  p.esp = 180 * mult;                         // velocidad al entrar y al volver a la formación
+  p.esp = 191 * mult;                         // velocidad al entrar y al volver a la formación
   p.escorts = w >= 6;                         // comandante con 2 escoltas
   p.shots = w >= 6 ? 2 : 1;                   // balas por picada
   p.gap = (w <= 5 ? 3.3 : 2.2) / mult;        // segundos entre filas que entran
@@ -300,7 +301,7 @@ function startWave(w) {
 function step(dt, inp) {
   const g = G; if (!g || g.over) return;
   g.t += dt;
-  g.sway = 18 * Math.sin(g.t * 0.85);
+  g.sway = 18 * Math.sin(g.t * 0.90);
   if (g.bannerT > 0) g.bannerT -= dt;
   stepPlayer(dt, inp);
   stepEnemies(dt);
@@ -411,7 +412,7 @@ function setupDive(e, L, ox, oy) {
       const t = i / 16, x = bez(e.b0x, e.b1x, e.b2x, e.b3x, t), y = bez(e.b0y, e.b1y, e.b2y, e.b3y, t);
       len += Math.hypot(x - px, y - py); px = x; py = y;
     }
-    e.len = len; e.spd = P.dsp * (e.type === WASP ? 1.08 : e.type === CMD ? 0.95 : 1);
+    e.len = len; e.spd = P.dsp * (e.type === WASP ? 1.14 : e.type === CMD ? 0.95 : 1.06);
   }
   e.fireAt = 0.32 + g.rng() * 0.12;
 }
@@ -544,6 +545,9 @@ function hitPlayer(byShip) {
 }
 /*CORE-END*/
 
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+
 const $ = id => document.getElementById(id);
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
@@ -558,7 +562,7 @@ const STR = {
     tagline: 'Las naves llegan en oleadas. Defiende tu sector.',
     play: 'Jugar', cont: 'Continuar en oleada {0}', options: 'Opciones', how_to_play: 'Cómo se juega',
     back: 'Volver', sound_on: '🔊 Sonido', sound_off: '🔇 Sin sonido', back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Seguir', quit: 'Salir al menú', game_over: 'Fin de la partida', again: 'Otra vez', cont_btn: 'Continuar (oleada {0})', menu: 'Menú',
+    pause: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', quit: 'Salir al menú', game_over: 'Fin de la partida', again: 'Jugar de nuevo', cont_btn: 'Continuar (oleada {0})', menu: 'Menú',
     score: 'Puntos', best_lbl: 'Récord', wave_lbl: 'Oleada', best: 'Récord: {0}',
     new_record: '¡Nuevo récord!', test_game: 'Partida de prueba: no guarda récord',
     autofire: 'Disparo automático', yes: 'Sí', no: 'No',
@@ -577,7 +581,7 @@ const STR = {
     tagline: 'The ships come in waves. Defend your sector.',
     play: 'Play', cont: 'Continue at wave {0}', options: 'Options', how_to_play: 'How to play',
     back: 'Back', sound_on: '🔊 Sound', sound_off: '🔇 Muted', back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause',
-    pause: 'Paused', resume: 'Resume', quit: 'Quit to menu', game_over: 'Game over', again: 'Play again', cont_btn: 'Continue (wave {0})', menu: 'Menu',
+    pause: 'Paused', resume: 'Resume', restart: 'Restart', quit: 'Quit to menu', game_over: 'Game over', again: 'Play again', cont_btn: 'Continue (wave {0})', menu: 'Menu',
     score: 'Score', best_lbl: 'Best', wave_lbl: 'Wave', best: 'Best: {0}',
     new_record: 'New high score!', test_game: 'Test game: score not saved',
     autofire: 'Auto-fire', yes: 'On', no: 'Off',
@@ -596,7 +600,7 @@ const STR = {
     tagline: 'As naves chegam em ondas. Defenda o seu setor.',
     play: 'Jogar', cont: 'Continuar na onda {0}', options: 'Opções', how_to_play: 'Como jogar',
     back: 'Voltar', sound_on: '🔊 Som', sound_off: '🔇 Sem som', back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Continuar', quit: 'Sair para o menu', game_over: 'Fim de jogo', again: 'Jogar de novo', cont_btn: 'Continuar (onda {0})', menu: 'Menu',
+    pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', quit: 'Sair para o menu', game_over: 'Fim de jogo', again: 'Jogar de novo', cont_btn: 'Continuar (onda {0})', menu: 'Menu',
     score: 'Pontos', best_lbl: 'Recorde', wave_lbl: 'Onda', best: 'Recorde: {0}',
     new_record: 'Novo recorde!', test_game: 'Partida de teste: não salva recorde',
     autofire: 'Tiro automático', yes: 'Sim', no: 'Não',
@@ -641,13 +645,14 @@ const VOL = 0.25;
 const sfx = {
   ctx: null, out: null, muted: store('galaxyguard-mute') === '1',
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
       this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : VOL; this.out.connect(this.ctx.destination);
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('galaxyguard-mute', m ? '1' : '0'); updateSoundBtn(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted) return;
@@ -703,8 +708,14 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => { KEYS.delete(e.code); });
-addEventListener('blur', () => { KEYS.clear(); autoPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { KEYS.clear(); autoPause(); } });
+addEventListener('blur', () => { KEYS.clear(); mouseFire = false; if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { KEYS.clear(); mouseFire = false; sfx.suspend(); autoPause(); } });
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  const ov = $('ov');
+  if (ov && !ov.hidden && ov.contains(e.target)) return;
+  e.preventDefault();
+}, { passive: false });
 function autoPause() { if (UI.screen === 'play' && G && !G.over && !UI.paused) togglePause(); }
 
 /* ============================================================ entrada: mando */
@@ -732,8 +743,8 @@ function pollPads() {
     if (sec) {
       const items = Array.from(sec.querySelectorAll('button')).filter(el => !el.disabled && el.offsetParent !== null);
       const i = items.indexOf(document.activeElement);
-      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a') && items.includes(document.activeElement)) { sfx.unlock(); document.activeElement.click(); }
       if (edge('b')) { const back = sec.querySelector('[data-go="s-title"], #opt-back, #pause-resume, #over-menu'); if (back) back.click(); }
     }
@@ -996,7 +1007,7 @@ function drawField() {
 }
 function drawHud() {
   const g = G, top = Math.max(OY, SA.t) + 8;
-  const left = Math.max(OX + 10, SA.l + 58), right = Math.min(OX + FW * S - 10, W - SA.r - 58), mid = (left + right) / 2;
+  const left = Math.max(OX + 10, SA.l + (IS_EMBEDDED ? 10 : 58)), right = Math.min(OX + FW * S - 10, W - SA.r - 58), mid = (left + right) / 2;
   const sm = 10, big = Math.max(15, Math.min(20, 18 * S));
   ctx.textBaseline = 'top';
   const col = (x, align, lbl, val, c) => {
@@ -1078,7 +1089,7 @@ function togglePause() {
   if (UI.paused) { if (!$('s-pause').hidden || $('ov').hidden) resume(); return; }
   UI.paused = true; KEYS.clear(); mouseFire = false; show('s-pause');
 }
-function resume() { UI.paused = false; show(null); }
+function resume() { sfx.unlock(); UI.paused = false; show(null); }
 function showOver() {
   UI.screen = 'over';
   let rec = false;
@@ -1100,6 +1111,7 @@ $('go-cont').addEventListener('click', () => startGame(loadCont() || 1, false));
 $('opt-back').addEventListener('click', () => show(optFrom));
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('pause-resume').addEventListener('click', resume);
+$('pause-restart').addEventListener('click', () => startGame(UI.noRecord ? G.startWave : 1, UI.noRecord));
 $('pause-opts').addEventListener('click', () => { optFrom = 's-pause'; show('s-options'); });
 $('pause-quit').addEventListener('click', toTitle);
 $('over-again').addEventListener('click', () => startGame(UI.noRecord ? G.startWave : 1, UI.noRecord));
@@ -1149,7 +1161,7 @@ if (hashWave()) startGame(hashWave(), true);
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

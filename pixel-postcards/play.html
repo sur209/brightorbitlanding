@@ -15,6 +15,7 @@
   canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
   #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  html.embedded .arcade-back { display: none !important; }
 </style>
 <style>
   .arcade-back {
@@ -38,7 +39,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -536,6 +536,9 @@ function hintPath(P) {
 /*CORE-END*/
 
 /* ===================================================================== juego (DOM) */
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+const ALLOW_UNDO = true, ALLOW_HINT = false;
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const TAU = Math.PI * 2;
@@ -556,7 +559,7 @@ const STR = {
     docTitle: 'Postales de Píxeles', backAria: 'Volver a Bright Orbit Games', canvasAria: 'Postales de Píxeles: rompecabezas de dibujos',
     title: 'Postales de Píxeles', tagline: 'Pinta casillas y descubre 30 postales',
     play: 'Jugar', postcard: 'Postal {0}', album: 'Álbum', help: 'Ayuda', lang: 'Idioma', langName: 'Español',
-    sound: 'Sonido', on: 'sí', off: 'no', back: 'Volver', pause: 'Pausa', resume: 'Continuar', menu: 'Menú',
+    sound: 'Sonido', on: 'sí', off: 'no', back: 'Volver', pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', menu: 'Menú',
     paint: 'Pintar', cross: 'Cruz', undo: 'Deshacer', hint: 'Pista',
     row: 'Fila {0}', col: 'Columna {0}', locked: 'Completa otra postal para abrir esta',
     goal: 'Pinta las casillas que piden los números de cada fila y columna.',
@@ -584,7 +587,7 @@ const STR = {
     docTitle: 'Pixel Postcards', backAria: 'Back to Bright Orbit Games', canvasAria: 'Pixel Postcards: picture logic puzzle',
     title: 'Pixel Postcards', tagline: 'Paint squares and uncover 30 postcards',
     play: 'Play', postcard: 'Postcard {0}', album: 'Album', help: 'Help', lang: 'Language', langName: 'English',
-    sound: 'Sound', on: 'on', off: 'off', back: 'Back', pause: 'Paused', resume: 'Resume', menu: 'Menu',
+    sound: 'Sound', on: 'on', off: 'off', back: 'Back', pause: 'Paused', resume: 'Resume', restart: 'Restart', menu: 'Menu',
     paint: 'Paint', cross: 'Cross', undo: 'Undo', hint: 'Hint',
     row: 'Row {0}', col: 'Column {0}', locked: 'Finish another postcard to open this one',
     goal: 'Paint the squares the numbers ask for in every row and column.',
@@ -612,7 +615,7 @@ const STR = {
     docTitle: 'Postais de Pixel', backAria: 'Voltar para Bright Orbit Games', canvasAria: 'Postais de Pixel: quebra-cabeça de desenhos',
     title: 'Postais de Pixel', tagline: 'Pinte quadradinhos e descubra 30 postais',
     play: 'Jogar', postcard: 'Postal {0}', album: 'Álbum', help: 'Ajuda', lang: 'Idioma', langName: 'Português',
-    sound: 'Som', on: 'sim', off: 'não', back: 'Voltar', pause: 'Pausa', resume: 'Continuar', menu: 'Menu',
+    sound: 'Som', on: 'sim', off: 'não', back: 'Voltar', pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', menu: 'Menu',
     paint: 'Pintar', cross: 'Xis', undo: 'Desfazer', hint: 'Dica',
     row: 'Linha {0}', col: 'Coluna {0}', locked: 'Complete outro postal para abrir este',
     goal: 'Pinte os quadradinhos que os números pedem em cada linha e coluna.',
@@ -761,9 +764,9 @@ function openCard(k, noSave) {
   A.tool = 1;
   if (DONE[k] && !noSave) { A.st = Uint8Array.from(P.sol, v => v ? 1 : 2); A.winT = 99; setScr('done'); return; }
   setScr('play');
-  /* Tutorial: la primera postal empieza mostrando el primer paso. */
+  /* Tutorial: la primera postal empieza mostrando el primer paso si pistas activas. */
   A.tut = 0;
-  if (k === 0 && !w) { A.tut = 1; showHint(true); }
+  if (ALLOW_HINT && k === 0 && !w) { A.tut = 1; showHint(true); }
 }
 function saveWork() {
   if (A.noSave || !A.P) return;
@@ -842,7 +845,7 @@ function afterChange(okBefore) {
   saveWork();
 }
 function undo() {
-  if (A.scr !== 'play' || !A.P) return false;
+  if (!ALLOW_UNDO || A.scr !== 'play' || !A.P) return false;
   if (A.drag) endStroke();
   const rec = A.undo.pop(); if (!rec) return false;
   for (let k = rec.length - 1; k >= 0; k--) A.st[rec[k][0]] = rec[k][1];
@@ -863,7 +866,7 @@ function winCard() {
 function clueText(c) { return c.length ? c.join(' ') : '0'; }
 function lineName(L) { const n = A.P.n; return L < n ? tr('row', L + 1) : tr('col', L - n + 1); }
 function showHint(auto) {
-  if (A.scr !== 'play' || !A.P) return null;
+  if (!ALLOW_HINT || A.scr !== 'play' || !A.P) return null;
   if (A.drag) endStroke();
   const h = hintStep(A.P, A.st, true);
   if (!h) return null;
@@ -924,7 +927,7 @@ function layPlay() {
   Lay.gx = Math.round(x0 + (aw - bw) / 2 + R * u); Lay.gy = Math.round(by0 + Math.max(0, (ah - bh) / 2) + Cc * u);
   Lay.cs = cs; Lay.u = u; Lay.R = R; Lay.Cc = Cc;
   Lay.font = Math.round(Math.max(11, Math.min(u * 0.8, cs * 0.62, 22)));
-  const hx = Math.max(x0, SA.l + 56);
+  const hx = IS_EMBEDDED ? x0 : Math.max(x0, SA.l + 56);
   Lay.hud = { x: hx, y: top, w: x0 + colW - hx, h: hudH };
   Lay.msg = { x: x0, y: msgY, w: colW, h: msgH };
   Lay.tools = { x: x0, y: toolsY, w: colW, h: toolH };
@@ -1149,10 +1152,13 @@ function toolIcon(k, cx, cy, s, col) {
 function drawTools() {
   TOOLS.forEach((k, idx) => {
     const r = toolRect(idx);
-    A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'tool:' + k, nofocus: true });
+    const disabled = (k === 'hint' && !ALLOW_HINT) || (k === 'undo' && !ALLOW_UNDO);
+    if (!disabled) A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'tool:' + k, nofocus: true });
     const on = (k === 'paint' && A.tool === 1) || (k === 'cross' && A.tool === 2);
     let pulse = 0;
-    if (k === 'hint' && A.idle > 40 && !A.hint && !reduceMotion) pulse = 0.5 + 0.5 * Math.sin(A.t * 4);
+    if (k === 'hint' && ALLOW_HINT && A.idle > 40 && !A.hint && !reduceMotion) pulse = 0.5 + 0.5 * Math.sin(A.t * 4);
+    ctx.save();
+    if (disabled) ctx.globalAlpha = 0.36;
     rr(r.x, r.y, r.w, r.h, 10);
     ctx.fillStyle = on ? C.acc : C.btn; ctx.fill();
     ctx.lineWidth = 1 + pulse * 2; ctx.strokeStyle = pulse ? C.focus : on ? C.acc : C.btnLine; ctx.stroke();
@@ -1160,6 +1166,7 @@ function drawTools() {
     toolIcon(k, r.x + r.w / 2, r.y + r.h * 0.36, s, ink);
     const lab = tr(k);
     text(lab, r.x + r.w / 2, r.y + r.h * 0.79, fitSize(lab, r.w - 6, Math.min(14, r.h * 0.24), 600), ink, 'center', 600);
+    ctx.restore();
   });
 }
 function card(w, h, y) {
@@ -1170,16 +1177,25 @@ function card(w, h, y) {
 }
 function drawPause() {
   ctx.fillStyle = C.shade; ctx.fillRect(0, 0, W, H);
-  const w = Math.min(340, W - 32), p = card(w, 190);
+  const w = Math.min(340, W - 32), p = card(w, 246);
   text(tr('pause'), p.x + w / 2, p.y + 40, 26, C.text, 'center', 800);
   button(p.x + 20, p.y + 74, w - 40, 46, tr('resume'), 'resume', { primary: true });
-  button(p.x + 20, p.y + 130, w - 40, 44, tr('menu'), 'menu');
+  button(p.x + 20, p.y + 130, w - 40, 44, tr('restart'), 'restart');
+  button(p.x + 20, p.y + 184, w - 40, 44, tr('menu'), 'menu');
 }
 function drawDone() {
-  /* el panel ocupa la zona de mensaje y herramientas para no tapar la postal */
+  /* el panel ocupa la zona inferior sin oscurecer ni tapar la postal revelada */
   const m = Lay.msg, T = Lay.tools;
-  const y = m.y, h = T.y + T.h - m.y, w = Math.min(m.w, 460), x = Math.round((W - w) / 2);
-  rr(x, y, w, h, 14); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
+  const slideK = reduceMotion || A.winT >= 90 ? 1 : Math.min(1, Math.max(0, (A.winT - 1.8) / 0.3));
+  const ease = 1 - Math.pow(1 - slideK, 3);
+  const dy = (1 - ease) * 24;
+  const y = m.y + dy, h = T.y + T.h - m.y, w = Math.min(m.w, 460), x = Math.round((W - w) / 2);
+  ctx.save();
+  ctx.globalAlpha = ease;
+  ctx.shadowColor = 'rgba(50,38,22,0.22)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = -4;
+  rr(x, y, w, h, 14); ctx.fillStyle = C.panel; ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.lineWidth = 1.5; ctx.strokeStyle = C.btnLine; ctx.stroke();
   const all = doneCount() === NCARD && !A.noSave;
   const title = all ? tr('allDone') : tr('done');
   const th = Math.min(28, h * 0.3);
@@ -1191,12 +1207,13 @@ function drawDone() {
     button(x + 8, by, bw, bh, tr('next'), 'next', { primary: true });
     button(x + 8 + bw + gap, by, w - 16 - gap - bw, bh, tr('album'), 'album');
   } else button(x + 8, by, w - 16, bh, tr('album'), 'album', { primary: true });
+  ctx.restore();
 }
 function drawPlay() {
   layPlay();
   drawBoard(); drawHUD();
   if (A.scr === 'done') drawDone();
-  else { drawMsg(); drawTools(); }
+  else if (A.winT < 0) { drawMsg(); drawTools(); }
   if (A.scr === 'pause') drawPause();
 }
 function drawMenu() {
@@ -1312,8 +1329,8 @@ function doAction(a) {
     const k = a.slice(5); A.idle = 0;
     if (k === 'paint') { A.tool = 1; sfx.click(); }
     else if (k === 'cross') { A.tool = 2; sfx.click(); }
-    else if (k === 'undo') undo();
-    else if (k === 'hint') showHint();
+    else if (k === 'undo') { if (ALLOW_UNDO) undo(); }
+    else if (k === 'hint') { if (ALLOW_HINT) showHint(); }
     return;
   }
   sfx.click();
@@ -1325,6 +1342,7 @@ function doAction(a) {
     case 'menu': goMenu(); break;
     case 'pause': if (A.scr === 'play') { if (A.drag) endStroke(); setScr('pause'); saveWork(); } break;
     case 'resume': setScr('play'); break;
+    case 'restart': if (A.P) { A.st = givenState(A.P); A.undo = []; A.drag = null; A.hint = null; A.msg = ''; A.msgT = 0; A.idle = 0; A.winT = -1; saveWork(); setScr('play'); } break;
     case 'next': { const k = nextOpen(A.idx); if (k >= 0) openCard(k); else setScr('album'); break; }
     case 'locked': say(tr('locked'), 2.5); break;
     case 'sound': sfx.setMuted(!sfx.muted); break;
@@ -1380,8 +1398,8 @@ function keyAction(k, up) {
     if (dir) moveCur(k);
     else if (k === 'ok') { if (!kHeld) { kHeld = true; beginStroke(A.cur); } }
     else if (k === 'tool') doAction(A.tool === 1 ? 'tool:cross' : 'tool:paint');
-    else if (k === 'undo') undo();
-    else if (k === 'hint') showHint();
+    else if (k === 'undo') { if (ALLOW_UNDO) undo(); }
+    else if (k === 'hint') { if (ALLOW_HINT) showHint(); }
     return;
   }
   if (dir) navFocus(k);
@@ -1463,9 +1481,18 @@ function pollPad(dt) {
   }
 }
 
-function autoPause() { if (A.scr === 'play') { if (A.drag) endStroke(); kHeld = false; setScr('pause'); saveWork(); } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
+function saveOnHide() { if (A.scr === 'play') { if (A.drag) endStroke(); kHeld = false; saveWork(); } }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    saveOnHide();
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {});
+  } else {
+    last = nowMs();
+  }
+});
+window.addEventListener('blur', () => { if (!IS_EMBEDDED) saveOnHide(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => e.preventDefault(), { passive: false });
 window.addEventListener('resize', resize);
 
 /* ------------------------------------------------------------ bucle */
@@ -1473,11 +1500,11 @@ function update(dt) {
   A.t += dt;
   pollPad(dt);
   if (A.scr === 'pause') return;
-  if (A.scr === 'play' && A.winT < 0) A.idle += dt;
+  if (A.scr === 'play' && A.winT < 0 && !document.hidden) A.idle += dt;
   if (A.msgT > 0 && A.msgT < 1e8) A.msgT -= dt;
   if (A.winT >= 0 && A.winT < 99) {
     A.winT += dt;
-    if (A.scr === 'play' && A.winT > 1.4) setScr('done');
+    if (A.scr === 'play' && A.winT >= (reduceMotion ? 0.3 : 1.8)) setScr('done');
   }
 }
 let last = nowMs(), acc = 0;
@@ -1540,7 +1567,7 @@ resize();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

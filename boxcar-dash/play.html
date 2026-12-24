@@ -63,6 +63,24 @@
   .corner:hover { background: #252a33; }
   .corner:active { transform: none; }
   #pause-btn { right: max(6px, env(safe-area-inset-right)); }
+  .embedded .arcade-back{display:none!important}
+  .embedded #ov { padding-top: max(18px, env(safe-area-inset-top)); }
+  .embedded #s-title { padding-top: max(22px, calc(env(safe-area-inset-top) + 16px)); }
+  .shop-bank { display: inline-flex; align-items: center; gap: .4rem; background: rgba(255, 212, 71, .14); border: 1px solid rgba(255, 212, 71, .45);
+               border-radius: 99px; padding: .3rem .85rem; margin: -.3rem 0 .85rem; font-weight: 800; color: #FFE58A; font-size: .92rem; }
+  .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem; margin-bottom: .9rem; text-align: left; }
+  .skin-card { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .7rem .6rem; border-radius: 13px;
+               border: 2px solid #4F7F97; background: rgba(15, 31, 44, .88); color: #FFF8EE; text-transform: none; letter-spacing: 0;
+               box-shadow: 0 3px 0 #0B1A25; text-align: center; }
+  .skin-card:hover:not(:disabled) { background: rgba(34, 66, 88, .95); border-color: #8FC0D9; }
+  .skin-card.equipped { border-color: #FFD447; background: rgba(66, 58, 28, .48); box-shadow: 0 0 0 1px #FFD447, 0 3px 0 #0B1A25; }
+  .skin-card.locked:disabled { opacity: .62; cursor: default; transform: none; }
+  .skin-swatch { width: 100%; height: 26px; border-radius: 8px; border: 2px solid rgba(255, 255, 255, .28); box-sizing: border-box; position: relative; overflow: hidden; }
+  .skin-name { font-weight: 800; font-size: .88rem; line-height: 1.15; }
+  .skin-tag { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #B4D2E2; }
+  .skin-card.equipped .skin-tag { color: #FFD447; }
+  .skin-card.can-buy .skin-tag { color: #8EF5A8; }
+  .shop-btn-badge { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #7CF29A; margin-left: .4rem; vertical-align: 1px; box-shadow: 0 0 6px #7CF29A; }
   @media (max-height: 480px) {
     #s-title { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
     .logo { font-size: clamp(1.8rem, 6vw, 2.8rem); }
@@ -76,8 +94,13 @@
     .meta:empty { display: none; }
     #ov { padding-top: 10px; padding-bottom: 10px; }
     .panel { padding: .9rem 1.2rem; width: min(32rem, calc(100% - 112px)); }
+    .embedded .panel { width: min(32rem, calc(100% - 62px)); }
     h2 { margin-bottom: .6rem; font-size: 1.3rem; }
-    #s-over .btns { grid-template-columns: 2fr 1fr; }
+    #s-over .btns { grid-template-columns: 1fr 1fr; }
+    #s-over .btns .pri { grid-column: 1 / -1; }
+    .shop-grid { gap: .45rem; margin-bottom: .6rem; }
+    .skin-card { padding: .5rem .45rem; gap: .25rem; }
+    .skin-swatch { height: 20px; }
     button.big { padding: .75rem 1rem; font-size: 1.1rem; }
     .rec { margin: .3rem 0 .5rem; }
   }
@@ -104,7 +127,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -122,9 +144,16 @@
     <div class="tap" id="title-tap" aria-hidden="true"></div>
     <div class="bottom" id="title-bottom">
       <button class="pri big" id="go-play" data-t="tap_to_play"></button>
-      <div class="row"><button class="ghost" data-go="s-help" data-t="how_to_play"></button><button class="ghost" id="snd-btn"></button></div>
+      <div class="row"><button class="ghost" id="title-shop" data-shop="s-title"></button><button class="ghost" data-go="s-help" data-t="how_to_play"></button><button class="ghost" id="snd-btn"></button></div>
       <p class="meta" id="title-meta"></p>
     </div>
+  </section>
+
+  <section class="panel" id="s-shop" hidden>
+    <h2 data-t="shop_title"></h2>
+    <div class="shop-bank" id="shop-bank"></div>
+    <div class="shop-grid" id="shop-grid"></div>
+    <div class="row" style="margin-top:0"><button class="pri" id="shop-back" data-t="back"></button></div>
   </section>
 
   <section class="panel" id="s-help" hidden>
@@ -137,6 +166,7 @@
     <h2 data-t="pause"></h2>
     <div class="btns">
       <button class="pri big" id="pause-resume" data-t="resume"></button>
+      <button id="pause-restart" data-t="restart"></button>
       <button id="pause-sound"></button>
       <button id="pause-quit" data-t="quit"></button>
     </div>
@@ -150,7 +180,7 @@
       <div class="stat"><b id="ov-pts">0</b><span data-t="points"></span></div>
     </div>
     <p class="rec" id="ov-rec"></p>
-    <div class="btns"><button class="pri big" id="over-again" data-t="again"></button><button id="over-menu" data-t="menu"></button></div>
+    <div class="btns"><button class="pri big" id="over-again" data-t="again"></button><button id="over-shop" data-shop="s-over"></button><button id="over-menu" data-t="menu"></button></div>
   </section>
 </div>
 <script>
@@ -164,7 +194,7 @@
 /*CORE-START*/
 /* Todo en px lógicos (1 m = 30 px). x = avance de Tiko sobre el tren; y = altura sobre el techo (0 = techo). */
 const M = 30, TIKO_X = 130;
-const V0 = 230, V1 = 430, RAMP_T = 240;                 // velocidad: 230 → 430 px/s a los 4 minutos (tope)
+const V0 = 253, V1 = 430, RAMP_T = 240;                 // velocidad: 253 → 430 px/s a los 4 minutos (tope)
 const GRAV = 2000, GRAV_HOLD = 1200, JUMP_V = 600;       // soltar = 90 px de salto; mantener = 150 px
 const AIR_V = 580, GRAV_DUCK = 4400;                     // segundo salto (84 px más) y caída rápida al agacharse
 const COYOTE = 0.12, BUFFER = 0.15, INVUL = 2;
@@ -537,6 +567,8 @@ function land(f) {
 /*CORE-END*/
 
 const $ = id => document.getElementById(id);
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 let TOUCH = false;
@@ -551,7 +583,10 @@ const STR = {
     tap_to_play: 'Tocar para jugar', how_to_play: 'Cómo se juega', back: 'Volver',
     sound_on: '🔊 Sonido', sound_off: '🔇 Sin sonido',
     back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Seguir', quit: 'Salir al menú', again: 'Otra vez', menu: 'Menú',
+    pause: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', quit: 'Salir al menú', again: 'Siguiente viaje', menu: 'Menú',
+    shop_btn: 'Aspectos', shop_title: 'Aspectos y estelas', shop_bank: '{0} bayas',
+    shop_free: 'Gratis', shop_equipped: 'En uso', shop_equip: 'Usar', shop_buy: '{0} bayas', shop_need: 'Faltan {0}',
+    skin_default: 'Tiko Clásico', skin_crimson: 'Chispa Carmesí', skin_neon: 'Neón Nocturno', skin_gold: 'Oro Solar',
     meters: 'Metros', berries: 'Bayas', points: 'Puntos', over_title: '¡Buen viaje!',
     meta: 'Récord: {0} m · {1} bayas en total', hud_best: 'Récord {0} m', your_best: 'tu récord',
     best_is: 'Récord: {0} m', new_record: '¡Nuevo récord!', test_game: 'Partida de prueba: no guarda récord',
@@ -572,7 +607,10 @@ const STR = {
     tap_to_play: 'Tap to play', how_to_play: 'How to play', back: 'Back',
     sound_on: '🔊 Sound', sound_off: '🔇 Muted',
     back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause',
-    pause: 'Paused', resume: 'Resume', quit: 'Quit to menu', again: 'Again', menu: 'Menu',
+    pause: 'Paused', resume: 'Resume', restart: 'Restart', quit: 'Quit to menu', again: 'Next run', menu: 'Menu',
+    shop_btn: 'Skins', shop_title: 'Skins & Trails', shop_bank: '{0} berries',
+    shop_free: 'Free', shop_equipped: 'Equipped', shop_equip: 'Equip', shop_buy: '{0} berries', shop_need: 'Need {0}',
+    skin_default: 'Classic Tiko', skin_crimson: 'Crimson Spark', skin_neon: 'Midnight Neon', skin_gold: 'Solar Gold',
     meters: 'Meters', berries: 'Berries', points: 'Points', over_title: 'Nice ride!',
     meta: 'Best: {0} m · {1} berries in total', hud_best: 'Best {0} m', your_best: 'your best',
     best_is: 'Best: {0} m', new_record: 'New best!', test_game: 'Test game: score not saved',
@@ -593,7 +631,10 @@ const STR = {
     tap_to_play: 'Toque para jogar', how_to_play: 'Como jogar', back: 'Voltar',
     sound_on: '🔊 Som', sound_off: '🔇 Sem som',
     back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Continuar', quit: 'Sair para o menu', again: 'De novo', menu: 'Menu',
+    pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', quit: 'Sair para o menu', again: 'Próxima corrida', menu: 'Menu',
+    shop_btn: 'Visuais', shop_title: 'Visuais e rastros', shop_bank: '{0} frutinhas',
+    shop_free: 'Grátis', shop_equipped: 'Em uso', shop_equip: 'Usar', shop_buy: '{0} frutinhas', shop_need: 'Faltam {0}',
+    skin_default: 'Tiko Clássico', skin_crimson: 'Faísca Carmesim', skin_neon: 'Neon Noturno', skin_gold: 'Ouro Solar',
     meters: 'Metros', berries: 'Frutinhas', points: 'Pontos', over_title: 'Boa viagem!',
     meta: 'Recorde: {0} m · {1} frutinhas no total', hud_best: 'Recorde {0} m', your_best: 'seu recorde',
     best_is: 'Recorde: {0} m', new_record: 'Novo recorde!', test_game: 'Partida de teste: não salva recorde',
@@ -640,19 +681,64 @@ const PROG = {
 };
 function saveProg() { store('boxcardash-best', String(PROG.best)); store('boxcardash-berries', String(PROG.berries)); }
 
+/* ---- Tienda de aspectos y estelas (guarda bayas disponibles, desbloqueados y aspecto activo en boxcardash-shop) */
+const SKINS = [
+  {
+    id: 'default', cost: 0, key: 'skin_default',
+    pal: { fur: '#DE6331', furD: '#A23E1C', furL: '#F28B4C', ring: '#F3BE85', dark: '#5A2E20', dark2: '#3A1A12', cream: '#FFF3DF', line: '#2E130D', scarf: '#FFD02E', scarfD: '#D9960F', pack: '#2F9FC4', packD: '#1B6A88' },
+    trail: ['#FFF3DF', '#FFD02E', '#F28B4C'], glow: 'rgba(255,212,71,0.32)', sparkRate: 0.22,
+  },
+  {
+    id: 'crimson', cost: 30, key: 'skin_crimson',
+    pal: { fur: '#E63946', furD: '#9E1B28', furL: '#FF7582', ring: '#FFB703', dark: '#3D1520', dark2: '#240B12', cream: '#FFF1E6', line: '#220910', scarf: '#FFBE0B', scarfD: '#FB8500', pack: '#2EC4B6', packD: '#197D74' },
+    trail: ['#FF4D5A', '#FFBE0B', '#FF8C42'], glow: 'rgba(255,77,90,0.48)', sparkRate: 0.08,
+  },
+  {
+    id: 'neon', cost: 75, key: 'skin_neon',
+    pal: { fur: '#3A3F8F', furD: '#22245C', furL: '#6A75E8', ring: '#48E5FF', dark: '#181938', dark2: '#0F1026', cream: '#E8FCFF', line: '#0D0E24', scarf: '#FF4FD8', scarfD: '#B8259B', pack: '#00E5FF', packD: '#008EA8' },
+    trail: ['#00E5FF', '#FF4FD8', '#A68BFF'], glow: 'rgba(0,229,255,0.52)', sparkRate: 0.065,
+  },
+  {
+    id: 'gold', cost: 150, key: 'skin_gold',
+    pal: { fur: '#F4B41A', furD: '#B8780A', furL: '#FFE57F', ring: '#FFF4C2', dark: '#5C3A0B', dark2: '#3B2305', cream: '#FFFDF2', line: '#331D04', scarf: '#FF5E3A', scarfD: '#C23418', pack: '#FFF4C2', packD: '#D4A537' },
+    trail: ['#FFD447', '#FFF6B8', '#FF9F1C'], glow: 'rgba(255,212,71,0.58)', sparkRate: 0.055,
+  },
+];
+const SHOP = (() => {
+  const def = { bank: PROG.berries, owned: ['default'], skin: 'default' };
+  try {
+    const raw = store('boxcardash-shop');
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && typeof o === 'object') {
+        def.bank = Math.max(0, parseInt(o.bank, 10) || 0);
+        if (Array.isArray(o.owned)) def.owned = o.owned.filter(id => SKINS.some(s => s.id === id));
+        if (!def.owned.includes('default')) def.owned.unshift('default');
+        if (typeof o.skin === 'string' && def.owned.includes(o.skin)) def.skin = o.skin;
+      }
+    }
+  } catch (e) { /* sin almacenamiento o datos dañados */ }
+  return def;
+})();
+function saveShop() { try { store('boxcardash-shop', JSON.stringify(SHOP)); } catch (e) { /* nada */ } }
+function activeSkin() { return SKINS.find(s => s.id === SHOP.skin) || SKINS[0]; }
+function canAffordNewSkin() { return SKINS.some(s => !SHOP.owned.includes(s.id) && SHOP.bank >= s.cost); }
+let shopFrom = 's-title';
+
 /* ============================================================ sonido (suave: senoidales y triangulares, volumen 0,25) */
 const VOL = 0.25;
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const sfx = {
   ctx: null, out: null, muted: store('boxcardash-mute') === '1',
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
       this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : VOL; this.out.connect(this.ctx.destination);
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('boxcardash-mute', m ? '1' : '0'); updateSoundBtn(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted) return;
@@ -707,7 +793,9 @@ function popup(txt, y, dx) { const q = POPS[popI]; popI = (popI + 1) % POPS.leng
 function updatePops(dt) { for (const q of POPS) if (q.life > 0) { q.life -= dt; q.y += 34 * dt; } }
 
 /* estado solo visual de Tiko y del tren */
-const A = { run: 0, t: 0, camY: 0, squash: 0, clackX: 0, sparkT: 0, blink: 2, heartT: 9, berryT: 9, lost: 9, slideT: 9 };
+const A = { run: 0, t: 0, camY: 0, squash: 0, clackX: 0, sparkT: 0, trailT: 0, skinSparkT: 0, blink: 2, heartT: 9, berryT: 9, lost: 9, slideT: 9 };
+const DASH_TRAIL = []; for (let i = 0; i < 18; i++) DASH_TRAIL.push({ x: 0, y: 0, life: 0, max: 0.28, duck: false });
+let dashTrailI = 0;
 const CRATE_COLS = ['#E2A552', '#B8782E', '#F3C680'];
 G.fx = (n, o) => {
   const demo = G.screen !== 'play', p = G.p;
@@ -739,6 +827,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'KeyM' && !e.repeat) { sfx.setMuted(!sfx.muted); return; }
   if ((e.code === 'KeyP' || e.code === 'Escape') && G.screen === 'play' && !G.dead) { e.preventDefault(); if (!e.repeat) togglePause(); return; }
+  if (e.code === 'Escape' && !$('s-shop').hidden) { show(shopFrom); return; }
   if (e.code === 'Escape' && !$('s-help').hidden) { show('s-title'); return; }
   const j = JKEYS[e.code], d = DKEYS[e.code];
   if (!j && !d) return;
@@ -759,8 +848,18 @@ addEventListener('keyup', e => {
   if (JKEYS[e.code]) { held.jump = Math.max(0, held.jump - 1); if (!held.jump && G.p) jump(false); }
   if (DKEYS[e.code]) { held.duck = Math.max(0, held.duck - 1); if (!held.duck && G.p) duck(false); }
 });
-addEventListener('blur', () => { releaseAll(); autoPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); autoPause(); } });
+addEventListener('blur', () => { releaseAll(); if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); autoPause(); sfx.suspend(); } });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 function autoPause() { if (G.screen === 'play' && G.p && !G.dead && !G.paused) togglePause(); }
 
 const cv = $('c');
@@ -816,10 +915,10 @@ function pollPads() {
     if (sec) {
       const items = Array.from(sec.querySelectorAll('button')).filter(el => !el.disabled && el.offsetParent !== null);
       const i = items.indexOf(document.activeElement);
-      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a') && !(G.screen === 'over' && performance.now() - overAt < 500)) { lastInput = 'pad'; sfx.unlock(); if (items.includes(document.activeElement)) document.activeElement.click(); else if (sec.id === 's-title') startGame(); }
-      if (edge('b')) { const back = sec.querySelector('[data-go="s-title"], #pause-resume, #over-menu'); if (back) back.click(); }
+      if (edge('b')) { const back = sec.querySelector('[data-go="s-title"], #shop-back, #pause-resume, #over-menu'); if (back) back.click(); }
     }
     padJump = !!now.a; padDuck = !!(now.b || now.down);
   } else if (playing()) {
@@ -1252,7 +1351,11 @@ function itemIcon(c, kind, x, y) {
 }
 
 /* ============================================================ Tiko, el panda rojo (todo por código) */
-const TK = { fur: '#DE6331', furD: '#A23E1C', furL: '#F28B4C', ring: '#F3BE85', dark: '#5A2E20', dark2: '#3A1A12', cream: '#FFF3DF', line: '#2E130D', scarf: '#FFD02E', scarfD: '#D9960F', pack: '#2F9FC4', packD: '#1B6A88' };
+const TK = Object.assign({}, activeSkin().pal);
+function applySkin(id) {
+  const sk = SKINS.find(s => s.id === id) || SKINS[0];
+  Object.assign(TK, sk.pal);
+}
 /* ciclo de carrera: 6 poses de [muslo, rodilla] */
 const RUNP = [[0.85, 0.2], [0.2, 0.4], [-0.62, 0.2], [-0.62, 1.4], [0.15, 1.8], [0.95, 1.05]];
 const POSE = [0, 0];
@@ -1360,8 +1463,33 @@ function scarfRing(x, y) { for (let p = 0; p < 2; p++) { ctx.strokeStyle = p ? T
 function star(x, y, r, col) { ctx.fillStyle = col; ctx.strokeStyle = TK.line; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
 const ghostC = document.createElement('canvas'), ghostX = ghostC.getContext('2d');
 const TO = { alpha: 1, sq: 0, ph: 0, spin: 0, mood: '' };
+function drawDashTrail(top) {
+  if (REDUCED || G.dead) return;
+  const sk = activeSkin(), isCustom = sk.id !== 'default';
+  const pts = [];
+  for (const q of DASH_TRAIL) if (q.life > 0) pts.push(q);
+  if (pts.length < 2) return;
+  pts.sort((a, b) => a.life - b.life);
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], k = b.life / b.max;
+    const x1 = a.x - G.x + TIKO_X - 8, y1 = top - a.y - (a.duck ? 12 : 24);
+    const x2 = b.x - G.x + TIKO_X - 8, y2 = top - b.y - (b.duck ? 12 : 24);
+    if (x2 < V.xl - 40 || x1 > V.xr + 40) continue;
+    ctx.strokeStyle = sk.glow;
+    ctx.globalAlpha = k * (isCustom ? 0.65 : 0.25);
+    ctx.lineWidth = (isCustom ? 15 : 9) * k;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = sk.trail[i % 2];
+    ctx.globalAlpha = k * (isCustom ? 0.8 : 0.32);
+    ctx.lineWidth = (isCustom ? 6.5 : 3.5) * k;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawPlayer(top) {
   const p = G.p, x = TIKO_X, y = top - p.y;
+  drawDashTrail(top);
   let mode = 'run', mood = '';
   if (p.mode === 'float' || p.mode === 'rescue') mode = 'hang';
   else if (G.dead && p.ground === false && p.y <= 0.5) mode = 'sit';
@@ -1451,7 +1579,7 @@ function drawHud() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const t = V.sa.t, cy = t + 28, cx = W / 2, big = W < 420 ? 26 : 30;
   /* corazones (a la derecha de la flecha de volver) */
-  const hs = W < 420 ? 23 : 27, x0 = V.sa.l + 60;
+  const hs = W < 420 ? 23 : 27, x0 = V.sa.l + (IS_EMBEDDED ? 10 : 60);
   for (let i = 0; i < HEARTS; i++) {
     let k = 1; if (i === G.hearts - 1 && A.heartT < 0.5) k = 1 + Math.sin(A.heartT / 0.5 * Math.PI) * 0.45; if (i === G.hearts && A.lost < 0.4) k = 1 + Math.sin(A.lost / 0.4 * Math.PI) * 0.4;
     const w = hs * k; ctx.drawImage(i < G.hearts ? HEART1 : HEART0, x0 + i * (hs + 1) + (hs - w) / 2, cy - w / 2, w, w);
@@ -1475,7 +1603,7 @@ function drawHud() {
   ctx.drawImage(HEART1, mx - 16, my - 4, 14, 14);
   /* mejoras activas */
   const on = G.p.mode === 'float' ? ['balloon', 1 - G.p.mt / FLOAT_T, '#FF7A6A'] : G.magnet > 0 ? ['magnet', G.magnet / MAGNET_T, '#8FE0FF'] : null;
-  if (on) { const px = V.sa.l + 78, py = cy + 42; circ(ctx, px, py, 19, 'rgba(20,14,24,0.55)'); circ(ctx, px, py, 15, '#FFF8E2'); itemIcon(ctx, on[0], px, py); ctx.strokeStyle = on[2]; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(px, py, 17, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0.01, on[1])); ctx.stroke(); }
+  if (on) { const px = V.sa.l + (IS_EMBEDDED ? 28 : 78), py = cy + 42; circ(ctx, px, py, 19, 'rgba(20,14,24,0.55)'); circ(ctx, px, py, 15, '#FFF8E2'); itemIcon(ctx, on[0], px, py); ctx.strokeStyle = on[2]; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(px, py, 17, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0.01, on[1])); ctx.stroke(); }
   if (G.screen === 'play') { drawHint(cx, cy); if (TOUCH) drawDuckButton(); }
   if (resumeT > 0) hudText(String(Math.ceil(resumeT / 0.45)), cx, H * 0.4, 84, '#FFD447', 'center');
 }
@@ -1532,10 +1660,51 @@ function applyI18n() {
   $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
   $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
   cv.setAttribute('aria-label', tr('doc_title'));
-  updateSoundBtn(); renderTitle(); renderHelp(); titleBox = null;
+  updateSoundBtn(); renderTitle(); renderHelp(); renderShop(); titleBox = null;
 }
 function updateSoundBtn() { for (const id of ['snd-btn', 'pause-sound']) { const b = $(id); b.textContent = sfx.muted ? tr('sound_off') : tr('sound_on'); b.setAttribute('aria-pressed', String(!sfx.muted)); } }
-function renderTitle() { $('title-meta').textContent = PROG.best > 0 ? tr('meta', fmt(PROG.best), fmt(PROG.berries)) : ''; titleBox = null; }
+function updateShopBtns() {
+  const can = canAffordNewSkin();
+  for (const id of ['title-shop', 'over-shop']) {
+    const b = $(id); if (!b) continue;
+    b.textContent = tr('shop_btn');
+    if (can) { const d = document.createElement('span'); d.className = 'shop-btn-badge'; d.setAttribute('aria-hidden', 'true'); b.appendChild(d); }
+  }
+}
+function renderShop() {
+  updateShopBtns();
+  $('shop-bank').textContent = '🍓 ' + tr('shop_bank', fmt(SHOP.bank));
+  const grid = $('shop-grid'); grid.textContent = '';
+  for (const sk of SKINS) {
+    const owned = SHOP.owned.includes(sk.id), eq = SHOP.skin === sk.id, afford = SHOP.bank >= sk.cost;
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'skin-card';
+    if (eq) btn.classList.add('equipped');
+    else if (!owned && afford) btn.classList.add('can-buy');
+    else if (!owned) { btn.classList.add('locked'); btn.disabled = true; }
+    const sw = document.createElement('span'); sw.className = 'skin-swatch';
+    sw.style.background = `linear-gradient(125deg, ${sk.pal.fur} 0 42%, ${sk.pal.scarf} 42% 64%, ${sk.trail[0]} 64% 84%, ${sk.trail[1]} 84% 100%)`;
+    const nm = document.createElement('span'); nm.className = 'skin-name'; nm.textContent = tr(sk.key);
+    const tg = document.createElement('span'); tg.className = 'skin-tag';
+    if (eq) tg.textContent = '✓ ' + tr('shop_equipped');
+    else if (owned) tg.textContent = tr('shop_equip');
+    else if (afford) tg.textContent = '🍓 ' + tr('shop_buy', fmt(sk.cost));
+    else tg.textContent = '🔒 ' + tr('shop_buy', fmt(sk.cost)) + ' · ' + tr('shop_need', fmt(sk.cost - SHOP.bank));
+    btn.append(sw, nm, tg);
+    btn.addEventListener('click', () => {
+      sfx.unlock();
+      if (!SHOP.owned.includes(sk.id)) {
+        if (SHOP.bank < sk.cost) return;
+        SHOP.bank -= sk.cost; SHOP.owned.push(sk.id); sfx.play('record');
+      } else sfx.play('click');
+      SHOP.skin = sk.id; applySkin(sk.id); saveShop();
+      for (const q of DASH_TRAIL) q.life = 0;
+      renderShop();
+    });
+    grid.appendChild(btn);
+  }
+}
+function openShop(from) { shopFrom = from || 's-title'; renderShop(); show('s-shop'); }
+function renderTitle() { $('title-meta').textContent = PROG.best > 0 ? tr('meta', fmt(PROG.best), fmt(PROG.berries)) : ''; updateShopBtns(); titleBox = null; }
 function renderHelp() {
   const h = $('help-body'); h.textContent = '';
   for (const [k, v] of [['h_goal', 'help_goal'], ['h_items', 'help_items'], ['h_touch', 'help_touch'], ['h_kb', 'help_kb'], ['h_pad', 'help_pad']]) {
@@ -1544,7 +1713,7 @@ function renderHelp() {
 }
 /* #metros-900 empieza la partida ahí (no guarda récord) */
 const HASH = (() => { const m = /^#(?:metros|meters|m)-(\d+)$/.exec(location.hash || ''); return m ? Math.min(20000, parseInt(m[1], 10)) : 0; })();
-function clearFx() { for (const q of PARTS) q.life = 0; for (const q of POPS) q.life = 0; A.camY = 0; A.squash = 0; A.heartT = A.lost = A.berryT = 9; HINT.a = 0; HINT.key = ''; }
+function clearFx() { for (const q of PARTS) q.life = 0; for (const q of POPS) q.life = 0; for (const q of DASH_TRAIL) q.life = 0; A.camY = 0; A.squash = 0; A.heartT = A.lost = A.berryT = 9; HINT.a = 0; HINT.key = ''; }
 function startGame(seed, startM) {
   sfx.unlock(); releaseAll();
   const sm = startM !== undefined ? startM : HASH;
@@ -1561,25 +1730,29 @@ function togglePause() {
   if (G.paused) { resume(); return; }
   G.paused = true; resumeT = 0; releaseAll(); show('s-pause');
 }
-function resume() { G.paused = false; resumeT = 1.35; show(null); sfx.play('count'); }   // 3, 2, 1 para volver sin sustos
+function resume() { sfx.unlock(); G.paused = false; resumeT = 1.35; show(null); sfx.play('count'); }   // 3, 2, 1 para volver sin sustos
 function showOver() {
   G.overShown = true; G.screen = 'over'; overAt = performance.now();
   const m = meters(); let rec = false;
   if (!G.noRecord) {
     if (m > PROG.best) { rec = true; PROG.best = m; }
     PROG.berries += G.berryN; saveProg();
+    if (G.berryN > 0) { SHOP.bank += G.berryN; saveShop(); }
   }
   $('ov-m').textContent = fmt(m); $('ov-b').textContent = fmt(G.berryN); $('ov-pts').textContent = fmt(score());
   $('ov-rec').textContent = G.noRecord ? tr('test_game') : rec ? tr('new_record') : tr('best_is', fmt(PROG.best));
   sfx.play(rec ? 'record' : 'over');
-  renderTitle(); show('s-over');
+  renderTitle(); renderShop(); show('s-over');
 }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); show(b.dataset.go); }));
+document.querySelectorAll('[data-shop]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); openShop(b.dataset.shop); }));
+$('shop-back').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); show(shopFrom); });
 for (const id of ['snd-btn', 'pause-sound']) $(id).addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
 $('go-play').addEventListener('click', () => startGame());
 $('title-tap').addEventListener('click', () => startGame());
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('pause-resume').addEventListener('click', resume);
+$('pause-restart').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); startGame(); });
 $('pause-quit').addEventListener('click', toTitle);
 $('over-again').addEventListener('click', () => { if (performance.now() - overAt > 400) startGame(); });
 $('over-menu').addEventListener('click', toTitle);
@@ -1607,6 +1780,23 @@ function animate(dt) {
   const head = p.y + (p.mode === 'run' ? 62 : 108), room = V.roof - 46;
   A.camY += (Math.max(0, Math.min(G.dead ? Math.min(150, V.vh - V.roof - 70) : 150, head - room)) - A.camY) * Math.min(1, dt * 7);
   if (p.ground && p.duck && !REDUCED && Math.random() < dt * 30) part(G.x + 14, p.y + 2, -G.v * 0.4, 30 + Math.random() * 50, 0.25, 'rgba(255,248,230,0.8)', 2 + Math.random() * 2, 80);
+  /* estela del aspecto activo */
+  for (const q of DASH_TRAIL) if (q.life > 0) q.life -= dt;
+  if (!G.dead && !REDUCED) {
+    const sk = activeSkin();
+    A.trailT -= dt;
+    if (A.trailT <= 0) {
+      A.trailT = 0.022;
+      const q = DASH_TRAIL[dashTrailI]; dashTrailI = (dashTrailI + 1) % DASH_TRAIL.length;
+      q.x = G.x; q.y = p.y; q.duck = p.duck; q.max = sk.id === 'default' ? 0.18 : 0.30; q.life = q.max;
+    }
+    A.skinSparkT -= dt;
+    if (A.skinSparkT <= 0) {
+      A.skinSparkT = sk.sparkRate * (p.ground ? 1 : 0.65);
+      const c = sk.trail[Math.floor(Math.random() * sk.trail.length)];
+      part(G.x - 10 + Math.random() * 6, p.y + (p.duck ? 10 : 18) + Math.random() * 14, -G.v * (0.25 + Math.random() * 0.35), (Math.random() - 0.35) * 48, 0.24 + Math.random() * 0.16, c, sk.id === 'default' ? 1.4 : 2.1 + Math.random() * 1.4, sk.id === 'gold' ? -20 : 40, sk.id === 'neon');
+    }
+  }
   A.sparkT -= dt;
   if (A.sparkT <= 0 && !REDUCED) {
     A.sparkT = 0.12 + Math.random() * 0.2;
@@ -1666,7 +1856,7 @@ layout(); startDemo(); applyI18n(); show('s-title');
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

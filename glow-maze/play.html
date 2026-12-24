@@ -14,10 +14,11 @@
   html, body { margin: 0; height: 100%; background: #060A10; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
          font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #EFF7EC; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  html.embedded .arcade-back { display: none !important; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
   #safe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
           padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px 96px; box-sizing: border-box; overflow: auto; z-index: 5;
+  #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px 96px; box-sizing: border-box; overflow: auto; z-index: 5; touch-action: pan-y;
         background: linear-gradient(180deg, rgba(4, 8, 10, .3), rgba(4, 8, 10, .75)); }
   #ov.dim { background: rgba(4, 8, 10, .62); padding-bottom: 16px; }
   #ov[hidden], #ov [hidden] { display: none !important; }
@@ -81,7 +82,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -101,7 +101,6 @@
     </div>
     <div class="langs">
       <button type="button" class="snd-btn"></button>
-      <button type="button" class="pad-btn"></button>
     </div>
     <p class="best" id="title-best"></p>
     <p class="foot">Bright Orbit Games</p>
@@ -117,8 +116,8 @@
     <h2 data-t="paused"></h2>
     <div class="btns">
       <button class="pri" id="pause-resume" data-t="resume"></button>
+      <button id="pause-restart" data-t="restart"></button>
       <button type="button" class="snd-btn"></button>
-      <button type="button" class="pad-btn"></button>
       <button id="pause-menu" data-t="menu"></button>
     </div>
   </section>
@@ -147,6 +146,8 @@
    ===================================================================== */
 
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 
 /* ============================================================ textos */
 const STR = {
@@ -154,11 +155,11 @@ const STR = {
     name: 'Laberinto de Luz',
     tagline: 'Guía a la luciérnaga por el jardín de noche, come todas las semillas de luz y escapa de las sombras.',
     new_game: 'Nueva partida', cont: 'Continuar en nivel {0}', how_to_play: 'Cómo jugar', back: 'Volver', menu: 'Menú',
-    paused: 'Pausa', resume: 'Seguir', sound_on: '♪ Sonido: sí', sound_off: '♪ Sonido: no', pad_on: '✚ Cruceta: sí', pad_off: '✚ Cruceta: no',
+    paused: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', sound_on: '♪ Sonido: sí', sound_off: '♪ Sonido: no',
     best: 'Récord: {0}', max_level: 'Nivel máximo: {0}',
     help: ['<b>Objetivo:</b> come todas las semillas para pasar de nivel. Si una sombra te toca, pierdes una vida.',
       'Las <b>flores-farol</b> asustan a las sombras unos segundos: entonces puedes atraparlas.',
-      '<b>Táctil:</b> desliza el dedo hacia donde quieres ir, en cualquier parte de la pantalla.',
+      '<b>Táctil:</b> usa el joystick virtual abajo a la izquierda o desliza hacia donde quieres ir.',
       '<b>Teclado:</b> flechas o WASD. <b>Mando:</b> cruceta o stick.',
       '<b>P</b> o <b>Esc</b> pausa · <b>M</b> sonido.'],
     level: 'Nivel {0}', ready: '¡Listos!', clear: '¡Nivel superado!', bonus: '+{0}', extra_life: '+1 vida', skip: 'Toca para seguir',
@@ -171,11 +172,11 @@ const STR = {
     name: 'Glow Maze',
     tagline: 'Guide the firefly through the night garden, eat every light seed and escape the shadows.',
     new_game: 'New game', cont: 'Continue at level {0}', how_to_play: 'How to play', back: 'Back', menu: 'Menu',
-    paused: 'Paused', resume: 'Resume', sound_on: '♪ Sound: on', sound_off: '♪ Sound: off', pad_on: '✚ D-pad: on', pad_off: '✚ D-pad: off',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart', sound_on: '♪ Sound: on', sound_off: '♪ Sound: off',
     best: 'Best: {0}', max_level: 'Highest level: {0}',
     help: ['<b>Goal:</b> eat every seed to clear the level. If a shadow touches you, you lose a life.',
       '<b>Lantern flowers</b> scare the shadows for a few seconds: then you can catch them.',
-      '<b>Touch:</b> swipe toward where you want to go, anywhere on the screen.',
+      '<b>Touch:</b> use the bottom-left virtual joystick or swipe toward where you want to go.',
       '<b>Keyboard:</b> arrows or WASD. <b>Gamepad:</b> d-pad or stick.',
       '<b>P</b> or <b>Esc</b> pause · <b>M</b> sound.'],
     level: 'Level {0}', ready: 'Ready!', clear: 'Level clear!', bonus: '+{0}', extra_life: '+1 life', skip: 'Tap to continue',
@@ -188,11 +189,11 @@ const STR = {
     name: 'Labirinto de Luz',
     tagline: 'Guie o vaga-lume pelo jardim à noite, coma todas as sementes de luz e fuja das sombras.',
     new_game: 'Novo jogo', cont: 'Continuar no nível {0}', how_to_play: 'Como jogar', back: 'Voltar', menu: 'Menu',
-    paused: 'Pausa', resume: 'Continuar', sound_on: '♪ Som: sim', sound_off: '♪ Som: não', pad_on: '✚ Direcional: sim', pad_off: '✚ Direcional: não',
+    paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', sound_on: '♪ Som: sim', sound_off: '♪ Som: não',
     best: 'Recorde: {0}', max_level: 'Nível máximo: {0}',
     help: ['<b>Objetivo:</b> coma todas as sementes para passar de nível. Se uma sombra tocar em você, você perde uma vida.',
       'As <b>flores-lanterna</b> assustam as sombras por alguns segundos: aí você pode pegá-las.',
-      '<b>Toque:</b> deslize o dedo para onde quer ir, em qualquer parte da tela.',
+      '<b>Toque:</b> use o joystick virtual no canto inferior esquerdo ou deslize para onde quer ir.',
       '<b>Teclado:</b> setas ou WASD. <b>Controle:</b> direcional ou analógico.',
       '<b>P</b> ou <b>Esc</b> pausa · <b>M</b> som.'],
     level: 'Nível {0}', ready: 'Prontos!', clear: 'Nível concluído!', bonus: '+{0}', extra_life: '+1 vida', skip: 'Toque para seguir',
@@ -702,11 +703,12 @@ const SND = {
 /* ============================================================ interfaz */
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
-const UI = { screen: 'title', noSave: false, toast: null, pops: [], dpad: store('glowmaze-dpad') === '1', inter: null, lastLevelShown: 0 };
+const UI = { screen: 'title', noSave: false, toast: null, pops: [], inter: null, lastLevelShown: 0 };
 let reduced = false;
 try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* nada */ }
 let touchMode = false;
 try { touchMode = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch (e) { /* nada */ }
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 const GH_COL = ['#FF6A5A', '#FF8AD8', '#8BF07A', '#FFB34A'];
 
@@ -736,7 +738,7 @@ function saveBest() {
 
 /* ------------------------------------------------------------ maquetación */
 const CELL = 16, MW = COLS * CELL, MH = ROWS * CELL, HT = 30, HB = 34, LW = MW, LH = MH + HT + HB;
-const L = { vw: 0, vh: 0, dpr: 1, s: 1, ox: 0, oy: 0, pad: null };
+const L = { vw: 0, vh: 0, dpr: 1, s: 1, ox: 0, oy: 0, joyB: null };
 let WALLS = null, WALLS_KEY = '';
 function safeInsets() {
   const cs = getComputedStyle($('safe'));
@@ -746,19 +748,38 @@ function layout() {
   L.vw = window.innerWidth; L.vh = window.innerHeight; L.dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(L.vw * L.dpr); cv.height = Math.round(L.vh * L.dpr);
   const sa = safeInsets();
-  const aw = L.vw - sa.l - sa.r - 8;
-  const padH = UI.dpad && touchMode ? 170 : 0;
-  let s = Math.min(aw / LW, (L.vh - sa.t - sa.b - 8 - padH) / LH);
-  if ((L.vw - LW * s) / 2 < 56) { // los botones de las esquinas quedarían encima
+  const portrait = L.vh > L.vw * 1.05;
+  const joyH = touchMode && portrait ? clamp(Math.round(L.vh * 0.165), 106, 126) : 0;
+  const leftRes = touchMode && !portrait ? Math.max(114, Math.round(L.vw * 0.16)) : 0;
+  const aw = L.vw - sa.l - sa.r - 8 - leftRes;
+  let s = Math.min(aw / LW, (L.vh - sa.t - sa.b - 8 - joyH) / LH);
+  const sideGap = (L.vw - LW * s) / 2;
+  const needTop = sideGap < (IS_EMBEDDED ? 52 : 56);
+  if (needTop && portrait) {
     const top = Math.max(sa.t, 6) + 50;
-    s = Math.min(aw / LW, (L.vh - top - sa.b - 6 - padH) / LH);
-    L.oy = top + Math.max(0, (L.vh - top - sa.b - 6 - padH - LH * s) * 0.4); // en vertical, algo más arriba del centro
-  } else L.oy = sa.t + (L.vh - sa.t - sa.b - padH - LH * s) / 2;
-  L.s = s; L.ox = sa.l + (L.vw - sa.l - sa.r - LW * s) / 2;
-  L.pad = null;
-  if (padH) {
-    const cy = Math.min(L.vh - sa.b - 85, L.oy + LH * s + 85), cx = L.vw / 2, r = 34;
-    L.pad = { cx, cy, r, b: [{ x: cx, y: cy - 2 * r * 0.95 }, { x: cx - 2 * r * 0.95, y: cy }, { x: cx, y: cy + 2 * r * 0.95 }, { x: cx + 2 * r * 0.95, y: cy }] };
+    s = Math.min(aw / LW, (L.vh - top - sa.b - 6 - joyH) / LH);
+    L.oy = top + Math.max(0, (L.vh - top - sa.b - 6 - joyH - LH * s) * 0.35);
+  } else if (needTop && !portrait) {
+    const top = Math.max(sa.t, 6) + 50;
+    s = Math.min(aw / LW, (L.vh - top - sa.b - 6) / LH);
+    L.oy = top + Math.max(0, (L.vh - top - sa.b - 6 - LH * s) / 2);
+  } else {
+    L.oy = sa.t + (L.vh - sa.t - sa.b - joyH - LH * s) / 2;
+  }
+  L.s = s;
+  L.ox = leftRes ? sa.l + leftRes + (aw - LW * s) / 2 : sa.l + (L.vw - sa.l - sa.r - LW * s) / 2;
+  L.joyB = null;
+  if (touchMode) {
+    if (portrait) {
+      const jr = clamp(Math.min(L.vw * 0.125, joyH * 0.41), 40, 50);
+      const botTop = L.oy + LH * s;
+      const cy = clamp(botTop + Math.max(jr + 8, (L.vh - sa.b - botTop) * 0.5), botTop + jr + 4, L.vh - sa.b - jr - 10);
+      L.joyB = { x: Math.max(jr + 16 + sa.l, L.vw * 0.22), y: cy, r: jr };
+    } else {
+      const sideW = Math.max(114, L.ox - sa.l);
+      const jr = clamp(sideW * 0.36, 38, 50);
+      L.joyB = { x: Math.max(jr + 14 + sa.l, sa.l + sideW * 0.5), y: L.vh - sa.b - jr - 18, r: jr };
+    }
   }
   WALLS = null;
 }
@@ -924,7 +945,7 @@ function render(rdt) {
   if (UI.toast) { UI.toast.t += rdt; if (UI.toast.t > 1.8) UI.toast = null; else banner(UI.toast.txt, '', 0.82); }
   ctx.restore();
   drawHUD();
-  drawPad();
+  drawJoy();
 }
 function banner(a, b, yk) {
   const y = py(yk ? ROWS * yk : 13);
@@ -946,16 +967,55 @@ function drawHUD() {
   // frutas del nivel (las de los últimos niveles)
   for (let i = 0; i < Math.min(5, G.level); i++) drawFruit(FRUITS[Math.min(G.level - 1 - i, FRUITS.length - 1)].k, MW - 12 - i * 20, by, 0.85);
 }
-function drawPad() {
-  if (!L.pad) return;
+function drawJoy() {
+  if (!touchMode || UI.screen !== 'play' || !L.joyB) return;
   ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
-  const P = L.pad;
-  P.b.forEach((b, i) => {
-    ctx.fillStyle = INP.padDir === i ? 'rgba(255,224,122,.45)' : 'rgba(255,255,255,.1)'; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(b.x, b.y, P.r, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate([-Math.PI / 2, Math.PI, Math.PI / 2, 0][i]);
-    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-6, -9); ctx.lineTo(-6, 9); ctx.fill(); ctx.restore();
-  });
+  const j = INP.joy, jb = L.joyB;
+  const ox = j ? j.ox : jb.x, oy = j ? j.oy : jb.y, R = j ? j.r : jb.r;
+  const kx = ox + (j ? INP.kx : 0), ky = oy + (j ? INP.ky : 0);
+  ctx.save();
+  // Base ring & inner deadzone guide
+  ctx.fillStyle = j ? 'rgba(10, 26, 18, .76)' : 'rgba(10, 26, 18, .48)';
+  ctx.beginPath(); ctx.arc(ox, oy, R, 0, 7); ctx.fill();
+  ctx.lineWidth = j ? 2.4 : 1.8;
+  ctx.strokeStyle = j ? 'rgba(255, 224, 122, .85)' : 'rgba(91, 227, 142, .38)';
+  ctx.stroke();
+  ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(220, 245, 226, .18)';
+  ctx.beginPath(); ctx.arc(ox, oy, R * 0.18, 0, 7); ctx.stroke();
+  ctx.setLineDash([]);
+  // 4-way cardinal chevrons (firefly gold when active)
+  const dirs = [[0, 0, -1], [1, -1, 0], [2, 0, 1], [3, 1, 0]];
+  for (const [id, dx, dy] of dirs) {
+    const on = j && INP.joyDir === id;
+    const cx = ox + dx * (R - 9), cy = oy + dy * (R - 9), sz = on ? 6 : 4.6;
+    ctx.beginPath();
+    if (dx !== 0) {
+      ctx.moveTo(cx + dx * sz * 0.7, cy);
+      ctx.lineTo(cx - dx * sz * 0.6, cy - sz);
+      ctx.lineTo(cx - dx * sz * 0.6, cy + sz);
+    } else {
+      ctx.moveTo(cx, cy + dy * sz * 0.7);
+      ctx.lineTo(cx - sz, cy - dy * sz * 0.6);
+      ctx.lineTo(cx + sz, cy - dy * sz * 0.6);
+    }
+    ctx.closePath();
+    ctx.fillStyle = on ? '#FFE07A' : 'rgba(195, 235, 206, .34)';
+    ctx.fill();
+  }
+  // Glowing firefly thumb knob
+  if (j && (Math.abs(INP.kx) > 2 || Math.abs(INP.ky) > 2)) {
+    ctx.strokeStyle = 'rgba(255, 224, 122, .48)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(kx, ky); ctx.stroke();
+  }
+  const kr = R * 0.4;
+  const kg = ctx.createRadialGradient(kx - kr * 0.25, ky - kr * 0.25, kr * 0.14, kx, ky, kr);
+  if (j) { kg.addColorStop(0, '#FFF8D6'); kg.addColorStop(0.6, '#FFE07A'); kg.addColorStop(1, '#8C6818'); }
+  else { kg.addColorStop(0, 'rgba(235, 250, 238, .65)'); kg.addColorStop(1, 'rgba(91, 227, 142, .25)'); }
+  ctx.fillStyle = kg;
+  ctx.beginPath(); ctx.arc(kx, ky, kr, 0, 7); ctx.fill();
+  ctx.lineWidth = 1.6; ctx.strokeStyle = j ? '#FFF5C2' : 'rgba(220, 245, 226, .42)';
+  ctx.stroke();
+  ctx.restore();
 }
 /* menú: la luciérnaga escapa de las sombras */
 const DEMO_G = [0, 1, 2, 3].map(i => ({ id: i, dir: 3, st: 'active', fr: false }));
@@ -982,9 +1042,29 @@ function drawInterlude(rdt) {
 }
 
 /* ============================================================ entrada */
-const INP = { sw: null, padDir: -1, prevPad: -1 };
+const INP = { sw: null, joy: null, joyDir: -1, kx: 0, ky: 0 };
 const KEYDIR = { ArrowUp: 0, w: 0, W: 0, ArrowLeft: 1, a: 1, A: 1, ArrowDown: 2, s: 2, S: 2, ArrowRight: 3, d: 3, D: 3 };
 const HELD = new Set();
+function clearJoy() { INP.joy = null; INP.joyDir = -1; INP.kx = 0; INP.ky = 0; INP.sw = null; }
+function updateJoy(x, y) {
+  const j = INP.joy; if (!j) return;
+  const R = j.r || (L.joyB ? L.joyB.r : 46);
+  let dx = x - j.ox, dy = y - j.oy, dist = Math.hypot(dx, dy);
+  if (dist > R * 1.45) {
+    const f = 1 - (R * 1.45) / dist;
+    j.ox = clamp(j.ox + dx * f, R + 8, L.vw * 0.6);
+    j.oy = clamp(j.oy + dy * f, L.oy + 24, L.vh - R - 8);
+    dx = x - j.ox; dy = y - j.oy; dist = Math.hypot(dx, dy);
+  }
+  const maxK = R * 0.66;
+  const kr = dist > 0.001 ? Math.min(dist, maxK) / dist : 0;
+  INP.kx = dx * kr; INP.ky = dy * kr;
+  const dead = R * 0.16;
+  if (dist < dead) { INP.joyDir = -1; return; }
+  const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 3 : 1) : (dy > 0 ? 2 : 0);
+  INP.joyDir = dir;
+  setWant(dir);
+}
 function skipInter() { if (UI.inter && UI.inter.t > 0.3) { UI.inter.t = 4; return true; } return false; }
 window.addEventListener('keydown', e => {
   const k = e.key;
@@ -1001,37 +1081,65 @@ document.addEventListener('pointerdown', e => {
   const t = e.pointerType === 'touch';
   if (t !== touchMode && (t || UI.screen !== 'play')) { touchMode = t; layout(); }
 }, true);
-function padHit(x, y) {
-  if (!L.pad) return -1;
-  let best = -1, bd = Infinity;
-  L.pad.b.forEach((b, i) => { const d = Math.hypot(x - b.x, y - b.y); if (d < L.pad.r * 1.35 && d < bd) { bd = d; best = i; } });
-  return best;
-}
 cv.addEventListener('pointerdown', e => {
   sfx.unlock();
   if (UI.screen !== 'play') return;
   if (skipInter()) return;
-  const pd = padHit(e.clientX, e.clientY);
-  if (pd >= 0) { INP.padDir = pd; setWant(pd); INP.sw = { id: e.pointerId, pad: true }; }
-  else INP.sw = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  const x = e.clientX, y = e.clientY;
+  if (e.pointerType === 'touch' && !INP.joy) {
+    const b = L.joyB || { x: 70, y: L.vh - 76, r: 46 };
+    const distB = Math.hypot(x - b.x, y - b.y);
+    const inZone = distB <= b.r * 2.2 || (x < L.vw * 0.64 && y > L.oy + (HT + MH * 0.38) * L.s);
+    if (inZone) {
+      let ox = b.x, oy = b.y;
+      if (distB <= b.r * 1.65) {
+        const sh = Math.min(distB, 14), k = distB > 0.001 ? sh / distB : 0;
+        ox = b.x + (x - b.x) * k; oy = b.y + (y - b.y) * k;
+      } else {
+        ox = clamp(x, b.r + 10, L.vw * 0.56);
+        oy = clamp(y, L.oy + 24, L.vh - b.r - 10);
+      }
+      INP.joy = { id: e.pointerId, ox, oy, r: b.r };
+      updateJoy(x, y);
+    } else {
+      INP.sw = { id: e.pointerId, x, y };
+    }
+  } else {
+    INP.sw = { id: e.pointerId, x, y };
+  }
   try { cv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
   e.preventDefault();
 });
 window.addEventListener('pointermove', e => {
-  const s = INP.sw; if (!s || s.id !== e.pointerId || UI.screen !== 'play') return;
-  if (s.pad) { const pd = padHit(e.clientX, e.clientY); if (pd >= 0 && pd !== INP.padDir) { INP.padDir = pd; setWant(pd); } return; }
+  if (UI.screen !== 'play') return;
+  if (INP.joy && INP.joy.id === e.pointerId) { updateJoy(e.clientX, e.clientY); return; }
+  const s = INP.sw; if (!s || s.id !== e.pointerId) return;
   const dx = e.clientX - s.x, dy = e.clientY - s.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) >= 20) { // deslizar: umbral de 20 px, eje dominante
+  if (Math.max(Math.abs(dx), Math.abs(dy)) >= 16) {
     setWant(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 1) : (dy > 0 ? 2 : 0));
     s.x = e.clientX; s.y = e.clientY;
   }
 });
-function endPtr(e) { if (INP.sw && INP.sw.id === e.pointerId) { INP.sw = null; INP.padDir = -1; } }
+function endPtr(e) {
+  if (INP.joy && INP.joy.id === e.pointerId) { INP.joy = null; INP.joyDir = -1; INP.kx = 0; INP.ky = 0; }
+  if (INP.sw && INP.sw.id === e.pointerId) INP.sw = null;
+}
 window.addEventListener('pointerup', endPtr);
 window.addEventListener('pointercancel', endPtr);
-cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('lostpointercapture', endPtr);
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 function pads() { const a = navigator.getGamepads ? navigator.getGamepads() : []; return Array.from(a || []).filter(p => p && p.connected); }
 function readInput() {
+  if (INP.joy && INP.joyDir >= 0) setWant(INP.joyDir);
   // tecla mantenida: se sigue pidiendo esa dirección
   if (HELD.size) { const last = Array.from(HELD).pop(); setWant(last); }
   let pdir = -1;
@@ -1064,12 +1172,12 @@ function toTitle() {
   show('s-title');
 }
 function startGame(n) {
-  sfx.unlock(); UI.screen = 'play'; UI.toast = null; UI.pops = []; UI.inter = null; HELD.clear();
+  sfx.unlock(); UI.screen = 'play'; UI.toast = null; UI.pops = []; UI.inter = null; HELD.clear(); clearJoy();
   newGame(n); show(null);
 }
 function togglePause() {
-  if (UI.screen === 'play') { UI.screen = 'pause'; HELD.clear(); sfx.setHum(false); show('s-pause'); }
-  else if (UI.screen === 'pause') { UI.screen = 'play'; show(null); }
+  if (UI.screen === 'play') { UI.screen = 'pause'; HELD.clear(); clearJoy(); sfx.setHum(false); show('s-pause'); }
+  else if (UI.screen === 'pause') { UI.screen = 'play'; if (!sfx.muted && sfx.ctx && sfx.ctx.state === 'suspended') sfx.ctx.resume().catch(() => {}); show(null); }
 }
 function showOver() {
   if (G.mode !== 'over') return;
@@ -1083,7 +1191,6 @@ function showOver() {
 }
 function updateToggles() {
   document.querySelectorAll('.snd-btn').forEach(b => { b.textContent = tr(sfx.muted ? 'sound_off' : 'sound_on'); });
-  document.querySelectorAll('.pad-btn').forEach(b => { b.textContent = tr(UI.dpad ? 'pad_on' : 'pad_off'); b.hidden = !touchMode; });
 }
 function applyI18n() {
   document.documentElement.lang = LANG;
@@ -1096,18 +1203,27 @@ function applyI18n() {
   if (UI.screen === 'title') toTitle();
 }
 document.querySelectorAll('.snd-btn').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); }));
-document.querySelectorAll('.pad-btn').forEach(b => b.addEventListener('click', () => { UI.dpad = !UI.dpad; store('glowmaze-dpad', UI.dpad ? '1' : '0'); updateToggles(); layout(); }));
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'help') { UI.screen = 'help'; show('s-help'); } else toTitle(); }));
 $('go-new').addEventListener('click', () => { UI.noSave = false; startGame(1); });
 $('go-cont').addEventListener('click', () => { UI.noSave = false; startGame(+store('glowmaze-level') || 1); });
 $('pause-resume').addEventListener('click', togglePause);
+$('pause-restart').addEventListener('click', () => { saveBest(); startGame(1); });
 $('pause-menu').addEventListener('click', () => { saveBest(); toTitle(); });
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); if (UI.screen === 'play') togglePause(); });
 $('over-cont').addEventListener('click', () => startGame(G.level));
 $('over-new').addEventListener('click', () => startGame(1));
 $('over-menu').addEventListener('click', toTitle);
-window.addEventListener('blur', () => { if (UI.screen === 'play') togglePause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && UI.screen === 'play') togglePause(); });
+window.addEventListener('blur', () => { HELD.clear(); clearJoy(); if (!IS_EMBEDDED && UI.screen === 'play') togglePause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    HELD.clear(); clearJoy();
+    if (UI.screen === 'play') togglePause();
+    sfx.setHum(false);
+    if (sfx.ctx) sfx.ctx.suspend().catch(() => {});
+  } else if (!sfx.muted && sfx.ctx && sfx.ctx.state === 'suspended') {
+    sfx.ctx.resume().catch(() => {});
+  }
+});
 window.addEventListener('resize', layout);
 
 /* mando en menús */
@@ -1129,8 +1245,8 @@ function padMenus() {
     if (sec) {
       const items = Array.from(sec.querySelectorAll('button')).filter(el => el.offsetParent !== null);
       const i = items.indexOf(document.activeElement);
-      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a') && items.includes(document.activeElement)) { sfx.unlock(); document.activeElement.click(); }
       if (edge('b')) { const back = sec.querySelector('[data-go="title"], #pause-resume, #over-menu'); if (back) back.click(); }
     }
@@ -1175,7 +1291,7 @@ else toTitle();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

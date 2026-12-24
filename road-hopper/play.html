@@ -18,12 +18,12 @@
   #sa { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: auto; z-index: 5;
-        background: rgba(12, 20, 14, .6); }
-  #ov.clear { background: transparent; padding: 0; }
+        background: rgba(12, 20, 14, .6); touch-action: pan-y; }
+  #ov.clear { background: transparent; padding: 0; overflow: hidden; }
   #ov[hidden], #ov [hidden] { display: none !important; }
   .panel { width: min(28rem, 100%); margin: auto; box-sizing: border-box; background: rgba(24, 34, 30, .95);
            border: 3px solid #3B5A44; border-radius: 16px; padding: 1.4rem 1.5rem;
-           box-shadow: 0 6px 0 #0B120D, 0 24px 60px rgba(0, 0, 0, .5); text-align: center; touch-action: auto; }
+           box-shadow: 0 6px 0 #0B120D, 0 24px 60px rgba(0, 0, 0, .5); text-align: center; touch-action: pan-y; }
   .logo { font: 900 clamp(2.3rem, 11vw, 3.8rem)/.95 Impact, "Arial Black", system-ui, sans-serif; letter-spacing: .02em; margin: 0; text-transform: uppercase;
           color: #FFE66B; text-shadow: 0 3px 0 #E8862A, 0 6px 0 #8A3B12, 0 10px 18px rgba(0, 0, 0, .45); }
   .logo span { display: block; }
@@ -72,6 +72,9 @@
   .corner:hover { background: #252a33; }
   .corner:active { transform: none; }
   #pause-btn { right: max(6px, env(safe-area-inset-right)); }
+  .embedded .arcade-back { display: none !important; }
+  .embedded #ov { padding-top: max(18px, env(safe-area-inset-top)); padding-left: max(12px, env(safe-area-inset-left)); }
+  .embedded #s-title { padding-top: max(22px, calc(env(safe-area-inset-top) + 16px)); }
 </style>
 <style>
   .arcade-back {
@@ -95,7 +98,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -145,6 +147,8 @@
     <h2 data-t="pause"></h2>
     <div class="btns">
       <button class="pri" id="pause-resume" data-t="resume"></button>
+      <button id="pause-restart" data-t="restart"></button>
+      <button id="pause-sound"></button>
       <button id="pause-quit" data-t="quit"></button>
     </div>
   </section>
@@ -168,6 +172,8 @@
    ===================================================================== */
 
 const $ = id => document.getElementById(id);
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
@@ -182,7 +188,7 @@ const STR = {
     tagline: 'Salta, esquiva y llega lo más lejos que puedas.',
     tap_to_play: 'Tocar para jugar', characters: 'Personajes', how_to_play: 'Cómo se juega', back: 'Volver',
     sound_on: '🔊 Sonido', sound_off: '🔇 Sin sonido', back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Seguir', quit: 'Salir al menú', again: 'Otra vez', menu: 'Menú',
+    pause: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', quit: 'Salir al menú', again: 'Siguiente partida', menu: 'Menú',
     rows: 'Filas', best_lbl: 'Récord', coins: 'Monedas', meta: 'Récord: {0} · Monedas: {1}',
     new_record: '¡Nuevo récord!', coins_won: '+{0} monedas (tienes {1})', test_game: 'Partida de prueba: no guarda récord',
     over_car: '¡Aplastado!', over_train: '¡Pasó el tren!', over_water: '¡Al agua!', over_edge: '¡Te llevó la corriente!', over_storm: '¡Te alcanzó la tormenta!',
@@ -198,7 +204,7 @@ const STR = {
     tagline: 'Hop, dodge and get as far as you can.',
     tap_to_play: 'Tap to play', characters: 'Characters', how_to_play: 'How to play', back: 'Back',
     sound_on: '🔊 Sound', sound_off: '🔇 Muted', back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause',
-    pause: 'Paused', resume: 'Resume', quit: 'Quit to menu', again: 'Again', menu: 'Menu',
+    pause: 'Paused', resume: 'Resume', restart: 'Restart', quit: 'Quit to menu', again: 'Next run', menu: 'Menu',
     rows: 'Rows', best_lbl: 'Best', coins: 'Coins', meta: 'Best: {0} · Coins: {1}',
     new_record: 'New best!', coins_won: '+{0} coins (you have {1})', test_game: 'Test game: score not saved',
     over_car: 'Squashed!', over_train: 'Train!', over_water: 'Splash!', over_edge: 'Swept away!', over_storm: 'The storm caught you!',
@@ -214,7 +220,7 @@ const STR = {
     tagline: 'Pule, desvie e vá o mais longe que puder.',
     tap_to_play: 'Toque para jogar', characters: 'Personagens', how_to_play: 'Como jogar', back: 'Voltar',
     sound_on: '🔊 Som', sound_off: '🔇 Sem som', back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa',
-    pause: 'Pausa', resume: 'Continuar', quit: 'Sair para o menu', again: 'De novo', menu: 'Menu',
+    pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', quit: 'Sair para o menu', again: 'Próxima partida', menu: 'Menu',
     rows: 'Fileiras', best_lbl: 'Recorde', coins: 'Moedas', meta: 'Recorde: {0} · Moedas: {1}',
     new_record: 'Novo recorde!', coins_won: '+{0} moedas (você tem {1})', test_game: 'Partida de teste: não salva recorde',
     over_car: 'Atropelado!', over_train: 'Passou o trem!', over_water: 'Caiu na água!', over_edge: 'A correnteza levou!', over_storm: 'A tempestade alcançou você!',
@@ -274,13 +280,14 @@ const VOL = 0.25;
 const sfx = {
   ctx: null, out: null, muted: store('roadhopper-mute') === '1', silent: false,
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
       this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : VOL; this.out.connect(this.ctx.destination);
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('roadhopper-mute', m ? '1' : '0'); updateSoundBtn(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted || this.silent) return;
@@ -535,7 +542,7 @@ function hop(dir) {
   if (!p || !p.alive || G.screen !== 'play' || G.paused) return false;
   if (typeof dir === 'number') dir = ['up', 'right', 'down', 'left'][dir & 3];
   if (!DIRV[dir]) return false;
-  if (p.hop) { if (!p.queue) p.queue = dir; return true; }
+  if (p.hop) { p.queue = dir; return true; }
   const t = hopTarget(dir);
   if (t === 'blocked') { p.bump = 0.15; p.face = DIRV[dir][0]; sfx.play('bump'); return false; }
   if (!t) return false;
@@ -658,8 +665,18 @@ addEventListener('keydown', e => {
   e.preventDefault();
   if (!e.repeat) hop(d);
 });
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+addEventListener('blur', () => { PTR.clear(); if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { PTR.clear(); autoPause(); sfx.suspend(); } });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 function autoPause() { if (G.screen === 'play' && G.p && G.p.alive && !G.paused && !G.bot) togglePause(); }
 
 /* ============================================================ entrada: táctil y ratón */
@@ -668,7 +685,7 @@ let ctx = cv.getContext('2d');
 const PTR = new Map();
 cv.addEventListener('pointerdown', e => {
   sfx.unlock();
-  if (G.screen !== 'play' || G.paused || !$('ov').hidden) return;
+  if (G.screen !== 'play' || G.paused || !$('ov').hidden || (e.pointerType === 'mouse' && e.button !== 0)) return;
   e.preventDefault();
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
   PTR.set(e.pointerId, { x: e.clientX, y: e.clientY, done: false });
@@ -676,16 +693,19 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   const s = PTR.get(e.pointerId); if (!s || s.done) return;
   const dx = e.clientX - s.x, dy = e.clientY - s.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) return;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
   s.done = true;
   if (Math.abs(dx) > Math.abs(dy)) hop(dx < 0 ? 'left' : 'right'); else hop(dy > 0 ? 'down' : 'up');
 });
 cv.addEventListener('pointerup', e => {
   const s = PTR.get(e.pointerId); PTR.delete(e.pointerId);
   if (!s || s.done) return;
-  hop('up');
+  const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) >= 14) {
+    if (Math.abs(dx) > Math.abs(dy)) hop(dx < 0 ? 'left' : 'right'); else hop(dy > 0 ? 'down' : 'up');
+  } else hop('up');
 });
-cv.addEventListener('pointercancel', e => PTR.delete(e.pointerId));
+for (const ev of ['pointercancel', 'lostpointercapture']) cv.addEventListener(ev, e => PTR.delete(e.pointerId));
 
 /* ============================================================ entrada: mando (repetición solo al soltar y volver a pulsar) */
 let padPrev = {};
@@ -711,8 +731,8 @@ function pollPads() {
       if (sec.id === 's-chars' && (edge('left') || edge('right'))) carousel(edge('left') ? -1 : 1);
       const items = Array.from(sec.querySelectorAll('button')).filter(el => !el.disabled && el.offsetParent !== null);
       const i = items.indexOf(document.activeElement);
-      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a')) { sfx.unlock(); if (items.includes(document.activeElement)) document.activeElement.click(); else if (sec.id === 's-title') startGame(); }
       if (edge('b')) { const back = sec.querySelector('[data-go="s-title"], #pause-resume, #over-menu'); if (back) back.click(); }
     }
@@ -1049,7 +1069,7 @@ function applyI18n() {
   cv.setAttribute('aria-label', tr('doc_title'));
   updateSoundBtn(); renderTitle(); renderHelp(); renderChars();
 }
-function updateSoundBtn() { const b = $('snd-btn'); b.textContent = sfx.muted ? tr('sound_off') : tr('sound_on'); b.setAttribute('aria-pressed', String(!sfx.muted)); }
+function updateSoundBtn() { for (const id of ['snd-btn', 'pause-sound']) { const b = $(id); b.textContent = sfx.muted ? tr('sound_off') : tr('sound_on'); b.setAttribute('aria-pressed', String(!sfx.muted)); } }
 function renderTitle() { $('title-meta').textContent = tr('meta', fmt(PROG.best), fmt(PROG.coins)); }
 function renderHelp() {
   const h = $('help-body'); h.textContent = '';
@@ -1090,7 +1110,7 @@ function togglePause() {
   if (G.paused) { resume(); return; }
   G.paused = true; show('s-pause');
 }
-function resume() { G.paused = false; show(null); }
+function resume() { sfx.unlock(); G.paused = false; show(null); }
 function showOver() {
   G.overShown = true; G.screen = 'over';
   let rec = false;
@@ -1103,11 +1123,12 @@ function showOver() {
   show('s-over');
 }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); if (b.dataset.go === 's-chars') { carIdx = Math.max(0, CHARS.findIndex(c => c.id === PROG.sel)); renderChars(); } show(b.dataset.go); }));
-$('snd-btn').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
+for (const id of ['snd-btn', 'pause-sound']) $(id).addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
 $('go-play').addEventListener('click', () => { startGame(); });
 $('title-tap').addEventListener('click', () => { startGame(); hop('up'); });
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('pause-resume').addEventListener('click', resume);
+$('pause-restart').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); newWorld(); G.p.char = PROG.sel; G.screen = 'title'; startGame(); });
 $('pause-quit').addEventListener('click', toTitle);
 $('over-again').addEventListener('click', () => { sfx.unlock(); newWorld(); G.p.char = PROG.sel; G.screen = 'title'; startGame(); });
 $('over-menu').addEventListener('click', toTitle);
@@ -1319,7 +1340,7 @@ layout(); newWorld(); applyI18n(); show('s-title');
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

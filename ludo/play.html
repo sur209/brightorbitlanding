@@ -29,7 +29,13 @@
     min-height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background: radial-gradient(ellipse at 40% 0, #fffbf1, #f0e2cc 93%);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
   }
+  html.embedded .arcade-back { display: none !important; }
+  html.embedded .header { padding-left: 22px; }
   button, select, input { font: inherit; }
   button, select {
     color: var(--ink); background: #fffcf4; border: 1px solid var(--line); border-radius: 6px;
@@ -131,7 +137,7 @@
   dialog {
     color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
     width: min(calc(100% - 24px), 460px); padding: 24px; box-shadow: 0 16px 55px #35291f49;
-    max-height: calc(100dvh - 36px);
+    max-height: calc(100dvh - 36px); overflow: auto; touch-action: pan-y;
   }
   dialog::backdrop { background: #231f16aa; }
   dialog h2 { margin-bottom: 15px; }
@@ -149,6 +155,7 @@
   }
   @media (max-width: 520px) {
     .header { min-height: 58px; padding: 7px 10px 7px 60px; }
+    html.embedded .header { padding-left: 10px; }
     .header .buttons { gap: 5px; }
     .header .quiet { padding: 4px 7px; min-height: 35px; font-size: .8rem; }
     .table { border-radius: 0; }
@@ -224,6 +231,7 @@
   <h2 id="modal-title"></h2><div id="modal-body"></div>
   <div class="buttons">
     <button id="modal-close" class="primary" type="button" data-t="close"></button>
+    <button id="modal-restart" type="button" data-t="restart" hidden></button>
     <button id="modal-menu" type="button" data-t="menu" hidden></button>
     <button id="modal-help" type="button" data-t="help" hidden></button>
   </div>
@@ -621,6 +629,8 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
   'use strict';
   const G = LudoGame;
   const $ = id => document.getElementById(id);
+  let IS_EMBEDDED = false; try { IS_EMBEDDED = window.self !== window.top; } catch { IS_EMBEDDED = true; }
+  if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
   const STR = {
     en: {
       title: 'Ludo', back: 'Back to Bright Orbit Games', language: 'Language', board: 'Game board',
@@ -629,7 +639,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
       human: 'Player', easy: 'CPU · Easy', normal: 'CPU · Normal', hard: 'CPU · Hard', empty: 'Empty',
       names: ['Red', 'Blue', 'Yellow', 'Green'],
       play: 'Play', resume: 'Continue', help: 'How to play', options: 'Options', stats: 'Stats',
-      pause: 'Pause', paused: 'Game paused', close: 'Close', menu: 'Main menu',
+      pause: 'Pause', paused: 'Game paused', close: 'Close', restart: 'Restart', menu: 'Main menu',
       sound: 'Sound', fast: 'Fast CPU', automatic: 'Move a lone choice automatically',
       throw: 'Roll', move: 'Move', pick: 'Choose a pawn', waiting: 'Thinking…', turn: '{0}’s turn',
       pawn: 'Pawn {0}', roll: '{0} rolled {1}.', blocked: '{0} rolled {1}. No move available.',
@@ -639,7 +649,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
       award: 'Move {0} extra squares.', skipped: 'The {0}-square bonus could not be used.',
       bonus: 'Bonus · {0} squares', willEat: '🍴 Captures {0}', risky: '⚠ A rival could capture this pawn',
       pickHint: 'Select again to confirm.', dice: 'Die showing {0}', podium: 'Final standings',
-      wins: '{0} wins!', rematch: 'Rematch', change: 'Change table', games: 'Games',
+      wins: '{0} wins!', rematch: 'Next match', change: 'Change table', games: 'Games',
       victories: 'Wins', fed: 'Pawns captured', lost: 'Pawns lost', finished: '{0}/{1} at the goal',
       helpGoal: 'Get every pawn to the center with exact rolls.',
       helpInput: 'Tap the board or die to roll. Tap a pawn to preview and tap again to move.',
@@ -655,7 +665,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
       human: 'Jugador', easy: 'CPU · Fácil', normal: 'CPU · Normal', hard: 'CPU · Difícil', empty: 'Vacío',
       names: ['Rojo', 'Azul', 'Amarillo', 'Verde'],
       play: 'Jugar', resume: 'Continuar', help: 'Cómo jugar', options: 'Opciones', stats: 'Estadísticas',
-      pause: 'Pausa', paused: 'Partida en pausa', close: 'Cerrar', menu: 'Menú principal',
+      pause: 'Pausa', paused: 'Partida en pausa', close: 'Cerrar', restart: 'Reiniciar', menu: 'Menú principal',
       sound: 'Sonido', fast: 'CPU rápida', automatic: 'Mover solo si hay una opción',
       throw: 'Tirar', move: 'Mover', pick: 'Elegí una ficha', waiting: 'Pensando…', turn: 'Turno de {0}',
       pawn: 'Ficha {0}', roll: '{0} saca {1}.', blocked: '{0} saca {1}. No puede mover.',
@@ -665,7 +675,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
       award: 'Cuenta {0}.', skipped: 'Pierde el premio de {0}.',
       bonus: 'Premio · {0} casillas', willEat: '🍴 Come a {0}', risky: '⚠ Un rival podría comer esta ficha',
       pickHint: 'Tocá de nuevo para confirmar.', dice: 'Dado con {0}', podium: 'Puestos finales',
-      wins: '¡Gana {0}!', rematch: 'Revancha', change: 'Cambiar mesa', games: 'Partidas',
+      wins: '¡Gana {0}!', rematch: 'Siguiente partida', change: 'Cambiar mesa', games: 'Partidas',
       victories: 'Victorias', fed: 'Fichas comidas', lost: 'Fichas perdidas', finished: '{0}/{1} en la meta',
       helpGoal: 'Llevá todas tus fichas al centro con tiradas exactas.',
       helpInput: 'Tocá el tablero o el dado para tirar. Tocá una ficha para ver su destino y otra vez para moverla.',
@@ -681,7 +691,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
       human: 'Jogador', easy: 'CPU · Fácil', normal: 'CPU · Normal', hard: 'CPU · Difícil', empty: 'Vazio',
       names: ['Vermelho', 'Azul', 'Amarelo', 'Verde'],
       play: 'Jogar', resume: 'Continuar', help: 'Como jogar', options: 'Opções', stats: 'Estatísticas',
-      pause: 'Pausa', paused: 'Jogo em pausa', close: 'Fechar', menu: 'Menu principal',
+      pause: 'Pausa', paused: 'Jogo em pausa', close: 'Fechar', restart: 'Reiniciar', menu: 'Menu principal',
       sound: 'Som', fast: 'CPU rápida', automatic: 'Mover automaticamente se houver uma opção',
       throw: 'Rolar', move: 'Mover', pick: 'Escolha um peão', waiting: 'Pensando…', turn: 'Vez de {0}',
       pawn: 'Peão {0}', roll: '{0} tirou {1}.', blocked: '{0} tirou {1}. Sem jogadas.',
@@ -691,14 +701,14 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
       award: 'Ande mais {0} casas.', skipped: 'O bônus de {0} casas foi perdido.',
       bonus: 'Bônus · {0} casas', willEat: '🍴 Captura {0}', risky: '⚠ Um adversário pode capturar este peão',
       pickHint: 'Toque de novo para confirmar.', dice: 'Dado mostrando {0}', podium: 'Classificação final',
-      wins: '{0} venceu!', rematch: 'Revanche', change: 'Trocar mesa', games: 'Partidas',
+      wins: '{0} venceu!', rematch: 'Próxima partida', change: 'Trocar mesa', games: 'Partidas',
       victories: 'Vitórias', fed: 'Peões capturados', lost: 'Peões perdidos', finished: '{0}/{1} na chegada',
       helpGoal: 'Leve todos os peões ao centro com números exatos.',
       helpInput: 'Toque no tabuleiro ou no dado para rolar. Toque num peão para ver o destino e toque de novo para mover.',
       helpKeys: 'Espaço rola, 1–4 ou setas escolhem, Enter move. No controle, use o direcional e A. P ou Esc pausa. M silencia.',
       helpLudo: 'Saia com 6. Use o dado novamente ao tirar 6, capturar ou chegar ao centro. O terceiro 6 seguido encerra sua vez. Estrelas e saídas são seguras.',
       helpParchis: 'Regulamento mais comum na Espanha. Saia com 5, abra uma barreira com 6 se puder e ande 20 ao capturar ou 10 ao chegar. Dois peões da mesma cor bloqueiam o caminho.',
-      confirm: 'Iniciar outra partida?', replace: 'Sua partida salva será substituída.', start: 'Iniciar nova partida'
+      confirm: 'Iniciar nova partida?', replace: 'Sua partida salva será substituída.', start: 'Iniciar nova partida'
     }
   };
   const langs = Object.keys(STR);
@@ -873,6 +883,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
   function paintModal() {
     const body = $('modal-body');
     body.replaceChildren();
+    $('modal-restart').hidden = modalMode !== 'paused';
     $('modal-help').hidden = modalMode !== 'paused';
     $('modal-menu').hidden = modalMode !== 'paused';
     $('modal-close').textContent = tr(modalMode === 'paused' ? 'resume' : 'close');
@@ -921,7 +932,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
       lastFocus = document.activeElement;
       $('modal').showModal();
     }
-    $('modal-close').focus();
+    $('modal-close').focus({ preventScroll: true });
   }
   function closeModal() {
     if (!$('modal').open) return;
@@ -1331,8 +1342,9 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
     frameDirty = false;
   }
 
-  let audio = null, master = null, noise = null;
+  let audio = null, master = null, noise = null, tabPaused = false;
   function setVolume() { if (master) master.gain.value = options.sound ? .25 : 0; }
+  function suspendAudio() { if (audio && audio.state === 'running') audio.suspend().catch(() => {}); }
   function unlock() {
     try {
       if (!audio) {
@@ -1486,7 +1498,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
     puffTime = .34;
   }
   function update(dt) {
-    if (screen !== 'game' || $('modal').open || !(dt > 0)) return;
+    if (screen !== 'game' || $('modal').open || tabPaused || document.hidden || !(dt > 0)) return;
     const cpuMotion = visual?.cpu ?? isCPU();
     const speed = cpuMotion ? (options.fast ? 2 : 1) * boost : 1;
     const step = dt * speed;
@@ -1578,6 +1590,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
   $('rematch').addEventListener('click', () => start(state.config, undefined, testGame));
   $('change').addEventListener('click', switchMenu);
   $('modal-close').addEventListener('click', closeModal);
+  $('modal-restart').addEventListener('click', () => { closeModal(); start(state.config, undefined, testGame); });
   $('modal-menu').addEventListener('click', switchMenu);
   $('modal-help').addEventListener('click', () => { pauseHelp = true; openModal('help'); });
   $('modal').addEventListener('cancel', e => { e.preventDefault(); closeModal(); });
@@ -1622,9 +1635,25 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
       nextPawn(event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1);
     }
   });
-  function automaticPause() { if (screen === 'game' && !$('modal').open && !testGame) openModal('paused'); }
-  window.addEventListener('blur', automaticPause);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) automaticPause(); });
+  function silentPause() {
+    tabPaused = true;
+    if (screen === 'game' && state) persist();
+    suspendAudio();
+  }
+  function silentResume() { if (!document.hidden) tabPaused = false; }
+  window.addEventListener('blur', () => { if (!IS_EMBEDDED) silentPause(); });
+  window.addEventListener('focus', silentResume);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) silentPause(); else silentResume(); });
+  window.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('wheel', e => {
+    let el = e.target;
+    while (el && el !== document.body && el !== document.documentElement) {
+      const st = getComputedStyle(el);
+      if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+      el = el.parentElement;
+    }
+    e.preventDefault();
+  }, { passive: false });
   window.addEventListener('resize', resize);
   new ResizeObserver(resize).observe(canvas);
 
@@ -1659,7 +1688,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
         active.selectedIndex = (active.selectedIndex + 1) % active.options.length;
         active.dispatchEvent(new Event('change'));
       } else active.click();
-    } else if (controls.length) controls[(current + (up || left ? -1 : 1) + controls.length) % controls.length].focus();
+    } else if (controls.length) controls[(current + (up || left ? -1 : 1) + controls.length) % controls.length].focus({ preventScroll: true });
   }
   let previous = performance.now(), accumulator = 0;
   function loop(now) {
@@ -1695,7 +1724,7 @@ if (typeof module !== 'undefined') module.exports = LudoGame;
 })();
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

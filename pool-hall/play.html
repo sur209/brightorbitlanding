@@ -37,8 +37,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -436,6 +436,8 @@ function cpuPlan(G, level, rnd) {
 /* ============================================================ app */
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 const TAU = Math.PI * 2;
 let W = 0, H = 0, dpr = 1;
 const SA = { t: 0, r: 0, b: 0, l: 0 };
@@ -543,11 +545,12 @@ function applyLang() {
 const sfx = {
   ctx: null, out: null, muted: store('poolhall-mute') === '1', VOL: 0.25, frameClacks: 0,
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : this.VOL; this.out.connect(this.ctx.destination); }
     catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.VOL; store('poolhall-mute', m ? '1' : '0'); },
   tone(f, d, type, v, f2, at) {
     const c = this.ctx; if (!c || this.muted || v <= 0.002) return;
@@ -782,7 +785,7 @@ function simHook(kind, a, b, c, d) {
   else if (kind === 'pocket') {
     sfx.pocket();
     const P = POCKETS[b];
-    A.drops.push({ id: a, x: c, y: d, px: P.x, py: P.y, t: 0 });
+    A.drops.push({ id: a, pk: b, x: c, y: d, px: P.x, py: P.y, t: 0 });
   }
 }
 function finishShot() {
@@ -896,8 +899,13 @@ function drawTableScene() {
   tableXf();
   if (A.phase === 'bih' && G.bihHead) { ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(0, 0, HEAD_X, TH); }
   for (const d of A.drops) {
-    const k = Math.min(1, d.t / 0.25);
-    drawBall(G.balls[d.id], d.x + (d.px - d.x) * k, d.y + (d.py - d.y) * k, 1 - k * 0.45);
+    const P = POCKETS[d.pk] || { x: d.px, y: d.py, r: 18 };
+    const k = Math.min(1, d.t / 0.24), e = k * k;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 1.5, 0, TAU); ctx.clip();
+    ctx.globalAlpha = Math.max(0, 1 - e * 0.92);
+    drawBall(G.balls[d.id], d.x + (P.x - d.x) * (0.25 + 0.75 * k), d.y + (P.y - d.y) * (0.25 + 0.75 * k), Math.max(0.25, 1 - e * 0.72));
+    ctx.restore();
   }
   for (const b of G.balls) if (b.on) drawBall(b, b.x, b.y, 1);
   const human = !isCpuTurn();
@@ -941,7 +949,7 @@ function hudPanel(p, x, y, w, h) {
 function drawHUD() {
   const G = A.G;
   A.btns.length = 0; A.ui.length = 0;
-  const top = SA.t + 6, x0 = SA.l + 58, x1 = W - SA.r - 56;
+  const top = SA.t + 6, x0 = SA.l + (IS_EMBEDDED ? 6 : 58), x1 = W - SA.r - 56;
   // pausa
   A.btns.push({ x: x1 + 6, y: top, w: 44, h: 44, act: 'pause', nofocus: true });
   rr(x1 + 6, top, 44, 44, 8); ctx.fillStyle = 'rgba(10,13,18,0.85)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; ctx.stroke();
@@ -1304,9 +1312,22 @@ function pollPad(dt) {
   }
 }
 
-function autoPause() { if (A.scr === 'play') setScr('pause'); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
+function clearTransientInputs() { A.charge = null; A.barDrag = null; A.cueDrag = null; A.touchAim = null; A.moveBall = null; A.fineHold = 0; A.keys = {}; }
+function autoPause() { clearTransientInputs(); if (A.scr === 'play') setScr('pause'); }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clearTransientInputs(); sfx.suspend(); }
+});
+window.addEventListener('blur', () => { clearTransientInputs(); if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 window.addEventListener('resize', resize);
 
 /* ------------------------------------------------------------ bucle */
@@ -1318,7 +1339,7 @@ function update(dt) {
   if (A.scr !== 'play' || !A.G) { if (A.scr === 'over') A.overT += dt; return; }
   const G = A.G;
   for (const d of A.drops) d.t += dt;
-  while (A.drops.length && A.drops[0].t > 0.3) A.drops.shift();
+  while (A.drops.length && A.drops[0].t >= 0.24) A.drops.shift();
   if (A.phase === 'aim' && !isCpuTurn()) {
     if (A.keys.left || A.keys.right) { const k = A.keys.shift ? 3 : 30; A.ang += (A.keys.right ? 1 : -1) * k * dt * Math.PI / 180; }
     if (A.fineHold) { A.fineT = (A.fineT || 0) + dt; if (A.fineT > 0.35) A.ang += A.fineHold * 3 * dt * Math.PI / 180; }
@@ -1347,10 +1368,11 @@ function render() {
 }
 let last = performance.now(), acc = 0;
 function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden) { last = now; return; }
   let dt = (now - last) / 1000; last = now;
   if (dt > 0.25) dt = 0.25;
   acc += dt;
-  requestAnimationFrame(frame);
   if (!W || !H) return;
   while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
   render();
@@ -1382,7 +1404,7 @@ resize();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

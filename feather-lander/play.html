@@ -75,6 +75,13 @@
   .corner:hover { background: #252a33; }
   .corner:active { transform: none; }
   #pause-btn { right: max(6px, env(safe-area-inset-right)); }
+  .embedded .arcade-back{display:none!important}
+  .embedded #ov { padding-top: max(18px, env(safe-area-inset-top)); }
+  .embedded #s-title { padding-top: max(22px, calc(env(safe-area-inset-top) + 16px)); }
+  .auto-wrap { margin: 0 0 .75rem; }
+  .auto-lbl { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: #C9CDF5; font-weight: 800; margin: 0 0 .35rem; }
+  .auto-track { width: 100%; height: 8px; border-radius: 99px; background: rgba(10, 12, 34, .75); border: 1px solid rgba(255, 214, 110, .35); overflow: hidden; }
+  .auto-fill { width: 0%; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #FFD66E, #7CF29A); }
   #pad { position: fixed; inset: auto 0 0 0; height: 0; z-index: 4; pointer-events: none; }
   #pad[hidden] { display: none; }
   .tb { position: fixed; bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px)); width: 84px; height: 84px; padding: 0; border-radius: 50%;
@@ -101,6 +108,7 @@
     .meta:empty { display: none; }
     #ov { padding-top: 10px; padding-bottom: 10px; }
     .panel { padding: .9rem 1.2rem; width: min(34rem, calc(100% - 112px)); }
+    .embedded .panel { width: min(34rem, calc(100% - 62px)); }
     h2 { margin-bottom: .6rem; font-size: 1.3rem; }
     .stars { font-size: 2rem; margin-bottom: .4rem; }
     button.big { padding: .7rem 1rem; font-size: 1.1rem; }
@@ -132,7 +140,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -186,6 +193,7 @@
     <div class="btns">
       <button class="pri big" id="pause-resume" data-t="resume"></button>
       <button id="pause-retry" data-t="retry_leg"></button>
+      <button id="pause-restart" data-t="restart"></button>
       <button id="pause-levels" data-t="levels"></button>
       <button id="pause-sound"></button>
     </div>
@@ -197,6 +205,10 @@
     <p class="big-n" id="end-pts">0</p>
     <p class="lbl" data-t="points"></p>
     <p class="rec" id="end-rec"></p>
+    <div class="auto-wrap" id="end-auto" hidden>
+      <div class="auto-lbl" data-t="auto_next"></div>
+      <div class="auto-track"><div class="auto-fill" id="end-auto-fill"></div></div>
+    </div>
     <div class="btns"><button class="pri big" id="end-next" data-t="next"></button>
       <div class="row" style="margin-top:0"><button id="end-again" data-t="repeat"></button><button id="end-levels" data-t="levels"></button></div></div>
   </section>
@@ -583,6 +595,8 @@ function nextLeg() {
 /*CORE-END*/
 
 const $ = id => document.getElementById(id);
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 let TOUCH = false;
@@ -597,8 +611,8 @@ const STR = {
     play: 'Jugar', continue_n: 'Continuar · Nivel {0}', levels: 'Niveles', help: 'Ayuda', options: 'Opciones', back: 'Volver', menu: 'Menú',
     stars_total: '★ {0} / 45 estrellas', sound_on: '🔊 Sonido: sí', sound_off: '🔇 Sonido: no', assist_on: 'Enderezar sola: sí', assist_off: 'Enderezar sola: no',
     back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa', tb_left: 'Inclinar a la izquierda', tb_right: 'Inclinar a la derecha', tb_thrust: 'Motor',
-    pause: 'Pausa', resume: 'Seguir', retry_leg: 'Reintentar tramo',
-    level_n: 'Nivel {0}', locked: 'Bloqueado', points: 'Puntos', next: 'Siguiente', repeat: 'Repetir',
+    pause: 'Pausa', resume: 'Seguir', retry_leg: 'Reintentar tramo', restart: 'Reiniciar',
+    level_n: 'Nivel {0}', locked: 'Bloqueado', points: 'Puntos', next: 'Siguiente nivel', auto_next: 'Siguiente nivel…', repeat: 'Repetir',
     end_title: '¡Reparto hecho!', best_is: 'Récord: {0}', new_record: '¡Nuevo récord!', test_game: 'Nivel de prueba: no guarda récord',
     final_title: '¡Todas las casitas encendidas!', final_text: 'Repartiste los 15 paquetes. Estrellas: {0} / 45',
     m0: 'Luna Tiza', m1: 'Luna Escarcha', m2: 'Luna Ámbar',
@@ -606,7 +620,7 @@ const STR = {
     l6: 'Agujas', l7: 'Cornisa', l8: 'Dos valles', l9: 'Túnel corto', l10: 'Escalera',
     l11: 'Mesetas', l12: 'Garganta', l13: 'Cueva', l14: 'Arco de roca', l15: 'Gran reparto',
     msg_soft: '¡Suave! +{0}', msg_deliver: '¡Entregado! +{0}', msg_nothouse: 'Esta no es la casa', msg_bonk: '¡Bonk!',
-    msg_nofuel: 'Sin combustible', msg_retry: 'Otra vez, con el tanque lleno',
+    msg_nofuel: 'Sin combustible', msg_retry: 'Nuevo intento, tanque lleno',
     ready_touch: 'Toca un botón para empezar', ready_key: 'Pulsa una flecha para empezar', ready_pad: 'Mueve el stick o pulsa A para empezar',
     h1_touch: 'Mantén ▲ para frenar la caída', h1_key: 'Mantén ↑ para frenar la caída', h1_pad: 'Mantén A para frenar la caída',
     h2_touch: 'Los botones de la izquierda inclinan', h2_key: '← → para inclinar', h2_pad: 'Stick para inclinar',
@@ -621,8 +635,8 @@ const STR = {
     play: 'Play', continue_n: 'Continue · Level {0}', levels: 'Levels', help: 'Help', options: 'Options', back: 'Back', menu: 'Menu',
     stars_total: '★ {0} / 45 stars', sound_on: '🔊 Sound: on', sound_off: '🔇 Sound: off', assist_on: 'Auto-level: on', assist_off: 'Auto-level: off',
     back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause', tb_left: 'Tilt left', tb_right: 'Tilt right', tb_thrust: 'Engine',
-    pause: 'Paused', resume: 'Resume', retry_leg: 'Retry leg',
-    level_n: 'Level {0}', locked: 'Locked', points: 'Points', next: 'Next', repeat: 'Replay',
+    pause: 'Paused', resume: 'Resume', retry_leg: 'Retry leg', restart: 'Restart',
+    level_n: 'Level {0}', locked: 'Locked', points: 'Points', next: 'Next level', auto_next: 'Next level…', repeat: 'Replay',
     end_title: 'Delivered!', best_is: 'Best: {0}', new_record: 'New best!', test_game: 'Test level: score not saved',
     final_title: 'Every little house is lit!', final_text: 'You delivered all 15 parcels. Stars: {0} / 45',
     m0: 'Chalk Moon', m1: 'Frost Moon', m2: 'Amber Moon',
@@ -630,7 +644,7 @@ const STR = {
     l6: 'Ice Needles', l7: 'The Ledge', l8: 'Two Valleys', l9: 'Short Tunnel', l10: 'Stairway',
     l11: 'Mesas', l12: 'The Gorge', l13: 'The Cave', l14: 'Rock Arch', l15: 'Big Delivery',
     msg_soft: 'Gentle! +{0}', msg_deliver: 'Delivered! +{0}', msg_nothouse: 'This isn’t the house', msg_bonk: 'Bonk!',
-    msg_nofuel: 'Out of fuel', msg_retry: 'Again, with a full tank',
+    msg_nofuel: 'Out of fuel', msg_retry: 'Fresh try, full tank',
     ready_touch: 'Tap a button to start', ready_key: 'Press an arrow key to start', ready_pad: 'Move the stick or press A to start',
     h1_touch: 'Hold ▲ to slow your fall', h1_key: 'Hold ↑ to slow your fall', h1_pad: 'Hold A to slow your fall',
     h2_touch: 'The left buttons tilt', h2_key: '← → to tilt', h2_pad: 'Stick to tilt',
@@ -645,8 +659,8 @@ const STR = {
     play: 'Jogar', continue_n: 'Continuar · Nível {0}', levels: 'Níveis', help: 'Ajuda', options: 'Opções', back: 'Voltar', menu: 'Menu',
     stars_total: '★ {0} / 45 estrelas', sound_on: '🔊 Som: sim', sound_off: '🔇 Som: não', assist_on: 'Endireitar sozinha: sim', assist_off: 'Endireitar sozinha: não',
     back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa', tb_left: 'Inclinar para a esquerda', tb_right: 'Inclinar para a direita', tb_thrust: 'Motor',
-    pause: 'Pausa', resume: 'Continuar', retry_leg: 'Repetir trecho',
-    level_n: 'Nível {0}', locked: 'Bloqueado', points: 'Pontos', next: 'Próximo', repeat: 'Repetir',
+    pause: 'Pausa', resume: 'Continuar', retry_leg: 'Repetir trecho', restart: 'Reiniciar',
+    level_n: 'Nível {0}', locked: 'Bloqueado', points: 'Pontos', next: 'Próximo nível', auto_next: 'Próximo nível…', repeat: 'Repetir',
     end_title: 'Entrega feita!', best_is: 'Recorde: {0}', new_record: 'Novo recorde!', test_game: 'Nível de teste: não salva recorde',
     final_title: 'Todas as casinhas acesas!', final_text: 'Você entregou os 15 pacotes. Estrelas: {0} / 45',
     m0: 'Lua Giz', m1: 'Lua Geada', m2: 'Lua Âmbar',
@@ -654,7 +668,7 @@ const STR = {
     l6: 'Agulhas', l7: 'A Cornija', l8: 'Dois Vales', l9: 'Túnel Curto', l10: 'Escadaria',
     l11: 'Platôs', l12: 'O Desfiladeiro', l13: 'A Caverna', l14: 'Arco de Pedra', l15: 'Grande Entrega',
     msg_soft: 'Suave! +{0}', msg_deliver: 'Entregue! +{0}', msg_nothouse: 'Esta não é a casa', msg_bonk: 'Bonk!',
-    msg_nofuel: 'Sem combustível', msg_retry: 'De novo, com o tanque cheio',
+    msg_nofuel: 'Sem combustível', msg_retry: 'Nova tentativa, tanque cheio',
     ready_touch: 'Toque um botão para começar', ready_key: 'Aperte uma seta para começar', ready_pad: 'Mova o analógico ou aperte A para começar',
     h1_touch: 'Segure ▲ para frear a queda', h1_key: 'Segure ↑ para frear a queda', h1_pad: 'Segure A para frear a queda',
     h2_touch: 'Os botões da esquerda inclinam', h2_key: '← → para inclinar', h2_pad: 'Analógico para inclinar',
@@ -707,7 +721,7 @@ const VOL = 0.25;
 const sfx = {
   ctx: null, out: null, eng: null, engV: 0, muted: store('featherlander-mute') === '1',
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       const c = this.ctx = new AC();
@@ -724,6 +738,7 @@ const sfx = {
       o.start(); lfo.start(); nz.start();
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('featherlander-mute', m ? '1' : '0'); updateToggles(); },
   engine(v) {
     if (!this.eng || Math.abs(v - this.engV) < 0.02) return;
@@ -780,7 +795,8 @@ const THEME = [
 const PAD_LIT = '#FFE08A';
 
 /* ============================================================ estado visual */
-const UI = { screen: 'title', paused: false, noRecord: false, endT: -1, banner: 0, msg: '', msgT: 0, msgCol: '#FFFFFF', thrustUsed: 0, tiltUsed: 0, levelsFrom: 's-title' };
+const AUTO_NEXT_T = 2.4;
+const UI = { screen: 'title', paused: false, noRecord: false, endT: -1, autoNext: -1, banner: 0, msg: '', msgT: 0, msgCol: '#FFFFFF', thrustUsed: 0, tiltUsed: 0, levelsFrom: 's-title' };
 const A = { t: 0, shake: 0, beepT: 0, pkg: null, lit: [], wave: [], blink: 0, dustT: 0, squash: 0, deco: [], decoLv: -1, prevFuel: 0, flame: 0 };
 let lastInput = TOUCH ? 'touch' : 'key';
 let userGod = false;
@@ -812,6 +828,10 @@ addEventListener('keydown', e => {
     if (!kdown.has(e.code)) { kdown.add(e.code); keys[k]++; }
     return;
   }
+  if (UI.screen === 'end' && !$('s-end').hidden && (e.code === 'Space' || e.code === 'Enter')) {
+    const ae = document.activeElement;
+    if (ae !== $('end-again') && ae !== $('end-levels')) { e.preventDefault(); if (!e.repeat) advanceNext(); return; }
+  }
   if (e.code === 'Escape') { const b = document.querySelector('#ov section:not([hidden]) [data-go="s-title"], #levels-back'); if (b && b.offsetParent) { b.click(); return; } }
   if (menuKeys(e)) e.preventDefault();
 });
@@ -823,10 +843,20 @@ function menuKeys(e) {
   const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; if (!d) return false;
   const items = menuItems(); if (!items.length) return false;
   const i = items.indexOf(document.activeElement);
-  (items[(i + d + items.length) % items.length] || items[0]).focus(); return true;
+  (items[(i + d + items.length) % items.length] || items[0]).focus({ preventScroll: true }); return true;
 }
-addEventListener('blur', () => { releaseAll(); autoPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); autoPause(); } });
+addEventListener('blur', () => { releaseAll(); if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); autoPause(); sfx.engine(0); sfx.suspend(); } });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 function autoPause() { if (UI.screen === 'play' && !UI.paused && G.phase !== 'done') togglePause(); }
 
 /* Botones táctiles: se pueden mantener y combinar con varios dedos (cada uno guarda su puntero). */
@@ -869,8 +899,8 @@ function pollPads() {
   if (!$('ov').hidden) {
     const items = menuItems(), i = items.indexOf(document.activeElement);
     if (items.length) {
-      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a')) { lastInput = 'pad'; if (items.includes(document.activeElement)) document.activeElement.click(); else items[0].click(); }
       if (edge('b')) { const back = document.querySelector('#ov section:not([hidden]) [data-go="s-title"], #ov section:not([hidden]) #levels-back, #ov section:not([hidden]) #pause-resume'); if (back && back.offsetParent) back.click(); }
     }
@@ -1193,7 +1223,7 @@ function boxIcon(x, y, done) {
   if (done) { ctx.strokeStyle = '#2C6B3A'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x - 1, y + 3); ctx.lineTo(x + 5, y - 4); ctx.stroke(); }
 }
 function drawHud(L) {
-  const x0 = SA.l + 60, top = SA.t + 10, right = W - SA.r - 60;
+  const x0 = SA.l + (IS_EMBEDDED ? 10 : 60), top = SA.t + 10, right = W - SA.r - 60;
   /* combustible */
   const bw = Math.max(90, Math.min(200, right - x0 - 24)), f = G.tank > 0 ? clamp(G.fuel / G.tank, 0, 1) : 0, low = f < 0.2;
   ctx.fillStyle = '#FFD66E'; ctx.beginPath(); ctx.moveTo(x0 + 7, top + 3); ctx.quadraticCurveTo(x0 + 13, top + 12, x0 + 7, top + 18); ctx.quadraticCurveTo(x0 + 1, top + 12, x0 + 7, top + 3); ctx.fill();
@@ -1330,18 +1360,22 @@ function renderLevels() {
 }
 /* #nivel-8 (o #level-8, #nivel-8 en portugués) abre ese nivel; esas partidas no guardan récord. */
 const HASH = (() => { const m = /^#(?:nivel|level|n)-(\d+)$/i.exec(location.hash || ''); return m ? clamp(parseInt(m[1], 10), 1, NLV) : 0; })();
-function clearFx() { for (const q of PARTS) q.life = 0; A.pkg = null; A.lit = []; A.wave = []; A.shake = 0; A.squash = 0; UI.msgT = 0; UI.endT = -1; A.beepT = 0; }
+function clearFx() { for (const q of PARTS) q.life = 0; A.pkg = null; A.lit = []; A.wave = []; A.shake = 0; A.squash = 0; UI.msgT = 0; UI.endT = -1; UI.autoNext = -1; A.beepT = 0; }
+function cancelAutoNext() { UI.autoNext = -1; $('end-auto').hidden = true; $('end-auto-fill').style.width = '0%'; }
+function advanceNext() { cancelAutoNext(); if (G.lv >= NLV - 1) showFinal(); else startLevel(G.lv + 1, UI.noRecord && HASH > 0); }
 function startLevel(i, noRec) {
-  sfx.unlock(); releaseAll();
+  sfx.unlock(); releaseAll(); cancelAutoNext();
   newGame(i); G.assist = OPT.assist; G.god = userGod;
   UI.screen = 'play'; UI.paused = false; UI.noRecord = !!noRec || userGod; UI.banner = 2.6; UI.thrustUsed = 0; UI.tiltUsed = 0;
   clearFx(); updateCam(0, true); show(null);
 }
-function toTitle() { UI.screen = 'title'; UI.paused = false; G.L = null; releaseAll(); sfx.engine(0); renderTitle(); show('s-title'); }
-function openLevels(from) { UI.levelsFrom = from; renderLevels(); show('s-levels'); }
+function toTitle() { cancelAutoNext(); UI.screen = 'title'; UI.paused = false; G.L = null; releaseAll(); sfx.engine(0); renderTitle(); show('s-title'); }
+function openLevels(from) { cancelAutoNext(); UI.levelsFrom = from; renderLevels(); show('s-levels'); }
 function togglePause() {
   if (UI.screen !== 'play' || G.phase === 'done') return;
   UI.paused = !UI.paused; releaseAll(); sfx.engine(0);
+  if (!UI.paused) sfx.unlock();
+  else $('pause-retry').hidden = !(G.L && G.L.pads.length > 1);
   show(UI.paused ? 's-pause' : null);
 }
 function showEnd() {
@@ -1360,6 +1394,8 @@ function showEnd() {
   $('end-stars').setAttribute('aria-label', st + ' / 3');
   for (let k = 0; k < st; k++) setTimeout(() => { if (UI.screen !== 'end') return; spans[k].classList.add('on'); sfx.play('star', k); }, 350 + k * 420);
   $('end-next').hidden = false;
+  if (i < NLV - 1) { UI.autoNext = AUTO_NEXT_T; $('end-auto').hidden = false; $('end-auto-fill').style.width = '0%'; }
+  else cancelAutoNext();
   renderTitle(); show('s-end');
 }
 function drawFinal() {
@@ -1385,10 +1421,15 @@ $('levels-back').addEventListener('click', () => { sfx.play('click'); if (UI.lev
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('pause-resume').addEventListener('click', togglePause);
 $('pause-retry').addEventListener('click', () => { togglePause(); retry(); });
+$('pause-restart').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); startLevel(G.lv, UI.noRecord && HASH > 0); });
 $('pause-levels').addEventListener('click', () => openLevels('s-pause'));
-$('end-next').addEventListener('click', () => { if (G.lv >= NLV - 1) showFinal(); else startLevel(G.lv + 1, UI.noRecord && HASH > 0); });
-$('end-again').addEventListener('click', () => startLevel(G.lv, UI.noRecord && HASH > 0));
-$('end-levels').addEventListener('click', () => openLevels('s-end'));
+$('end-next').addEventListener('click', advanceNext);
+$('end-again').addEventListener('pointerdown', cancelAutoNext);
+$('end-again').addEventListener('focus', cancelAutoNext);
+$('end-again').addEventListener('click', () => { cancelAutoNext(); startLevel(G.lv, UI.noRecord && HASH > 0); });
+$('end-levels').addEventListener('pointerdown', cancelAutoNext);
+$('end-levels').addEventListener('focus', cancelAutoNext);
+$('end-levels').addEventListener('click', () => { cancelAutoNext(); openLevels('s-end'); });
 $('fin-levels').addEventListener('click', () => openLevels('s-title'));
 $('fin-menu').addEventListener('click', toTitle);
 
@@ -1425,7 +1466,14 @@ function animate(dt) {
   if (!inLevel()) { updateCam(dt); return; }
   const L = G.L, th = THEME[L.moon];
   if (A.pkg) { A.pkg.t += dt; if (A.pkg.t >= 0.7 && !A.lit[A.pkg.pad]) { A.lit[A.pkg.pad] = A.t; A.wave[A.pkg.pad] = 1; sfx.play('hello'); const p = L.pads[A.pkg.pad]; burst(p.hx, p.hy - 20, '#FFE9A8', 10, 70, -10, true); } if (A.pkg.t > 1.2) A.pkg = null; }
-  if (UI.screen !== 'play') { updateCam(dt); return; }
+  if (UI.screen !== 'play') {
+    if (UI.screen === 'end' && !$('s-end').hidden && UI.autoNext > 0) {
+      UI.autoNext = Math.max(0, UI.autoNext - dt);
+      $('end-auto-fill').style.width = ((1 - UI.autoNext / AUTO_NEXT_T) * 100).toFixed(1) + '%';
+      if (UI.autoNext <= 0) advanceNext();
+    }
+    updateCam(dt); return;
+  }
   /* polvo, escarcha o arena al acercarse al suelo con el motor */
   if (G.phase === 'fly' && G.thr > 0.3) {
     const s = surfaceBelow(L, G.x, G.y, G.y + 120);
@@ -1482,7 +1530,7 @@ if (HASH) startLevel(HASH - 1, true); else { show('s-title'); }
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

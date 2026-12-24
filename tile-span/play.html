@@ -22,6 +22,8 @@
          display: flex; align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(244, 239, 230, .96), rgba(244, 239, 230, .65));
          pointer-events: none; }
   #bar > * { pointer-events: auto; }
+  html.embedded .arcade-back { display: none !important; }
+  html.embedded #bar { padding-left: max(8px, env(safe-area-inset-left)); }
   #hud { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #hud-lvl { font: 900 16px/1.1 system-ui, sans-serif; color: #242933; white-space: nowrap; }
   #hud-sub { font: 700 13px/1.1 system-ui, sans-serif; color: #5B6370; white-space: nowrap; }
@@ -42,6 +44,8 @@
   #dock > button:hover { background: #F0E8DA; }
   #dock > button:active { transform: translateY(1px); }
   #dock > button.pri { background: #2F5C8F; border-color: #1D3E63; color: #FFF; }
+  #dock > button:disabled { opacity: .38; cursor: default; filter: grayscale(.4); box-shadow: none; transform: none; }
+  #dock > button.pri:disabled, #dock > button.pri:disabled:hover { background: #9AA3B0; border-color: #6B7482; color: #EFF2F6; }
   #dock > button svg { width: 18px; height: 18px; flex: none; }
   #toast { position: fixed; z-index: 15; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: 88vw;
            background: #242933; color: #FFFDF8; font: 800 14px/1.35 system-ui, sans-serif; padding: 9px 15px; border-radius: 10px;
@@ -50,6 +54,19 @@
   #ov { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(60px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
         box-sizing: border-box; overflow: auto; background: rgba(36, 41, 51, .45); touch-action: pan-y; }
   #ov[hidden], #ov [hidden] { display: none !important; }
+  #ov.win-mode { background: transparent; pointer-events: none; align-items: flex-end; justify-content: center; overflow: hidden;
+                 padding: 0 max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  #ov.win-mode #s-win { pointer-events: auto; width: min(500px, 100%); margin: 0 auto; padding: .9rem 1.05rem .95rem;
+                        background: rgba(255, 253, 248, .96); backdrop-filter: blur(8px);
+                        box-shadow: 0 -6px 32px rgba(24, 30, 42, .24), 0 0 0 1px rgba(47, 53, 64, .18);
+                        animation: winDockUp .32s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes winDockUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  #s-win .win-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin: 0 0 .35rem; }
+  #s-win h2 { margin: 0; font-size: 1.24rem; text-align: left; }
+  #s-win .big { margin: 0; font-size: 1.45rem; }
+  #s-win .lines { margin: 0 0 .65rem; font-size: .88rem; line-height: 1.35; text-align: left; color: #4A5260; }
+  #s-win .btns { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+  #s-win .btns button { min-height: 44px; padding: .55rem .8rem; }
   .panel { width: min(29rem, 100%); margin: auto; box-sizing: border-box; background: #FFFDF8;
            border: 2px solid #2F3540; border-radius: 16px; padding: 1.3rem 1.3rem 1.2rem;
            box-shadow: 0 24px 60px rgba(24, 30, 42, .25); text-align: center; touch-action: pan-y; }
@@ -179,6 +196,7 @@
     <h2 data-t="paused"></h2>
     <div class="btns">
       <button class="pri" id="p-resume" data-t="resume"></button>
+      <button id="p-restart" data-t="restart"></button>
       <button data-go="help" data-t="how_to"></button>
       <button id="p-snd"></button>
       <button class="ghost" id="p-menu" data-t="menu"></button>
@@ -186,8 +204,7 @@
   </section>
 
   <section class="panel" id="s-win" hidden>
-    <h2 id="w-title"></h2>
-    <div class="big" id="w-time"></div>
+    <div class="win-head"><h2 id="w-title"></h2><div class="big" id="w-time"></div></div>
     <p class="lines" id="w-lines"></p>
     <div class="btns">
       <button class="pri" id="w-next" data-t="next_level"></button>
@@ -787,6 +804,7 @@ const STR = {
     off: 'Apagado',
     paused: 'Pausa',
     resume: 'Seguir',
+    restart: 'Reiniciar',
     menu: 'Menú principal',
     undo: 'Deshacer',
     clear: 'Limpiar',
@@ -830,6 +848,7 @@ const STR = {
     off: 'Off',
     paused: 'Paused',
     resume: 'Resume',
+    restart: 'Restart',
     menu: 'Main menu',
     undo: 'Undo',
     clear: 'Clear',
@@ -873,6 +892,7 @@ const STR = {
     off: 'Desligado',
     paused: 'Pausa',
     resume: 'Continuar',
+    restart: 'Reiniciar',
     menu: 'Menu principal',
     undo: 'Desfazer',
     clear: 'Limpar',
@@ -930,6 +950,9 @@ function detectLang() {
   return 'en';
 }
 
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+const ALLOW_UNDO = true, ALLOW_HINT = false;
 let LANG = detectLang();
 const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const OPTS = Object.assign({ snd: 1, hc: 0 }, loadJSON('tilespan-opts', {}));
@@ -944,7 +967,7 @@ function tr(k, vars) {
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const SECTIONS = ['s-title', 's-path', 's-help', 's-stats', 's-opts', 's-pause', 's-win'];
-const UI = { screen: 'title', prev: 'title', noSave: false, time: 0, toastT: 0, curR: 0, curC: 0, anchor: null, drag: null, hintBox: null };
+const UI = { screen: 'title', prev: 'title', noSave: false, time: 0, toastT: 0, curR: 0, curC: 0, anchor: null, drag: null, hintBox: null, winTimer: null };
 let G = null;
 
 // 6 esmaltes cerámicos + forma/grabado único para accesibilidad
@@ -1022,16 +1045,24 @@ function showToast(msg, dur) {
 }
 
 function showPanel(name) {
+  if (name !== 'play' && UI.winTimer) { clearTimeout(UI.winTimer); UI.winTimer = null; }
   UI.screen = name;
   const inGame = name === 'play';
   $('ov').hidden = inGame;
+  $('ov').classList.toggle('win-mode', name === 'win');
   $('hud').hidden = name === 'title' || name === 'path';
-  $('b-pause').hidden = !inGame;
-  $('dock').hidden = !inGame;
+  $('b-pause').hidden = !inGame || !!(G && G.won);
+  $('dock').hidden = !inGame || !!(G && G.won);
   for (const s of SECTIONS) $(s).hidden = (s !== 's-' + name);
   if (name === 'path') renderPath();
   if (name === 'stats') renderStats();
   if (name === 'win') renderWin();
+  if (!inGame) {
+    const f = $('s-' + name).querySelector('button.pri:not([hidden]):not(:disabled)') || $('s-' + name).querySelector('button:not([hidden]):not(:disabled)');
+    if (f) try { f.focus({ preventScroll: true }); } catch (_) {}
+  } else {
+    try { cv.focus({ preventScroll: true }); } catch (_) {}
+  }
 }
 
 function updateToggles() {
@@ -1106,6 +1137,7 @@ function saveCurrent() {
 }
 
 function startLevel(level, seed, restore) {
+  if (UI.winTimer) { clearTimeout(UI.winTimer); UI.winTimer = null; }
   const puzzle = generate(level, seed);
   G = {
     puzzle,
@@ -1147,6 +1179,8 @@ function commitTile(r1, c1, r2, c2) {
   if (isBoardSolved(G.puzzle, G.rects)) {
     G.won = true;
     sfx.win();
+    $('dock').hidden = true;
+    $('b-pause').hidden = true;
     if (!UI.noSave) {
       STATS.solved++;
       if (G.hints === 0) STATS.noHint++;
@@ -1156,7 +1190,11 @@ function commitTile(r1, c1, r2, c2) {
       store('tilespan-current', '');
       $('btn-play').textContent = tr('play', { n: STATS.reached });
     }
-    showPanel('win');
+    if (UI.winTimer) clearTimeout(UI.winTimer);
+    UI.winTimer = setTimeout(() => {
+      UI.winTimer = null;
+      if (G && G.won && UI.screen === 'play') showPanel('win');
+    }, REDUCE ? 300 : 1500);
   } else {
     saveCurrent();
   }
@@ -1176,7 +1214,7 @@ function removeAt(r, c) {
 }
 
 function doUndo() {
-  if (!G || G.won || !G.undo.length) return;
+  if (!ALLOW_UNDO || !G || G.won || !G.undo.length) return;
   G.rects = G.undo.pop();
   UI.hintBox = null;
   sfx.remove();
@@ -1193,7 +1231,7 @@ function doClear() {
 }
 
 function doHint() {
-  if (!G || G.won) return;
+  if (!ALLOW_HINT || !G || G.won) return;
   const h = nextHint(G.puzzle, G.rects, LANG);
   if (!h) return;
   G.hints++;
@@ -1201,6 +1239,19 @@ function doHint() {
   UI.hintBox = h;
   sfx.hint();
   showToast(h.text, 3.0);
+}
+
+function syncDockButtons() {
+  const hb = $('d-hint');
+  if (hb) {
+    hb.disabled = !ALLOW_HINT;
+    hb.setAttribute('aria-disabled', String(!ALLOW_HINT));
+  }
+  const ub = $('d-undo');
+  if (ub) {
+    ub.disabled = !ALLOW_UNDO;
+    ub.setAttribute('aria-disabled', String(!ALLOW_UNDO));
+  }
 }
 
 /* ============================================================ dibujo Canvas 2D */
@@ -1234,7 +1285,8 @@ function drawPattern(x, y, w, h, colorIdx, ink) {
 function drawOli(x, y) {
   ctx.save();
   ctx.translate(x, y);
-  const bob = REDUCE ? 0 : Math.sin(UI.time * 2.4) * 1.5;
+  const won = !!(G && G.won);
+  const bob = REDUCE ? 0 : (won ? -Math.abs(Math.sin(UI.time * 6.5)) * 4.5 : Math.sin(UI.time * 2.4) * 1.5);
   ctx.translate(0, bob);
   // Cuerpo lechuza ceramista
   ctx.fillStyle = '#7C624A';
@@ -1251,8 +1303,32 @@ function drawOli(x, y) {
   ctx.strokeStyle = '#2F3540'; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.arc(-6, -3, 5.5, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.arc(6, -3, 5.5, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#242933';
-  ctx.beginPath(); ctx.arc(-5.5, -3, 2, 0, Math.PI * 2); ctx.arc(6.5, -3, 2, 0, Math.PI * 2); ctx.fill();
+  const blink = !REDUCE && !won && (UI.time % 4.1) > 3.96;
+  if (won) {
+    ctx.strokeStyle = '#242933'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-6, -2, 2.7, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(6, -2, 2.7, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    // Destellitos de festejo
+    ctx.fillStyle = '#D49A2A';
+    for (const [sx, sy, sr] of [[-23, -12, 3.4], [22, -14, 3.8], [18, -22, 2.5]]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sr); ctx.lineTo(sx + sr * 0.32, sy - sr * 0.32);
+      ctx.lineTo(sx + sr, sy); ctx.lineTo(sx + sr * 0.32, sy + sr * 0.32);
+      ctx.lineTo(sx, sy + sr); ctx.lineTo(sx - sr * 0.32, sy + sr * 0.32);
+      ctx.lineTo(sx - sr, sy); ctx.lineTo(sx - sr * 0.32, sy - sr * 0.32);
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (blink) {
+    ctx.strokeStyle = '#242933'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-8.5, -3); ctx.lineTo(-3.5, -3); ctx.moveTo(3.5, -3); ctx.lineTo(8.5, -3); ctx.stroke();
+  } else {
+    const lookX = G ? ((UI.curC / Math.max(1, G.puzzle.n - 1)) - 0.5) * 1.6 : 0;
+    const lookY = G ? ((UI.curR / Math.max(1, G.puzzle.n - 1)) - 0.5) * 1.2 : 0;
+    ctx.fillStyle = '#242933';
+    ctx.beginPath(); ctx.arc(-6 + lookX, -3 + lookY, 2.1, 0, Math.PI * 2); ctx.arc(6 + lookX, -3 + lookY, 2.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath(); ctx.arc(-6.7 + lookX, -3.8 + lookY, 0.75, 0, Math.PI * 2); ctx.arc(5.3 + lookX, -3.8 + lookY, 0.75, 0, Math.PI * 2); ctx.fill();
+  }
   // Pico
   ctx.fillStyle = '#E0922D';
   ctx.beginPath(); ctx.moveTo(-3, 1); ctx.lineTo(3, 1); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
@@ -1360,7 +1436,7 @@ function render() {
   }
 
   // Cursor de teclado/mando
-  if (UI.screen === 'play') {
+  if (UI.screen === 'play' && !G.won) {
     ctx.strokeStyle = '#2F5C8F'; ctx.lineWidth = 2.2;
     ctx.strokeRect(bx + UI.curC * cell + 3, by + UI.curR * cell + 3, cell - 6, cell - 6);
   }
@@ -1369,7 +1445,7 @@ function render() {
 function tick(dt) {
   UI.time += dt;
   if (UI.toastT > 0) { UI.toastT -= dt; if (UI.toastT <= 0) $('toast').classList.remove('on'); }
-  if (UI.screen === 'play' && G && !G.won) {
+  if (UI.screen === 'play' && G && !G.won && !document.hidden) {
     const prev = Math.floor(G.elapsed);
     G.elapsed += dt;
     if (Math.floor(G.elapsed) !== prev) {
@@ -1444,8 +1520,8 @@ addEventListener('keydown', e => {
       else { const a = UI.anchor; UI.anchor = null; commitTile(a.r, a.c, UI.curR, UI.curC); }
     }
     else if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); if (UI.anchor) UI.anchor = null; else removeAt(UI.curR, UI.curC); }
-    else if (k === 'z' || k === 'Z') { e.preventDefault(); doUndo(); }
-    else if (k === 'h' || k === 'H') { e.preventDefault(); doHint(); }
+    else if (k === 'z' || k === 'Z') { e.preventDefault(); if (ALLOW_UNDO) doUndo(); }
+    else if (k === 'h' || k === 'H') { e.preventDefault(); if (ALLOW_HINT) doHint(); }
     else if (k === 'p' || k === 'P' || k === 'Escape') { e.preventDefault(); if (UI.anchor) UI.anchor = null; else togglePause(); }
   } else if (k === 'p' || k === 'P' || k === 'Escape') {
     if (UI.screen === 'pause') togglePause();
@@ -1468,8 +1544,8 @@ function pollPad(dt) {
     if (fire) { const dr = dir === 0 ? -1 : dir === 2 ? 1 : 0, dc = dir === 1 ? -1 : dir === 3 ? 1 : 0; moveCursor(dr, dc); }
     if (edge(0)) { if (!UI.anchor) UI.anchor = { r: UI.curR, c: UI.curC }; else { const a = UI.anchor; UI.anchor = null; commitTile(a.r, a.c, UI.curR, UI.curC); } }
     if (edge(1)) { if (UI.anchor) UI.anchor = null; else removeAt(UI.curR, UI.curC); }
-    if (edge(4)) doUndo();
-    if (edge(3)) doHint();
+    if (edge(4)) { if (ALLOW_UNDO) doUndo(); }
+    if (edge(3)) { if (ALLOW_HINT) doHint(); }
     if (edge(9)) togglePause();
   } else {
     if (edge(0) && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.click();
@@ -1496,6 +1572,12 @@ $('btn-play').addEventListener('click', () => {
 $('btn-path').addEventListener('click', () => { sfx.unlock(); showPanel('path'); });
 $('b-pause').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('p-resume').addEventListener('click', togglePause);
+$('p-restart').addEventListener('click', () => {
+  sfx.unlock();
+  if (!G) return;
+  store('tilespan-current', '');
+  startLevel(G.puzzle.level, G.puzzle.seed);
+});
 $('p-menu').addEventListener('click', () => { saveCurrent(); G = null; showPanel('title'); });
 $('w-next').addEventListener('click', () => { if (G) startLevel(G.puzzle.level + 1); });
 $('w-menu').addEventListener('click', () => { G = null; showPanel('title'); });
@@ -1503,9 +1585,26 @@ $('d-undo').addEventListener('click', () => { sfx.unlock(); doUndo(); });
 $('d-clear').addEventListener('click', () => { sfx.unlock(); doClear(); });
 $('d-hint').addEventListener('click', () => { sfx.unlock(); doHint(); });
 
-function autoPause() { if (UI.screen === 'play') togglePause(); }
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+function saveOnHide() { if (UI.screen === 'play') saveCurrent(); }
+addEventListener('blur', () => { if (!IS_EMBEDDED) saveOnHide(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    saveOnHide();
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {});
+  } else {
+    last = performance.now();
+  }
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 addEventListener('resize', layout);
 addEventListener('orientationchange', () => setTimeout(layout, 60));
 
@@ -1541,6 +1640,7 @@ window.TS = {
 };
 
 layout();
+syncDockButtons();
 applyI18n();
 (function boot() {
   const m = /^#(?:nivel|level)-(\d{1,3})$/.exec(location.hash || '');
@@ -1550,7 +1650,7 @@ applyI18n();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

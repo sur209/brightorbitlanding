@@ -36,9 +36,9 @@
            padding: .78rem 1.2rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: #F3F4FF; }
   button:hover { background: rgba(255, 255, 255, .12); }
   button:disabled { cursor: default; opacity: .55; }
-  button.pri { background: linear-gradient(180deg, #FFB46B, #F0611E); border-color: #FFD3AE; color: #2A0E00; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .1em; }
+  button.pri { background: linear-gradient(180deg, #FFB46B, #F0611E); border-color: #FFD3AE; color: #2A0E00; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .1em; box-shadow: 0 4px 18px rgba(240, 97, 30, .4); }
   button.pri:hover { filter: brightness(1.06); }
-  button.pri:disabled { filter: grayscale(.7); }
+  button.pri:disabled { filter: grayscale(.7); box-shadow: none; }
   button.ghost { background: transparent; }
   button:focus-visible { outline: 3px solid #FFD34D; outline-offset: 2px; }
   .tracks { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem; }
@@ -75,6 +75,19 @@
   .msg { color: #FFD34D; font-weight: 700; min-height: 1.2em; margin: .3rem 0; line-height: 1.4; }
   .note { color: #A3A6CC; font-size: .85rem; margin: .2rem 0 .6rem; line-height: 1.4; }
   .scroll { overflow-x: auto; }
+  .res-block { background: rgba(12, 13, 30, .55); border: 1px solid rgba(255, 255, 255, .1); border-radius: 12px; padding: .6rem .75rem .35rem; margin-bottom: .75rem; }
+  .res-meta { background: rgba(255, 211, 77, .06); border: 1px solid rgba(255, 211, 77, .24); border-radius: 12px; padding: .65rem .85rem; margin-bottom: .25rem; text-align: left; }
+  .res-lbl { font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #FFB27A; margin-bottom: .4rem; text-align: left; }
+  .res-recs { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-bottom: .3rem; }
+  .res-rec { display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .6rem; border-radius: 8px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); font-size: .82rem; font-variant-numeric: tabular-nums; color: #E8EAFF; }
+  .res-rec b { color: #FFFFFF; }
+  .res-rec.new { background: rgba(255, 211, 77, .16); border-color: rgba(255, 211, 77, .55); color: #FFF3C4; }
+  .res-rec.new em { font-style: normal; font-size: .68rem; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; padding: .1rem .35rem; border-radius: 5px; background: #FFD34D; color: #2A0E00; }
+  .res-meta .msg { margin: .35rem 0 0; min-height: 0; font-size: .9rem; color: #7CE07C; }
+  .res-meta .msg:empty, .res-meta .note:empty, .res-recs:empty { display: none; }
+  .res-meta .note { margin: .3rem 0 0; }
+  .embedded .arcade-back { display: none !important; }
+  .embedded #ov { padding-top: max(16px, env(safe-area-inset-top)); }
   @media (max-height: 520px) {
     #ov { padding-top: 12px; padding-bottom: 12px; }
     .panel { padding: .8rem 1.1rem; } .logo { font-size: 2.2rem; margin: 0 0 .3rem; }
@@ -104,7 +117,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -172,9 +184,16 @@
 
   <section class="panel wide" id="s-res" hidden>
     <h2 id="res-title"></h2>
-    <div class="scroll"><table class="res" id="res-table"></table></div>
-    <p class="msg" id="res-msg"></p>
-    <p class="note" id="res-note"></p>
+    <div class="res-block">
+      <div class="res-lbl" data-t="res_order"></div>
+      <div class="scroll"><table class="res" id="res-table"></table></div>
+    </div>
+    <div class="res-meta" id="res-meta">
+      <div class="res-lbl" id="res-track-lbl"></div>
+      <div class="res-recs" id="res-recs"></div>
+      <p class="msg" id="res-msg"></p>
+      <p class="note" id="res-note"></p>
+    </div>
     <div class="row" id="res-row"></div>
   </section>
 </div>
@@ -194,21 +213,21 @@
 /* @@CORE-START ------------------------------------------- pistas, física y CPU */
 const TAU = Math.PI * 2, TW = 1280, TH = 720;
 const PH = {
-  HZ: 120, VMAX: 300, ACC: 250, BRAKE: 520, COAST: 80, OVER: 360, REV: 100, REV_ACC: 240,
-  GRIP: 9.5,            // la velocidad lateral pierde el 85 % cada 0,2 s
-  R0: 34, RK: 0.3,      // radio de giro mínimo = R0 + RK·velocidad (se abre al ir rápido)
-  SR: 7, OFF: 0.6,      // giro del volante por segundo · velocidad máxima fuera de la pista (−40 %)
+  HZ: 120, VMAX: 355, ACC: 330, BRAKE: 720, COAST: 100, OVER: 485, REV: 115, REV_ACC: 300,
+  GRIP: 12.2,           // agarre escalado con la velocidad (+18 %)
+  R0: 32, RK: 0.255,    // radio de giro mínimo = R0 + RK·velocidad (mismo radio de curva a +18 % de velocidad)
+  SR: 8.4, OFF: 0.6,    // giro del volante por segundo · velocidad máxima fuera de la pista (−40 %)
   CAR_L: 34, CAR_W: 18, CR: 9, COFF: 8,
   RUNOFF: 34, KERB: 7, WALL: 9, WALL_KEEP: 0.7, WALL_E: 0.3,
-  SAMPLE: 6, CPS: 12, LAPS: 3, STUCK_V: 18, STUCK_T: 2.5, GHOST: 1.5, RUB: 0.05, STRAGGLE: 30,
-  AI_BRAKE: 330, AI_CK: 0.9,
+  SAMPLE: 6, CPS: 12, LAPS: 3, STUCK_V: 18, STUCK_T: 2.5, GHOST: 1.5, RUB: 0.045, RUB_GAP: 1.8, STRAGGLE: 30,
+  AI_BRAKE: 460, AI_CK: 0.94,
 };
 const GRIP_F = Math.exp(-PH.GRIP / PH.HZ);
-// mult: velocidad máxima respecto del jugador · wob: desvío al azar (px) · corner: prudencia en las curvas · pace: ritmo de cada CPU de la parrilla (la última es la más tranquila)
+// mult: velocidad máxima respecto del jugador · wob: desvío al azar (px) · corner: prudencia en las curvas · pace: ritmo coherente de las 3 CPU
 const LEVELS = {
-  easy: { mult: 0.82, wob: 14, corner: 0.8, pace: [1, 0.86, 0.75] },
-  normal: { mult: 0.92, wob: 9, corner: 0.87, pace: [1, 0.98, 0.95] },
-  hard: { mult: 0.99, wob: 4, corner: 1.0, pace: [1, 1, 1] },
+  easy: { mult: 0.84, wob: 11, corner: 0.86, pace: [1.0, 0.96, 0.92] },
+  normal: { mult: 0.94, wob: 6, corner: 0.94, pace: [1.0, 0.985, 0.965] },
+  hard: { mult: 0.99, wob: 2.5, corner: 1.02, pace: [1.0, 0.995, 0.985] },
 };
 /* Pistas originales. pts: [x, y, medio ancho] de la línea central (cerrada, sentido de carrera).
    La largada está en el primer punto. Lienzo lógico de 1280 × 720. */
@@ -295,7 +314,7 @@ function buildRacingLine(T) {
   const v0 = new Float64Array(N), vp = new Float64Array(N);
   for (let i = 0; i < N; i++) {
     const k = Math.abs(curv(RX, RY, N, i, 5)), R = k > 1e-6 ? 1 / k : 1e6;
-    v0[i] = clamp((R * PH.AI_CK - PH.R0) / PH.RK, 70, PH.VMAX);
+    v0[i] = clamp((R * PH.AI_CK - PH.R0) / PH.RK, 85, PH.VMAX);
   }
   for (let i = 0; i < N; i++) { let m = v0[i]; for (let k = -4; k <= 4; k++) m = Math.min(m, v0[(i + k + N) % N]); vp[i] = m; }
   for (let pass = 0; pass < 3; pass++) for (let i = N - 1; i >= 0; i--) { const nx = (i + 1) % N; vp[i] = Math.min(vp[i], Math.sqrt(vp[nx] * vp[nx] + 2 * PH.AI_BRAKE * T.ds)); }
@@ -461,38 +480,40 @@ function recovery(R, c, dt) {
 function drive(R, c, x, y, a, vf, seg, noise, lat, ck, inp, dt) {
   const T = R.T, N = T.N, v = vf > 0 ? vf : 0;
   if (c.revT > 0) { c.revT -= dt; inp.gas = 0; inp.brake = 1; inp.steer = c.revS; return; }
-  const j = (seg + Math.round((28 + 0.3 * v) / T.ds)) % N;
+  const j = (seg + Math.round((28 + 0.26 * v) / T.ds)) % N;
   const lim = T.hw[j] - 14, off = clamp(T.rl[j] + lat, -lim, lim);
   const px = T.x[j] + T.nx[j] * off, py = T.y[j] + T.ny[j] * off;
   const err = wrapA(Math.atan2(py - y, px - x) + noise - a);
-  if (Math.abs(err) > 1.75 && v < 120) { inp.gas = 0; inp.brake = 1; inp.steer = err > 0 ? -1 : 1; return; }   // mirando para atrás: maniobra
-  inp.steer = clamp(err * 2.8, -1, 1);
-  const jv = (seg + 2 + Math.round(v * 0.12 / T.ds)) % N, vp = T.vp[jv];
-  const vt = vp * (ck + (1 - ck) * clamp((vp - 240) / 60, 0, 1));   // ck solo recorta las curvas, no las rectas
-  if (vf > vt + 14) { inp.gas = 0; inp.brake = 1; } else if (vf < vt) { inp.gas = 1; inp.brake = 0; } else { inp.gas = 0; inp.brake = 0; }
+  if (Math.abs(err) > 1.75 && v < 140) { inp.gas = 0; inp.brake = 1; inp.steer = err > 0 ? -1 : 1; return; }   // mirando para atrás: maniobra
+  inp.steer = clamp(err * 2.9, -1, 1);
+  const jv = (seg + 2 + Math.round(v * 0.11 / T.ds)) % N, vp = T.vp[jv];
+  const vt = vp * (ck + (1 - ck) * clamp((vp - PH.VMAX * 0.8) / (PH.VMAX * 0.2), 0, 1));   // ck solo recorta las curvas, no las rectas
+  if (vf > vt + 16) { inp.gas = 0; inp.brake = 1; } else if (vf < vt) { inp.gas = 1; inp.brake = 0; } else { inp.gas = 0; inp.brake = 0; }
   if (c.stuckT > 0.7 && c.revT <= 0) { c.revT = 0.7; c.revS = err > 0 ? -1 : 1; }
 }
 function aiControl(R, c, dt) {
   const T = R.T, lv = LEVELS[c.level] || LEVELS.hard, rng = R.rng;
+  const finalLap = !c.done && c.lap >= R.laps - 1;
   c.wobT -= dt;
-  if (c.wobT <= 0) { c.wobT = 0.8 + rng() * 1.7; c.wobTo = (rng() * 2 - 1) * lv.wob; }   // algo de desvío al azar
-  c.wob += (c.wobTo - c.wob) * Math.min(1, dt * 1.2);
+  if (c.wobT <= 0) { c.wobT = 0.8 + rng() * 1.7; c.wobTo = finalLap ? (rng() * 2 - 1) * lv.wob * 0.25 : (rng() * 2 - 1) * lv.wob; }
+  c.wob += ((finalLap ? c.wobTo * 0.25 : c.wobTo) - c.wob) * Math.min(1, dt * (finalLap ? 3.5 : 1.5));
   let want = 0;
-  if (!c.done && c.ghost <= 0) {   // si hay un auto lento adelante, se abre para pasarlo
+  if (!c.done && c.ghost <= 0) {   // si hay un auto adelante, se abre rápido para pasarlo
     let best = 1e9;
     for (const o of R.cars) {
       if (o === c || o.ghost > 0 || o.done || o.dnf) continue;
       const dd = o.dist - c.dist;
-      if (dd < 6 || dd > 80 || dd > best || Math.abs(o.d - c.d) > 24 || c.vf < o.vf - 10) continue;
-      const lim = T.hw[o.seg] - 16, base = T.rl[o.seg] + c.wob;
-      let side = o.d >= c.d ? o.d - 30 : o.d + 30;
-      if (Math.abs(side) > lim) side = o.d >= c.d ? o.d + 30 : o.d - 30;
+      if (dd < 5 || dd > 95 || dd > best || Math.abs(o.d - c.d) > 24 || c.vf < o.vf - 16) continue;
+      const lim = T.hw[o.seg] - 15, base = T.rl[o.seg] + c.wob;
+      let side = o.d >= c.d ? o.d - 28 : o.d + 28;
+      if (Math.abs(side) > lim) side = o.d >= c.d ? o.d + 28 : o.d - 28;
       if (Math.abs(side) > lim) continue;
       best = dd; want = side - base;
     }
   }
-  c.avoid += (want - c.avoid) * Math.min(1, dt * 3);
-  drive(R, c, c.x, c.y, c.a, c.vf, c.seg, 0, c.wob + c.avoid, c.done ? 0.8 : lv.corner, c.inp, dt);
+  c.avoid += (want - c.avoid) * Math.min(1, dt * 6);
+  const ck = c.done ? 0.8 : lv.corner + (finalLap ? 0.025 : 0);
+  drive(R, c, c.x, c.y, c.a, c.vf, c.seg, 0, c.wob + c.avoid, ck, c.inp, dt);
 }
 function rank(R) {
   R.order.sort((a, b) => (b.done ? 1e7 - b.place : b.dist) - (a.done ? 1e7 - a.place : a.dist));
@@ -510,11 +531,30 @@ function stepRace(R, dt) {
   for (const c of R.cars) if (c.human && !c.done && !c.dnf) { anyH = true; if (c.dist > hd) hd = c.dist; }
   for (const c of R.cars) {
     if (c.dnf) { c.vx = c.vy = 0; continue; }
-    if (!c.human) {   // goma suave: si va muy adelante del jugador, afloja hasta un 5 %
-      c.rub = anyH ? 1 - PH.RUB * clamp((c.dist - hd - 120) / 400, 0, 1) : 1;
-      c.mult = LEVELS[c.level].mult * c.pace * c.rub;
+    if (!c.human) {
+      let m = LEVELS[c.level].mult * c.pace;
+      // hambre de punta: nunca frena si va adelante; solo empuja suave si quedó muy atrás
+      if (anyH && !c.done && c.dist < hd) {
+        const gap = (hd - c.dist) / (PH.VMAX * 0.8);
+        c.rub = 1 + PH.RUB * clamp((gap - PH.RUB_GAP) / 2.5, 0, 1);
+      } else c.rub = 1;
+      m *= c.rub;
+      // rebufo: +3 % cuando va pegado detrás de otro auto
+      if (!c.done && c.vf > 120) {
+        for (const o of R.cars) {
+          if (o === c || o.done || o.dnf || o.ghost > 0) continue;
+          const dd = o.dist - c.dist;
+          if (dd > 16 && dd < 115 && Math.abs(o.d - c.d) < 26) { m *= 1.03; break; }
+        }
+      }
+      // sprint de última vuelta (+2 % a +3,5 % hacia la meta)
+      if (!c.done && c.lap >= R.laps - 1) {
+        const fin = clamp((c.s / R.T.L - 0.55) / 0.45, 0, 1);
+        m *= 1.02 + 0.015 * fin;
+      }
+      c.mult = Math.min(1.09, m);
     } else c.mult = 1;
-    if (c.done) c.mult *= 0.75;
+    if (c.done) c.mult *= 0.72;
     if (!c.human || c.done) aiControl(R, c, dt);
     stepCar(R, c, dt);
   }
@@ -558,7 +598,8 @@ const STR = {
     brake: 'FRENO', lap: 'Vuelta {0}/{1}', go: '¡YA!', final_lap: '¡Última vuelta!', wrong: '¡Contramano!', finish: '¡Llegada!', you: 'Tú', player_n: 'Jugador {0}', cpu_lv: 'CPU {0}',
     lap_t: 'Vuelta {0}', best_t: 'Mejor {0}',
     res_place: '¡{0} puesto!', res_place_plain: '{0} puesto', res_win: '¡Gana {0}!', col_pos: 'Pos.', col_car: 'Auto', col_time: 'Tiempo', col_lap: 'Mejor vuelta', col_pts: 'Puntos',
-    again: 'Otra vez', next_track: 'Siguiente pista', new_lap: '¡Récord de vuelta!', new_race: '¡Récord de carrera!',
+    res_order: 'Orden de llegada', res_records: 'Récords y progreso · {0}', rec_lap_lbl: 'Mejor vuelta', rec_race_lbl: 'Mejor carrera', badge_new: '¡Nuevo!',
+    again: 'Correr de nuevo', next_track: 'Siguiente pista', new_lap: '¡Récord de vuelta!', new_race: '¡Récord de carrera!',
     unlocked: '¡Pista desbloqueada: {0}!', need_top3: 'Termina entre los 3 primeros para abrir la siguiente pista.', practice: 'Carrera de práctica: no se guardan récords.', dnf: '—',
     help_html: `<h3>Objetivo</h3><p>Da 3 vueltas antes que los demás. Termina entre los 3 primeros para abrir la pista siguiente.</p>
       <h3>Controles</h3><ul>
@@ -582,6 +623,7 @@ const STR = {
     brake: 'BRAKE', lap: 'Lap {0}/{1}', go: 'GO!', final_lap: 'Final lap!', wrong: 'Wrong way!', finish: 'Finish!', you: 'You', player_n: 'Player {0}', cpu_lv: 'CPU {0}',
     lap_t: 'Lap {0}', best_t: 'Best {0}',
     res_place: '{0} place!', res_place_plain: '{0} place', res_win: '{0} wins!', col_pos: 'Pos.', col_car: 'Car', col_time: 'Time', col_lap: 'Best lap', col_pts: 'Points',
+    res_order: 'Finishing order', res_records: 'Track records & unlock · {0}', rec_lap_lbl: 'Best lap', rec_race_lbl: 'Best race', badge_new: 'New!',
     again: 'Race again', next_track: 'Next track', new_lap: 'Lap record!', new_race: 'Race record!',
     unlocked: 'Track unlocked: {0}!', need_top3: 'Finish in the top 3 to open the next track.', practice: 'Practice race: records are not saved.', dnf: '—',
     help_html: `<h3>Goal</h3><p>Finish 3 laps before the others. Finish in the top 3 to open the next track.</p>
@@ -606,7 +648,8 @@ const STR = {
     brake: 'FREIO', lap: 'Volta {0}/{1}', go: 'JÁ!', final_lap: 'Última volta!', wrong: 'Contramão!', finish: 'Chegada!', you: 'Você', player_n: 'Jogador {0}', cpu_lv: 'CPU {0}',
     lap_t: 'Volta {0}', best_t: 'Melhor {0}',
     res_place: '{0} lugar!', res_place_plain: '{0} lugar', res_win: '{0} venceu!', col_pos: 'Pos.', col_car: 'Carro', col_time: 'Tempo', col_lap: 'Melhor volta', col_pts: 'Pontos',
-    again: 'De novo', next_track: 'Próxima pista', new_lap: 'Recorde de volta!', new_race: 'Recorde de corrida!',
+    res_order: 'Ordem de chegada', res_records: 'Recordes e progresso · {0}', rec_lap_lbl: 'Melhor volta', rec_race_lbl: 'Melhor corrida', badge_new: 'Novo!',
+    again: 'Correr de novo', next_track: 'Próxima pista', new_lap: 'Recorde de volta!', new_race: 'Recorde de corrida!',
     unlocked: 'Pista desbloqueada: {0}!', need_top3: 'Termine entre os 3 primeiros para abrir a próxima pista.', practice: 'Corrida de treino: os recordes não são salvos.', dnf: '—',
     help_html: `<h3>Objetivo</h3><p>Dê 3 voltas antes dos outros. Termine entre os 3 primeiros para abrir a próxima pista.</p>
       <h3>Controles</h3><ul>
@@ -616,6 +659,8 @@ const STR = {
   },
 };
 const LANGS = ['es', 'en', 'pt'];
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ }
   return null;
@@ -667,8 +712,9 @@ const sfx = {
         }
       } catch (e) { this.ctx = null; }
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMute(m) { this.muted = m; store('turbotrack-mute', m ? '1' : '0'); if (this.master) this.master.gain.value = m ? 0 : this.vol; },
   ok(id, gap = 0.05) { if (!this.ctx) return false; const t = this.ctx.currentTime; if (this.last[id] && t - this.last[id] < gap) return false; this.last[id] = t; return true; },
   tone(freq, dur, type = 'sine', vol = 0.3, slideTo = 0, delay = 0) {
@@ -694,8 +740,8 @@ const sfx = {
       const e = this.eng[k], c = R && R.cars[k];
       if (!on || !c) { e.g.gain.setTargetAtTime(0, t, 0.08); continue; }
       const sp = Math.abs(c.vf), main = k === mainIdx;
-      e.o.frequency.setTargetAtTime(52 + sp * 0.3 + (c.inp.gas > 0 ? 6 : 0) + k * 3, t, 0.06);
-      e.g.gain.setTargetAtTime((main ? 0.07 : 0.016) * (0.45 + 0.55 * Math.min(1, sp / 300)), t, 0.1);
+      e.o.frequency.setTargetAtTime(52 + sp * (90 / PH.VMAX) + (c.inp.gas > 0 ? 6 : 0) + k * 3, t, 0.06);
+      e.g.gain.setTargetAtTime((main ? 0.07 : 0.016) * (0.45 + 0.55 * Math.min(1, sp / PH.VMAX)), t, 0.1);
     }
   },
   skid() { if (this.ok('sk', 0.16)) this.noise(0.18, 0.035, 900, 'bandpass'); },
@@ -818,7 +864,7 @@ function update(dt) {
   for (const c of R.cars) {
     const rp = rearPrev[c.idx], ca = Math.cos(c.a), sa = Math.sin(c.a);
     const lx = c.x - ca * 11 + sa * 7, ly = c.y - sa * 11 - ca * 7, rx = c.x - ca * 11 - sa * 7, ry = c.y - sa * 11 + ca * 7;
-    const skidding = Math.abs(c.slip) > 55 && Math.abs(c.vf) > 70 && !c.off;
+    const skidding = Math.abs(c.slip) > 65 && Math.abs(c.vf) > 85 && !c.off;
     if (skidding && rp[4]) { skid(rp[0], rp[1], lx, ly); skid(rp[2], rp[3], rx, ry); if (c.idx === G.mainIdx) sfx.skid(); }
     rp[0] = lx; rp[1] = ly; rp[2] = rx; rp[3] = ry; rp[4] = skidding;
     if (c.off && Math.abs(c.vf) > 60 && Math.random() < (REDUCED ? 0.1 : 0.3)) part(c.x - ca * 14, c.y - sa * 14, -c.vx * 0.2 + rand(-20, 20), -c.vy * 0.2 + rand(-20, 20), 0.5, THEMES[G.T.theme].dust, 3);
@@ -848,7 +894,7 @@ function layout() {
   const sa = UI.sa, u = dpr;
   portrait = ch > cw * 1.05;
   UI.top = Math.max(6 * u, sa.t) + 50 * u;
-  UI.pause = { x: Math.max(6 * u, sa.l) + 50 * u, y: Math.max(6 * u, sa.t), w: 44 * u, h: 44 * u };
+  UI.pause = { x: Math.max(6 * u, sa.l) + (IS_EMBEDDED ? 0 : 50 * u), y: Math.max(6 * u, sa.t), w: 44 * u, h: 44 * u };
   const B = clamp(Math.min(cw, ch) * 0.2, 64 * u, 100 * u);
   const bottom = (portrait && touchMode ? B + 22 * u : 8 * u) + sa.b;
   const lw = portrait ? TH : TW, lh = portrait ? TW : TH;
@@ -1185,7 +1231,7 @@ function updateTB() {
   }
 }
 canvas.addEventListener('pointerdown', e => {
-  e.preventDefault(); canvas.focus(); sfx.unlock();
+  e.preventDefault(); canvas.focus({ preventScroll: true }); sfx.unlock();
   const X = e.clientX * dpr, Y = e.clientY * dpr;
   if (G.mode !== 'race' || G.paused) return;
   if (inBox(UI.pause, X, Y)) { openPause(); return; }
@@ -1198,6 +1244,16 @@ function ptrEnd(e) { ptrs.delete(e.pointerId); updateTB(); }
 canvas.addEventListener('pointerup', ptrEnd);
 canvas.addEventListener('pointercancel', ptrEnd);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 window.addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !e.repeat) { sfx.unlock(); toggleMute(); return; }
   if (ovIs('s-join')) { joinKey(e); return; }
@@ -1210,8 +1266,10 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
 function autoPause() { keys.clear(); ptrs.clear(); updateTB(); if (G.mode === 'race' && !G.paused && ov.hidden) openPause(); }
-window.addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+window.addEventListener('blur', () => { keys.clear(); ptrs.clear(); updateTB(); if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { autoPause(); sfx.suspend(); }
+});
 
 // mandos: estado de los 4 posibles
 const PADS = []; for (let k = 0; k < 4; k++) PADS.push({ on: false, lx: 0, ly: 0, b: new Array(17).fill(false), pb: new Array(17).fill(false), nx: 0, ny: 0 });
@@ -1265,12 +1323,12 @@ function show(id) {
 }
 function focusFirst() {
   const s = ov.querySelector('section:not([hidden])'); if (!s) return;
-  const b = s.querySelector('button.sel:not(:disabled)') || s.querySelector('button.pri:not(:disabled)') || s.querySelector('button:not(:disabled)'); if (b) b.focus();
+  const b = s.querySelector('button.sel:not(:disabled)') || s.querySelector('button.pri:not(:disabled)') || s.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true });
 }
 const ovIs = id => !ov.hidden && !$(id).hidden;
-function hideOv() { ov.hidden = true; canvas.focus(); }
+function hideOv() { ov.hidden = true; canvas.focus({ preventScroll: true }); }
 function visibleButtons() { return [...ov.querySelectorAll('section:not([hidden]) button')].filter(el => el.offsetParent !== null && !el.disabled); }
-function focusMove(d) { const els = visibleButtons(); if (!els.length) return; const i = els.indexOf(document.activeElement); els[i < 0 ? 0 : (i + d + els.length) % els.length].focus(); }
+function focusMove(d) { const els = visibleButtons(); if (!els.length) return; const i = els.indexOf(document.activeElement); els[i < 0 ? 0 : (i + d + els.length) % els.length].focus({ preventScroll: true }); }
 function menuBack() {
   if (ovIs('s-pause')) closePause();
   else if (ovIs('s-help') || ovIs('s-opts') || ovIs('s-tracks')) show('s-title');
@@ -1370,15 +1428,15 @@ function renderJoin() {
   });
   const n = join.filter(Boolean).length;
   $('join-go').disabled = n < 2;
-  if (n >= 2 && !touchMode) $('join-go').focus();   // así Enter empieza la carrera
+  if (n >= 2 && !touchMode) $('join-go').focus({ preventScroll: true });   // así Enter empieza la carrera
   $('join-msg').textContent = n < 2 && touchMode && !PADS.some(p => p.on) ? tr('join_touch') : '';
 }
 function toTitle() { G.mode = 'menu'; G.paused = false; G.R = null; sfx.engines(null, -1, false); show('s-title'); }
 function openPause() { if (G.mode !== 'race' || G.paused || !ov.hidden) return; G.paused = true; keys.clear(); ptrs.clear(); updateTB(); sfx.engines(null, -1, false); sfx.blip(); show('s-pause'); }
-function closePause() { G.paused = false; sfx.blip(); hideOv(); }
+function closePause() { G.paused = false; sfx.unlock(); sfx.blip(); hideOv(); }
 function goFullscreen() {
   const el = document.documentElement;
-  if (!touchMode || document.fullscreenElement || !el.requestFullscreen) return;
+  if (IS_EMBEDDED || !touchMode || document.fullscreenElement || !el.requestFullscreen) return;
   try { el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* no disponible */ }
 }
 function carName(c) {
@@ -1396,26 +1454,34 @@ function showResults() {
   $('res-table').innerHTML = h;
   const humans = order.filter(c => c.human), hp = Math.min(...humans.map(c => c.pos));
   $('res-title').textContent = G.multi ? tr('res_win', carName(order[0])) : (hp <= 3 ? tr('res_place', ordinal(hp)) : tr('res_place_plain', ordinal(hp)));
+  $('res-track-lbl').textContent = tr('res_records', tr('t' + G.track));
   const msgs = [];
-  let note = '';
+  let note = '', gotNewLap = false, gotNewRace = false;
+  const b = Object.assign({}, best[tid] || {});
   if (G.practice) note = tr('practice');
   else {
-    const b = best[tid] || {};
     const bl = Math.min(...humans.filter(c => c.bestLap).map(c => c.bestLap)), br = Math.min(...humans.filter(c => c.done).map(c => c.finishT));
-    if (isFinite(bl) && (!b.lap || bl < b.lap)) { b.lap = bl; msgs.push(tr('new_lap')); }
-    if (isFinite(br) && (!b.race || br < b.race)) { b.race = br; msgs.push(tr('new_race')); }
+    if (isFinite(bl) && (!b.lap || bl < b.lap)) { b.lap = bl; gotNewLap = true; }
+    if (isFinite(br) && (!b.race || br < b.race)) { b.race = br; gotNewRace = true; }
     best[tid] = b; store('turbotrack-best', JSON.stringify(best));
     if (hp <= 3 && G.track + 1 < TRACKS.length && unlocked < G.track + 2) {
       unlocked = G.track + 2; store('turbotrack-unlock', String(unlocked)); msgs.push(tr('unlocked', tr('t' + (G.track + 1))));
     } else if (hp > 3 && G.track + 1 < TRACKS.length && unlocked < G.track + 2) note = tr('need_top3');
   }
+  const recs = $('res-recs');
+  if (!G.practice) {
+    recs.innerHTML =
+      `<span class="res-rec${gotNewLap ? ' new' : ''}">${tr('rec_lap_lbl')}: <b>${b.lap ? fmtT(b.lap) : '—'}</b>${gotNewLap ? ` <em>${tr('badge_new')}</em>` : ''}</span>` +
+      `<span class="res-rec${gotNewRace ? ' new' : ''}">${tr('rec_race_lbl')}: <b>${b.race ? fmtT(b.race) : '—'}</b>${gotNewRace ? ` <em>${tr('badge_new')}</em>` : ''}</span>`;
+  } else recs.innerHTML = '';
   $('res-msg').textContent = msgs.join(' · ');
   $('res-note').textContent = note;
   const row = $('res-row'); row.innerHTML = '';
   const mk = (label, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = label; b.addEventListener('click', () => { sfx.blip(); fn(); }); row.append(b); };
+  const canNext = G.track + 1 < TRACKS.length && G.track + 1 < unlocked && !G.practice;
   mk(tr('menu'), 'ghost', toTitle);
-  if (G.track + 1 < TRACKS.length && G.track + 1 < unlocked && !G.practice) mk(tr('next_track'), '', () => startRace(Object.assign({}, G.cfg, { track: G.track + 1 })));
-  mk(tr('again'), 'pri', () => startRace(G.cfg));
+  mk(tr('again'), canNext ? '' : 'pri', () => startRace(G.cfg));
+  if (canNext) mk(tr('next_track'), 'pri', () => startRace(Object.assign({}, G.cfg, { track: G.track + 1 })));
   sfx.engines(null, -1, false);
   show('s-res');
 }
@@ -1486,7 +1552,7 @@ show('s-title');
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

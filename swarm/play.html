@@ -8,12 +8,13 @@
 <meta name="description" content="Swarm: twin-stick arena survival against waves of an alien swarm. Play solo or online co-op with up to 4 players.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306080E'/%3E%3Cpath d='M50 32 L22 46 L28 32 L22 18 Z' fill='%233FE6FF'/%3E%3Cpath d='M12 12l6 3-6 3zM10 44l6 3-6 3zM48 10l5 3-5 3z' fill='%239BFF4A'/%3E%3C/svg%3E">
 <title>Enjambre</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(e){document.documentElement.classList.add('embedded');}</script>
 <style>
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; background: #06080E; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
          font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #EAF2FA; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
   #ov { position: fixed; inset: 0; display: flex; padding: 16px; box-sizing: border-box; overflow: auto; z-index: 5;
         background: linear-gradient(180deg, rgba(4, 6, 12, .2), rgba(4, 6, 12, .72)); }
   #ov.dim { background: rgba(4, 6, 12, .6); }
@@ -142,6 +143,7 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
 
 <link rel="stylesheet" href="/privacy-choices.css">
@@ -191,7 +193,7 @@
   <section class="panel" id="s-pause" hidden>
     <h2 id="pause-title"></h2>
     <div class="chips" id="pause-ups"></div>
-    <div class="btns"><button class="pri" id="pause-resume"></button><button class="ghost" id="pause-quit"></button></div>
+    <div class="btns"><button class="pri" id="pause-resume"></button><button id="pause-restart"></button><button class="ghost" id="pause-quit"></button></div>
   </section>
 
   <section class="panel wide" id="s-upgrade" hidden>
@@ -242,7 +244,7 @@ const STR = {
     link_copied: 'Invite link copied!', copy_this: 'Copy this link: {0}',
     host_left: 'The host closed the room.', conn_lost: 'Connection lost.', guest_left: '{0} left the game.', guest_joined: '{0} joined.',
     you: 'you', host: 'host', pilot: 'Pilot', free_seat: 'Free seat', waiting_host: 'Waiting for the host…',
-    paused: 'Paused', resume: 'Resume', quit: 'Quit to menu', leave_q: 'Leave the match?', keep: 'Keep playing', leave_game: 'Leave match',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart', quit: 'Quit to menu', leave_q: 'Leave the match?', keep: 'Keep playing', leave_game: 'Leave match',
     wave_n: 'WAVE {0}', wave_short: 'Wave {0}', left_n: '{0} left', boss_in: 'BOSS INCOMING', boss_down: 'BOSS DESTROYED', boss_glory: 'The hive trembles!', boss_phase: 'IT’S ENRAGED!',
     wave_clear: 'WAVE CLEARED', get_ready: 'Get ready…', choose: 'Pick an upgrade', choose_sub: 'Wave {0} done', picks_n: '{0} picks left',
     br_fire: 'FIRE', br_power: 'POWER', br_def: 'DEFENSE', br_move: 'MOVE', needs: 'Max out {0} first ({1}/{2})', maxed: 'Maxed out', pick_btn: 'Pick', pick_hint: 'Tap an upgrade to see what it does', level_bonus: '+6% damage · +3% fire rate · +15 HP',
@@ -285,14 +287,14 @@ const STR = {
     link_copied: '¡Enlace copiado!', copy_this: 'Copia este enlace: {0}',
     host_left: 'El anfitrión cerró la sala.', conn_lost: 'Se perdió la conexión.', guest_left: '{0} ha salido de la partida.', guest_joined: '{0} se ha unido.',
     you: 'tú', host: 'anfitrión', pilot: 'Piloto', free_seat: 'Plaza libre', waiting_host: 'Esperando al anfitrión…',
-    paused: 'Pausa', resume: 'Seguir', quit: 'Salir al menú', leave_q: '¿Salir de la partida?', keep: 'Seguir jugando', leave_game: 'Salir',
+    paused: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', quit: 'Salir al menú', leave_q: '¿Salir de la partida?', keep: 'Seguir jugando', leave_game: 'Salir',
     wave_n: 'OLEADA {0}', wave_short: 'Oleada {0}', left_n: 'Quedan {0}', boss_in: '¡SE ACERCA UN JEFE!', boss_down: '¡JEFE DESTRUIDO!', boss_glory: '¡La colmena tiembla!', boss_phase: '¡SE HA ENFURECIDO!',
     wave_clear: 'OLEADA SUPERADA', get_ready: 'Prepárate…', choose: 'Elige una mejora', choose_sub: 'Oleada {0} superada', picks_n: 'te quedan {0}',
     br_fire: 'DISPARO', br_power: 'POTENCIA', br_def: 'DEFENSA', br_move: 'MOVIMIENTO', needs: 'Completa primero {0} ({1}/{2})', maxed: 'Al máximo', pick_btn: 'Elegir', pick_hint: 'Toca una mejora para ver qué hace', level_bonus: '+6 % daño · +3 % cadencia · +15 vida',
     lv_to: 'Nivel {0} → {1}', lv_new: 'Nueva', lv_max: 'Nivel máximo', auto_in: 'Elección automática en {0} s', waiting_for: 'Esperando a {0}…',
     level_up: '¡SUBES DE NIVEL!', down_msg: 'Has caído: volverás en la próxima oleada', is_down: '¡{0} ha caído!', revived: '¡De vuelta al combate!',
     over_solo: 'Has caído', over_coop: 'El enjambre ha ganado', st_score: 'Puntos', st_wave: 'Oleada', st_time: 'Tiempo', st_kills: 'Bajas',
-    new_record: '¡Nuevo récord personal!', best_was: 'Récord: {0} pts · oleada {1}', play_again: 'Jugar otra vez', lobby: 'Volver a la sala', menu: 'Menú',
+    new_record: '¡Nuevo récord personal!', best_was: 'Récord: {0} pts · oleada {1}', play_again: 'Jugar de nuevo', lobby: 'Volver a la sala', menu: 'Menú',
     col_player: 'Piloto', col_kills: 'Bajas', col_dmg: 'Daño', col_lvl: 'Nivel', no_ups: 'Aún no tienes mejoras', lvl_short: 'NV {0}', immune: 'INMUNE',
     best_short: 'RÉCORD {0}', dash: 'DASH', boss_name: 'Madre Colmena', blocked: 'BLOQUEADO',
     e_mite: 'Ácaro', e_horn: 'Astado', e_spit: 'Escupidor', e_bloat: 'Burbujón', e_blob: 'Burbujita', e_shell: 'Caparazón', e_brood: 'Nodriza', e_fuse: 'Mecha', e_boss: 'Madre Colmena', e_lob: 'Artillero', e_watch: 'Vigía', e_weave: 'Tejedora', e_jelly: 'Medusa',
@@ -328,7 +330,7 @@ const STR = {
     link_copied: 'Link de convite copiado!', copy_this: 'Copie este link: {0}',
     host_left: 'O anfitrião fechou a sala.', conn_lost: 'Conexão perdida.', guest_left: '{0} saiu do jogo.', guest_joined: '{0} entrou.',
     you: 'você', host: 'anfitrião', pilot: 'Piloto', free_seat: 'Vaga livre', waiting_host: 'Aguardando o anfitrião…',
-    paused: 'Pausado', resume: 'Continuar', quit: 'Sair para o menu', leave_q: 'Sair da partida?', keep: 'Continuar jogando', leave_game: 'Sair da partida',
+    paused: 'Pausado', resume: 'Continuar', restart: 'Reiniciar', quit: 'Sair para o menu', leave_q: 'Sair da partida?', keep: 'Continuar jogando', leave_game: 'Sair da partida',
     wave_n: 'ONDA {0}', wave_short: 'Onda {0}', left_n: 'Restam {0}', boss_in: 'CHEFE SE APROXIMANDO', boss_down: 'CHEFE DESTRUÍDO', boss_glory: 'A colmeia treme!', boss_phase: 'ESTÁ FURIOSO!',
     wave_clear: 'ONDA CONCLUÍDA', get_ready: 'Prepare-se…', choose: 'Escolha uma melhoria', choose_sub: 'Onda {0} concluída', picks_n: '{0} escolhas restantes',
     br_fire: 'DISPARO', br_power: 'POTÊNCIA', br_def: 'DEFESA', br_move: 'MOVIMENTO', needs: 'Complete {0} primeiro ({1}/{2})', maxed: 'No máximo', pick_btn: 'Escolher', pick_hint: 'Toque em uma melhoria para ver o que ela faz', level_bonus: '+6% dano · +3% cadência · +15 vida',
@@ -551,7 +553,7 @@ function synth(id) {
   }
 }
 const sfx = {
-  ctx: null, master: null, bufs: [], last: new Array(N_SFX).fill(0), muted: false,
+  ctx: null, master: null, lpf: null, bufs: [], last: new Array(N_SFX).fill(0), muted: false,
   unlock() {
     if (!this.ctx) {
       try {
@@ -559,7 +561,13 @@ const sfx = {
         this.ctx = new AC();
         this.master = this.ctx.createGain();
         this.master.gain.value = this.muted ? 0 : 0.6;
-        this.master.connect(this.ctx.destination);
+        // Global warm lowpass (~3200Hz) smooths harsh upper harmonics while keeping punch
+        this.lpf = this.ctx.createBiquadFilter();
+        this.lpf.type = 'lowpass';
+        this.lpf.frequency.value = 3200;
+        this.lpf.Q.value = 0.65;
+        this.master.connect(this.lpf);
+        this.lpf.connect(this.ctx.destination);
         for (let i = 0; i < N_SFX; i++) {
           const d = synth(i), b = this.ctx.createBuffer(1, d.length, RATE);
           b.getChannelData(0).set(d);
@@ -567,7 +575,10 @@ const sfx = {
         }
       } catch (e) { this.ctx = null; }
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  },
+  suspend() {
+    if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
   },
   toggleMute() { this.muted = !this.muted; if (this.master) this.master.gain.value = this.muted ? 0 : 0.6; },
   play(id, vol = 1, rate = 1) {
@@ -1866,6 +1877,8 @@ function updateDemo(dt) {
 }
 
 /* ============================================================ pantalla y dibujo */
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 const canvas = $('c');
 let ctx = canvas.getContext('2d');
 let dpr = 1, cw = 1, ch = 1;
@@ -1885,7 +1898,7 @@ function layoutUI() {
   UI.k = k;
   const m = 10 * k;
   UI.m = m;
-  UI.pause = { x: m + 50 * dpr, y: m, w: 40 * k, h: 40 * k };
+  UI.pause = { x: m + (IS_EMBEDDED ? 0 : 50 * dpr), y: m, w: 40 * k, h: 40 * k };
   UI.narrow = cw / k < 720;
   UI.joyR = clamp(Math.min(cw, ch) * 0.14, 44 * dpr, 76 * dpr);
   UI.lx = m + UI.joyR * 1.5; UI.ly = ch - m - UI.joyR * 1.45;
@@ -2702,7 +2715,7 @@ function sampleInput(me) {
 }
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
-  canvas.focus();
+  canvas.focus({ preventScroll: true });
   sfx.unlock();
   const X = e.clientX * dpr, Y = e.clientY * dpr;
   if (e.pointerType === 'touch') { if (!touchMode) { touchMode = true; layoutUI(); setScreen(G.screen); } }
@@ -2733,7 +2746,16 @@ function pointerEnd(e) {
 }
 canvas.addEventListener('pointerup', pointerEnd);
 canvas.addEventListener('pointercancel', pointerEnd);
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 
 const GAME_KEYS = /^(Key[WASDPM]|Arrow(Up|Down|Left|Right)|Space|ShiftLeft|ShiftRight|Escape)$/;
 window.addEventListener('keydown', e => {
@@ -2748,8 +2770,14 @@ window.addEventListener('keydown', e => {
   ctl.keys.add(e.code);
 });
 window.addEventListener('keyup', e => { ctl.keys.delete(e.code); });
-window.addEventListener('blur', () => { resetInputs(); if (!isOnline() && G.screen === 'play' && G.phase !== 'over') openPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { resetInputs(); if (!isOnline() && G.screen === 'play' && G.phase !== 'over') openPause(); } });
+window.addEventListener('blur', () => { resetInputs(); if (!IS_EMBEDDED && !isOnline() && G.screen === 'play' && G.phase !== 'over') openPause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    resetInputs();
+    if (!isOnline() && G.screen === 'play' && G.phase !== 'over') openPause();
+    sfx.suspend();
+  }
+});
 
 const pad = { lx: 0, ly: 0, aAng: 0, aMag: 0, trig: false, prev: [], navY: 0, navX: 0 };
 function pollPad() {
@@ -2773,7 +2801,7 @@ function pollPad() {
     else if (ny && ny !== pad.navY) focusMove(ny);
     else if (nx && nx !== pad.navX) focusMove(nx);
     pad.navY = ny; pad.navX = nx;
-    if (hit(0)) { const el = document.activeElement; if (el && ov.contains(el) && el.tagName === 'BUTTON') el.click(); else { const b = visibleFocusables().find(x => x.tagName === 'BUTTON'); if (b) b.focus(); } }
+    if (hit(0)) { const el = document.activeElement; if (el && ov.contains(el) && el.tagName === 'BUTTON') el.click(); else { const b = visibleFocusables().find(x => x.tagName === 'BUTTON'); if (b) b.focus({ preventScroll: true }); } }
     if (hit(1)) menuBack();
   } else if (G.screen === 'play') {
     if (hit(0) || hit(5) || hit(4)) ctl.dashQ = true;
@@ -2792,9 +2820,9 @@ function show(id) {
   ov.className = (id === 's-pause' || id === 's-over' || id === 's-upgrade') ? 'dim' : '';
   resetInputs();
   canvas.style.cursor = 'default';
-  if (!touchMode) setTimeout(() => { const f = (id === 's-upgrade' && $(id).querySelector('.nd.av')) || $(id).querySelector('button.pri:not([hidden]):not(:disabled)') || $(id).querySelector('button:not([hidden])'); if (f) { f.focus(); if (id === 's-upgrade' && f.dataset.id) upSelect(f.dataset.id); } }, 0);
+  if (!touchMode) setTimeout(() => { const f = (id === 's-upgrade' && $(id).querySelector('.nd.av')) || $(id).querySelector('button.pri:not([hidden]):not(:disabled)') || $(id).querySelector('button:not([hidden])'); if (f) { f.focus({ preventScroll: true }); if (id === 's-upgrade' && f.dataset.id) upSelect(f.dataset.id); } }, 0);
 }
-function hideOv() { ov.hidden = true; setScreen(G.screen); canvas.focus(); }
+function hideOv() { ov.hidden = true; setScreen(G.screen); canvas.focus({ preventScroll: true }); }
 const ovIs = id => !ov.hidden && !$(id).hidden;
 function visibleFocusables() {
   return [...ov.querySelectorAll('section:not([hidden]) button, section:not([hidden]) input')].filter(el => el.offsetParent !== null && !el.disabled);
@@ -2803,7 +2831,7 @@ function focusMove(d) {
   const els = visibleFocusables();
   if (!els.length) return;
   const i = els.indexOf(document.activeElement);
-  els[(i + d + els.length) % els.length].focus();
+  els[(i + d + els.length) % els.length].focus({ preventScroll: true });
 }
 function menuBack() {
   if (ovIs('s-pause')) closePause();
@@ -2839,6 +2867,7 @@ for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('clic
   else if (go === 'join') openJoin('');
 });
 function goFullscreen() {
+  if (IS_EMBEDDED) return;
   const el = document.documentElement;
   if (!touchMode || document.fullscreenElement || !el.requestFullscreen) return;
   try { el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* no disponible (p. ej. iPhone) */ }
@@ -2951,7 +2980,7 @@ function showUpgrade(offer, levels, picks) {
 function navSpatial(dx, dy) {
   const els = [...$('up-tree').querySelectorAll('.nd'), $('up-pick')].filter(el => !el.disabled && el.offsetParent !== null);
   const cur = document.activeElement;
-  if (!els.includes(cur)) { const f = $('up-tree').querySelector('.nd.av') || els[0]; if (f) f.focus(); return; }
+  if (!els.includes(cur)) { const f = $('up-tree').querySelector('.nd.av') || els[0]; if (f) f.focus({ preventScroll: true }); return; }
   const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
   let best = null, bd = Infinity;
   for (const el of els) {
@@ -2962,7 +2991,7 @@ function navSpatial(dx, dy) {
     const d = along + side * 2.2;
     if (d < bd) { bd = d; best = el; }
   }
-  if (best) best.focus();
+  if (best) best.focus({ preventScroll: true });
 }
 function chooseUpgrade(id) {
   sfx.play(SFX.LEVEL, 0.5);
@@ -2977,8 +3006,10 @@ function openPause() {
   if (!isOnline()) {
     G.paused = true;
     $('pause-title').textContent = tr('paused'); $('pause-resume').textContent = tr('resume'); $('pause-quit').textContent = tr('quit');
+    $('pause-restart').hidden = false; $('pause-restart').textContent = tr('restart');
   } else {
     $('pause-title').textContent = tr('leave_q'); $('pause-resume').textContent = tr('keep'); $('pause-quit').textContent = tr('leave_game');
+    $('pause-restart').hidden = true;
   }
   const box = $('pause-ups'), me = myPlayer();
   box.innerHTML = '';
@@ -2990,12 +3021,14 @@ function openPause() {
   sfx.play(SFX.BLIP, 0.5);
 }
 function closePause() {
+  sfx.unlock();
   G.paused = false;
   if (G.phase === 'upgrade' && NET.role !== 'guest' && G.players[0] && G.players[0].offer) { const p = G.players[0]; showUpgrade(p.offer, p.up, p.picks); return; }
   if (NET.role === 'guest' && NET.offer) { showUpgrade(NET.offer.ch, NET.offer.lv, NET.offer.n); return; }
   hideOv();
 }
 $('pause-resume').addEventListener('click', closePause);
+$('pause-restart').addEventListener('click', () => { if (isOnline()) return; G.paused = false; startSolo(); });
 $('pause-quit').addEventListener('click', () => { if (!isOnline()) toTitle(); else leaveOnline(); });
 function showOver(sum) {
   const best = loadJSON('enjambre-best', { score: 0, wave: 0 });
@@ -3071,7 +3104,7 @@ function loadPeerJS() {
   });
 }
 function makeCode() { let c = ''; for (let i = 0; i < 5; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return c; }
-const inviteLink = code => `${location.origin}${window.self!==window.top?window.top.location.pathname:location.pathname}#join-${code}`;
+const inviteLink = code => `${location.origin}${(function(){try{return window.self!==window.top?window.top.location.pathname:location.pathname;}catch(e){return location.pathname;}})()}#join-${code}`;
 function netErrorText(err) {
   switch (err && err.type) {
     case 'peer-unavailable': return tr('not_found');
@@ -3316,7 +3349,7 @@ function openJoin(code) {
   $('join-code').value = code || '';
   roomMsg(tr('enter_code'));
   if (code) joinRoom(code);
-  else if (!touchMode) setTimeout(() => $('join-code').focus(), 0);
+  else if (!touchMode) setTimeout(() => $('join-code').focus({ preventScroll: true }), 0);
 }
 $('join-code').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
 $('join-form').addEventListener('submit', e => { e.preventDefault(); sfx.unlock(); joinRoom($('join-code').value); });
@@ -3550,7 +3583,7 @@ requestAnimationFrame(frame);
 window.ENJ = { G, NET, EN, PB, EB, GM, PT, HZ, update, render, STEP, newGame, nextWave, makePlayer, startSolo, hostPick, applyUpgrade, makeOffer, ET, T_BOSS, UPS, spawnEnemy, enemyShot, ctl };
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

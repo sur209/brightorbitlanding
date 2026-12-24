@@ -74,6 +74,10 @@
   .lbl { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: #F0C9B6; margin: .2rem 0 0; }
   .rec { color: #FFC85C; font-weight: 800; min-height: 1.2em; margin: .5rem 0 .2rem; }
   .sub { color: #FFE9D6; margin: 0 0 .9rem; min-height: 1.2em; }
+  #end-auto { margin: 0 0 .75rem; }
+  .auto-lbl { display: block; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #FFE2A8; margin-bottom: .35rem; }
+  .auto-bar { width: 100%; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .14); overflow: hidden; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .45); }
+  #end-auto-fill { width: 0%; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #FFC85C, #5CE08A); }
   .corner { position: fixed; top: max(6px, env(safe-area-inset-top)); z-index: 6; display: grid; place-items: center; box-sizing: border-box;
             width: 44px; height: 44px; border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d12; color: #fff;
             font: 700 18px/1 system-ui, sans-serif; text-decoration: none; touch-action: manipulation; padding: 0; box-shadow: none; letter-spacing: 0; }
@@ -129,6 +133,7 @@
     .tb.gas { width: 76px; height: 76px; }
     .L2, .tb.gas.L2 { left: calc(max(12px, calc(env(safe-area-inset-left) + 8px)) + 78px); }
     .R2 { right: calc(max(12px, calc(env(safe-area-inset-right) + 8px)) + 86px); }
+    html.embedded .panel { width: min(36rem, calc(100% - 32px)); }
   }
 </style>
 <style>
@@ -152,6 +157,9 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  html.embedded .arcade-back { display: none !important; }
+  html.embedded #ov { padding-top: max(16px, env(safe-area-inset-top)); }
+  html.embedded #s-title { padding-top: max(18px, calc(env(safe-area-inset-top) + 12px)); }
 </style>
 </head>
 <body>
@@ -200,11 +208,6 @@
       <button id="vib-btn" type="button"></button>
       <button id="side-btn" type="button"></button>
     </div>
-    <div class="langs">
-      <button type="button" class="ghost" data-lang="es">Español</button>
-      <button type="button" class="ghost" data-lang="en">English</button>
-      <button type="button" class="ghost" data-lang="pt">Português</button>
-    </div>
     <div class="row"><button class="pri" data-go="s-title" data-t="back"></button></div>
   </section>
 
@@ -226,6 +229,7 @@
     <p class="lbl" data-t="time"></p>
     <p class="rec" id="end-rec"></p>
     <p class="sub" id="end-sub"></p>
+    <div id="end-auto" hidden><span class="auto-lbl" id="end-auto-lbl"></span><div class="auto-bar"><div id="end-auto-fill"></div></div></div>
     <div class="btns"><button class="pri big" id="end-next" data-t="next"></button>
       <div class="row" style="margin-top:0"><button id="end-again" data-t="repeat"></button><button id="end-map" data-t="map"></button></div></div>
   </section>
@@ -947,6 +951,8 @@ function starsFor(T, frames) { return 1 + (T.silver > 0 && frames <= T.silver ? 
    Lo de arriba (CORE) no usa el DOM; lo de abajo es el juego: pantallas, dibujo, sonido y controles.
    ===================================================================== */
 const $ = id => document.getElementById(id);
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 let TOUCH = false;
@@ -964,7 +970,7 @@ const STR = {
     tb_back: 'Inclinar hacia atrás', tb_fwd: 'Inclinar hacia adelante', tb_brake: 'Frenar', tb_gas: 'Acelerar',
     pause: 'Pausa', resume: 'Seguir', to_flag: 'Volver al banderín', restart: 'Reiniciar la pista',
     w1: 'Mesas del desierto', w2: 'Bosque de pinos', w3: 'Cumbres nevadas',
-    track_n: 'Pista {0}', locked: 'Bloqueada', time: 'Tiempo', next: 'Siguiente', repeat: 'Repetir',
+    track_n: 'Pista {0}', locked: 'Bloqueada', time: 'Tiempo', next: 'Siguiente', repeat: 'Repetir', auto_next: 'Siguiente pista ({0})…',
     end_title: '¡Llegaste!', best_is: 'Mejor tiempo: {0}', new_record: '¡Nuevo récord!', test_game: 'Pista de prueba: no guarda récord',
     falls_0: 'Sin caídas', falls_1: '1 caída', falls_n: '{0} caídas', gold_is: 'Oro: {0}',
     final_title: '¡Las 30 pistas!', final_text: 'Terminaste los tres mundos. Estrellas: {0} / 90',
@@ -985,7 +991,7 @@ const STR = {
     tb_back: 'Lean back', tb_fwd: 'Lean forward', tb_brake: 'Brake', tb_gas: 'Throttle',
     pause: 'Paused', resume: 'Resume', to_flag: 'Back to the flag', restart: 'Restart the track',
     w1: 'Desert Mesas', w2: 'Pine Forest', w3: 'Snowy Peaks',
-    track_n: 'Track {0}', locked: 'Locked', time: 'Time', next: 'Next', repeat: 'Replay',
+    track_n: 'Track {0}', locked: 'Locked', time: 'Time', next: 'Next', repeat: 'Replay', auto_next: 'Next track ({0})…',
     end_title: 'You made it!', best_is: 'Best time: {0}', new_record: 'New best time!', test_game: 'Test track: time not saved',
     falls_0: 'No falls', falls_1: '1 fall', falls_n: '{0} falls', gold_is: 'Gold: {0}',
     final_title: 'All 30 tracks!', final_text: 'You finished all three worlds. Stars: {0} / 90',
@@ -1006,7 +1012,7 @@ const STR = {
     tb_back: 'Inclinar para trás', tb_fwd: 'Inclinar para a frente', tb_brake: 'Frear', tb_gas: 'Acelerar',
     pause: 'Pausa', resume: 'Continuar', to_flag: 'Voltar à bandeira', restart: 'Reiniciar a pista',
     w1: 'Mesas do deserto', w2: 'Bosque de pinheiros', w3: 'Picos nevados',
-    track_n: 'Pista {0}', locked: 'Bloqueada', time: 'Tempo', next: 'Próxima', repeat: 'Repetir',
+    track_n: 'Pista {0}', locked: 'Bloqueada', time: 'Tempo', next: 'Próxima', repeat: 'Repetir', auto_next: 'Próxima pista ({0})…',
     end_title: 'Você chegou!', best_is: 'Melhor tempo: {0}', new_record: 'Novo recorde!', test_game: 'Pista de teste: não salva recorde',
     falls_0: 'Sem quedas', falls_1: '1 queda', falls_n: '{0} quedas', gold_is: 'Ouro: {0}',
     final_title: 'As 30 pistas!', final_text: 'Você terminou os três mundos. Estrelas: {0} / 90',
@@ -1027,8 +1033,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('motomesa-lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1090,7 +1095,7 @@ const MUSIC = [
 const sfx = {
   ctx: null, out: null, eng: null, engO: null, engF: null, mus: null, muted: store('motomesa-mute') === '1', mNext: 0, mStep: 0, mWorld: -1,
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       const c = this.ctx = new AC();
@@ -1106,6 +1111,7 @@ const sfx = {
       o.start(); o2.start();
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('motomesa-mute', m ? '1' : '0'); updateToggles(); },
   engine(on, speed, gas) {
     if (!this.eng) return;
@@ -1186,7 +1192,8 @@ const THEME = [
 ];
 
 /* ============================================================ estado */
-const UI = { screen: 'title', paused: false, noRecord: false, endT: -1, banner: 0, msg: '', msgT: 0, msgCol: '#fff', mapFrom: 's-title', gasUsed: 0, leanUsed: 0, flash: 0 };
+const AUTO_NEXT_DUR = 2.4;
+const UI = { screen: 'title', paused: false, noRecord: false, endT: -1, autoNext: false, autoNextT: 0, banner: 0, msg: '', msgT: 0, msgCol: '#fff', mapFrom: 's-title', gasUsed: 0, leanUsed: 0, flash: 0 };
 const G = { ti: 0, T: null, S: null, ev: [], rider: null, airT: 0, lastCon: 3, flagT: [], camLead: 0, plankFall: [] };
 const A = { t: 0, shake: 0, dustT: 0, deco: null };
 let lastInput = TOUCH ? 'touch' : 'key';
@@ -1225,8 +1232,15 @@ addEventListener('keydown', e => {
     if (!kdown.has(e.code)) { kdown.add(e.code); keys[k]++; }
     return;
   }
+  if (UI.screen === 'end' && !$('s-end').hidden) {
+    if (e.code === 'Escape') { e.preventDefault(); cancelAutoNext(); return; }
+    if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) {
+      const ae = document.activeElement;
+      if (ae !== $('end-again') && ae !== $('end-map')) { e.preventDefault(); $('end-next').click(); return; }
+    }
+  }
   if (e.code === 'Escape') { const b = document.querySelector('#ov section:not([hidden]) [data-go="s-title"], #ov section:not([hidden]) #map-back'); if (b && b.offsetParent) { b.click(); return; } }
-  if (menuKeys(e)) e.preventDefault();
+  if (menuKeys(e)) { if (UI.screen === 'end') cancelAutoNext(); e.preventDefault(); }
 });
 addEventListener('keyup', e => { const k = KMAP[e.code]; if (k && kdown.has(e.code)) { kdown.delete(e.code); keys[k] = Math.max(0, keys[k] - 1); } });
 /* Flechas en los menús: mueven el foco entre los botones visibles. */
@@ -1236,10 +1250,13 @@ function menuKeys(e) {
   const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; if (!d) return false;
   const items = menuItems(); if (!items.length) return false;
   const i = items.indexOf(document.activeElement);
-  (items[(i + d + items.length) % items.length] || items[0]).focus(); return true;
+  (items[(i + d + items.length) % items.length] || items[0]).focus({ preventScroll: true }); return true;
 }
-addEventListener('blur', () => { releaseAll(); autoPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); autoPause(); } });
+addEventListener('blur', () => { releaseAll(); if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { releaseAll(); autoPause(); sfx.suspend(); }
+  else if (!UI.paused && sfx.ctx && sfx.ctx.state === 'suspended') sfx.ctx.resume().catch(() => {});
+});
 function autoPause() { if (UI.screen === 'play' && !UI.paused && G.S && G.S[F_PH] !== PH_DONE) togglePause(); }
 
 /* Botones táctiles: se mantienen y se combinan con varios dedos (cada uno guarda su puntero). */
@@ -1265,7 +1282,18 @@ function placePad() {
 }
 const cv = $('c');
 const ctx = cv.getContext('2d');
-cv.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    if (el.scrollHeight > el.clientHeight + 1) {
+      const oy = getComputedStyle(el).overflowY;
+      if (oy === 'auto' || oy === 'scroll') return;
+    }
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 addEventListener('pointerdown', e => { sfx.unlock(); if (e.pointerType === 'touch') { TOUCH = true; lastInput = 'touch'; } }, true);
 
 /* Mando: gatillo derecho acelera, izquierdo frena, stick o cruceta inclinan, A banderín, Y reinicia, Start pausa. */
@@ -1288,8 +1316,8 @@ function pollPads() {
   if (!$('ov').hidden) {
     const items = menuItems(), i = items.indexOf(document.activeElement);
     if (items.length) {
-      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down') || edge('right')) { if (UI.screen === 'end') cancelAutoNext(); (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true }); }
+      if (edge('up') || edge('left')) { if (UI.screen === 'end') cancelAutoNext(); (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true }); }
       if (edge('a')) { lastInput = 'pad'; if (items.includes(document.activeElement)) document.activeElement.click(); else items[0].click(); }
       if (edge('b')) { const back = document.querySelector('#ov section:not([hidden]) [data-go="s-title"], #ov section:not([hidden]) #map-back, #ov section:not([hidden]) #pause-resume'); if (back && back.offsetParent) back.click(); }
     }
@@ -1733,7 +1761,7 @@ function flagIcon(x, y, on) {
   if (!on) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.2; ctx.stroke(); }
 }
 function drawHud() {
-  const T = G.T, S = G.S, x0 = SA.l + 58, top = SA.t + 8;
+  const T = G.T, S = G.S, x0 = SA.l + (IS_EMBEDDED ? 16 : 58), top = SA.t + 8;
   const f = S[F_PH] === PH_DONE ? S[F_END] : S[F_T];
   rrect(x0 - 8, top, 120, 66 + (T.flags.length ? 0 : -20), 10, 'rgba(20,8,24,0.45)');
   hudText(fmtTime(f), x0, top + 16, 22, '#FFFFFF');
@@ -1824,7 +1852,12 @@ function drawTitleArt() {
 }
 
 /* ============================================================ pantallas */
+function cancelAutoNext() {
+  UI.autoNext = false; UI.autoNextT = 0;
+  const el = $('end-auto'); if (el) el.hidden = true;
+}
 function show(id) {
+  if (id !== 's-end') cancelAutoNext();
   const ov = $('ov'); ov.hidden = !id;
   for (const s of ov.querySelectorAll('section')) s.hidden = s.id !== id;
   ov.classList.toggle('clear', id === 's-title');
@@ -1840,7 +1873,6 @@ function applyI18n() {
   document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
   document.title = 'Moto Mesa | Bright Orbit Games';
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
   $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
   for (const [id, k] of [['pause-btn', 'pause_btn'], ['flag-btn', 'flag_btn'], ['restart-btn', 'restart_btn']]) { $(id).setAttribute('aria-label', tr(k)); $(id).title = tr(k); }
   for (const b of TB) b.el.setAttribute('aria-label', tr('tb_' + b.k));
@@ -1921,8 +1953,10 @@ function toTitle() { UI.screen = 'title'; UI.paused = false; G.T = null; release
 function openMap(from) { UI.mapFrom = from; renderMap(); show('s-map'); setTimeout(() => { const n = $('map-list').querySelector('.next'); if (n) n.scrollIntoView({ block: 'nearest' }); }, 30); }
 function togglePause() {
   if (UI.screen !== 'play' || (G.S && G.S[F_PH] === PH_DONE)) return;
+  cancelAutoNext();
   UI.paused = !UI.paused; releaseAll(); sfx.engine(false, 0, 0);
   if (UI.paused) saveStats();
+  else sfx.unlock();
   show(UI.paused ? 's-pause' : null);
 }
 function showEnd() {
@@ -1942,12 +1976,17 @@ function showEnd() {
   spans.forEach(s => s.classList.remove('on'));
   $('end-stars').setAttribute('aria-label', st + ' / 3');
   for (let k = 0; k < st; k++) setTimeout(() => { if (UI.screen !== 'end') return; spans[k].classList.add('on'); sfx.play('star', k); }, 350 + k * 420);
+  if (i < NT - 1) {
+    UI.autoNext = true; UI.autoNextT = 0;
+    $('end-auto-lbl').textContent = tr('auto_next', trackLabel(i + 1));
+    $('end-auto-fill').style.width = '0%';
+    $('end-auto').hidden = false;
+  } else cancelAutoNext();
   renderTitle(); show('s-end');
 }
 function showFinal() { UI.screen = 'final'; G.T = null; $('fin-text').textContent = tr('final_text', totalStars()); sfx.play('final'); show('s-final'); }
 
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); if (b.dataset.go === 's-map') openMap('s-title'); else show(b.dataset.go); }));
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.lang; store('motomesa-lang', LANG); applyI18n(); }));
 for (const id of ['snd-btn', 'pause-sound']) $(id).addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); sfx.play('click'); });
 $('vib-btn').addEventListener('click', () => { OPT.vib = !OPT.vib; store('motomesa-vib', OPT.vib ? '1' : '0'); updateToggles(); sfx.play('click'); if (OPT.vib) buzz(30); });
 $('side-btn').addEventListener('click', () => { OPT.side = OPT.side === 'l' ? 'r' : 'l'; store('motomesa-side', OPT.side); placePad(); updateToggles(); sfx.play('click'); });
@@ -1960,9 +1999,11 @@ $('pause-resume').addEventListener('click', togglePause);
 $('pause-flag').addEventListener('click', () => toFlag());
 $('pause-restart').addEventListener('click', () => restartTrack());
 $('pause-map').addEventListener('click', () => openMap('s-pause'));
-$('end-next').addEventListener('click', () => { if (G.ti >= NT - 1) showFinal(); else startTrack(G.ti + 1, UI.noRecord && HASH > 0); });
-$('end-again').addEventListener('click', () => startTrack(G.ti, UI.noRecord && HASH > 0));
-$('end-map').addEventListener('click', () => openMap('s-end'));
+$('end-next').addEventListener('click', () => { cancelAutoNext(); if (G.ti >= NT - 1) showFinal(); else startTrack(G.ti + 1, UI.noRecord && HASH > 0); });
+$('end-again').addEventListener('click', () => { cancelAutoNext(); startTrack(G.ti, UI.noRecord && HASH > 0); });
+$('end-map').addEventListener('click', () => { cancelAutoNext(); openMap('s-end'); });
+$('end-again').addEventListener('pointerdown', cancelAutoNext);
+$('end-map').addEventListener('pointerdown', cancelAutoNext);
 $('fin-map').addEventListener('click', () => openMap('s-title'));
 $('fin-menu').addEventListener('click', toTitle);
 
@@ -2051,6 +2092,14 @@ function animate(dt) {
     }
   }
   if (UI.endT > 0) { UI.endT -= dt; if (UI.endT <= 0) showEnd(); }
+  if (UI.screen === 'end' && UI.autoNext && !$('s-end').hidden && !document.hidden) {
+    UI.autoNextT += dt;
+    $('end-auto-fill').style.width = (clamp(UI.autoNextT / AUTO_NEXT_DUR, 0, 1) * 100).toFixed(1) + '%';
+    if (UI.autoNextT >= AUTO_NEXT_DUR) {
+      cancelAutoNext();
+      if (G.ti < NT - 1) startTrack(G.ti + 1, UI.noRecord && HASH > 0);
+    }
+  }
   updateCam(dt);
 }
 function tick(dt) {
@@ -2112,7 +2161,7 @@ if (HASH) startTrack(HASH - 1, true); else show('s-title');
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

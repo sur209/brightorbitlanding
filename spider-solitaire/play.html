@@ -109,6 +109,21 @@
   #toast.on { opacity: 1; }
   #ov { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(60px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
         box-sizing: border-box; overflow: auto; touch-action: pan-y; background: rgba(4, 8, 24, .62); }
+  #ov.win-mode { background: transparent; pointer-events: none; align-items: flex-end; justify-content: center;
+                 padding: 0 12px max(14px, env(safe-area-inset-bottom)); overflow: visible; }
+  #ov.win-mode #s-win { pointer-events: auto; margin: 0 auto; width: min(32rem, 100%); padding: .85rem 1.05rem .9rem;
+                        background: rgba(12, 20, 48, .92); border-color: #FFAD5799; box-shadow: 0 12px 40px rgba(0, 0, 0, .52);
+                        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: winDock .28s ease-out; }
+  #ov.win-mode #s-win h2 { font-size: 1.2rem; margin: 0 0 .25rem; }
+  #ov.win-mode #s-win .big { font-size: .95rem; margin: 0 0 .2rem; }
+  #ov.win-mode #s-win .rec { font-size: .9rem; min-height: 0; margin: .15rem 0 .45rem; }
+  #ov.win-mode #s-win .stats { grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); gap: .35rem; margin: .3rem 0 .5rem; }
+  #ov.win-mode #s-win .stat { padding: .38rem .2rem; }
+  #ov.win-mode #s-win .stat b { font-size: 1.05rem; }
+  #ov.win-mode #s-win .stat span { font-size: .58rem; }
+  #ov.win-mode #s-win .row { margin-top: .55rem; }
+  #ov.win-mode #s-win button { padding: .58rem .95rem; font-size: .9rem; }
+  @keyframes winDock { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
   #ov[hidden], #ov [hidden] { display: none !important; }
   .panel { width: min(28rem, 100%); margin: auto; box-sizing: border-box; background: rgba(16, 24, 56, .97); border: 2px solid #2C3B74; border-radius: 14px;
            padding: 1.3rem 1.3rem 1.2rem; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); text-align: center; touch-action: auto; }
@@ -140,7 +155,7 @@
   .big { font-size: 1.1rem; color: #EEF1FA; margin: 0 0 .4rem; font-variant-numeric: tabular-nums; }
   .rec { color: #FFD24D; font-weight: 800; min-height: 1.2em; margin: .3rem 0; }
   p.txt { color: #C9CFE6; line-height: 1.45; margin: 0 0 .6rem; }
-  @media (prefers-reduced-motion: reduce) { .tb.pulse, #b-auto { animation: none; } #toast, .mode-pill .chev { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .tb.pulse, #b-auto, #ov.win-mode #s-win { animation: none; } #toast, .mode-pill .chev { transition: none; } }
   @media (max-height: 500px) { #ov { padding-top: max(14px, env(safe-area-inset-top)); } }
 </style>
 <style>
@@ -165,7 +180,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -226,7 +240,11 @@
   </section>
   <section class="panel" id="s-pause" role="dialog" aria-modal="true" aria-labelledby="title-pause" hidden>
     <h2 id="title-pause" data-t="paused"></h2>
-    <div class="row"><button type="button" class="pri" data-back data-t="continue"></button></div>
+    <div class="btns">
+      <button type="button" class="pri" data-back data-t="continue"></button>
+      <button type="button" id="p-restart" data-t="restart"></button>
+      <button type="button" id="p-new" data-t="new_game"></button>
+    </div>
   </section>
   <section class="panel" id="s-confirm" role="dialog" aria-modal="true" aria-labelledby="title-confirm" hidden>
     <h2 id="title-confirm" data-t="confirm_title"></h2>
@@ -243,7 +261,7 @@
     <p class="big" id="win-line"></p>
     <p class="rec" id="win-rec"></p>
     <div class="stats" id="win-stats"></div>
-    <div class="row"><button type="button" class="pri" id="w-new" data-t="new_game"></button><button type="button" data-back data-t="see_table"></button></div>
+    <div class="row"><button type="button" class="pri" id="w-new" data-t="next_deal"></button><button type="button" data-back data-t="see_table"></button></div>
   </section>
 </div>
 <script>
@@ -399,9 +417,9 @@ const STR = {
     daily: 'Partida del día', daily_tag: 'Diaria', daily_started: 'Partida del día · {0}',
     stats: 'Estadísticas', how: 'Cómo jugar', resume: 'Volver al juego', back: 'Volver',
     play: 'Jugar', paused: 'En pausa', continue: 'Continuar', cancel: 'Cancelar',
-    confirm_title: '¿Empezar otra partida?', confirm_text: 'Vas a abandonar la partida en curso.',
+    confirm_title: '¿Empezar una nueva partida?', confirm_text: 'Vas a abandonar la partida en curso.',
     stuck_title: 'Sin movimientos', stuck_text: '¿Querés deshacer, reiniciar o empezar una nueva partida?', keep_looking: 'Seguir mirando',
-    win_title: '¡Ganaste!', see_table: 'Ver mesa', win_line: '{0} · {1} movimientos · {2} pts',
+    win_title: '¡Ganaste!', next_deal: 'Siguiente partida', see_table: 'Ver mesa', win_line: '{0} · {1} movimientos · {2} pts',
     rec_time: '¡Mejor tiempo!', rec_moves: '¡Menos movimientos!', rec_both: '¡Mejor tiempo y menos movimientos!',
     played: 'Jugadas', won: 'Ganadas', streak: 'Racha', best_time: 'Mejor tiempo', best_moves: 'Menos movimientos',
     fill: 'Llená las columnas vacías antes de repartir', empty_stock: 'No quedan repartos',
@@ -424,9 +442,9 @@ const STR = {
     daily: 'Daily deal', daily_tag: 'Daily', daily_started: 'Daily deal · {0}',
     stats: 'Statistics', how: 'How to play', resume: 'Back to game', back: 'Back',
     play: 'Play', paused: 'Paused', continue: 'Continue', cancel: 'Cancel',
-    confirm_title: 'Start another game?', confirm_text: 'Your current game will be abandoned.',
+    confirm_title: 'Start a new deal?', confirm_text: 'Your current game will be abandoned.',
     stuck_title: 'No moves left', stuck_text: 'Undo a move, restart this deal, or start a new game?', keep_looking: 'Keep looking',
-    win_title: 'You won!', see_table: 'View table', win_line: '{0} · {1} moves · {2} pts',
+    win_title: 'You won!', next_deal: 'Next deal', see_table: 'View table', win_line: '{0} · {1} moves · {2} pts',
     rec_time: 'New best time!', rec_moves: 'New fewest moves!', rec_both: 'New best time and fewest moves!',
     played: 'Played', won: 'Won', streak: 'Streak', best_time: 'Best time', best_moves: 'Fewest moves',
     fill: 'Fill the empty columns before dealing', empty_stock: 'No deals left',
@@ -449,9 +467,9 @@ const STR = {
     daily: 'Partida do dia', daily_tag: 'Diária', daily_started: 'Partida do dia · {0}',
     stats: 'Estatísticas', how: 'Como jogar', resume: 'Voltar ao jogo', back: 'Voltar',
     play: 'Jogar', paused: 'Em pausa', continue: 'Continuar', cancel: 'Cancelar',
-    confirm_title: 'Começar outra partida?', confirm_text: 'A partida atual será abandonada.',
+    confirm_title: 'Começar uma nova partida?', confirm_text: 'A partida atual será abandonada.',
     stuck_title: 'Sem movimentos', stuck_text: 'Quer desfazer, reiniciar ou começar uma nova partida?', keep_looking: 'Continuar procurando',
-    win_title: 'Você ganhou!', see_table: 'Ver mesa', win_line: '{0} · {1} movimentos · {2} pts',
+    win_title: 'Você ganhou!', next_deal: 'Próxima partida', see_table: 'Ver mesa', win_line: '{0} · {1} movimentos · {2} pts',
     rec_time: 'Novo melhor tempo!', rec_moves: 'Novo recorde de movimentos!', rec_both: 'Melhor tempo e menos movimentos!',
     played: 'Jogadas', won: 'Vitórias', streak: 'Sequência', best_time: 'Melhor tempo', best_moves: 'Menos movimentos',
     fill: 'Preencha as colunas vazias antes de distribuir', empty_stock: 'Não há mais cartas para distribuir',
@@ -490,17 +508,20 @@ const fmtTime = sec => { sec = Math.floor(sec); const h = Math.floor(sec / 3600)
 const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 const sfx = {
-  ctx: null, out: null, nbuf: null, muted: store('mute') === '1',
+  ctx: null, out: null, filt: null, nbuf: null, muted: store('mute') === '1',
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
-      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : 0.25; this.out.connect(this.ctx.destination);
+      this.filt = this.ctx.createBiquadFilter(); this.filt.type = 'lowpass'; this.filt.frequency.value = 3400; this.filt.Q.value = 0.7;
+      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : 0.25;
+      this.out.connect(this.filt); this.filt.connect(this.ctx.destination);
       const len = this.ctx.sampleRate * 0.3 | 0; this.nbuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('mute', m ? '1' : '0'); updateSoundBtn(); renderMenu(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted) return; const t = c.currentTime + (at || 0);
@@ -669,11 +690,12 @@ function tookTurn(m) {
   if (dealt) animatePacket(dealt);
   else sfx.slide();
   let completeIndex = G.done.length - steps.filter(step => step.complete).length;
+  const justWon = G.done.length === 8;
   for (const step of steps) {
     if (step.flip) sfx.flip();
-    if (step.complete) animateRun(G.done[completeIndex++]);
+    if (step.complete) animateRun(G.done[completeIndex++], justWon);
   }
-  if (G.done.length === 8) onWin();
+  if (justWon) onWin();
   else if (isStuck(G)) stuckCheckT = Math.max(inputLock, 0) + 0.45;
   saveGame();
   updateHud();
@@ -1125,8 +1147,8 @@ function animatePacket(cards) {
   }
   sfx.recycle();
 }
-function animateRun(run) {
-  sfx.complete();
+function animateRun(run, silent = false) {
+  if (!silent) sfx.complete();
   if (REDUCE) return;
   const dealt = run.find(card => sprites[card.id].via);
   const arrival = dealt ? sprites[dealt.id].delay + 0.23 : 0;
@@ -1367,8 +1389,8 @@ function onWin() {
   stuckCheckT = 0;
   G.won = true;
   recordWin();
-  const start = Math.max(0.62, inputLock + 0.07);
-  win = { t: 0, start, end: start + 6.23, shown: false };
+  const start = Math.max(0.55, inputLock + 0.05);
+  win = { t: 0, start, showAt: REDUCE ? 0.3 : 1.5, end: start + 6.23, shown: false };
   let k = 0;
   for (let r = 12; r >= 0; r--) for (const run of G.done) {
     orbit[k].id = run[r].id;
@@ -1480,6 +1502,7 @@ function cancelPointer() {
   dirty = true;
 }
 cv.addEventListener('pointerdown', e => {
+  silentPaused = false;
   if (!$('suit-pop').hidden) { closeSuitPop(false); return; }
   if (blocked() || ptr || e.button !== 0) return;
   sfx.unlock();
@@ -1523,7 +1546,11 @@ cv.addEventListener('pointerup', e => {
 });
 cv.addEventListener('pointercancel', e => { if (ptr?.id === e.pointerId) cancelPointer(); });
 cv.addEventListener('lostpointercapture', e => { if (ptr?.id === e.pointerId) cancelPointer(); });
-cv.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  const ov = $('ov');
+  if (ov.hidden || ov.classList.contains('win-mode') || !ov.contains(e.target)) e.preventDefault();
+}, { passive: false });
 
 function cursorIndex() {
   const col = G.tableau[cur.col];
@@ -1564,6 +1591,7 @@ function togglePause() {
 }
 const arrows = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 window.addEventListener('keydown', e => {
+  silentPaused = false;
   const lower = e.key.toLowerCase();
   const undoKey = (e.ctrlKey || e.metaKey) && lower === 'z';
   if ((e.ctrlKey || e.metaKey || e.altKey) && !undoKey) return;
@@ -1693,13 +1721,17 @@ function openPanel(id, from = '') {
   cancelPointer();
   sel = null;
   $('ov').hidden = false;
+  $('ov').classList.toggle('win-mode', id === 'win');
   $('s-' + id).hidden = false;
   if (openId && openId !== id) $('s-' + openId).hidden = true;
   openId = id;
   backTo = from;
-  $('bar').inert = cv.inert = $('back-link').inert = true;
+  const modal = id !== 'win';
+  $('bar').inert = $('back-link').inert = modal;
+  cv.inert = true;
   updateAutoBtn();
   if (id === 'menu') renderMenu();
+  if (id === 'pause') $('p-restart').disabled = !G?.started;
   if (id === 'stats') renderStatsPanel();
   if (id === 'confirm') $('c-restart').hidden = !G?.started;
   if (id === 'stuck') {
@@ -1713,6 +1745,7 @@ function closePanel(restore = true) {
   if (!openId) return;
   $('s-' + openId).hidden = true;
   $('ov').hidden = true;
+  $('ov').classList.remove('win-mode');
   $('bar').inert = cv.inert = $('back-link').inert = false;
   if (restore && returnFocus && returnFocus !== document.body) returnFocus.focus({ preventScroll: true });
   if (!restore || document.activeElement === document.body) cv.focus({ preventScroll: true });
@@ -1839,7 +1872,7 @@ for (const suits of SUITS) {
   $('stats-mode').appendChild(b);
 }
 for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', goBack);
-$('b-new').onclick = $('w-new').onclick = $('k-new').onclick = () => requestNew(() => newGame());
+$('b-new').onclick = $('w-new').onclick = $('k-new').onclick = $('p-new').onclick = () => requestNew(() => newGame());
 $('b-undo').onclick = () => { if (ALLOW_UNDO) undo(); };
 $('b-hint').onclick = () => { if (ALLOW_HINT && !blocked()) showHint(); };
 $('b-snd').onclick = () => { sfx.unlock(); sfx.setMuted(!sfx.muted); };
@@ -1856,6 +1889,7 @@ document.addEventListener('pointerdown', e => {
   if (!$('suit-pop').hidden && !e.target.closest?.('#suit-pop, #hud-mode')) closeSuitPop(false);
 });
 $('m-restart').onclick = restartDeal;
+$('p-restart').onclick = restartDeal;
 $('c-restart').onclick = restartDeal;
 $('k-restart').onclick = restartDeal;
 $('m-close').onclick = () => closePanel();
@@ -1877,17 +1911,18 @@ for (const b of $('o-four').querySelectorAll('button')) b.onclick = () => {
 };
 for (const b of $('o-snd').querySelectorAll('button')) b.onclick = () => sfx.setMuted(b.dataset.v === '0');
 window.addEventListener('pointerdown', () => sfx.unlock(), { capture: true, passive: true });
-function autoPause() {
+let silentPaused = false;
+function silentPause(fromBlur) {
   closeSuitPop(false);
-  if (G?.started && !G.won && !isOpen()) openPanel('pause');
+  cancelPointer();
   if (G) saveGame();
+  sfx.suspend();
+  if (!fromBlur || !IS_EMBEDDED) silentPaused = true;
 }
-window.addEventListener('blur', () => {
-  if (IS_EMBEDDED) { closeSuitPop(false); if (G) saveGame(); }
-  else autoPause();
-});
+window.addEventListener('blur', () => silentPause(true));
+window.addEventListener('focus', () => { silentPaused = false; });
 window.addEventListener('pagehide', () => { if (G) saveGame(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) silentPause(false); else silentPaused = false; });
 window.addEventListener('resize', () => { closeSuitPop(false); resize(); });
 
 function update(dt) {
@@ -1895,7 +1930,8 @@ function update(dt) {
   pollPad(dt);
   if (openId === 'menu' && simT % 1 < dt && menuDate !== dateKey()) renderMenu();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
-  if (isOpen() || document.hidden) return;
+  if (document.hidden) return;
+  if (isOpen() && openId !== 'win') return;
   inputLock = Math.max(0, inputLock - dt);
   if (emptyFlash > 0) { emptyFlash = Math.max(0, emptyFlash - dt); dirty = true; }
   if (updateSprites(dt)) dirty = true;
@@ -1917,7 +1953,7 @@ function update(dt) {
       if (isStuck(G) && !isOpen()) openPanel('stuck');
     }
   }
-  if (G.started && !G.won) {
+  if (G.started && !G.won && !silentPaused) {
     const prev = Math.floor(G.time);
     G.time += dt;
     if (Math.floor(G.time) !== prev) $('hud-time').textContent = fmtTime(G.time);
@@ -1929,10 +1965,12 @@ function update(dt) {
     $('b-hint').classList.toggle('pulse', idleT >= 30 && idleT < 35);
   } else $('b-hint').classList.remove('pulse');
   if (hint && !REDUCE) dirty = true;
-  if (win && !win.shown) {
-    win.t += dt;
-    dirty = true;
-    if (win.t >= win.end) {
+  if (win) {
+    if (win.t < win.end) {
+      win.t += dt;
+      dirty = true;
+    }
+    if (!win.shown && win.t >= win.showAt) {
       win.shown = true;
       renderWin();
       openPanel('win');
@@ -1976,7 +2014,7 @@ if (!store('intro') && !testSeed) {
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

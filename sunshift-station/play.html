@@ -14,8 +14,11 @@
     --ink:#f4f5f6; --amber:#ffc18a; --teal:#9fe3df; --blue:#a8c7ff; --peach:#ffb995;
     --mono:ui-monospace, 'Cascadia Mono', Consolas, monospace; accent-color:#ffbc83; }
   * { box-sizing:border-box; }
+  html, body { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   body { margin:0; background:radial-gradient(ellipse at 32% 0,#17283c 0,transparent 43rem),var(--bg); color:var(--ink);
-    font: 400 15px/1.5 system-ui,sans-serif; padding:0 max(14px,env(safe-area-inset-right)) max(34px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
+    touch-action:none; font: 400 15px/1.5 system-ui,sans-serif; padding:0 max(14px,env(safe-area-inset-right)) max(34px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
+  html.embedded .arcade-back { display:none !important; }
+  html.embedded .identity, html.embedded header { padding-left:0 !important; }
   button,input,select { font:inherit; }
   button,.jump,select { min-height:44px; min-width:44px; touch-action:manipulation; }
   button,.jump,select { color:var(--ink); background:#1b293c; border:1px solid #3a4c65; border-radius:7px; font-weight:650; }
@@ -52,7 +55,7 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .shell { max-width:1320px; margin:auto; }
+  .shell { max-width:1320px; margin:auto; touch-action:pan-y; }
   header { min-height:98px; padding:max(19px,env(safe-area-inset-top)) 0 15px; display:flex; gap:15px;
     align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); margin-bottom:18px; }
   .identity { display:flex; align-items:center; gap:14px; min-width:0; }
@@ -77,7 +80,7 @@
   #grid { grid-area:2 / 2 / 6; }
   #upgrades { grid-area:4 / 1; }
   #log { grid-area:5 / 1; }
-  canvas { display:block; width:100%; aspect-ratio: 8 / 5; background:#060d1a; border-block:1px solid var(--line); }
+  canvas { display:block; width:100%; aspect-ratio: 8 / 5; background:#060d1a; border-block:1px solid var(--line); touch-action:none; }
   .station-band { padding:12px 15px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .station-key { padding:10px 14px; display:flex; gap:7px 16px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
   .station-key span { white-space:nowrap; }
@@ -135,7 +138,7 @@
   .notice .actions { margin-top:6px; }
   #log ol { padding-left:22px; }
   dialog { width:min(480px,calc(100% - 28px)); color:var(--ink); background:var(--panel); border:1px solid #52637b;
-    border-radius:12px; padding:20px; max-height:calc(100% - 28px); overflow:auto; }
+    border-radius:12px; padding:20px; max-height:calc(100% - 28px); overflow:auto; touch-action:pan-y; }
   dialog::backdrop { background:#050914d9; }
   dialog .actions { margin-top:15px; }
   dialog p + p { margin-top:9px; }
@@ -162,7 +165,6 @@
   }
   @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -448,7 +450,7 @@ const STR = {
   es: {
     title:'Estación Solar', strap:'Restauración de una estación orbital', back:'Volver a Bright Orbit Games',
     preferences:'Ajustes', language:'Idioma', help:'Cómo jugar', close:'Cerrar', pause:'Pausar', resume:'Reanudar',
-    mute:'Silenciar', unmute:'Activar sonido', reset:'Reiniciar partida', cancel:'Cancelar',
+    mute:'Silenciar', unmute:'Activar sonido', reset:'Reiniciar partida', restart:'Reiniciar', cancel:'Cancelar',
     resetMessage:'Se borrará la partida de Estación Solar y empezarás de cero.', paused:'Partida en pausa',
     pausedHint:'La producción y el ciclo solar se detienen hasta que reanudes.',
     act:'Acto {0} · {1}', acts:['Encendido','Órbita','Reapertura'], epilogue:'Epílogo',
@@ -468,7 +470,7 @@ const STR = {
     full:'Almacén lleno', reserved:'En reserva', noInput:'Sin insumo', cooldown:'Una recolección por segundo.',
     stale:'La acción ya cambió.', actionPaused:'Reanudá la partida para actuar.', funds:'Faltan materiales.', powerLimit:'No hay bloques disponibles para ese reparto.',
     upgrades:'Mejoras', buy:'Comprar mejora', buyReserve:'Comprar usando reserva', rateChange:'Por bloque y segundo · {0} → {1} {2}',
-    upgradeNotice:'Mejora instalada · {0}', upgradeAll:'Todas las mejoras instaladas', unlockAct:'Próximo nivel en el acto {0}',
+    upgradeNotice:'Mejora instalada · {0}', upgradeAll:'Todas las mejoras instaladas', unlockAct:'Siguiente nivel en el acto {0}',
     campaign:'Campaña completa', completion:'Restauración al 100 %', docking:'La primera nave está llegando al muelle.',
     skip:'Omitir llegada', continue:'Seguir en la estación', choose:'Elegir un encargo', chooseHint:'Seleccioná el encargo al que querés destinar la reserva.',
     dispatch:'Despachar encargo', dispatched:'Encargo despachado · {0}', orderDone:'Despachado', orders:'Encargos', repairCount:'Reparaciones',
@@ -503,7 +505,7 @@ const STR = {
   en: {
     title:'Sunshift Station', strap:'Orbital station restoration', back:'Back to Bright Orbit Games',
     preferences:'Settings', language:'Language', help:'How to play', close:'Close', pause:'Pause', resume:'Resume',
-    mute:'Mute', unmute:'Unmute', reset:'Reset game', cancel:'Cancel', resetMessage:'This deletes the Sunshift Station save and starts a new game.',
+    mute:'Mute', unmute:'Unmute', reset:'Reset game', restart:'Restart', cancel:'Cancel', resetMessage:'This deletes the Sunshift Station save and starts a new game.',
     paused:'Game paused', pausedHint:'Production and the solar cycle stop until you resume.',
     act:'Act {0} · {1}', acts:['Power-up','Orbit','Reopening'], epilogue:'Epilogue',
     sectors:'Station modules', station:'Station view', operational:'Online', pending:'Pending',
@@ -557,7 +559,7 @@ const STR = {
   pt: {
     title:'Estação Solar', strap:'Restauração de uma estação orbital', back:'Voltar para Bright Orbit Games',
     preferences:'Configurações', language:'Idioma', help:'Como jogar', close:'Fechar', pause:'Pausar', resume:'Retomar',
-    mute:'Silenciar', unmute:'Ativar som', reset:'Reiniciar partida', cancel:'Cancelar', resetMessage:'O progresso de Estação Solar será apagado e você começará do zero.',
+    mute:'Silenciar', unmute:'Ativar som', reset:'Reiniciar partida', restart:'Reiniciar', cancel:'Cancelar', resetMessage:'O progresso de Estação Solar será apagado e você começará do zero.',
     paused:'Partida pausada', pausedHint:'A produção e o ciclo solar param até você retomar.',
     act:'Ato {0} · {1}', acts:['Ativação','Órbita','Reabertura'], epilogue:'Epílogo',
     sectors:'Módulos da estação', station:'Vista da estação', operational:'Operacional', pending:'Pendente',
@@ -819,6 +821,8 @@ const StationArt = (() => {
 'use strict';
 (() => {
   const G = Sunshift;
+  const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
+  if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
   const LANGS = ['es','en','pt'];
   const MUTE_KEY = 'sunshiftstation-mute';
   const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
@@ -860,7 +864,7 @@ const StationArt = (() => {
   let returnNote = null, overlay = '', previousFocus = null, arrival = null, flash = null;
   let dialogReturn = '', lastPhase, noticeKey = '';
   const blocked = () => Boolean(loadIssue) || mode === 'loading' || mode === 'reader';
-  const inFocus = () => !suspended && !document.hidden && document.hasFocus();
+  const inFocus = () => !suspended && !document.hidden && (IS_EMBEDDED || document.hasFocus());
   const patchCache = new WeakMap();
 
   function applyLanguage() {
@@ -1058,7 +1062,7 @@ const StationArt = (() => {
         break;
       case 'paused':
         html = `<h2 id="dialog-title">${T('paused')}</h2><p>${T('pausedHint')}</p>
-          <div class="actions">${button(T('resume'),'pause',{primary:true})}</div>`;
+          <div class="actions">${button(T('resume'),'pause',{primary:true})}${mode === 'writer' || mode === 'memory' || mode === 'test' ? button(T('restart'),'reset-question') : ''}</div>`;
         break;
       case 'reset':
         html = `<h2 id="dialog-title">${T('reset')}</h2><p>${T('resetMessage')}</p>
@@ -1083,7 +1087,7 @@ const StationArt = (() => {
     if (!dialog.open) previousFocus = document.activeElement;
     overlay = name;
     paintDialog();
-    dialog.querySelector('button')?.focus();
+    dialog.querySelector('button')?.focus({preventScroll:true});
   }
 
   function closeOverlay() {
@@ -1361,7 +1365,7 @@ const StationArt = (() => {
     mono = null;
     updatePresence();
     render();
-    $('objective').querySelector('button')?.focus();
+    $('objective').querySelector('button')?.focus({preventScroll:true});
   }
 
   function clicked(event) {
@@ -1417,7 +1421,7 @@ const StationArt = (() => {
     const items = [...scope.querySelectorAll('button, a[href], select, input, summary')].filter(el =>
       el.getClientRects().length && !el.disabled && el.getAttribute('aria-disabled') !== 'true');
     const at = items.indexOf(document.activeElement);
-    if (items.length) items[at < 0 ? (step > 0 ? 0 : items.length-1) : (at+step+items.length)%items.length].focus();
+    if (items.length) items[at < 0 ? (step > 0 ? 0 : items.length-1) : (at+step+items.length)%items.length].focus({preventScroll:true});
   }
 
   function readGamepad(now) {
@@ -1449,8 +1453,20 @@ const StationArt = (() => {
 
   window.addEventListener('gamepaddisconnected',event => previousButtons.delete(event.gamepad.index));
   window.addEventListener('focus',updatePresence);
-  window.addEventListener('blur',updatePresence);
+  window.addEventListener('blur',() => { if (!IS_EMBEDDED) updatePresence(); });
   document.addEventListener('visibilitychange',updatePresence);
+  document.addEventListener('contextmenu',e => e.preventDefault());
+  window.addEventListener('wheel',e => {
+    if (e.target && e.target.closest && e.target.closest('canvas')) { e.preventDefault(); return; }
+    let el = e.target;
+    while (el && el !== document.documentElement) {
+      const st = getComputedStyle(el);
+      if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+      el = el.parentElement;
+    }
+    if (document.documentElement.scrollHeight > window.innerHeight + 2) return;
+    e.preventDefault();
+  },{passive:false});
   window.addEventListener('resize',() => draw(performance.now()));
   motion.addEventListener('change',() => { if (arrival !== null && motion.matches) finishArrival(); draw(performance.now()); });
   window.addEventListener('storage',event => { if (event.key === G.SAVE_KEY && mode === 'reader') readSave(); });
@@ -1487,7 +1503,7 @@ const StationArt = (() => {
 })();
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

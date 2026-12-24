@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://brightorbitgames.com/scribble-fist/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Scribble Fist | Bright Orbit Games</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(e){document.documentElement.classList.add('embedded');}</script>
 <style>
   :root { --paper: #F7F4EA; --ink: #1B1B1D; --red: #D9442F; --soft: #EDE7D6; color-scheme: light; }
   html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
@@ -98,39 +99,82 @@
             font: 700 17px/1 system-ui, sans-serif; text-decoration: none; touch-action: manipulation; padding: 0; box-shadow: 2px 2px 0 var(--ink); letter-spacing: 0; }
   .corner[hidden] { display: none; }
   #pause-btn { right: max(6px, env(safe-area-inset-right)); }
-  /* botones táctiles */
+  .embedded #ov { padding-top: max(16px, env(safe-area-inset-top)); }
+  .embedded #s-title { padding-top: max(18px, calc(env(safe-area-inset-top) + 12px)); }
+  /* controles táctiles: joystick analógico a la izquierda + botones ergonómicos a la derecha */
   #pad { position: fixed; inset: auto 0 0 0; height: 0; z-index: 4; pointer-events: none; }
   #pad[hidden] { display: none; }
-  .tb { position: fixed; width: 72px; height: 72px; padding: 0; border-radius: 50% 47% 52% 49%; box-shadow: none;
-        background: rgba(255, 253, 246, .55); border: 3px solid rgba(27, 27, 29, .75); pointer-events: auto; touch-action: none;
-        display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
-  .tb:hover { background: rgba(255, 253, 246, .6); }
-  .tb:active { transform: none; box-shadow: none; }
-  .tb.on { background: rgba(27, 27, 29, .8); }
+  #joy-zone { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom));
+              width: 172px; height: 172px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
+              display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+  #joy-base { position: relative; width: 122px; height: 122px; display: flex; align-items: center; justify-content: center;
+              border-radius: 51% 48% 52% 49% / 48% 52% 48% 51%; border: 3px solid rgba(27, 27, 29, .78);
+              background: repeating-linear-gradient(-45deg, rgba(27, 27, 29, .04) 0 2px, transparent 2px 9px), rgba(255, 253, 246, .62);
+              box-shadow: 3px 4px 0 rgba(27, 27, 29, .62); pointer-events: none; will-change: transform;
+              transition: transform .15s cubic-bezier(.22, 1.35, .36, 1), border-color .1s ease, background .1s ease; }
+  #joy-base::before { content: ""; position: absolute; inset: 14px; border-radius: 49% 51% 48% 52%;
+                      border: 1.5px dashed rgba(27, 27, 29, .26); pointer-events: none; }
+  #joy-zone.active #joy-base { transition: border-color .08s ease, background .08s ease;
+                               border-color: var(--ink); background: rgba(255, 253, 246, .76); }
+  .joy-tick { position: absolute; border-radius: 2px; background: rgba(27, 27, 29, .42); pointer-events: none; transition: background .07s ease, transform .07s ease; }
+  .joy-tick.l, .joy-tick.r { width: 9px; height: 3px; top: 50%; margin-top: -1.5px; }
+  .joy-tick.l { left: 6px; }
+  .joy-tick.r { right: 6px; }
+  .joy-tick.b { width: 3px; height: 9px; left: 50%; margin-left: -1.5px; bottom: 6px; }
+  .joy-tick.dl, .joy-tick.dr { width: 6px; height: 6px; border-radius: 50%; bottom: 16px; background: rgba(217, 68, 47, .32); }
+  .joy-tick.dl { left: 16px; }
+  .joy-tick.dr { right: 16px; }
+  .joy-tick.on { background: var(--ink); transform: scale(1.22); }
+  .joy-tick.dl.on, .joy-tick.dr.on { background: var(--red); transform: scale(1.35); box-shadow: 0 0 6px rgba(217, 68, 47, .65); }
+  #joy-knob { position: relative; width: 52px; height: 52px; border-radius: 48% 52% 49% 51%;
+              border: 3px solid var(--ink); background: radial-gradient(circle at 35% 32%, #3B3B40 0%, #1B1B1D 72%);
+              box-shadow: 2px 3px 0 rgba(27, 27, 29, .45), inset 0 0 0 3px rgba(255, 253, 246, .22);
+              pointer-events: none; will-change: transform;
+              transition: transform .16s cubic-bezier(.22, 1.35, .36, 1), border-color .08s ease, box-shadow .08s ease; }
+  #joy-knob::after { content: ""; position: absolute; inset: 8px; border-radius: 50%;
+                     border: 2px solid rgba(255, 253, 246, .35); pointer-events: none; transition: border-color .08s ease; }
+  #joy-zone.active #joy-knob { transition: border-color .08s ease, box-shadow .08s ease;
+                               box-shadow: 2px 3px 0 rgba(27, 27, 29, .62), inset 0 0 0 2px rgba(255, 253, 246, .45); }
+  #joy-zone.active #joy-knob.diag { border-color: var(--red); box-shadow: 0 0 10px rgba(217, 68, 47, .55), inset 0 0 0 2px rgba(255, 215, 130, .6); }
+  #joy-zone.active #joy-knob.diag::after { border-color: #FF7F6B; }
+  .tb { position: fixed; width: 72px; height: 72px; padding: 0; border-radius: 50% 47% 52% 49%; box-shadow: 2px 3px 0 rgba(27, 27, 29, .58);
+        background: rgba(255, 253, 246, .64); border: 3px solid rgba(27, 27, 29, .8); pointer-events: auto; touch-action: none;
+        display: grid; place-items: center; -webkit-tap-highlight-color: transparent; transition: transform .06s ease-out, background .08s ease, opacity .18s ease; }
+  .tb:hover { background: rgba(255, 253, 246, .74); }
+  .tb:active { transform: none; box-shadow: 2px 3px 0 rgba(27, 27, 29, .58); }
+  .tb.on { background: rgba(27, 27, 29, .86); transform: scale(.93) translate(1px, 2px); box-shadow: 1px 1px 0 rgba(27, 27, 29, .75); }
   .tb.on svg { stroke: #FFFDF6; fill: none; }
   .tb.on svg .f { fill: #FFFDF6; }
-  .tb svg { width: 52%; height: 52%; fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  .tb svg { width: 52%; height: 52%; fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   .tb svg .f { fill: var(--ink); stroke: none; }
-  #tb-left { left: max(12px, calc(env(safe-area-inset-left) + 6px)); bottom: max(46px, calc(env(safe-area-inset-bottom) + 40px)); }
-  #tb-down { left: calc(max(12px, calc(env(safe-area-inset-left) + 6px)) + 76px); bottom: max(10px, calc(env(safe-area-inset-bottom) + 6px)); }
-  #tb-right { left: calc(max(12px, calc(env(safe-area-inset-left) + 6px)) + 152px); bottom: max(46px, calc(env(safe-area-inset-bottom) + 40px)); }
-  #tb-jump { right: max(12px, calc(env(safe-area-inset-right) + 6px)); bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px)); width: 96px; height: 96px; }
-  #tb-punch { right: calc(max(12px, calc(env(safe-area-inset-right) + 6px)) + 108px); bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px)); width: 78px; height: 78px; }
-  #tb-kick { right: max(20px, calc(env(safe-area-inset-right) + 14px)); bottom: calc(max(14px, calc(env(safe-area-inset-bottom) + 8px)) + 108px); width: 78px; height: 78px; }
-  #tb-burst { right: calc(max(12px, calc(env(safe-area-inset-right) + 6px)) + 112px); bottom: calc(max(14px, calc(env(safe-area-inset-bottom) + 8px)) + 96px); width: 64px; height: 64px; border-color: var(--red); }
+  #tb-jump { right: max(14px, calc(env(safe-area-inset-right) + 8px)); bottom: max(16px, calc(env(safe-area-inset-bottom) + 10px)); width: 86px; height: 86px; }
+  #tb-punch { right: calc(max(14px, calc(env(safe-area-inset-right) + 8px)) + 98px); bottom: max(22px, calc(env(safe-area-inset-bottom) + 16px)); width: 76px; height: 76px; }
+  #tb-kick { right: max(22px, calc(env(safe-area-inset-right) + 16px)); bottom: calc(max(16px, calc(env(safe-area-inset-bottom) + 10px)) + 98px); width: 76px; height: 76px; }
+  #tb-burst { right: calc(max(14px, calc(env(safe-area-inset-right) + 8px)) + 102px); bottom: calc(max(16px, calc(env(safe-area-inset-bottom) + 10px)) + 98px); width: 64px; height: 64px; border-color: var(--red); }
   #tb-burst svg { stroke: var(--red); }
   #tb-burst svg .f { fill: var(--red); }
-  /* teléfono en vertical: no hay ancho para las dos filas de abajo; cruceta a la izquierda y golpes en dos alturas
-     (en vw para que tampoco se pisen en pantallas de 320 px) */
+  #tb-burst.charging { opacity: .24; pointer-events: none; transform: scale(.86); border-color: rgba(27, 27, 29, .5); box-shadow: none; }
+  #tb-burst.charging svg { stroke: var(--ink); }
+  #tb-burst.charging svg .f { fill: var(--ink); }
+  @keyframes burstGlow {
+    0%, 100% { box-shadow: 0 0 10px rgba(217, 68, 47, .55), 0 0 4px rgba(242, 184, 48, .8), 2px 3px 0 rgba(27, 27, 29, .7); transform: scale(1); }
+    50% { box-shadow: 0 0 22px rgba(217, 68, 47, .85), 0 0 12px rgba(255, 206, 72, .95), 2px 3px 0 rgba(27, 27, 29, .7); transform: scale(1.06); }
+  }
+  #tb-burst.ready { opacity: 1; pointer-events: auto; border-color: var(--red); background: radial-gradient(circle at 38% 34%, #FFF6CE 0%, #FBD16A 58%, #EE8F42 100%);
+                    animation: burstGlow 1.15s ease-in-out infinite; }
+  #tb-burst.ready svg .f { fill: #B72414; }
+  #tb-burst.ready.on { animation: none; background: var(--red); transform: scale(.93) translate(1px, 2px); }
+  #tb-burst.ready.on svg .f { fill: #FFF6CE; }
+  @media (prefers-reduced-motion: reduce) { #tb-burst.ready { animation: none; } }
+  /* teléfono en vertical (360×740 y hasta 320px): joystick ergonómico a la izquierda, arco de acción limpio a la derecha */
   @media (orientation: portrait) and (max-width: 560px) {
-    #tb-left, #tb-right, #tb-down { width: 17vw; height: 17vw; }
-    #tb-left { left: 2.7vw; bottom: calc(19.2vw + env(safe-area-inset-bottom, 0px)); }
-    #tb-right { left: 31.5vw; bottom: calc(19.2vw + env(safe-area-inset-bottom, 0px)); }
-    #tb-down { left: 17vw; bottom: calc(1.6vw + env(safe-area-inset-bottom, 0px)); }
-    #tb-jump { right: 2.7vw; bottom: calc(2.7vw + env(safe-area-inset-bottom, 0px)); width: 22.4vw; height: 22.4vw; }
-    #tb-punch { right: 27.2vw; bottom: calc(2.7vw + env(safe-area-inset-bottom, 0px)); width: 19.2vw; height: 19.2vw; }
-    #tb-kick { right: 4.3vw; bottom: calc(27.7vw + env(safe-area-inset-bottom, 0px)); width: 19.2vw; height: 19.2vw; }
-    #tb-burst { right: 29.3vw; bottom: calc(26.7vw + env(safe-area-inset-bottom, 0px)); width: 16vw; height: 16vw; }
+    #joy-zone { left: max(4px, env(safe-area-inset-left)); bottom: max(10px, calc(env(safe-area-inset-bottom) + 4px)); width: clamp(134px, 41vw, 158px); height: clamp(134px, 41vw, 158px); }
+    #joy-base { width: clamp(98px, 30.5vw, 118px); height: clamp(98px, 30.5vw, 118px); }
+    #joy-knob { width: clamp(42px, 13.2vw, 52px); height: clamp(42px, 13.2vw, 52px); }
+    #tb-jump { right: max(10px, calc(env(safe-area-inset-right) + 6px)); bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px)); width: clamp(68px, 20.5vw, 82px); height: clamp(68px, 20.5vw, 82px); }
+    #tb-punch { right: calc(max(10px, calc(env(safe-area-inset-right) + 6px)) + clamp(78px, 23.2vw, 94px)); bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px)); width: clamp(60px, 18.2vw, 72px); height: clamp(60px, 18.2vw, 72px); }
+    #tb-kick { right: max(16px, calc(env(safe-area-inset-right) + 12px)); bottom: calc(max(14px, calc(env(safe-area-inset-bottom) + 8px)) + clamp(78px, 23.2vw, 94px)); width: clamp(60px, 18.2vw, 72px); height: clamp(60px, 18.2vw, 72px); }
+    #tb-burst { right: calc(max(10px, calc(env(safe-area-inset-right) + 6px)) + clamp(82px, 24.4vw, 98px)); bottom: calc(max(14px, calc(env(safe-area-inset-bottom) + 8px)) + clamp(76px, 22.8vw, 92px)); width: clamp(52px, 15.5vw, 62px); height: clamp(52px, 15.5vw, 62px); }
   }
   @media (max-height: 480px) {
     #s-title { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
@@ -146,14 +190,14 @@
     .panel { padding: .8rem 1.1rem; width: min(36rem, calc(100% - 108px)); }
     .panel.wide { width: min(44rem, calc(100% - 108px)); }
     h2 { margin-bottom: .5rem; font-size: 1.35rem; }
+    #joy-zone { width: 146px; height: 146px; left: max(6px, env(safe-area-inset-left)); bottom: max(4px, env(safe-area-inset-bottom)); }
+    #joy-base { width: 106px; height: 106px; }
+    #joy-knob { width: 46px; height: 46px; }
     .tb { width: 62px; height: 62px; }
-    #tb-down { left: calc(max(12px, calc(env(safe-area-inset-left) + 6px)) + 66px); }
-    #tb-right { left: calc(max(12px, calc(env(safe-area-inset-left) + 6px)) + 132px); bottom: max(40px, calc(env(safe-area-inset-bottom) + 34px)); }
-    #tb-left { bottom: max(40px, calc(env(safe-area-inset-bottom) + 34px)); }
-    #tb-jump { width: 84px; height: 84px; }
-    #tb-punch { width: 66px; height: 66px; right: calc(max(12px, calc(env(safe-area-inset-right) + 6px)) + 94px); }
-    #tb-kick { width: 66px; height: 66px; bottom: calc(max(14px, calc(env(safe-area-inset-bottom) + 8px)) + 92px); }
-    #tb-burst { width: 56px; height: 56px; right: calc(max(12px, calc(env(safe-area-inset-right) + 6px)) + 96px); bottom: calc(max(14px, calc(env(safe-area-inset-bottom) + 8px)) + 82px); }
+    #tb-jump { width: 78px; height: 78px; }
+    #tb-punch { width: 66px; height: 66px; right: calc(max(14px, calc(env(safe-area-inset-right) + 8px)) + 88px); bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); }
+    #tb-kick { width: 66px; height: 66px; bottom: calc(max(16px, calc(env(safe-area-inset-bottom) + 10px)) + 86px); }
+    #tb-burst { width: 54px; height: 54px; right: calc(max(14px, calc(env(safe-area-inset-right) + 8px)) + 92px); bottom: calc(max(16px, calc(env(safe-area-inset-bottom) + 10px)) + 84px); }
     #move-art { width: 180px; height: 120px; }
   }
 </style>
@@ -178,8 +222,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -189,9 +233,16 @@
 <div id="sa"></div>
 <canvas id="c" tabindex="0"></canvas>
 <div id="pad" hidden>
-  <button class="tb" id="tb-left" type="button" aria-label="Left"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 9 L13 20 L25 31"/></svg></button>
-  <button class="tb" id="tb-down" type="button" aria-label="Crouch"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 15 L20 27 L31 15"/></svg></button>
-  <button class="tb" id="tb-right" type="button" aria-label="Right"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 L27 20 L15 31"/></svg></button>
+  <div id="joy-zone" aria-label="Move">
+    <div id="joy-base">
+      <span class="joy-tick l" aria-hidden="true"></span>
+      <span class="joy-tick r" aria-hidden="true"></span>
+      <span class="joy-tick b" aria-hidden="true"></span>
+      <span class="joy-tick dl" aria-hidden="true"></span>
+      <span class="joy-tick dr" aria-hidden="true"></span>
+      <div id="joy-knob"></div>
+    </div>
+  </div>
   <button class="tb" id="tb-jump" type="button" aria-label="Jump"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 25 L20 13 L31 25"/><path d="M14 31 L26 31"/></svg></button>
   <button class="tb" id="tb-punch" type="button" aria-label="Punch"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 17 h10"/><path d="M8 23 h10"/><rect x="18" y="12" width="15" height="16" rx="5"/><path d="M24 12 v16"/></svg></button>
   <button class="tb" id="tb-kick" type="button" aria-label="Kick"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 8 L17 22 L30 22"/><path d="M30 18 L34 22 L30 26"/></svg></button>
@@ -236,7 +287,10 @@
 
   <section class="panel" id="s-options" hidden>
     <h2 class="hand" data-t="options"></h2>
-    <div class="opt"><button id="snd-btn" type="button"></button></div>
+    <div class="opt">
+      <button id="snd-btn" type="button"></button>
+      <button id="mus-btn" type="button"></button>
+    </div>
     <div class="row"><button class="pri" data-go="s-title" data-t="back"></button></div>
   </section>
 
@@ -247,6 +301,7 @@
       <button id="pause-retry" data-t="retry_tramo"></button>
       <button id="pause-map" data-t="map"></button>
       <button id="pause-sound"></button>
+      <button id="pause-music"></button>
     </div>
   </section>
 
@@ -1279,6 +1334,8 @@ function fmtBig(n, lang) {
 /*CORE-END*/
 
 const $ = id => document.getElementById(id);
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 let TOUCH = false;
@@ -1292,8 +1349,8 @@ const STR = {
     tagline: 'Pelea a puños y patadas en un cuaderno. Los puños entrenan la Fuerza; las patadas, la Agilidad.',
     play: 'Jugar', continue_n: 'Continuar · {0}', map: 'Mapa', gym: 'Gimnasio', help: 'Ayuda', options: 'Opciones', back: 'Volver', menu: 'Menú',
     next: 'Siguiente', repeat: 'Repetir', retry: 'Reintentar', prev_tramo: 'Tramo anterior', great: '¡Genial!',
-    sound_on: '🔊 Sonido: sí', sound_off: '🔇 Sonido: no', back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa',
-    tb_left: 'Izquierda', tb_down: 'Agacharse', tb_right: 'Derecha', tb_jump: 'Saltar', tb_punch: 'Puño', tb_kick: 'Patada', tb_burst: 'Estallido de tinta',
+    sound_on: '🔊 Sonido: sí', sound_off: '🔇 Sonido: no', music_on: '🎵 Música: sí', music_off: '🎵 Música: no', back_arcade: 'Volver a Bright Orbit Games', pause_btn: 'Pausa',
+    joy_move: 'Joystick de movimiento', tb_jump: 'Saltar', tb_punch: 'Puño', tb_kick: 'Patada', tb_burst: 'Estallido de tinta',
     pause: 'Pausa', resume: 'Seguir', retry_tramo: 'Reintentar tramo',
     meta: 'Nivel {0} · {1}', lv: 'Nv {0}', level_n: 'Nivel {0}', str: 'Fuerza', agi: 'Agilidad', life: 'Vida', xp: 'Experiencia', tinta: 'Tinta',
     str_s: 'FUE', agi_s: 'AGI', rank_F: '¡FUERZA {0}!', rank_A: '¡AGILIDAD {0}!', level_up: '¡NIVEL {0}!',
@@ -1308,9 +1365,9 @@ const STR = {
     e_r: 'Tirador', t_r: 'Agáchate o salta sus gotas. Un puño las deshace.',
     e_G: 'Grandote', t_G: 'Aguanta 2 golpes sin frenar. Aléjate cuando carga.',
     e_v: 'Veloz', t_v: 'Embiste por el suelo: sáltalo.',
-    sign_move_key: '← → moverse · ↑ saltar', sign_move_touch: '◀ ▶ moverse · ▲ saltar', sign_move_pad: 'Stick: moverse · A: saltar',
+    sign_move_key: '← → moverse · ↑ saltar', sign_move_touch: 'Stick: moverse · ▲ saltar', sign_move_pad: 'Stick: moverse · A: saltar',
     sign_fight_key: 'J puño = Fuerza · K patada = Agilidad', sign_fight_touch: 'Puño = Fuerza · Patada = Agilidad', sign_fight_pad: 'X puño = Fuerza · B patada = Agilidad',
-    sign_jump: 'Sube a los renglones saltando', sign_crouch_key: '↓ agacharse · ↓ + salto: bajar', sign_crouch_touch: '▼ agacharse · ▼ + salto: bajar', sign_crouch_pad: '↓ agacharse · ↓ + A: bajar',
+    sign_jump: 'Sube a los renglones saltando', sign_crouch_key: '↓ agacharse · ↓ + salto: bajar', sign_crouch_touch: 'Stick ↓ agacharse · ↓ + salto: bajar', sign_crouch_pad: '↓ agacharse · ↓ + A: bajar',
     go: '¡Sigue! →', combo: '×{0}',
     res_title: '¡Tramo superado!', res_boss: '¡Jefe vencido!', res_gain: '+{0} de experiencia · +{1} de tinta', res_bonus: 'Primera vez: +{0} de experiencia · +{1} de tinta',
     ko_title: '¡KO!', ko_keep: 'Pierdes lo ganado en este tramo.', ko_hint: 'Prueba repetir el tramo anterior o pasar por el gimnasio.',
@@ -1328,7 +1385,7 @@ const STR = {
     h_goal: 'Objetivo', help_goal: 'Avanza hacia la derecha y vence a cada oleada de monigotes. Completa el tramo para quedarte con lo ganado; si caes, entrena en el gimnasio o repite un tramo anterior y vuelve más fuerte.',
     h_train: 'Entrenar', help_train: 'Los puños entrenan la Fuerza; las patadas, la Agilidad.',
     h_kb: 'Teclado', help_kb: '← → o A D: moverse · ↑, W o Espacio: saltar · ↓ o S: agacharse · J o Z: puño · K o X: patada · en el aire, ←/→ + ↓ + K: patada hacia abajo · L: estallido · P: pausa · M: sonido',
-    h_touch: 'Táctil', help_touch: '◀ ▼ ▶ abajo a la izquierda; Saltar, Puño y Patada abajo a la derecha. En el aire, ◀/▶ + ▼ + Patada patea hacia abajo. ★ aparece con la barra especial llena.',
+    h_touch: 'Táctil', help_touch: 'Joystick abajo a la izquierda; Saltar, Puño y Patada abajo a la derecha. En el aire, inclina el stick en diagonal hacia abajo + Patada para patada en picada. ★ brilla al llenar la barra especial.',
     h_pad: 'Mando', help_pad: 'Stick o cruceta: moverse · A: saltar · X: puño · B: patada · en el aire, ←/→ + ↓ + B: patada hacia abajo · RB: estallido · Start: pausa',
   },
   en: {
@@ -1336,8 +1393,8 @@ const STR = {
     tagline: 'Punch and kick your way through a sketchbook. Punches build Strength; kicks build Agility.',
     play: 'Play', continue_n: 'Continue · {0}', map: 'Map', gym: 'Gym', help: 'Help', options: 'Options', back: 'Back', menu: 'Menu',
     next: 'Next', repeat: 'Replay', retry: 'Retry', prev_tramo: 'Previous stage', great: 'Great!',
-    sound_on: '🔊 Sound: on', sound_off: '🔇 Sound: off', back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause',
-    tb_left: 'Left', tb_down: 'Crouch', tb_right: 'Right', tb_jump: 'Jump', tb_punch: 'Punch', tb_kick: 'Kick', tb_burst: 'Ink burst',
+    sound_on: '🔊 Sound: on', sound_off: '🔇 Sound: off', music_on: '🎵 Music: on', music_off: '🎵 Music: off', back_arcade: 'Back to Bright Orbit Games', pause_btn: 'Pause',
+    joy_move: 'Movement joystick', tb_jump: 'Jump', tb_punch: 'Punch', tb_kick: 'Kick', tb_burst: 'Ink burst',
     pause: 'Paused', resume: 'Resume', retry_tramo: 'Retry stage',
     meta: 'Level {0} · {1}', lv: 'Lv {0}', level_n: 'Level {0}', str: 'Strength', agi: 'Agility', life: 'Health', xp: 'Experience', tinta: 'Ink',
     str_s: 'STR', agi_s: 'AGI', rank_F: 'STRENGTH {0}!', rank_A: 'AGILITY {0}!', level_up: 'LEVEL {0}!',
@@ -1352,9 +1409,9 @@ const STR = {
     e_r: 'Thrower', t_r: 'Crouch or jump its blobs. A punch pops them.',
     e_G: 'Big One', t_G: 'Shrugs off 2 hits. Back off when it winds up.',
     e_v: 'Dasher', t_v: 'Charges along the ground: jump it.',
-    sign_move_key: '← → move · ↑ jump', sign_move_touch: '◀ ▶ move · ▲ jump', sign_move_pad: 'Stick: move · A: jump',
+    sign_move_key: '← → move · ↑ jump', sign_move_touch: 'Stick: move · ▲ jump', sign_move_pad: 'Stick: move · A: jump',
     sign_fight_key: 'J punch = Strength · K kick = Agility', sign_fight_touch: 'Punch = Strength · Kick = Agility', sign_fight_pad: 'X punch = Strength · B kick = Agility',
-    sign_jump: 'Jump up onto the lines', sign_crouch_key: '↓ crouch · ↓ + jump: drop down', sign_crouch_touch: '▼ crouch · ▼ + jump: drop down', sign_crouch_pad: '↓ crouch · ↓ + A: drop down',
+    sign_jump: 'Jump up onto the lines', sign_crouch_key: '↓ crouch · ↓ + jump: drop down', sign_crouch_touch: 'Stick ↓ crouch · ↓ + jump: drop down', sign_crouch_pad: '↓ crouch · ↓ + A: drop down',
     go: 'Go! →', combo: '×{0}',
     res_title: 'Stage cleared!', res_boss: 'Boss beaten!', res_gain: '+{0} experience · +{1} ink', res_bonus: 'First time: +{0} experience · +{1} ink',
     ko_title: 'KO!', ko_keep: 'You lose what you earned in this stage.', ko_hint: 'Try replaying the previous stage or visit the gym.',
@@ -1372,7 +1429,7 @@ const STR = {
     h_goal: 'Goal', help_goal: 'Head right and beat every wave of stick figures. Clear the stage to keep what you earned; if you fall, train at the gym or replay an earlier stage and come back stronger.',
     h_train: 'Training', help_train: 'Punches build Strength; kicks build Agility.',
     h_kb: 'Keyboard', help_kb: '← → or A D: move · ↑, W or Space: jump · ↓ or S: crouch · J or Z: punch · K or X: kick · in the air, ←/→ + ↓ + K: dive kick · L: burst · P: pause · M: sound',
-    h_touch: 'Touch', help_touch: '◀ ▼ ▶ bottom left; Jump, Punch and Kick bottom right. In the air, ◀/▶ + ▼ + Kick does a dive kick. ★ shows up when the special meter is full.',
+    h_touch: 'Touch', help_touch: 'Analog stick bottom left; Jump, Punch and Kick bottom right. In the air, tilt the stick diagonally down + Kick for a dive kick. ★ glows when the special meter is full.',
     h_pad: 'Gamepad', help_pad: 'Stick or D-pad: move · A: jump · X: punch · B: kick · in the air, ←/→ + ↓ + B: dive kick · RB: burst · Start: pause',
   },
   pt: {
@@ -1380,8 +1437,8 @@ const STR = {
     tagline: 'Lute a socos e chutes num caderno. Os socos treinam a Força; os chutes, a Agilidade.',
     play: 'Jogar', continue_n: 'Continuar · {0}', map: 'Mapa', gym: 'Academia', help: 'Ajuda', options: 'Opções', back: 'Voltar', menu: 'Menu',
     next: 'Próximo', repeat: 'Repetir', retry: 'Tentar de novo', prev_tramo: 'Trecho anterior', great: 'Demais!',
-    sound_on: '🔊 Som: sim', sound_off: '🔇 Som: não', back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa',
-    tb_left: 'Esquerda', tb_down: 'Agachar', tb_right: 'Direita', tb_jump: 'Pular', tb_punch: 'Soco', tb_kick: 'Chute', tb_burst: 'Explosão de tinta',
+    sound_on: '🔊 Som: sim', sound_off: '🔇 Som: não', music_on: '🎵 Música: sim', music_off: '🎵 Música: não', back_arcade: 'Voltar para Bright Orbit Games', pause_btn: 'Pausa',
+    joy_move: 'Analógico de movimento', tb_jump: 'Pular', tb_punch: 'Soco', tb_kick: 'Chute', tb_burst: 'Explosão de tinta',
     pause: 'Pausa', resume: 'Continuar', retry_tramo: 'Repetir trecho',
     meta: 'Nível {0} · {1}', lv: 'Nv {0}', level_n: 'Nível {0}', str: 'Força', agi: 'Agilidade', life: 'Vida', xp: 'Experiência', tinta: 'Tinta',
     str_s: 'FOR', agi_s: 'AGI', rank_F: 'FORÇA {0}!', rank_A: 'AGILIDADE {0}!', level_up: 'NÍVEL {0}!',
@@ -1396,9 +1453,9 @@ const STR = {
     e_r: 'Atirador', t_r: 'Agache ou pule as gotas. Um soco as desfaz.',
     e_G: 'Grandão', t_G: 'Aguenta 2 golpes sem parar. Afaste-se quando ele carrega.',
     e_v: 'Veloz', t_v: 'Investe pelo chão: pule por cima.',
-    sign_move_key: '← → mover · ↑ pular', sign_move_touch: '◀ ▶ mover · ▲ pular', sign_move_pad: 'Analógico: mover · A: pular',
+    sign_move_key: '← → mover · ↑ pular', sign_move_touch: 'Analógico: mover · ▲ pular', sign_move_pad: 'Analógico: mover · A: pular',
     sign_fight_key: 'J soco = Força · K chute = Agilidade', sign_fight_touch: 'Soco = Força · Chute = Agilidade', sign_fight_pad: 'X soco = Força · B chute = Agilidade',
-    sign_jump: 'Suba nas linhas pulando', sign_crouch_key: '↓ agachar · ↓ + pulo: descer', sign_crouch_touch: '▼ agachar · ▼ + pulo: descer', sign_crouch_pad: '↓ agachar · ↓ + A: descer',
+    sign_jump: 'Suba nas linhas pulando', sign_crouch_key: '↓ agachar · ↓ + pulo: descer', sign_crouch_touch: 'Analógico ↓ agachar · ↓ + pulo: descer', sign_crouch_pad: '↓ agachar · ↓ + A: descer',
     go: 'Vai! →', combo: '×{0}',
     res_title: 'Trecho vencido!', res_boss: 'Chefe derrotado!', res_gain: '+{0} de experiência · +{1} de tinta', res_bonus: 'Primeira vez: +{0} de experiência · +{1} de tinta',
     ko_title: 'KO!', ko_keep: 'Você perde o que ganhou neste trecho.', ko_hint: 'Tente repetir o trecho anterior ou passar na academia.',
@@ -1416,7 +1473,7 @@ const STR = {
     h_goal: 'Objetivo', help_goal: 'Avance para a direita e vença cada onda de bonecos. Complete o trecho para ficar com o que ganhou; se cair, treine na academia ou repita um trecho anterior e volte mais forte.',
     h_train: 'Treinar', help_train: 'Os socos treinam a Força; os chutes, a Agilidade.',
     h_kb: 'Teclado', help_kb: '← → ou A D: mover · ↑, W ou Espaço: pular · ↓ ou S: agachar · J ou Z: soco · K ou X: chute · no ar, ←/→ + ↓ + K: chute para baixo · L: explosão · P: pausa · M: som',
-    h_touch: 'Toque', help_touch: '◀ ▼ ▶ embaixo à esquerda; Pular, Soco e Chute embaixo à direita. No ar, ◀/▶ + ▼ + Chute chuta para baixo. ★ aparece com a barra especial cheia.',
+    h_touch: 'Toque', help_touch: 'Analógico embaixo à esquerda; Pular, Soco e Chute embaixo à direita. No ar, incline o analógico na diagonal para baixo + Chute para voadora diagonal. ★ brilha com a barra especial cheia.',
     h_pad: 'Controle', help_pad: 'Analógico ou direcional: mover · A: pular · X: soco · B: chute · no ar, ←/→ + ↓ + B: chute para baixo · RB: explosão · Start: pausa',
   },
 };
@@ -1469,16 +1526,26 @@ const VOL = 0.25;
 const sfx = {
   ctx: null, out: null, noise: null, muted: store('scribblefist-mute') === '1', chain: 0, chainT: 0,
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume().then(() => bgm.sync()).catch(() => {});
+      else bgm.sync();
+      return;
+    }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       const c = this.ctx = new AC();
       this.out = c.createGain(); this.out.gain.value = this.muted ? 0 : VOL; this.out.connect(c.destination);
       const buf = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       this.noise = buf;
+      bgm.init(c);
+      if (c.state === 'suspended') c.resume().then(() => bgm.sync()).catch(() => {});
     } catch (e) { this.ctx = null; }
   },
-  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('scribblefist-mute', m ? '1' : '0'); updateToggles(); },
+  suspend() {
+    bgm.pause();
+    if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+  },
+  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('scribblefist-mute', m ? '1' : '0'); bgm.sync(); updateToggles(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted) return;
     try {
@@ -1530,6 +1597,182 @@ const sfx = {
       case 'buy': this.tone(784, 0.08, 'sine', 0.05); this.tone(1047, 0.12, 'sine', 0.05, 0.06); break;
       case 'pit': this.tone(400, 0.3, 'sine', 0.05, 0, 200); break;
       case 'plank': this.tone(180, 0.1, 'triangle', 0.05, 0, 120); break;
+    }
+  },
+};
+
+/* ============================================================ banda sonora procedural (16 compases A / A' / B / C, filtro cálido ~3kHz) */
+const bgm = {
+  enabled: store('scribblefist-music') !== '0',
+  bus: null, lpf: null, timer: 0, step: 0, next: 0,
+  STEP_S: 60 / 118 / 4,
+  m2f: m => 440 * Math.pow(2, (m - 69) / 12),
+  // 4 frases de 4 compases (256 semicorcheas) en Re dórico/menor: A (0-3), A' (4-7), B (8-11), C (12-15)
+  BASS: [
+    // A: Dm pocket groove
+    [38,0,0,38, 0,0,41,0, 43,0,45,0, 43,0,41,0],
+    [38,0,0,38, 0,41,0,43, 0,0,45,0, 41,0,36,0],
+    [38,0,0,38, 0,0,41,0, 43,0,45,0, 48,0,45,0],
+    [43,0,0,41, 0,0,38,0, 36,0,38,0, 41,0,45,0],
+    // A': variación con octavas y cromatismo
+    [38,0,50,0, 0,38,41,0, 43,0,45,0, 43,41,38,0],
+    [38,0,0,38, 41,0,43,0, 45,0,44,0, 43,0,36,0],
+    [38,0,50,0, 0,0,41,0, 43,0,45,0, 48,0,45,43],
+    [41,0,38,0, 36,0,38,0, 43,0,44,0, 45,0,33,0],
+    // B: ascenso armónico Bb -> C -> Dm -> A7
+    [34,0,0,34, 0,0,46,0, 34,0,41,0, 43,0,41,0],
+    [36,0,0,36, 0,0,48,0, 36,0,43,0, 45,0,43,0],
+    [38,0,0,38, 0,0,50,0, 45,0,43,0, 41,0,38,0],
+    [33,0,0,33, 0,45,0,37, 40,0,45,0, 43,0,40,0],
+    // C: puente dórico G -> F -> E7 -> A7 con corte final
+    [43,0,0,43, 0,0,47,0, 50,0,47,0, 45,0,43,0],
+    [41,0,0,41, 0,0,45,0, 48,0,45,0, 43,0,41,0],
+    [40,0,0,40, 0,0,44,0, 47,0,44,0, 40,0,38,0],
+    [33,0,0,33, 45,0,33,0, 40,0,43,0, 45,0,0,0],
+  ],
+  LEAD: [
+    // A: motivo rítmico sobrio con aire en compases 1 y 3
+    [0,0,0,0, 0,0,62,0, 65,0,62,0, 0,0,0,0],
+    [0,0,69,0, 0,67,65,0, 62,0,0,60, 62,0,0,0],
+    [0,0,0,0, 0,0,65,0, 67,0,69,0, 0,0,0,0],
+    [0,0,72,0, 0,69,67,0, 65,0,62,0, 0,0,0,0],
+    // A': respuesta más afilada con nota blues (Ab=68)
+    [62,0,0,65, 0,0,69,0, 0,67,65,0, 62,0,0,0],
+    [0,0,69,0, 72,0,69,0, 68,0,67,65, 62,0,0,0],
+    [62,0,0,65, 0,0,67,0, 69,0,72,0, 74,0,0,0],
+    [0,0,72,0, 69,0,67,0, 65,0,62,0, 69,0,0,0],
+    // B: cortes sincopados en el clímax
+    [0,0,70,0, 0,69,65,0, 0,0,70,0, 74,0,72,0],
+    [0,0,72,0, 0,70,67,0, 0,0,72,0, 76,0,74,0],
+    [74,0,0,72, 0,0,69,0, 67,0,65,0, 62,0,0,0],
+    [69,0,0,67, 0,0,64,0, 61,0,64,0, 69,0,0,0],
+    // C: descenso con garra hacia la vuelta
+    [0,0,67,0, 0,71,74,0, 0,71,69,0, 67,0,0,0],
+    [0,0,65,0, 0,69,72,0, 0,69,67,0, 65,0,0,0],
+    [64,0,0,68, 0,0,71,0, 74,0,71,0, 68,0,0,0],
+    [69,0,67,0, 64,0,62,0, 0,0,69,0, 0,0,0,0],
+  ],
+  init(c) {
+    if (this.bus) return;
+    this.lpf = c.createBiquadFilter();
+    this.lpf.type = 'lowpass';
+    this.lpf.frequency.value = 3000;
+    this.lpf.Q.value = 0.7;
+    this.bus = c.createGain();
+    this.bus.gain.value = 0;
+    this.lpf.connect(this.bus);
+    this.bus.connect(c.destination);
+    this.sync();
+  },
+  setEnabled(on) {
+    this.enabled = !!on;
+    store('scribblefist-music', this.enabled ? '1' : '0');
+    this.sync();
+    updateToggles();
+  },
+  pause() {
+    if (this.timer) { clearInterval(this.timer); this.timer = 0; }
+  },
+  sync() {
+    const c = sfx.ctx;
+    if (!c || !this.bus) return;
+    const on = this.enabled && !sfx.muted && !document.hidden && c.state === 'running';
+    const playing = UI.screen === 'play' && !UI.paused;
+    const targetVol = !on ? 0 : playing ? 0.20 : 0.085;
+    const targetHz = playing ? 3000 : 1550;
+    const now = c.currentTime;
+    try {
+      this.bus.gain.cancelScheduledValues(now);
+      this.bus.gain.setTargetAtTime(targetVol, now, 0.06);
+      this.lpf.frequency.cancelScheduledValues(now);
+      this.lpf.frequency.setTargetAtTime(targetHz, now, 0.08);
+    } catch (e) { /* nada */ }
+    if (on && !this.timer) {
+      this.next = Math.max(this.next, now + 0.04);
+      if (this.next > now + 0.4) this.next = now + 0.04;
+      this.timer = setInterval(() => this.tick(), 40);
+    } else if (!on && this.timer) {
+      this.pause();
+    }
+  },
+  noteBass(c, t, freq, dur) {
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(), g2 = c.createGain();
+    o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, t);
+    o2.type = 'sawtooth'; o2.frequency.setValueAtTime(freq * 1.003, t);
+    g2.gain.value = 0.26;
+    fl.type = 'lowpass'; fl.Q.value = 1.4;
+    fl.frequency.setValueAtTime(760, t);
+    fl.frequency.exponentialRampToValueAtTime(190, t + Math.min(0.18, dur));
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.42, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o1.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g); g.connect(this.lpf);
+    o1.start(t); o2.start(t); o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+  },
+  noteLead(c, t, freq, dur, amp) {
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
+    o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, t);
+    o2.type = 'square'; o2.frequency.setValueAtTime(freq * 0.998, t);
+    g2.gain.value = 0.16;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(amp, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(this.lpf);
+    o1.start(t); o2.start(t); o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+  },
+  kick(c, t, v) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(126, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    o.connect(g); g.connect(this.lpf); o.start(t); o.stop(t + 0.15);
+  },
+  rim(c, t, v) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(360, t); o.frequency.exponentialRampToValueAtTime(185, t + 0.032);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.65, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
+    o.connect(g); g.connect(this.lpf); o.start(t); o.stop(t + 0.05);
+    if (!sfx.noise) return;
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), ng = c.createGain();
+    s.buffer = sfx.noise; fl.type = 'bandpass'; fl.frequency.value = 1750; fl.Q.value = 1.4;
+    ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(v * 0.55, t + 0.004); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+    s.connect(fl); fl.connect(ng); ng.connect(this.lpf); s.start(t, Math.random() * 0.25); s.stop(t + 0.09);
+  },
+  brush(c, t, v, open) {
+    if (!sfx.noise) return;
+    const d = open ? 0.11 : 0.036;
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = sfx.noise; fl.type = 'bandpass'; fl.frequency.value = open ? 2350 : 2700; fl.Q.value = 1.8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(fl); fl.connect(g); g.connect(this.lpf); s.start(t, Math.random() * 0.3); s.stop(t + d + 0.02);
+  },
+  tick() {
+    const c = sfx.ctx;
+    if (!c || c.state !== 'running' || !this.enabled || sfx.muted || document.hidden) { this.pause(); return; }
+    const now = c.currentTime;
+    if (this.next < now - 0.1) this.next = now + 0.03;
+    const playing = UI.screen === 'play' && !UI.paused;
+    while (this.next < now + 0.14) {
+      const idx = this.step & 255, bar = idx >> 4, s = idx & 15, t = this.next, st = this.STEP_S;
+      const bNote = this.BASS[bar][s];
+      if (bNote) this.noteBass(c, t, this.m2f(bNote), st * 1.75);
+      // percusión tight brush & rim
+      const fill = bar === 15 && s >= 12;
+      if (s === 0 || s === 6 || (s === 10 && (bar % 2 === 1)) || (fill && s === 14)) this.kick(c, t, 0.44);
+      if (s === 4 || s === 12 || (bar >= 4 && s === 15 && bar % 2 === 1) || (fill && (s === 12 || s === 13 || s === 15))) {
+        this.rim(c, t, (s === 4 || s === 12) ? 0.36 : 0.18);
+      }
+      if (s % 2 === 0 || (bar >= 8 && s % 4 === 3)) this.brush(c, t, s % 4 === 2 ? 0.11 : 0.06, s === 14 && bar % 4 === 3);
+      // motivo rítmico principal durante el combate (y eco sutil)
+      if (playing) {
+        const lNote = this.LEAD[bar][s];
+        if (lNote) {
+          const f = this.m2f(lNote);
+          this.noteLead(c, t, f, st * 1.8, 0.22);
+          this.noteLead(c, t + st * 1.5, f, st * 1.1, 0.065);
+        }
+      }
+      this.next += st;
+      this.step++;
     }
   },
 };
@@ -1833,7 +2076,7 @@ for (const k of KEYS) { keys[k] = 0; touchIn[k] = false; padIn[k] = false; hookI
 const KMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
   KeyJ: 'punch', KeyZ: 'punch', KeyK: 'kick', KeyX: 'kick', KeyL: 'burst' };
 const kdown = new Set();
-function releaseAll() { kdown.clear(); for (const k of KEYS) { keys[k] = 0; touchIn[k] = false; padIn[k] = false; } TBP.clear(); tbSync(); }
+function releaseAll() { kdown.clear(); for (const k of KEYS) { keys[k] = 0; touchIn[k] = false; padIn[k] = false; } TBP.clear(); joyReset(); tbSync(); }
 function syncInput() {
   if (!G) return;
   const play = UI.screen === 'play' && !UI.paused;
@@ -1863,33 +2106,101 @@ function menuKeys(e) {
   const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; if (!d) return false;
   const items = menuItems(); if (!items.length) return false;
   const i = items.indexOf(document.activeElement);
-  (items[(i + d + items.length) % items.length] || items[0]).focus(); return true;
+  (items[(i + d + items.length) % items.length] || items[0]).focus({ preventScroll: true }); return true;
 }
-addEventListener('blur', () => { releaseAll(); autoPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); autoPause(); savePR(); } });
+addEventListener('blur', () => { releaseAll(); if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { releaseAll(); autoPause(); savePR(); sfx.suspend(); }
+});
 function autoPause() { if (UI.screen === 'play' && !UI.paused && G && G.phase === 'play') togglePause(); }
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 
-/* Botones táctiles: se pueden mantener y combinar; en la cruz de la izquierda se puede deslizar el dedo de un botón a otro. */
-const TB = [['tb-left', 'left'], ['tb-down', 'down'], ['tb-right', 'right'], ['tb-jump', 'jump'], ['tb-punch', 'punch'], ['tb-kick', 'kick'], ['tb-burst', 'burst']].map(([id, k]) => ({ el: $(id), k }));
-const DPAD = new Set(['left', 'down', 'right']);
+/* Controles táctiles: joystick analógico suave (incluye diagonales abajo-izq/der para patada en picada) + botones de acción. */
+const joyZone = $('joy-zone'), joyBase = $('joy-base'), joyKnob = $('joy-knob');
+const joyTicks = {
+  l: joyBase.querySelector('.joy-tick.l'),
+  r: joyBase.querySelector('.joy-tick.r'),
+  b: joyBase.querySelector('.joy-tick.b'),
+  dl: joyBase.querySelector('.joy-tick.dl'),
+  dr: joyBase.querySelector('.joy-tick.dr'),
+};
+const JOY = { id: null, ox: 0, oy: 0, maxR: 44, left: false, right: false, down: false };
+const TB = [['tb-jump', 'jump'], ['tb-punch', 'punch'], ['tb-kick', 'kick'], ['tb-burst', 'burst']].map(([id, k]) => ({ el: $(id), k }));
 const TBP = new Map();
-function tbSync() { for (const k of KEYS) touchIn[k] = false; for (const ks of TBP.values()) for (const k of ks) touchIn[k] = true; for (const b of TB) b.el.classList.toggle('on', !!touchIn[b.k]); }
-function dpadAt(x, y) {
-  const c = {}, d = {};
-  let best = null, bd = 1e9;
-  for (const b of TB) {
-    if (!DPAD.has(b.k)) continue;
-    const r = b.el.getBoundingClientRect();
-    c[b.k] = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    d[b.k] = Math.hypot(x - c[b.k].x, y - c[b.k].y);
-    if (d[b.k] < bd) { bd = d[b.k]; best = b.k; }
+function tbSync() {
+  for (const k of KEYS) touchIn[k] = false;
+  touchIn.left = JOY.left; touchIn.right = JOY.right; touchIn.down = JOY.down;
+  for (const k of TBP.values()) touchIn[k] = true;
+  for (const b of TB) b.el.classList.toggle('on', !!touchIn[b.k]);
+}
+function joySyncVisual() {
+  const dl = JOY.down && JOY.left, dr = JOY.down && JOY.right;
+  joyTicks.l.classList.toggle('on', JOY.left && !JOY.down);
+  joyTicks.r.classList.toggle('on', JOY.right && !JOY.down);
+  joyTicks.b.classList.toggle('on', JOY.down && !JOY.left && !JOY.right);
+  joyTicks.dl.classList.toggle('on', dl);
+  joyTicks.dr.classList.toggle('on', dr);
+  joyKnob.classList.toggle('diag', dl || dr);
+}
+function joyReset() {
+  JOY.id = null; JOY.left = false; JOY.right = false; JOY.down = false;
+  joyZone.classList.remove('active');
+  joyBase.style.transform = 'translate3d(0px, 0px, 0)';
+  joyKnob.style.transform = 'translate3d(0px, 0px, 0)';
+  joySyncVisual();
+}
+function joyUpdate(x, y) {
+  let dx = x - JOY.ox, dy = y - JOY.oy;
+  const maxR = JOY.maxR || 44, dist = Math.hypot(dx, dy);
+  let kx = dx, ky = dy;
+  if (dist > maxR) { const sc = maxR / dist; kx = dx * sc; ky = dy * sc; }
+  joyKnob.style.transform = 'translate3d(' + kx.toFixed(1) + 'px, ' + ky.toFixed(1) + 'px, 0)';
+  const dead = maxR * 0.2;
+  if (dist < dead) {
+    JOY.left = false; JOY.right = false; JOY.down = false;
+  } else {
+    const deg = Math.atan2(dy, dx) * 180 / Math.PI;
+    // Generosas zonas diagonales (+24°..+68° y +112°..+156°) para la patada en picada sin agacharse por accidente al correr
+    JOY.right = deg >= -75 && deg <= 68;
+    JOY.left = deg >= 112 || deg <= -105;
+    JOY.down = deg >= 24 && deg <= 156;
   }
-  if (bd >= 90) return null;
-  for (const h of ['left', 'right']) {
-    const gap = Math.hypot(c[h].x - c.down.x, c[h].y - c.down.y);
-    if (d[h] < gap * 0.68 && d.down < gap * 0.68) return [h, 'down'];
-  }
-  return [best];
+  joySyncVisual();
+  tbSync();
+}
+joyZone.addEventListener('pointerdown', e => {
+  sfx.unlock(); e.preventDefault();
+  if (e.pointerType === 'touch') TOUCH = true;
+  lastInput = e.pointerType === 'mouse' && !TOUCH ? 'key' : 'touch';
+  if (JOY.id !== null) return;
+  const zr = joyZone.getBoundingClientRect();
+  const zcx = zr.left + zr.width * 0.5, zcy = zr.top + zr.height * 0.5;
+  const baseW = joyBase.offsetWidth || 120;
+  JOY.maxR = Math.max(30, Math.round(baseW * 0.36));
+  // Recentra ligeramente la base (±14 px) manteniendo respuesta inmediata al toque en los bordes
+  let ox = e.clientX - zcx, oy = e.clientY - zcy;
+  const od = Math.hypot(ox, oy), maxShift = 14;
+  if (od > maxShift) { ox *= maxShift / od; oy *= maxShift / od; }
+  JOY.id = e.pointerId; JOY.ox = zcx + ox; JOY.oy = zcy + oy;
+  joyZone.classList.add('active');
+  joyBase.style.transform = 'translate3d(' + ox.toFixed(1) + 'px, ' + oy.toFixed(1) + 'px, 0)';
+  try { joyZone.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
+  joyUpdate(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointermove', e => {
+  if (JOY.id !== null && e.pointerId === JOY.id) joyUpdate(e.clientX, e.clientY);
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  joyZone.addEventListener(ev, e => { if (JOY.id !== null && e.pointerId === JOY.id) { joyReset(); tbSync(); } });
 }
 for (const b of TB) {
   b.el.addEventListener('pointerdown', e => {
@@ -1897,13 +2208,10 @@ for (const b of TB) {
     if (e.pointerType === 'touch') TOUCH = true;
     lastInput = e.pointerType === 'mouse' && !TOUCH ? 'key' : 'touch';
     try { b.el.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
-    TBP.set(e.pointerId, [b.k]); tbSync();
+    TBP.set(e.pointerId, b.k); tbSync();
   });
-  b.el.addEventListener('pointermove', e => { if (!TBP.has(e.pointerId) || !DPAD.has(b.k)) return; const ks = dpadAt(e.clientX, e.clientY); if (ks && ks.join() !== (TBP.get(e.pointerId) || []).join()) { TBP.set(e.pointerId, ks); tbSync(); } });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.el.addEventListener(ev, e => { if (TBP.delete(e.pointerId)) tbSync(); });
-  b.el.addEventListener('contextmenu', e => e.preventDefault());
 }
-cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('pointerdown', e => { sfx.unlock(); if (e.pointerType === 'touch') { TOUCH = true; lastInput = 'touch'; } }, true);
 
 /* Mando: stick o cruceta mueven, A salta, X puño, B patada, RB estallido, Start pausa; en los menús, cruceta + A / B. */
@@ -1925,8 +2233,8 @@ function pollPads() {
   if (!$('ov').hidden) {
     const items = menuItems(), i = items.indexOf(document.activeElement);
     if (items.length) {
-      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a')) { lastInput = 'pad'; if (items.includes(document.activeElement)) document.activeElement.click(); else items[0].click(); }
       if (edge('b')) { const back = backButton(); if (back) back.click(); }
     }
@@ -1952,6 +2260,7 @@ function show(id) {
   if (id === 's-gym') buildGym();
   if (id === 's-help') buildHelp();
   if (id) { const b = $(id).querySelector('button.pri') || $(id).querySelector('button'); if (b && lastInput !== 'touch') setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }, 30); }
+  bgm.sync();
   void inGame;
 }
 function go(screen, section) { UI.screen = screen; show(section); }
@@ -1961,11 +2270,16 @@ function applyI18n() {
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
   $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
   $('pause-btn').setAttribute('aria-label', tr('pause_btn'));
-  for (const [id, k] of [['tb-left', 'tb_left'], ['tb-down', 'tb_down'], ['tb-right', 'tb_right'], ['tb-jump', 'tb_jump'], ['tb-punch', 'tb_punch'], ['tb-kick', 'tb_kick'], ['tb-burst', 'tb_burst']]) $(id).setAttribute('aria-label', tr(k));
+  for (const [id, k] of [['joy-zone', 'joy_move'], ['tb-jump', 'tb_jump'], ['tb-punch', 'tb_punch'], ['tb-kick', 'tb_kick'], ['tb-burst', 'tb_burst']]) $(id).setAttribute('aria-label', tr(k));
   updateToggles(); refreshTitle();
   const vis = visibleSection(); if (vis && vis.id === 's-map') buildMap(); if (vis && vis.id === 's-gym') buildGym(); if (vis && vis.id === 's-help') buildHelp();
 }
-function updateToggles() { const t = tr(sfx.muted ? 'sound_off' : 'sound_on'); $('snd-btn').textContent = t; $('pause-sound').textContent = t; }
+function updateToggles() {
+  const t = tr(sfx.muted ? 'sound_off' : 'sound_on');
+  $('snd-btn').textContent = t; $('pause-sound').textContent = t;
+  const m = tr(bgm.enabled ? 'music_on' : 'music_off');
+  $('mus-btn').textContent = m; $('pause-music').textContent = m;
+}
 function tramoLabel(i) { const inf = tramoInfo(i); return tr('s' + inf.scene) + ' ' + (inf.boss ? '★' : (inf.tramo + 1)); }
 function nextPlayable() { return clamp(Math.min(PR.last, PR.maxI + 1), 0, PR.maxI + 1); }
 function refreshTitle() {
@@ -1973,14 +2287,16 @@ function refreshTitle() {
   $('go-play').textContent = has ? tr('continue_n', tramoLabel(nextPlayable())) : tr('play');
   $('title-meta').textContent = TEST ? tr('test_game') : has ? tr('meta', PR.L, cycName(tramoInfo(nextPlayable()).cycle)) : '';
 }
-document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.play('click'); if (b.dataset.go === 's-gym') UI.gymFrom = visibleSection() ? visibleSection().id : 's-title'; show(b.dataset.go); }));
-$('snd-btn').addEventListener('click', () => sfx.setMuted(!sfx.muted));
-$('pause-sound').addEventListener('click', () => sfx.setMuted(!sfx.muted));
-$('go-play').addEventListener('click', () => { sfx.play('click'); startTramo(nextPlayable()); });
-$('pause-btn').addEventListener('click', () => togglePause());
-$('pause-resume').addEventListener('click', () => togglePause());
-$('pause-retry').addEventListener('click', () => { UI.paused = false; revertTramo(G); savePR(); startTramo(G.i); });
-$('pause-map').addEventListener('click', () => { UI.paused = false; revertTramo(G); savePR(); UI.mapScene = G.inf.scene; UI.mapCyc = G.inf.cycle; go('menu', 's-map'); });
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.play('click'); if (b.dataset.go === 's-gym') UI.gymFrom = visibleSection() ? visibleSection().id : 's-title'; show(b.dataset.go); }));
+$('snd-btn').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); });
+$('pause-sound').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); });
+$('mus-btn').addEventListener('click', () => { sfx.unlock(); bgm.setEnabled(!bgm.enabled); });
+$('pause-music').addEventListener('click', () => { sfx.unlock(); bgm.setEnabled(!bgm.enabled); });
+$('go-play').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); startTramo(nextPlayable()); });
+$('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
+$('pause-resume').addEventListener('click', () => { sfx.unlock(); togglePause(); });
+$('pause-retry').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); UI.paused = false; revertTramo(G); savePR(); startTramo(G.i); });
+$('pause-map').addEventListener('click', () => { sfx.unlock(); UI.paused = false; revertTramo(G); savePR(); UI.mapScene = G.inf.scene; UI.mapCyc = G.inf.cycle; go('menu', 's-map'); });
 $('map-back').addEventListener('click', () => { sfx.play('click'); go('menu', 's-title'); });
 $('map-gym').addEventListener('click', () => { sfx.play('click'); UI.gymFrom = 's-map'; show('s-gym'); });
 $('gym-back').addEventListener('click', () => { sfx.play('click'); show(UI.gymFrom || 's-title'); });
@@ -1988,7 +2304,7 @@ function togglePause() {
   if (UI.screen !== 'play' || !G) return;
   if (G.phase !== 'play' && !UI.paused) return;
   UI.paused = !UI.paused; releaseAll();
-  if (UI.paused) { savePR(); show('s-pause'); } else show(null);
+  if (UI.paused) { savePR(); show('s-pause'); } else { sfx.unlock(); show(null); }
 }
 
 /* ---------------------------------------------------------------- mapa */
@@ -2086,6 +2402,7 @@ function startTramo(i) {
   for (const q of PARTS) q.life = 0; for (const q of POPS) q.life = 0; for (const q of FLY) q.life = 0;
   CAM.x = clamp(G.P.x - CAM.vw * 0.35, 0, Math.max(0, G.L.w - CAM.vw)); BGC.key = '';
   releaseAll();
+  UI.lastBurst = ''; syncBurstBtn();
   UI.screen = 'play'; show(null);
   if (G.inf.boss) banner(tr('b' + G.inf.scene), cycName(G.inf.cycle) + ' · ' + tr('s' + G.inf.scene), 2.4);
   else banner(tramoLabel(i), cycName(G.inf.cycle), 1.8);
@@ -2229,12 +2546,21 @@ function animate(dt) {
       if (G.phase === 'ko' && !UI.endHandled) { UI.endHandled = true; revertTramo(G); savePR(); UI.koT = 1.5; }
       if (UI.resT > 0) { UI.resT -= dt; if (UI.resT <= 0) showResult(); }
       if (UI.koT > 0) { UI.koT -= dt; if (UI.koT <= 0) showKO(); }
-      const full = hasMove(PR, 13) && G.P.meter >= 1;
-      if (full !== UI.lastBurst) { UI.lastBurst = full; $('tb-burst').hidden = !full; }
+      syncBurstBtn();
     }
   }
   /* la cinta de Trazo */
   if (PV.tails) for (const tl of PV.tails) for (let i = 1; i < tl.length; i++) { const q = tl[i]; const vx = (q[0] - q[2]) * 0.86, vy = (q[1] - q[3]) * 0.86 + 0.25; q[2] = q[0]; q[3] = q[1]; q[0] += vx; q[1] += vy; }
+}
+function syncBurstBtn() {
+  const b = $('tb-burst');
+  const unlocked = !!G && hasMove(PR, 13);
+  const st = !unlocked ? 'off' : G.P.meter >= 1 ? 'ready' : G.P.meter > 0 ? 'charging' : 'off';
+  if (st === UI.lastBurst) return;
+  UI.lastBurst = st;
+  b.hidden = st === 'off';
+  b.classList.toggle('charging', st === 'charging');
+  b.classList.toggle('ready', st === 'ready');
 }
 function updateCam(dt) {
   const p = G.P, L = G.L;
@@ -2544,7 +2870,7 @@ function iconDrop(g, x, y, s, col) { g.fillStyle = col; g.beginPath(); g.moveTo(
 function drawHUD(th) {
   const g = ctx, p = G.P, k = UIS;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const x0 = SA.l + 58, y0 = SA.t + 6;
+  const x0 = SA.l + (IS_EMBEDDED ? 8 : 58), y0 = SA.t + 6;
   const pw = 196 * k, rowH = 17 * k, rows = hasMove(PR, 13) ? 5 : 4;
   g.fillStyle = th.inv ? 'rgba(24,24,28,0.86)' : 'rgba(255,253,246,0.88)'; g.strokeStyle = th.ink; g.lineWidth = 2;
   rrect(g, x0, y0, pw, rows * rowH + 10 * k, 8 * k); g.fill(); g.stroke();
@@ -2722,7 +3048,7 @@ if (HASH && HASH.i !== null) startTramo(HASH.i); else if (HASH) { UI.screen = 'm
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

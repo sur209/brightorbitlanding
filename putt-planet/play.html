@@ -61,12 +61,23 @@
   .card th { color: #9A9DC6; font-weight: 600; font-size: .72rem; }
   .card td.nm { text-align: left; font-weight: 700; white-space: nowrap; max-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; }
   .card td.nm i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .3rem; vertical-align: -.05rem; }
-  .card td.tot { font-weight: 900; color: #FFFFFF; }
-  .card td.cur { background: rgba(255, 211, 77, .12); }
+  .card td.tot { font-weight: 900; color: #FFFFFF; background: rgba(124, 224, 124, .12); border-left: 2px solid rgba(124, 224, 124, .35); padding-left: .3rem; padding-right: .3rem; }
+  .card td.cur { background: rgba(255, 211, 77, .16); }
   .card .u { color: #9BEA9B; } .card .o { color: #FF9C8A; }
+  .card-sec { background: rgba(9, 8, 26, .62); border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: .6rem .75rem .45rem; margin-bottom: .65rem; }
+  .card-sec.hole-sec { background: rgba(255, 211, 77, .08); border-color: rgba(255, 211, 77, .32); }
+  .card-lbl { font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #9BEA9B; text-align: left; margin-bottom: .4rem; }
+  .hole-sec .card-lbl { color: #FFD34D; }
+  .hole-pills { display: flex; flex-wrap: wrap; gap: .45rem; justify-content: flex-start; }
+  .hole-pill { display: inline-flex; align-items: center; gap: .38rem; padding: .28rem .6rem; border-radius: 999px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .hole-pill i { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; }
+  .hole-pill em { font-style: normal; font-weight: 800; color: #FFD34D; }
+  .hole-pill em.u { color: #9BEA9B; } .hole-pill em.o { color: #FF9C8A; }
   .msg { color: #FFD34D; font-weight: 700; min-height: 1.2em; margin: .3rem 0; }
   .note { color: #9A9DC6; font-size: .85rem; margin: .2rem 0 0; }
   .scroll { overflow-x: auto; }
+  .embedded .arcade-back { display: none !important; }
+  .embedded #ov { padding-top: max(16px, env(safe-area-inset-top)); }
   @media (max-height: 520px) {
     #ov { padding-top: 12px; padding-bottom: 12px; }
     .panel { padding: .8rem 1.1rem; } .logo { font-size: 2.1rem; margin: 0 0 .3rem; }
@@ -95,7 +106,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -146,12 +156,19 @@
 
   <section class="panel" id="s-pause" hidden>
     <h2 data-t="paused"></h2>
-    <div class="btns"><button class="pri" id="p-resume" data-t="resume"></button><button id="p-card" data-t="scorecard"></button><button class="ghost" id="p-menu" data-t="menu"></button></div>
+    <div class="btns"><button class="pri" id="p-resume" data-t="resume"></button><button id="p-restart" data-t="restart"></button><button id="p-card" data-t="scorecard"></button><button class="ghost" id="p-menu" data-t="menu"></button></div>
   </section>
 
   <section class="panel wide" id="s-card" hidden>
     <h2 id="card-title"></h2>
-    <div class="scroll"><table class="card" id="card-table"></table></div>
+    <div class="card-sec hole-sec" id="card-hole-sec" hidden>
+      <div class="card-lbl" id="card-hole-lbl"></div>
+      <div class="hole-pills" id="card-hole-pills"></div>
+    </div>
+    <div class="card-sec">
+      <div class="card-lbl" id="card-course-lbl"></div>
+      <div class="scroll"><table class="card" id="card-table"></table></div>
+    </div>
     <p class="msg" id="card-msg"></p>
     <p class="note" id="card-note"></p>
     <div class="row" id="card-row"></div>
@@ -452,11 +469,11 @@ const STR = {
     d_pradera: '9 hoyos · fácil · par 25', d_luna: '9 hoyos · algo más difícil · par 29', best_c: 'Récord: {0} ({1})',
     players: 'Jugadores', start: 'Empezar', player_n: 'Jugador {0}', color_n: 'Cambiar color del jugador {0}',
     guide: 'Guía de dirección: {0}', guide_auto: 'según el recorrido', guide_always: 'siempre', sound: 'Sonido: {0}', on: 'Sí', off: 'No',
-    paused: 'Pausa', resume: 'Seguir', scorecard: 'Tarjeta', menu: 'Menú',
+    paused: 'Pausa', resume: 'Seguir', restart: 'Reiniciar recorrido', scorecard: 'Tarjeta', menu: 'Menú',
     hole_par: 'Hoyo {0} · Par {1}', hole_short: 'Hoyo {0}/9', par_short: 'Par {0}', strokes: 'Golpes: {0}', turn_of: 'Turno de {0}',
     hio: '¡Hoyo en uno!', albatross: '¡Albatros!', eagle: '¡Águila!', birdie: '¡Birdie!', par: 'Par', bogey: 'Bogey', dbogey: 'Doble bogey', over_n: '+{0}',
     picked: 'Se acabaron los golpes: siguiente hoyo', water: '¡Al agua! +1', lip: '¡Se salió!',
-    card_hole: 'Hoyo {0} de 9', card_final: 'Tarjeta final', next_hole: 'Siguiente hoyo', play_again: 'Jugar otra vez',
+    card_hole: 'Hoyo {0} de 9', card_final: 'Tarjeta final', card_course: 'Tarjeta del recorrido · {0}', next_hole: 'Siguiente hoyo', play_again: 'Jugar de nuevo',
     col_player: 'Jugador', col_tot: 'Total', winner: '¡Gana {0}!', tie: '¡Empate entre {0}!', and: ' y ', total_vs: '{0} golpes ({1})', new_best: '¡Nuevo récord en {0}!', practice: 'Partida de práctica: no guarda récord.',
     even: 'par', aim_hint: 'Arrastra hacia atrás para apuntar · suelta para golpear', kb_hint: '← → apuntar · mantén Espacio y suelta',
     help_html: `<h3>Objetivo</h3><p>Mete la pelota en el hoyo con la menor cantidad de golpes. Cada hoyo tiene un par (los golpes esperados). Como mucho, 8 golpes por hoyo. Si cae al agua, vuelve a donde golpeaste y suma 1.</p>
@@ -474,11 +491,11 @@ const STR = {
     d_pradera: '9 holes · easy · par 25', d_luna: '9 holes · a bit harder · par 29', best_c: 'Best: {0} ({1})',
     players: 'Players', start: 'Start', player_n: 'Player {0}', color_n: 'Change player {0} color',
     guide: 'Aim guide: {0}', guide_auto: 'depends on course', guide_always: 'always', sound: 'Sound: {0}', on: 'On', off: 'Off',
-    paused: 'Paused', resume: 'Resume', scorecard: 'Scorecard', menu: 'Menu',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart course', scorecard: 'Scorecard', menu: 'Menu',
     hole_par: 'Hole {0} · Par {1}', hole_short: 'Hole {0}/9', par_short: 'Par {0}', strokes: 'Strokes: {0}', turn_of: '{0}’s turn',
     hio: 'Hole in one!', albatross: 'Albatross!', eagle: 'Eagle!', birdie: 'Birdie!', par: 'Par', bogey: 'Bogey', dbogey: 'Double bogey', over_n: '+{0}',
     picked: 'Out of strokes: next hole', water: 'Splash! +1', lip: 'Lipped out!',
-    card_hole: 'Hole {0} of 9', card_final: 'Final scorecard', next_hole: 'Next hole', play_again: 'Play again',
+    card_hole: 'Hole {0} of 9', card_final: 'Final scorecard', card_course: 'Course scorecard · {0}', next_hole: 'Next hole', play_again: 'Play again',
     col_player: 'Player', col_tot: 'Total', winner: '{0} wins!', tie: 'It’s a tie between {0}!', and: ' and ', total_vs: '{0} strokes ({1})', new_best: 'New best on {0}!', practice: 'Practice game: best score not saved.',
     even: 'even', aim_hint: 'Drag back to aim · release to putt', kb_hint: '← → aim · hold Space and release',
     help_html: `<h3>Goal</h3><p>Sink the ball in as few strokes as you can. Each hole has a par (the expected number of strokes). At most 8 strokes per hole. If the ball lands in water, it goes back to where you hit it and you add 1.</p>
@@ -496,11 +513,11 @@ const STR = {
     d_pradera: '9 buracos · fácil · par 25', d_luna: '9 buracos · um pouco mais difícil · par 29', best_c: 'Recorde: {0} ({1})',
     players: 'Jogadores', start: 'Começar', player_n: 'Jogador {0}', color_n: 'Mudar a cor do jogador {0}',
     guide: 'Guia de direção: {0}', guide_auto: 'conforme o percurso', guide_always: 'sempre', sound: 'Som: {0}', on: 'Sim', off: 'Não',
-    paused: 'Pausa', resume: 'Continuar', scorecard: 'Cartão', menu: 'Menu',
+    paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar percurso', scorecard: 'Cartão', menu: 'Menu',
     hole_par: 'Buraco {0} · Par {1}', hole_short: 'Buraco {0}/9', par_short: 'Par {0}', strokes: 'Tacadas: {0}', turn_of: 'Vez de {0}',
     hio: 'Hole in one!', albatross: 'Albatroz!', eagle: 'Águia!', birdie: 'Birdie!', par: 'Par', bogey: 'Bogey', dbogey: 'Duplo bogey', over_n: '+{0}',
     picked: 'Acabaram as tacadas: próximo buraco', water: 'Na água! +1', lip: 'Passou raspando!',
-    card_hole: 'Buraco {0} de 9', card_final: 'Cartão final', next_hole: 'Próximo buraco', play_again: 'Jogar de novo',
+    card_hole: 'Buraco {0} de 9', card_final: 'Cartão final', card_course: 'Cartão do percurso · {0}', next_hole: 'Próximo buraco', play_again: 'Jogar de novo',
     col_player: 'Jogador', col_tot: 'Total', winner: '{0} venceu!', tie: 'Empate entre {0}!', and: ' e ', total_vs: '{0} tacadas ({1})', new_best: 'Novo recorde em {0}!', practice: 'Partida de treino: o recorde não é salvo.',
     even: 'par', aim_hint: 'Arraste para trás para mirar · solte para tacar', kb_hint: '← → mirar · segure Espaço e solte',
     help_html: `<h3>Objetivo</h3><p>Coloque a bola no buraco com o menor número de tacadas. Cada buraco tem um par (as tacadas esperadas). No máximo 8 tacadas por buraco. Se a bola cair na água, volta para onde você tacou e soma 1.</p>
@@ -512,6 +529,8 @@ const STR = {
   },
 };
 const LANGS = ['es', 'en', 'pt'];
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ }
   return null;
@@ -558,8 +577,9 @@ const sfx = {
         for (const f of [110, 164.8]) { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(this.amb); o.start(); }
       } catch (e) { this.ctx = null; }
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMute(m) { this.muted = m; store('puttplanet-mute', m ? '1' : '0'); if (this.master) this.master.gain.value = m ? 0 : this.vol; },
   ok(id, gap = 0.04) { if (!this.ctx) return false; const t = this.ctx.currentTime; if (this.last[id] && t - this.last[id] < gap) return false; this.last[id] = t; return true; },
   tone(freq, dur, type = 'sine', vol = 0.3, slideTo = 0, delay = 0) {
@@ -620,7 +640,7 @@ function fireworks() {
   const bb = G.H.bb;
   for (let k = 0; k < 4; k++) {
     const x = rand(bb[0] + 40, bb[2] - 40), y = rand(bb[1] + 40, bb[3] - 200);
-    setTimeout(() => { if (G.mode === 'play') { burst(x, y, 36, [FW_COLS[k % 6], FW_COLS[(k + 2) % 6], '#FFFFFF'], 260, 1.3, 3, 120); sfx.tone(300 + k * 120, 0.3, 'sine', 0.08, 900 + k * 200); } }, k * 260);
+    setTimeout(() => { if (G.mode === 'play') { burst(x, y, 36, [FW_COLS[k % 6], FW_COLS[(k + 2) % 6], '#FFFFFF'], 260, 1.0, 3, 120); sfx.tone(300 + k * 120, 0.25, 'sine', 0.08, 900 + k * 200); } }, k * 140);
   }
 }
 
@@ -636,7 +656,7 @@ function newGame(course, startHole, playerCount) {
 function loadHole(course, n) {
   G.course = course; G.hole = n; G.H = buildHole(course, n); G.tick = 0; updateMovers(G.H, 0);
   for (const p of G.players) { p.ball = makeBall(G.H.tee[0], G.H.tee[1]); p.strokes = 0; p.done = false; p.shotX = G.H.tee[0]; p.shotY = G.H.tee[1]; }
-  G.cp = 0; G.phase = 'intro'; G.phaseT = 1.5; G.banner = null; G.charging = false; drag = null;
+  G.cp = 0; G.phase = 'intro'; G.phaseT = 0.95; G.banner = null; G.charging = false; drag = null;
   for (const p of PA) p.on = false;
   layout(); buildStatic();
   sfx.blip();
@@ -645,7 +665,7 @@ const cur = () => G.players[G.cp];
 function aimAtCup() { const b = cur().ball; G.aim = Math.atan2(G.H.cup[1] - b.y, G.H.cup[0] - b.x); }
 function startTurn() {
   G.phase = 'aim'; G.power = 0; G.charging = false; aimAtCup();
-  if (G.players.length > 1) showBanner(tr('turn_of', cur().name), cur().color, 1.1, 'turn');
+  if (G.players.length > 1) showBanner(tr('turn_of', cur().name), cur().color, 0.75, 'turn');
 }
 function canShoot() { return G.mode === 'play' && !G.paused && G.phase === 'aim' && ov.hidden && !(G.banner && G.banner.block) && !cur().ball.moving; }
 // el gesto (arrastre o barra, 0–1) se convierte en potencia con una curva: más control en los golpes cortos
@@ -673,23 +693,23 @@ function ballEvents(p, e) {
   if (e.portal) { sfx.warp(); burst(b.x, b.y, 14, ['#9B7BFF', '#4DE3FF'], 90, 0.5, 2); }
   if (e.lip && p === cur()) showBanner(tr('lip'), '#FFFFFF', 0.9, 'info');
   if (e.water) {
-    sfx.plop(); burst(b.x, b.y, 16, ['#7FB8FF', '#FFFFFF', '#2F7BE0'], 110, 0.6, 2.5, 120);
-    b.hidden = 0.6; p.strokes++;   // vuelve al lugar del golpe anterior con +1
-    if (p === cur()) showBanner(tr('water'), '#7FB8FF', 1.1, 'info');
+    sfx.plop(); burst(b.x, b.y, 16, ['#7FB8FF', '#FFFFFF', '#2F7BE0'], 110, 0.5, 2.5, 120);
+    b.hidden = 0.45; p.strokes++;   // vuelve al lugar del golpe anterior con +1
+    if (p === cur()) showBanner(tr('water'), '#7FB8FF', 0.85, 'info');
   }
   if (e.holed) {
     p.done = true; sfx.cup();
     const par = G.H.par, txt = resultText(p.strokes, par);
-    burst(b.x, b.y, 28, ['#FFD34D', '#FFFFFF', p.color], 180, 1.1, 3, 0, true);
+    burst(b.x, b.y, 28, ['#FFD34D', '#FFFFFF', p.color], 180, 0.85, 3, 0, true);
     if (p.strokes === 1) { sfx.fanfare(); fireworks(); } else if (p.strokes <= par) sfx.cheer();
-    showBanner(txt, p.strokes <= par ? '#FFD34D' : '#FFFFFF', 1.7, 'result', p.name);
+    showBanner(txt, p.strokes <= par ? '#FFD34D' : '#FFFFFF', 0.85, 'result', p.name);
     p.scores[G.hole] = p.strokes;
   }
 }
 function finishIfOut(p) {
   if (!p.done && !p.ball.moving && !p.ball.hidden && p.strokes >= PHYS.MAX_STROKES) {
     p.done = true; p.scores[G.hole] = PHYS.MAX_STROKES;
-    showBanner(tr('picked'), '#FFFFFF', 1.7, 'result', p.name);
+    showBanner(tr('picked'), '#FFFFFF', 0.95, 'result', p.name);
     p.ball.holed = true;   // se levanta la pelota
   }
 }
@@ -699,7 +719,7 @@ function nextTurn() {
     const i = (G.cp + k) % n;
     if (!G.players[i].done) { G.cp = i; startTurn(); return; }
   }
-  G.phase = 'done'; G.phaseT = 1.3;
+  G.phase = 'done'; G.phaseT = 0.2;
 }
 function stepGame() {
   G.tick++;
@@ -728,7 +748,7 @@ function update(dt) {
     case 'intro': G.phaseT -= dt; if (G.phaseT <= 0) { G.cp = G.players.length - 1; nextTurn(); } break;
     case 'roll': {
       const p = cur(), b = p.ball;
-      if (!b.moving && !b.hidden && !(G.banner && G.banner.kind === 'result' && G.banner.t > 0.4)) {
+      if (!b.moving && !b.hidden && !(G.banner && G.banner.kind === 'result' && G.banner.t > 0.15)) {
         finishIfOut(p);
         if (G.banner && G.banner.kind === 'result') break;
         nextTurn();
@@ -764,7 +784,7 @@ function readSafe() {
 function layout() {
   const sa = UI.sa, u = dpr;
   UI.top = Math.max(6 * u, sa.t) + 56 * u;
-  UI.pause = { x: Math.max(6 * u, sa.l) + 50 * u, y: Math.max(6 * u, sa.t), w: 44 * u, h: 44 * u };
+  UI.pause = { x: Math.max(6 * u, sa.l) + (IS_EMBEDDED ? 0 : 50 * u), y: Math.max(6 * u, sa.t), w: 44 * u, h: 44 * u };
   const bottom = 34 * u + sa.b;
   const bb = G.H ? G.H.bb : [0, 0, 600, 800], m = 26;
   const w = bb[2] - bb[0] + m * 2, h = bb[3] - bb[1] + m * 2 + 14;
@@ -1085,7 +1105,7 @@ function dragUpdate(x, y) {
   if (drag.active) G.aim = drag.ang;
 }
 canvas.addEventListener('pointerdown', e => {
-  e.preventDefault(); canvas.focus(); sfx.unlock();
+  e.preventDefault(); canvas.focus({ preventScroll: true }); sfx.unlock();
   const X = e.clientX * dpr, Y = e.clientY * dpr;
   if (e.pointerType === 'touch' || e.pointerType === 'pen') { touchMode = true; lastDev = 'touch'; } else { touchMode = false; lastDev = 'mouse'; }
   if (G.mode !== 'play' || G.paused) return;
@@ -1105,6 +1125,16 @@ function pointerEnd(e) {
 canvas.addEventListener('pointerup', pointerEnd);
 canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => { if (!e.target || e.target.tagName !== 'INPUT') e.preventDefault(); });
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 window.addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
   if (e.code === 'KeyM' && !e.repeat) { sfx.unlock(); toggleMute(); return; }
@@ -1122,8 +1152,10 @@ window.addEventListener('keyup', e => {
   if (e.code === 'Space' && G.charging) { const p = G.power; G.charging = false; if (canShoot()) shoot(G.aim, gesturePower(p)); G.power = 0; }
 });
 function autoPause() { keys.clear(); drag = null; G.charging = false; if (G.mode === 'play' && !G.paused && ov.hidden) openPause(); }
-window.addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+window.addEventListener('blur', () => { keys.clear(); drag = null; G.charging = false; if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { keys.clear(); drag = null; G.charging = false; sfx.suspend(); }
+});
 
 const pad = { prev: new Array(20).fill(false), now: new Array(20).fill(false), nx: 0, ny: 0 };
 function pollPad(dt) {
@@ -1172,11 +1204,11 @@ function show(id) {
   canvas.style.cursor = 'default';
   if (!touchMode) setTimeout(focusFirst, 0);
 }
-function focusFirst() { const s = ov.querySelector('section:not([hidden])'); if (!s) return; const b = s.querySelector('button.pri') || s.querySelector('button'); if (b) b.focus(); }
+function focusFirst() { const s = ov.querySelector('section:not([hidden])'); if (!s) return; const b = s.querySelector('button.pri') || s.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
 const ovIs = id => !ov.hidden && !$(id).hidden;
-function hideOv() { ov.hidden = true; canvas.focus(); }
+function hideOv() { ov.hidden = true; canvas.focus({ preventScroll: true }); }
 function visibleButtons() { return [...ov.querySelectorAll('section:not([hidden]) button, section:not([hidden]) input')].filter(el => el.offsetParent !== null); }
-function focusMove(d) { const els = visibleButtons(); if (!els.length) return; const i = els.indexOf(document.activeElement); els[i < 0 ? 0 : (i + d + els.length) % els.length].focus(); }
+function focusMove(d) { const els = visibleButtons(); if (!els.length) return; const i = els.indexOf(document.activeElement); els[i < 0 ? 0 : (i + d + els.length) % els.length].focus({ preventScroll: true }); }
 function menuBack() {
   if (ovIs('s-pause')) closePause();
   else if (ovIs('s-help') || ovIs('s-opts') || ovIs('s-course')) show('s-title');
@@ -1220,10 +1252,10 @@ function renderPlayers() {
 }
 function toTitle() { G.mode = 'menu'; G.paused = false; G.H = null; show('s-title'); }
 function openPause() { if (G.mode !== 'play' || G.paused || !ov.hidden) return; G.paused = true; drag = null; G.charging = false; sfx.blip(); show('s-pause'); }
-function closePause() { G.paused = false; sfx.blip(); hideOv(); }
+function closePause() { G.paused = false; sfx.unlock(); sfx.blip(); hideOv(); }
 function goFullscreen() {
   const el = document.documentElement;
-  if (!touchMode || document.fullscreenElement || !el.requestFullscreen) return;
+  if (IS_EMBEDDED || !touchMode || document.fullscreenElement || !el.requestFullscreen) return;
   try { el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* no disponible */ }
 }
 // tarjeta de puntuación (tras cada hoyo, en pausa y al final)
@@ -1240,8 +1272,23 @@ function cardHTML(highlight) {
   return h;
 }
 const totalOf = p => p.scores.reduce((a, s) => a + (s || 0), 0);
+function renderHoleSummary(showHole) {
+  const sec = $('card-hole-sec'), par = COURSES[G.course].holes[G.hole].par;
+  $('card-course-lbl').textContent = tr('card_course', tr('c_' + G.course));
+  if (!showHole) { sec.hidden = true; return; }
+  sec.hidden = false;
+  $('card-hole-lbl').textContent = tr('hole_par', G.hole + 1, par);
+  $('card-hole-pills').innerHTML = G.players.map(p => {
+    const sc = p.scores[G.hole];
+    const nm = p.name.replace(/[<>&"]/g, '');
+    if (sc === undefined) return `<span class="hole-pill"><i style="background:${p.color}"></i>${nm}: <b>${p.strokes}</b></span>`;
+    const cl = sc < par ? 'u' : sc > par ? 'o' : '';
+    return `<span class="hole-pill"><i style="background:${p.color}"></i>${nm}: <b>${sc}</b> <em class="${cl}">${resultText(sc, par)}</em></span>`;
+  }).join('');
+}
 function showCard() {
   const last = G.hole >= COURSES[G.course].holes.length - 1;
+  renderHoleSummary(true);
   $('card-table').innerHTML = cardHTML(G.hole);
   const row = $('card-row'); row.innerHTML = '';
   $('card-note').textContent = '';
@@ -1278,8 +1325,10 @@ $('b-start').addEventListener('click', () => {
   newGame(chosenCourse, 0);
 });
 $('p-resume').addEventListener('click', closePause);
+$('p-restart').addEventListener('click', () => { sfx.blip(); newGame(G.course, 0, G.players.length); });
 $('p-menu').addEventListener('click', () => { sfx.blip(); toTitle(); });
 $('p-card').addEventListener('click', () => {
+  renderHoleSummary(true);
   $('card-title').textContent = tr('card_hole', G.hole + 1); $('card-table').innerHTML = cardHTML(G.hole); $('card-msg').textContent = ''; $('card-note').textContent = '';
   const row = $('card-row'); row.innerHTML = '';
   const b = document.createElement('button'); b.className = 'pri'; b.textContent = tr('back'); b.addEventListener('click', () => show('s-pause')); row.append(b);
@@ -1293,6 +1342,7 @@ function toggleMute() { sfx.setMute(!sfx.muted); refreshMenus(); }
 /* ------------------------------------------------------------ bucle */
 let last = performance.now(), acc = 0;
 function frame(now) {
+  if (document.hidden) { last = now; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   pollPad(dt); keyAim(dt);
@@ -1327,7 +1377,7 @@ show('s-title');
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

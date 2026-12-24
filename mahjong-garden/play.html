@@ -26,7 +26,7 @@
   .tb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 46px; min-width: 46px; padding: 0 14px;
         border: 1px solid #ffffff45; border-radius: 10px; background: rgba(22, 12, 30, .88); color: #fff; font: 700 15px/1 system-ui, sans-serif;
         cursor: pointer; touch-action: manipulation; }
-  .tb:hover { background: #3A2442; }
+  .tb:hover:not(:disabled) { background: #3A2442; }
   .tb:disabled { opacity: .4; cursor: default; }
   .tb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .tb svg { width: 21px; height: 21px; flex: none; }
@@ -52,6 +52,19 @@
   #ov { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(58px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
         box-sizing: border-box; overflow: auto; background: rgba(18, 8, 26, .6); }
   #ov[hidden], #ov [hidden] { display: none !important; }
+  #ov.win-mode { background: transparent; pointer-events: none; align-items: flex-end; justify-content: center;
+                 padding: max(12px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
+  #ov.win-mode #s-win { margin: auto auto 0; width: min(29rem, 100%); padding: .85rem 1.05rem .9rem;
+                        background: rgba(34, 18, 42, .84); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+                        border-color: rgba(255, 213, 138, .58); box-shadow: 0 12px 36px rgba(0, 0, 0, .48); pointer-events: auto; }
+  #ov.win-mode #s-win h2 { margin: 0 0 .35rem; font-size: 1.2rem; }
+  #ov.win-mode #s-win .big-t { font-size: 1rem; margin: 0 0 .2rem; }
+  #ov.win-mode #s-win .rec { font-size: .88rem; margin: .15rem 0 .2rem; min-height: 0; }
+  #ov.win-mode #s-win p.txt { font-size: .88rem; margin: 0 0 .25rem; }
+  #ov.win-mode #s-win .row { margin-top: .6rem; }
+  #ov.win-mode #s-win button { padding: .55rem .9rem; font-size: .9rem; }
+  html.embedded .arcade-back { display: none !important; }
+  html.embedded #bar { padding-left: max(6px, env(safe-area-inset-left)); }
   .panel { width: min(27rem, 100%); margin: auto; box-sizing: border-box; background: rgba(40, 22, 46, .97); border: 2px solid #6B3E5E; border-radius: 16px;
            padding: 1.25rem 1.25rem 1.15rem; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); text-align: center; touch-action: auto; }
   .panel.wide { width: min(40rem, 100%); }
@@ -62,9 +75,9 @@
   .row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
   .panel button { font: inherit; font-weight: 700; font-size: .98rem; cursor: pointer; padding: .75rem 1.1rem; border-radius: 10px;
                   border: 2px solid #7A4A6C; background: #4A2A4E; color: #F6EEE2; touch-action: manipulation; }
-  .panel button:hover { background: #5C3660; }
+  .panel button:hover:not(:disabled) { background: #5C3660; }
   .panel button.pri { background: #F2A541; border-color: #FFD58A; color: #2B1606; }
-  .panel button.pri:hover { background: #FFB85C; }
+  .panel button.pri:hover:not(:disabled) { background: #FFB85C; }
   .panel button.big { font-size: 1.15rem; padding: 1rem 1.4rem; min-width: 9rem; }
   .panel button:focus-visible { outline: 3px solid #FFF; outline-offset: 2px; }
   .panel button:disabled { opacity: .55; cursor: default; }
@@ -109,7 +122,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -126,8 +138,8 @@
 </div>
 <canvas id="c" tabindex="0"></canvas>
 <div id="actions">
-  <button class="tb" id="b-undo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="lb" data-t="undo"></span></button>
-  <button class="tb" id="b-hint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="lb" data-t="hint"></span></button>
+  <button class="tb" id="b-undo" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="lb" data-t="undo"></span></button>
+  <button class="tb" id="b-hint" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="lb" data-t="hint"></span></button>
   <button class="tb" id="b-shuffle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span class="lb" data-t="shuffle"></span></button>
 </div>
 <div id="toast" role="status"></div>
@@ -158,7 +170,7 @@
   <section class="panel" id="s-stuck" hidden>
     <h2 data-t="stuck_title"></h2>
     <p class="txt" data-t="stuck_text"></p>
-    <div class="row"><button type="button" class="pri big" id="k-shuffle" data-t="shuffle"></button><button type="button" class="big" id="k-undo" data-t="undo"></button></div>
+    <div class="row"><button type="button" class="pri big" id="k-shuffle" data-t="shuffle"></button><button type="button" class="big" id="k-undo" data-t="undo" disabled></button></div>
   </section>
   <section class="panel" id="s-win" hidden>
     <h2 data-t="win_title"></h2>
@@ -172,6 +184,9 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
+let IS_EMBEDDED = false; try { IS_EMBEDDED = window.self !== window.top; } catch (e) { IS_EMBEDDED = true; }
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+const ALLOW_UNDO = false, ALLOW_HINT = false;
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 
 /* ============================================================ idiomas */
@@ -184,7 +199,7 @@ const STR = {
     tiles_n: '{0} fichas', best: 'Récord {0}', locked: 'Bloqueado',
     stuck_title: 'No hay más pares', stuck_text: 'Baraja las fichas que quedan o deshaz la última jugada.',
     win_title: '¡Jardín despejado!', win_line: 'Tiempo {0}', rec_new: '¡Nuevo récord!', rec_old: 'Récord: {0}', rec_help: 'Con pistas o barajando no cuenta para el récord.',
-    rec_test: 'Partida de prueba: no guarda récord.', unlock: 'Desbloqueaste «{0}».', next: 'Siguiente diseño', again: 'Otra vez', last_done: '¡Completaste los 12 diseños!',
+    rec_test: 'Partida de prueba: no guarda récord.', unlock: 'Desbloqueaste «{0}».', next: 'Siguiente diseño', again: 'Jugar de nuevo', last_done: '¡Completaste los 12 diseños!',
     t_undo_none: 'No hay nada que deshacer.', t_back: 'Volvieron {0} pares al tablero para poder barajar.',
     t_shuffled: 'Fichas barajadas.',
     help: [
@@ -265,7 +280,7 @@ const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: redu
 const sfx = {
   ctx: null, out: null, nbuf: null, muted: store('mahjonggarden-mute') === '1',
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
@@ -274,6 +289,7 @@ const sfx = {
       const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('mahjonggarden-mute', m ? '1' : '0'); renderMenu(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted) return; const t = c.currentTime + (at || 0);
@@ -616,6 +632,7 @@ function select(i) {
   sel = i; sfx.pick(); dirty = true; return true;
 }
 function undo() {
+  if (!ALLOW_UNDO) return false;
   if (!S || G.won) return false;
   const h = undoStep(S); if (!h) { toast(tr('t_undo_none')); return false; }
   sel = -1; hintP = null; stuckT = 0; sfx.undo();
@@ -640,6 +657,7 @@ function findHint() {
   return P[0];
 }
 function hint() {
+  if (!ALLOW_HINT) return null;
   if (!S || G.won || isOpen()) return null;
   const p = findHint();
   if (!p) { openPanel('stuck'); sfx.none(); return null; }
@@ -889,7 +907,7 @@ function togglePause() { if (isOpen()) { if (openId === 'menu') closePanel(); } 
 window.addEventListener('keydown', e => {
   sfx.unlock();
   const k = e.key;
-  if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'Z')) { e.preventDefault(); if (!isOpen()) undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'Z')) { e.preventDefault(); if (ALLOW_UNDO && !isOpen()) undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === 'm' || k === 'M') { sfx.setMuted(!sfx.muted); toast(tr('sound') + ': ' + (sfx.muted ? tr('no') : tr('yes'))); return; }
   if (isOpen()) {
@@ -898,7 +916,7 @@ window.addEventListener('keydown', e => {
     else if (k === 'ArrowDown' || k === 'ArrowRight') { e.preventDefault(); focusStep(1); }
     else if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); focusStep(-1); }
     else if (openId === 'stuck' && (k === 's' || k === 'S')) shuffle();
-    else if (openId === 'stuck' && (k === 'u' || k === 'U')) undo();
+    else if (openId === 'stuck' && (k === 'u' || k === 'U')) { if (ALLOW_UNDO) undo(); }
     return;
   }
   if (win) { if (k === 'Enter' || k === ' ' || k === 'Escape') { e.preventDefault(); showWinPanel(); } return; }
@@ -908,8 +926,8 @@ window.addEventListener('keydown', e => {
     case 'ArrowUp': nav('up'); break;
     case 'ArrowDown': nav('down'); break;
     case 'Enter': case ' ': kbAct(); break;
-    case 'h': case 'H': hint(); break;
-    case 'u': case 'U': undo(); break;
+    case 'h': case 'H': if (ALLOW_HINT) hint(); break;
+    case 'u': case 'U': if (ALLOW_UNDO) undo(); break;
     case 's': case 'S': shuffle(); break;
     case 'Escape': if (sel >= 0) { sel = -1; dirty = true; } else togglePause(); break;
     case 'p': case 'P': togglePause(); break;
@@ -936,7 +954,7 @@ function pollPad(dt) {
   }
   if (win) { if (ev.A || ev.ST) showWinPanel(); return; }
   if (ev.L) nav('left'); if (ev.R) nav('right'); if (ev.U) nav('up'); if (ev.D) nav('down');
-  if (ev.A) kbAct(); if (ev.Y) hint(); if (ev.X) shuffle(); if (ev.B) { if (sel >= 0) { sel = -1; dirty = true; } else undo(); }
+  if (ev.A) kbAct(); if (ev.Y && ALLOW_HINT) hint(); if (ev.X) shuffle(); if (ev.B) { if (sel >= 0) { sel = -1; dirty = true; } else if (ALLOW_UNDO) undo(); }
   if (ev.ST) togglePause();
 }
 
@@ -945,16 +963,17 @@ let openId = '', backTo = '';
 const isOpen = () => !!openId;
 function openPanel(id, from) {
   for (const s of document.querySelectorAll('#ov .panel')) s.hidden = s.id !== 's-' + id;
+  $('ov').classList.toggle('win-mode', id === 'win');
   $('ov').hidden = false; openId = id; backTo = from || '';
   if (id === 'menu') renderMenu(); if (id === 'layouts') renderLayouts(); if (id === 'help') renderHelp();
   const sec = $('s-' + id); const f = sec.querySelector('button.cur') || sec.querySelector('button.pri') || sec.querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true });
 }
-function closePanel() { $('ov').hidden = true; openId = ''; backTo = ''; cv.focus({ preventScroll: true }); dirty = true; }
+function closePanel() { $('ov').hidden = true; $('ov').classList.remove('win-mode'); openId = ''; backTo = ''; cv.focus({ preventScroll: true }); dirty = true; }
 function goBack() { if (openId === 'win') return; if (backTo) openPanel(backTo); else closePanel(); }
 function focusStep(d) {
   const sec = $('s-' + openId); if (!sec) return;
   const bs = [...sec.querySelectorAll('button')].filter(b => !b.hidden && !b.disabled && b.offsetParent !== null);
-  const i = bs.indexOf(document.activeElement); const n = bs[(i + d + bs.length) % bs.length]; if (n) n.focus();
+  const i = bs.indexOf(document.activeElement); const n = bs[(i + d + bs.length) % bs.length]; if (n) n.focus({ preventScroll: true });
 }
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = 2.4; }
@@ -962,7 +981,10 @@ function updateHud() {
   if (!S) return;
   $('hud-name').textContent = tr('layout_n', S.idx + 1, lname(S.idx));
   $('hud-time').textContent = fmtTime(G.time); $('hud-left').textContent = S.left; $('hud-pairs').textContent = pairCount();
-  $('b-undo').disabled = !S.hist.length || G.won; $('b-hint').disabled = G.won; $('b-shuffle').disabled = G.won || !S.left;
+  $('b-undo').disabled = !ALLOW_UNDO || !S.hist.length || G.won;
+  $('b-hint').disabled = !ALLOW_HINT || G.won;
+  $('k-undo').disabled = !ALLOW_UNDO || !S.hist.length || G.won;
+  $('b-shuffle').disabled = G.won || !S.left;
 }
 function renderMenu() {
   const pr = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v || b.dataset.lang === v)); };
@@ -1013,8 +1035,8 @@ function applyI18n() {
   if (openId === 'layouts') renderLayouts();
 }
 
-$('b-undo').addEventListener('click', () => { sfx.unlock(); undo(); });
-$('b-hint').addEventListener('click', () => { sfx.unlock(); hint(); });
+$('b-undo').addEventListener('click', () => { if (!ALLOW_UNDO) return; sfx.unlock(); undo(); });
+$('b-hint').addEventListener('click', () => { if (!ALLOW_HINT) return; sfx.unlock(); hint(); });
 $('b-shuffle').addEventListener('click', () => { sfx.unlock(); shuffle(); });
 $('b-pause').addEventListener('click', () => { sfx.unlock(); if (!isOpen()) openPanel('menu'); });
 $('m-play').addEventListener('click', () => { sfx.unlock(); closePanel(); });
@@ -1024,26 +1046,39 @@ $('m-help').addEventListener('click', () => openPanel('help', 'menu'));
 $('o-dim').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (!v) return; set.dim = v === '1'; store('mahjonggarden-dim', v); renderMenu(); dirty = true; });
 $('o-snd').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (!v) return; sfx.unlock(); sfx.setMuted(v === '0'); });
 $('k-shuffle').addEventListener('click', () => { sfx.unlock(); shuffle(); });
-$('k-undo').addEventListener('click', () => { sfx.unlock(); undo(); });
+$('k-undo').addEventListener('click', () => { if (!ALLOW_UNDO) return; sfx.unlock(); undo(); });
 $('w-next').addEventListener('click', () => { closePanel(); newGame(Math.min(LAYOUTS.length - 1, S.idx + 1)); });
 $('w-again').addEventListener('click', () => { closePanel(); newGame(S.idx); });
 $('w-layouts').addEventListener('click', () => openPanel('layouts', 'win'));
 for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => goBack());
 $('ov').addEventListener('pointerdown', e => { if (e.target === $('ov') && openId !== 'stuck' && openId !== 'win') goBack(); });
 
-/* Pausa automática al perder el foco */
-function autoPause() { if (G.started && !G.won && !isOpen()) openPanel('menu'); }
-window.addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+/* Pausa silenciosa al cambiar de pestaña o perder foco */
+let tabPaused = false;
+function silentPause() { tabPaused = true; sfx.suspend(); }
+function silentResume() { if (!document.hidden) tabPaused = false; }
+window.addEventListener('blur', () => { if (!IS_EMBEDDED) silentPause(); });
+window.addEventListener('focus', silentResume);
+document.addEventListener('visibilitychange', () => { if (document.hidden) silentPause(); else silentResume(); });
+window.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 window.addEventListener('resize', () => resize());
 
 /* ============================================================ bucle (simulación fija a 60 Hz) */
 function update(dt) {
   simT += dt;
   if (!S) return;
-  if (G.started && !G.won && !isOpen()) {
+  if (G.started && !G.won && !isOpen() && !tabPaused && !document.hidden) {
     const before = Math.floor(G.time); G.time += dt; if (Math.floor(G.time) !== before) $('hud-time').textContent = fmtTime(G.time);
-    idleT += dt; if (idleT > 30) { idleT = -60; $('b-hint').classList.add('pulse'); }
+    if (ALLOW_HINT) { idleT += dt; if (idleT > 30) { idleT = -60; $('b-hint').classList.add('pulse'); } }
   }
   for (const a of anims) if (a.on) { a.t += dt; dirty = true; if (a.t >= 0.28) a.on = false; }
   for (const [i, t] of shakes) { const n = t - dt; if (n <= 0) shakes.delete(i); else shakes.set(i, n); dirty = true; }
@@ -1053,7 +1088,7 @@ function update(dt) {
   if (win) {
     win.t += dt;
     if (!REDUCE && win.t < 6) { for (const q of PETALS) { q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.va * dt; } dirty = true; }
-    if (win.t >= 1.6 && !win.shown) showWinPanel();
+    if (win.t >= 1.5 && !win.shown) showWinPanel();
   }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
 }
@@ -1088,7 +1123,7 @@ openPanel('menu');
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

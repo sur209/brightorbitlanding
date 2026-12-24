@@ -18,6 +18,8 @@
   #bar { position: fixed; z-index: 10; top: 0; right: 0; left: 0; box-sizing: border-box; height: calc(56px + env(safe-area-inset-top));
          padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px calc(max(6px, env(safe-area-inset-left)) + 50px);
          display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, rgba(10, 13, 24, .94), rgba(10, 13, 24, .55)); }
+  html.embedded .arcade-back { display: none !important; }
+  html.embedded #bar { padding-left: max(6px, env(safe-area-inset-left)); }
   #ttl { flex: 1; min-width: 0; text-align: center; line-height: 1.1; white-space: nowrap; overflow: hidden; }
   #ttl b { display: block; font: 800 17px/1.15 system-ui, sans-serif; letter-spacing: .02em; color: #FFD98A; overflow: hidden; text-overflow: ellipsis; }
   #ttl small { display: block; font: 700 12px/1.2 system-ui, sans-serif; color: #AEB6CC; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
@@ -41,6 +43,25 @@
   #ov { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(60px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
         box-sizing: border-box; overflow: auto; background: rgba(6, 8, 15, .66); touch-action: pan-y; }
   #ov[hidden], #ov [hidden] { display: none !important; }
+  #ov.win-mode { background: transparent; pointer-events: none; align-items: flex-end; justify-content: center; overflow: hidden;
+                 padding: 0 max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  #ov.win-mode #p-stats { pointer-events: auto; width: min(520px, 100%); margin: 0 auto; padding: .85rem 1.05rem .9rem;
+                          background: rgba(24, 30, 48, .96); backdrop-filter: blur(8px);
+                          box-shadow: 0 -6px 32px rgba(0, 0, 0, .52), 0 0 0 1px rgba(233, 180, 76, .28);
+                          animation: winDockUp .32s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes winDockUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  #ov.win-mode #p-stats .win-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin: 0 0 .2rem; }
+  #ov.win-mode #p-stats h2 { margin: 0; font-size: 1.2rem; text-align: left; }
+  #ov.win-mode #p-stats .eqn { margin: 0; font-size: 1.35rem; letter-spacing: .06em; }
+  #ov.win-mode #p-stats .sub { margin: 0 0 .5rem; font-size: .84rem; text-align: left; }
+  #ov.win-mode #p-stats .cap, #ov.win-mode #p-stats .dist { display: none; }
+  #ov.win-mode #p-stats .stats { margin: 0 0 .55rem; gap: .4rem; }
+  #ov.win-mode #p-stats .stat { padding: .38rem .2rem; }
+  #ov.win-mode #p-stats .stat b { font-size: 1.1rem; }
+  #ov.win-mode #p-stats .next { margin: .45rem 0 0; font-size: .82rem; }
+  #ov.win-mode #p-stats .note { margin: 0 0 .45rem; font-size: .78rem; text-align: left; }
+  #ov.win-mode #p-stats .btns { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
+  #ov.win-mode #p-stats .btns button { padding: .55rem .8rem; min-height: 44px; }
   .panel { width: min(28rem, 100%); margin: auto; box-sizing: border-box; background: rgba(30, 36, 56, .98); border: 2px solid #8C6A3C; border-radius: 14px;
            padding: 1.3rem 1.3rem 1.2rem; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); text-align: center; touch-action: auto; user-select: text; }
   h2 { margin: 0 0 1rem; font: 800 1.45rem/1.15 system-ui, sans-serif; letter-spacing: .02em; color: #FFD98A; }
@@ -399,7 +420,7 @@ const STR = {
     title: 'Ecuación del Día', practice: 'Práctica', back_arcade: 'Volver a Bright Orbit Games', canvas: 'Ecuación del Día: tablero de 6 intentos y teclado',
     help: 'Cómo jugar', stats: 'Estadísticas', opts: 'Opciones', hint: 'Pista', menu: 'Menú', close: 'Cerrar', language: 'Idioma', sound: 'Sonido',
     contrast: 'Alto contraste', show_calc: 'Mostrar el resultado al escribir', p_len: 'Largo de la práctica', p_short: '6 casilleros', p_long: '8 casilleros',
-    yes: 'Sí', no: 'No', to_practice: 'Jugar práctica', to_daily: 'Volver a la ecuación del día', another: 'Otra cuenta',
+    yes: 'Sí', no: 'No', to_practice: 'Jugar práctica', to_daily: 'Volver a la ecuación del día', another: 'Siguiente cuenta', restart: 'Reiniciar',
     r_short: 'Faltan signos', r_eq: 'Falta el =', r_right: 'Solo un número después del =', r_sign: 'Signo fuera de lugar', r_zero: 'Número que empieza con 0',
     r_noop: 'Falta una operación', r_ops: 'Hasta 3 operaciones', r_div: 'División que no da exacto', r_math: 'La cuenta no da', r_char: 'Signo desconocido',
     m_enter: 'Apretá ENTER para probar la cuenta', m_order: 'Están todos los signos: el orden importa', m_hint_soon: 'La pista se abre en el tercer intento', m_hint_day: 'Ya usaste la pista de hoy',
@@ -425,7 +446,7 @@ const STR = {
     title: 'Sum Sleuth', practice: 'Practice', back_arcade: 'Back to Bright Orbit Games', canvas: 'Sum Sleuth: six-try board and keyboard',
     help: 'How to play', stats: 'Statistics', opts: 'Options', hint: 'Hint', menu: 'Menu', close: 'Close', language: 'Language', sound: 'Sound',
     contrast: 'High contrast', show_calc: 'Show the result while typing', p_len: 'Practice length', p_short: '6 tiles', p_long: '8 tiles',
-    yes: 'On', no: 'Off', to_practice: 'Play practice', to_daily: "Back to today's equation", another: 'Another equation',
+    yes: 'On', no: 'Off', to_practice: 'Play practice', to_daily: "Back to today's equation", another: 'Next equation', restart: 'Restart',
     r_short: 'Not enough signs', r_eq: 'Missing =', r_right: 'Only one number after =', r_sign: 'Sign out of place', r_zero: 'Number starting with 0',
     r_noop: 'Missing an operation', r_ops: 'Up to 3 operations', r_div: "Division doesn't come out even", r_math: "The math doesn't add up", r_char: 'Unknown sign',
     m_enter: 'Press ENTER to try the equation', m_order: 'Every sign is there: order matters', m_hint_soon: 'The hint opens on your third try', m_hint_day: "You already used today's hint",
@@ -451,7 +472,7 @@ const STR = {
     title: 'Equação do Dia', practice: 'Prática', back_arcade: 'Voltar para Bright Orbit Games', canvas: 'Equação do Dia: tabuleiro de 6 tentativas e teclado',
     help: 'Como jogar', stats: 'Estatísticas', opts: 'Opções', hint: 'Dica', menu: 'Menu', close: 'Fechar', language: 'Idioma', sound: 'Som',
     contrast: 'Alto contraste', show_calc: 'Mostrar o resultado ao digitar', p_len: 'Tamanho da prática', p_short: '6 casas', p_long: '8 casas',
-    yes: 'Sim', no: 'Não', to_practice: 'Jogar prática', to_daily: 'Voltar para a equação do dia', another: 'Outra conta',
+    yes: 'Sim', no: 'Não', to_practice: 'Jogar prática', to_daily: 'Voltar para a equação do dia', another: 'Próxima conta', restart: 'Reiniciar',
     r_short: 'Faltam sinais', r_eq: 'Falta o =', r_right: 'Só um número depois do =', r_sign: 'Sinal fora do lugar', r_zero: 'Número que começa com 0',
     r_noop: 'Falta uma operação', r_ops: 'No máximo 3 operações', r_div: 'Divisão que não dá exata', r_math: 'A conta não fecha', r_char: 'Sinal desconhecido',
     m_enter: 'Aperte ENTRA para testar a conta', m_order: 'Todos os sinais estão aí: a ordem importa', m_hint_soon: 'A dica abre na terceira tentativa', m_hint_day: 'Você já usou a dica de hoje',
@@ -493,6 +514,9 @@ function detectLang() {
   for (const l of nl) { const b = String(l).slice(0, 2).toLowerCase(); if (LANGS.includes(b)) return b; }
   return 'en';
 }
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+const ALLOW_HINT = false;
 let LANG = detectLang();
 function tr(k, ...a) {
   let s = STR[LANG][k]; if (s === undefined) s = STR.en[k]; if (s === undefined) return k;
@@ -640,7 +664,7 @@ function finish(won) {
   G.done = true; G.won = won;
   G.nina.pose = won ? 'cheer' : 'sad'; G.nina.t = 0;
   if (won) { sfx.win(); if (!REDUCE) spawnNotes(); } else toast(tr('lose') + ': ' + showEq(G.answer));
-  G.endAt = REDUCE ? 0.3 : (won ? 1.9 : 1.6);
+  G.endAt = REDUCE ? 0.3 : 1.5;
   if (G.test) return;
   if (G.mode === 'daily') recordDaily(won);
   else { const P = practiceStore(); P.played++; if (won) P.won++; P.count++; P.game = Object.assign(P.game || {}, { ans: G.answer, rows: G.rows, hints: G.hints, done: true, won }); save('sumsleuth-practice', P); }
@@ -664,7 +688,7 @@ function recordDaily(won) {
 function hintsLeft() { return G.mode === 'daily' ? 1 - G.hints.length : 2 - G.hints.length; }
 function found() { const f = new Set(); G.evals.forEach(e => e.forEach((s, i) => { if (s === 2) f.add(i); })); return f; }
 function useHint() {
-  if (busy()) return false;
+  if (!ALLOW_HINT || busy()) return false;
   if (G.rows.length < 2) { toast(tr('m_hint_soon')); return false; }
   if (hintsLeft() <= 0) { toast(tr(G.mode === 'daily' ? 'm_hint_day' : 'm_hint_max')); return false; }
   const f = found(); let pos = -1;
@@ -1028,21 +1052,23 @@ function updateUI() {
   $('back-link').setAttribute('aria-label', tr('back_arcade')); $('back-link').title = tr('back_arcade');
   cv.setAttribute('aria-label', tr('canvas'));
   const hb = $('hint-btn'); $('hint-lb').textContent = tr('hint');
-  const left = Math.max(0, hintsLeft()); $('hint-n').textContent = '×' + left;
-  hb.hidden = G.done; hb.disabled = G.rows.length < 2 || left <= 0;
-  hb.setAttribute('aria-label', tr('hint') + ' (' + left + ')');
+  const left = Math.max(0, hintsLeft()); $('hint-n').textContent = ALLOW_HINT ? ('×' + left) : '';
+  hb.hidden = G.done; hb.disabled = !ALLOW_HINT || G.rows.length < 2 || left <= 0;
+  hb.setAttribute('aria-disabled', String(hb.disabled));
+  hb.setAttribute('aria-label', ALLOW_HINT ? (tr('hint') + ' (' + left + ')') : tr('hint'));
   applyPalette();
 }
 function openPanel(id) {
   if (!panelOpen()) lastFocus = document.activeElement;
   curPanel = id; $('ov').hidden = false;
+  $('ov').classList.toggle('win-mode', id === 'stats' && G.done);
   ['help', 'stats', 'opts'].forEach(p => { $('p-' + p).hidden = p !== id; });
   renderPanel(id);
-  const f = $('p-' + id).querySelector('button.pri') || $('p-' + id).querySelector('button'); if (f) f.focus();
+  const f = $('p-' + id).querySelector('button.pri') || $('p-' + id).querySelector('button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
 }
 function closePanel(quiet) {
-  if (!panelOpen()) return; $('ov').hidden = true; curPanel = null;
-  if (!quiet) { if (!OPTS.seen) { OPTS.seen = 1; saveOpts(); } try { (lastFocus && lastFocus.focus ? lastFocus : cv).focus(); } catch (e) { cv.focus(); } }
+  if (!panelOpen()) return; $('ov').hidden = true; $('ov').classList.remove('win-mode'); curPanel = null;
+  if (!quiet) { if (!OPTS.seen) { OPTS.seen = 1; saveOpts(); } try { (lastFocus && lastFocus.focus ? lastFocus : cv).focus({ preventScroll: true }); } catch (e) { try { cv.focus({ preventScroll: true }); } catch (e2) {} } }
 }
 function seg(name, opts, cur) { return `<div class="seg" role="group" aria-label="${name}">` + opts.map(([v, lb]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${lb}</button>`).join('') + '</div>'; }
 function lenSeg() { const P = practiceStore(); return `<div class="opt"><span>${tr('p_len')}</span>${seg(tr('p_len'), [['6', tr('p_short')], ['8', tr('p_long')]], String(P.len === DAILY_LEN ? 8 : 6))}</div>`; }
@@ -1061,7 +1087,8 @@ function renderPanel(id) {
       <div class="opt"><span>${tr('contrast')}</span>${seg(tr('contrast'), [['1', tr('yes')], ['0', tr('no')]], String(OPTS.hc))}</div>
       <div class="opt"><span>${tr('show_calc')}</span>${seg(tr('show_calc'), [['1', tr('yes')], ['0', tr('no')]], String(OPTS.calc))}</div>
       ${canChooseLen() ? lenSeg() : ''}
-      <div class="btns"><button type="button" data-a="mode">${G.mode === 'daily' ? tr('to_practice') : tr('to_daily')}</button>
+      <div class="btns"><button type="button" data-a="restart">${tr('restart')}</button>
+      <button type="button" data-a="mode">${G.mode === 'daily' ? tr('to_practice') : tr('to_daily')}</button>
       <button type="button" data-a="help">${tr('help')}</button><button type="button" class="pri" data-a="close">${tr('close')}</button></div>`;
     const segs = p.querySelectorAll('.seg');
     segs[0].addEventListener('click', e => { const v = e.target.dataset.v; if (v) { OPTS.snd = +v; saveOpts(); sfx.unlock(); if (OPTS.snd) sfx.key(); renderPanel('opts'); } });
@@ -1073,8 +1100,8 @@ function renderPanel(id) {
     let head = '';
     if (G.done) {
       const eq = showEq(G.answer);
-      head = G.won ? `<h2 id="h-stats">${tr('win')[Math.min(5, G.rows.length - 1)]}</h2><div class="eqn">${eq}</div><p class="sub">${tr('won_in', G.rows.length)}${G.hints.length ? ' · 💡' : ''}</p>`
-                   : `<h2 id="h-stats">${tr('lose')}</h2><div class="eqn">${eq}</div><p class="sub">X/6</p>`;
+      head = G.won ? `<div class="win-head"><h2 id="h-stats">${tr('win')[Math.min(5, G.rows.length - 1)]}</h2><div class="eqn">${eq}</div></div><p class="sub">${tr('won_in', G.rows.length)}${G.hints.length ? ' · 💡' : ''}</p>`
+                   : `<div class="win-head"><h2 id="h-stats">${tr('lose')}</h2><div class="eqn">${eq}</div></div><p class="sub">X/6</p>`;
     } else head = `<h2 id="h-stats">${tr('stats')}</h2>`;
     const rate = st.played ? Math.round(100 * st.won / st.played) : 0, max = Math.max(1, ...st.dist);
     const meRow = daily && G.done && !G.test && st.lastDay === n ? (G.won ? G.rows.length - 1 : 6) : -1;
@@ -1099,6 +1126,13 @@ function action(a) {
   else if (a === 'practice') { closePanel(); G.test = !!TODAY; startPractice(undefined, false); layout(); updateUI(); }
   else if (a === 'another') { closePanel(); startPractice(undefined, true); layout(); updateUI(); }
   else if (a === 'daily') { closePanel(); startDaily(); layout(); updateUI(); }
+  else if (a === 'restart') {
+    closePanel();
+    if (G.mode === 'practice') { startPractice(undefined, true); }
+    else if (G.done) { G.test = true; setGame({}); }
+    else { setGame({}); persist(); }
+    layout(); updateUI();
+  }
   else if (a === 'mode') { closePanel(); if (G.mode === 'daily') startPractice(undefined, false); else startDaily(); layout(); updateUI(); }
 }
 function setLang(l) {
@@ -1137,8 +1171,26 @@ $('b-opts').addEventListener('click', () => { sfx.unlock(); openPanel('opts'); }
 $('hint-btn').addEventListener('click', () => { sfx.unlock(); useHint(); });
 $('ov').addEventListener('pointerdown', e => { if (e.target === $('ov')) closePanel(); });
 addEventListener('resize', () => { layout(); });
-/* sin foco no hay nada que correr: el sonido se suspende y vuelve con el primer gesto */
-document.addEventListener('visibilitychange', () => { if (document.hidden && sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend(); });
+/* sin foco no hay nada que correr: se guarda, el sonido se suspende y vuelve con el primer gesto */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    persist();
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {});
+  } else {
+    last = 0;
+  }
+});
+addEventListener('blur', () => { if (!IS_EMBEDDED) persist(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 /* Mando: la cruceta recorre el teclado; A escribe, B borra, X prueba, Y pista, Start menú. */
 let gpPrev = [], gpRep = 0;
 function gpKey() { const row = L.keys.filter(k => k.r === gpCur.r); return row[Math.min(gpCur.c, row.length - 1)]; }
@@ -1168,7 +1220,7 @@ function pollPad(dt) {
   if (edge(0)) { sfx.unlock(); gpCur.on = true; const k = gpKey(); if (k) { pressed = { k, t: 0.1 }; press(k.c); } }
   if (edge(1)) press('BACK');
   if (edge(2)) press('ENTER');
-  if (edge(3)) useHint();
+  if (edge(3)) { if (ALLOW_HINT) useHint(); }
   gpPrev = now;
 }
 
@@ -1204,7 +1256,7 @@ if (G.done && !G.test) openPanel('stats');
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

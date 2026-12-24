@@ -14,7 +14,8 @@
   html, body { margin: 0; height: 100%; background: #1B1835; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
          font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #FFF6E2; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  html.embedded .arcade-back { display: none !important; }
   #safe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
           padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: auto; z-index: 5;
@@ -147,6 +148,7 @@
     <h2 data-t="paused"></h2>
     <div class="btns">
       <button class="pri" id="pause-resume" data-t="resume"></button>
+      <button id="pause-restart" data-t="restart"></button>
       <button type="button" class="snd-btn"></button>
       <button data-go="help" data-t="how_to"></button>
       <button class="ghost" id="pause-menu" data-t="to_themes"></button>
@@ -638,6 +640,8 @@ function transposeGame(g) {
 
 /* ===================================================================== utilidades y guardado */
 const $ = id => document.getElementById(id);
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* nada */ }
   return null;
@@ -654,7 +658,7 @@ const STR = {
     name: 'Estanque de Números', tagline: 'Ayudá a Lali a atrapar las luciérnagas con la respuesta correcta.',
     play: 'Jugar', how_to: 'Cómo se juega', stats: 'Estadísticas', options: 'Opciones', choose: 'Elegí un tema', back: 'Volver',
     sound: 'Sonido', contrast: 'Alto contraste', on: 'Sí', off: 'No', snd_on: 'Sonido: sí', snd_off: 'Sonido: no',
-    paused: 'Pausa', resume: 'Seguir', to_themes: 'Temas', next: 'Siguiente',
+    paused: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', to_themes: 'Temas', next: 'Siguiente',
     level_n: 'Nivel {0}', lv_done: '¡Nivel {0} superado!', lv_caught: 'Atrapaste <b>{0}</b> luciérnagas', lv_err: 'Errores: <b>{0}</b>', lv_hits: 'Golpes: <b>{0}</b>',
     lv_score: 'Puntos: <b>{0}</b>', perfect: '¡Perfecto! +50 y un corazón', perfect_full: '¡Perfecto! +50',
     over: 'Se acabaron los corazones', ov_level: 'Llegaste al nivel <b>{0}</b>', ov_best: 'Récord: <b>{0}</b>', new_record: '¡Nuevo récord!', cont: 'Seguir desde el nivel {0}',
@@ -668,7 +672,7 @@ const STR = {
     name: 'Number Pond', tagline: 'Help Lali the frog catch the fireflies with the right answer.',
     play: 'Play', how_to: 'How to play', stats: 'Stats', options: 'Options', choose: 'Pick a topic', back: 'Back',
     sound: 'Sound', contrast: 'High contrast', on: 'On', off: 'Off', snd_on: 'Sound: on', snd_off: 'Sound: off',
-    paused: 'Paused', resume: 'Resume', to_themes: 'Topics', next: 'Next',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart', to_themes: 'Topics', next: 'Next',
     level_n: 'Level {0}', lv_done: 'Level {0} cleared!', lv_caught: 'You caught <b>{0}</b> fireflies', lv_err: 'Mistakes: <b>{0}</b>', lv_hits: 'Bumps: <b>{0}</b>',
     lv_score: 'Score: <b>{0}</b>', perfect: 'Perfect! +50 and a heart', perfect_full: 'Perfect! +50',
     over: 'Out of hearts', ov_level: 'You reached level <b>{0}</b>', ov_best: 'Best: <b>{0}</b>', new_record: 'New record!', cont: 'Continue from level {0}',
@@ -682,7 +686,7 @@ const STR = {
     name: 'Lagoa dos Números', tagline: 'Ajude a sapinha Lali a pegar os vaga-lumes com a resposta certa.',
     play: 'Jogar', how_to: 'Como jogar', stats: 'Estatísticas', options: 'Opções', choose: 'Escolha um tema', back: 'Voltar',
     sound: 'Som', contrast: 'Alto contraste', on: 'Sim', off: 'Não', snd_on: 'Som: ligado', snd_off: 'Som: desligado',
-    paused: 'Pausa', resume: 'Continuar', to_themes: 'Temas', next: 'Próximo',
+    paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', to_themes: 'Temas', next: 'Próximo',
     level_n: 'Nível {0}', lv_done: 'Nível {0} concluído!', lv_caught: 'Você pegou <b>{0}</b> vaga-lumes', lv_err: 'Erros: <b>{0}</b>', lv_hits: 'Batidas: <b>{0}</b>',
     lv_score: 'Pontos: <b>{0}</b>', perfect: 'Perfeito! +50 e um coração', perfect_full: 'Perfeito! +50',
     over: 'Acabaram os corações', ov_level: 'Você chegou ao nível <b>{0}</b>', ov_best: 'Recorde: <b>{0}</b>', new_record: 'Novo recorde!', cont: 'Continuar do nível {0}',
@@ -737,6 +741,7 @@ const sfx = (() => {
     }
     if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   };
+  S.suspend = () => { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); };
   S.setMuted = m => { S.muted = m; OPTS.mute = m; saveJSON('numberpond-opts', OPTS); if (master) master.gain.setTargetAtTime(m ? 0 : 0.25, ac.currentTime, 0.02); updateToggles(); };
   function tone(f, t0, dur, type, vol, f2) {
     if (!ac || S.muted) return;
@@ -823,7 +828,7 @@ function layout() {
   L.side = !portrait && H < 560;
   let ax, ay, aw, ah;
   if (L.side) {
-    L.hw = Math.round(Math.min(200, Math.max(140, W * 0.24))); L.hx = sa.l + 8; L.hy = sa.t + 58;
+    L.hw = Math.round(Math.min(200, Math.max(140, W * 0.24))); L.hx = sa.l + 8; L.hy = sa.t + (IS_EMBEDDED ? 8 : 58);
     ax = L.hx + L.hw + 8; aw = W - sa.r - 54 - ax; ay = sa.t + 6; ah = H - sa.b - 6 - ay;
   } else {
     L.hy = sa.t + 6; L.bannerY = L.hy + 50; L.bannerH = Math.round(Math.max(46, Math.min(64, H * 0.075)));
@@ -1162,7 +1167,7 @@ function drawHud(g) {
     if (UI.noSave) { g.font = '600 12px system-ui, sans-serif'; g.fillStyle = '#FFD3A8'; wrapText(g, tr('test'), w - 12).forEach((l, i) => g.fillText(l, x + w / 2, H - L.sa.b - 44 + i * 14)); }
     return;
   }
-  const y1 = L.hy + 22, x0 = L.x0 + 58, x1 = L.x1 - 58;
+  const y1 = L.hy + 22, x0 = L.x0 + (IS_EMBEDDED ? 12 : 58), x1 = L.x1 - 58;
   g.font = '800 16px system-ui, sans-serif'; g.fillStyle = PAL.hud; g.textAlign = 'left'; g.fillText(lvl, x0, y1);
   const lw = g.measureText(lvl).width;
   g.textAlign = 'right'; g.fillStyle = '#FFE27A'; g.fillText(score, x1, y1);
@@ -1209,6 +1214,23 @@ function drawOverBoard(g) {
     g.fillStyle = '#FFE27A'; g.font = '800 ' + Math.round(fs * 0.55) + 'px system-ui, sans-serif'; g.fillText(tr('level_n', G.level), x, y - fs * 0.62);
     g.fillStyle = PAL.bannerText; g.font = '900 ' + fs + 'px system-ui, sans-serif'; g.fillText(rule, x, y + fs * 0.4);
     g.globalAlpha = 1;
+  }
+  // palanca táctil flotante suave al arrastrar el dedo
+  if (PTR.id !== -1 && PTR.sw && UI.screen === 'play') {
+    const rOuter = 42, rKnob = 16;
+    const dx = PTR.x - PTR.ax, dy = PTR.y - PTR.ay, d = Math.hypot(dx, dy);
+    const k = d > rOuter ? rOuter / d : 1;
+    const kx = PTR.ax + dx * k, ky = PTR.ay + dy * k;
+    g.save();
+    g.fillStyle = 'rgba(20, 44, 52, .38)';
+    g.strokeStyle = 'rgba(255, 226, 122, .65)';
+    g.lineWidth = 2.5;
+    g.beginPath(); g.arc(PTR.ax, PTR.ay, rOuter, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255, 236, 150, .88)';
+    g.strokeStyle = 'rgba(44, 35, 6, .45)';
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(kx, ky, rKnob, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.restore();
   }
 }
 
@@ -1370,7 +1392,10 @@ function tick(dt) {
   updateFx(dt);
   if (!G || UI.screen !== 'play') return;
   if (UI.intro > 0) { UI.intro = Math.max(0, UI.intro - dt); return; }
-  if (G.status === 'play') stepGame(G, dt);
+  if (G.status === 'play') {
+    if (PTR.id !== -1 && PTR.sw && PTR.dir >= 0 && G.hop <= 0) move(G, PTR.dir);
+    stepGame(G, dt);
+  }
   else { G.tongue = Math.max(0, G.tongue - dt); G.face = Math.max(0, G.face - dt); G.cartel = Math.max(0, G.cartel - dt); if (G.hop > 0) G.hop = Math.max(0, G.hop - dt); G.inv = Math.max(0, G.inv - dt); }
   handleEvents();
   if (UI.endT > 0) { UI.endT -= dt; if (UI.endT <= 0) { if (UI.endKind === 'won') showLevelEnd(); else showOver(); } }
@@ -1402,34 +1427,53 @@ function focusMove(d) {
   if (!bs.length) return;
   const i = bs.indexOf(document.activeElement);
   const n = bs[(i < 0 ? 0 : i + d + bs.length) % bs.length];
-  try { n.focus(); } catch (e) { /* nada */ }
+  try { n.focus({ preventScroll: true }); } catch (e) { /* nada */ }
 }
-const PTR = { id: -1, x: 0, y: 0, sw: false };
+const PTR = { id: -1, ax: 0, ay: 0, x: 0, y: 0, sw: false, dir: -1 };
 cv.addEventListener('pointerdown', e => {
   sfx.unlock();
   if (UI.screen !== 'play') return;
   e.preventDefault();
-  PTR.id = e.pointerId; PTR.x = e.clientX; PTR.y = e.clientY; PTR.sw = false;
+  PTR.id = e.pointerId; PTR.ax = PTR.x = e.clientX; PTR.ay = PTR.y = e.clientY; PTR.sw = false; PTR.dir = -1;
   try { cv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
 });
 cv.addEventListener('pointermove', e => {
   if (e.pointerId !== PTR.id) return;
-  const dx = e.clientX - PTR.x, dy = e.clientY - PTR.y, th = Math.max(24, L.cell * 0.45);
-  if (Math.max(Math.abs(dx), Math.abs(dy)) >= th) {
-    PTR.sw = true; doMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 1) : (dy > 0 ? 2 : 0));
-    PTR.x = e.clientX; PTR.y = e.clientY;
+  PTR.x = e.clientX; PTR.y = e.clientY;
+  const dx = PTR.x - PTR.ax, dy = PTR.y - PTR.ay, dist = Math.hypot(dx, dy);
+  const dead = 18, maxR = 54;
+  if (dist >= dead) {
+    PTR.sw = true;
+    const d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 1) : (dy > 0 ? 2 : 0);
+    if (d !== PTR.dir) { PTR.dir = d; doMove(d); }
+    if (dist > maxR) {
+      PTR.ax += (dx / dist) * (dist - maxR);
+      PTR.ay += (dy / dist) * (dist - maxR);
+    }
+  } else if (PTR.sw) {
+    PTR.dir = -1;
   }
 });
 cv.addEventListener('pointerup', e => {
   if (e.pointerId !== PTR.id) return;
-  PTR.id = -1;
-  if (PTR.sw || !G) return;
+  const wasSwipe = PTR.sw;
+  PTR.id = -1; PTR.dir = -1; PTR.sw = false;
+  if (wasSwipe || !G) return;
   const c = Math.floor((e.clientX - L.bx) / L.cell), r = Math.floor((e.clientY - L.by) / L.cell);
   if (c < 0 || r < 0 || c >= G.cols || r >= G.rows) return;
   if (c === G.fc && r === G.fr) doCatch(); else doGoTo(c, r);
 });
-cv.addEventListener('pointercancel', () => { PTR.id = -1; });
-cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointercancel', () => { PTR.id = -1; PTR.dir = -1; PTR.sw = false; });
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 const PAD = { prev: [], dir: -1, rep: 0 };
 function pollPad(dt) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -1476,14 +1520,22 @@ $('go-play').addEventListener('click', () => {
 });
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); if (UI.screen === 'play') togglePause(); });
 $('pause-resume').addEventListener('click', togglePause);
+$('pause-restart').addEventListener('click', () => { if (G) startLevel(G.theme, G.level, G.startScore, 3); });
 $('pause-menu').addEventListener('click', () => { G = null; showThemes(); });
 $('lv-next').addEventListener('click', () => startLevel(G.theme, G.level + 1, G.score, G.hearts));
 $('lv-menu').addEventListener('click', () => { G = null; showThemes(); });
 $('ov-cont').addEventListener('click', () => startLevel(G.theme, G.level, G.startScore, 3));
 $('ov-menu').addEventListener('click', () => { G = null; showThemes(); });
-function autoPause() { if (UI.screen === 'play') togglePause(); }
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+function autoPause() { if (UI.screen === 'play') { PTR.id = -1; PTR.dir = -1; PTR.sw = false; togglePause(); } }
+addEventListener('blur', () => { if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    autoPause();
+    sfx.suspend();
+  } else {
+    last = performance.now();
+  }
+});
 addEventListener('resize', layout);
 addEventListener('orientationchange', () => setTimeout(layout, 60));
 
@@ -1523,7 +1575,7 @@ applyI18n();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

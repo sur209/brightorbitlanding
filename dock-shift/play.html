@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://brightorbitgames.com/dock-shift/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Dock Shift | Bright Orbit Games</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(_){document.documentElement.classList.add('embedded');}</script>
 <style>
   html, body { margin: 0; height: 100%; background: #0a1a2e; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -37,8 +38,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -67,21 +68,24 @@ function dirIndex(d) {
 
 /* 24 muelles hechos a mano. # muro/agua · . marca · $ cajón · * cajón sobre marca · @ jugador · + jugador sobre marca */
 const LEVELS = [
-  /* 1-4: piso de 5x5 como máximo, un cajón y de 1 a 4 empujes */
+  /* 1-4: piso de 5x5 como máximo, un cajón y de 3 a 4 empujes */
   ['#######',
-   '#@  $.#',
+   '#@    #',
+   '# $ # #',
+   '#   . #',
    '#######'],
-  ['#####',
-   '#@  #',
-   '# $ #',
-   '#  .#',
-   '#####'],
   ['######',
    '#@   #',
    '#  $ #',
    '# #  #',
    '# .  #',
    '######'],
+  ['#######',
+   '#@    #',
+   '# $#  #',
+   '#  #  #',
+   '#   . #',
+   '#######'],
   ['#######',
    '#@    #',
    '# $#  #',
@@ -496,12 +500,15 @@ function backToSolvable(G) {
 /*CORE-END*/
 
 /* ============================================================ textos */
+const ALLOW_UNDO = true, ALLOW_HINT = false;
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 const LANGS = ['es', 'en', 'pt'];
 const STR = {
   es: {
     name: 'Mudanza en el Muelle', aria: 'Mudanza en el Muelle: puzle de empujar cajones', backAria: 'Volver a Bright Orbit Games',
     goal: 'Empuja los cajones hasta las marcas para cargar el barco.',
-    ctrlKeys: 'Flechas o WASD · Z deshacer · R reiniciar · H pista', ctrlTouch: 'Cruceta o desliza el dedo · ↶ deshace',
+    ctrlKeys: 'Flechas o WASD · Z deshacer · R reiniciar', ctrlTouch: 'Cruceta o desliza el dedo · ↶ deshace',
     play: 'Jugar', cont: 'Continuar · nivel {0}', levels: 'Niveles', lang: 'Idioma: Español', soundOn: 'Sonido: sí', soundOff: 'Sonido: no',
     level: 'Nivel {0} / {1}', counters: 'Pasos {0} · Empujes {1}',
     undo: 'Deshacer', restart: 'Reiniciar', hint: 'Pista', menu: 'Menú',
@@ -516,7 +523,7 @@ const STR = {
   en: {
     name: 'Dock Shift', aria: 'Dock Shift: crate-pushing puzzle', backAria: 'Back to Bright Orbit Games',
     goal: 'Push the crates onto the marks to load the ship.',
-    ctrlKeys: 'Arrows or WASD · Z undo · R restart · H hint', ctrlTouch: 'D-pad or swipe · ↶ undoes',
+    ctrlKeys: 'Arrows or WASD · Z undo · R restart', ctrlTouch: 'D-pad or swipe · ↶ undoes',
     play: 'Play', cont: 'Continue · level {0}', levels: 'Levels', lang: 'Language: English', soundOn: 'Sound: on', soundOff: 'Sound: off',
     level: 'Level {0} / {1}', counters: 'Moves {0} · Pushes {1}',
     undo: 'Undo', restart: 'Restart', hint: 'Hint', menu: 'Menu',
@@ -531,7 +538,7 @@ const STR = {
   pt: {
     name: 'Mudança no Cais', aria: 'Mudança no Cais: quebra-cabeça de empurrar caixotes', backAria: 'Voltar para Bright Orbit Games',
     goal: 'Empurre os caixotes até as marcas para carregar o navio.',
-    ctrlKeys: 'Setas ou WASD · Z desfaz · R reinicia · H dica', ctrlTouch: 'Direcional ou deslize o dedo · ↶ desfaz',
+    ctrlKeys: 'Setas ou WASD · Z desfaz · R reinicia', ctrlTouch: 'Direcional ou deslize o dedo · ↶ desfaz',
     play: 'Jogar', cont: 'Continuar · nível {0}', levels: 'Níveis', lang: 'Idioma: Português', soundOn: 'Som: sim', soundOff: 'Som: não',
     level: 'Nível {0} / {1}', counters: 'Passos {0} · Empurrões {1}',
     undo: 'Desfazer', restart: 'Reiniciar', hint: 'Dica', menu: 'Menu',
@@ -646,14 +653,15 @@ let PROG = loadProg();
 const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 const A = {
   screen: 'title', paused: false, test: false, G: null, minPushes: 0,
-  vis: null, hint: null, hintT: 0, stuck: false, idle: 0, winT: 0, card: false,
+  vis: null, hint: null, hintT: 0, stuck: false, idle: 0, winT: 0, card: false, autoAdv: 0,
   focus: 0, kbNav: false, t: 0, touchUI: false, buttons: [], lay: null,
   bumpT: 0, bumpDir: 0, hold: null, swipe: null, press: null,
   W: 0, H: 0, dpr: 1, safe: { t: 0, r: 0, b: 0, l: 0 },
 };
 try { if (matchMedia('(pointer: coarse)').matches) A.touchUI = true; } catch (e) { /* nada */ }
 const PARTS = []; for (let i = 0; i < 48; i++) PARTS.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, c: '' });
-const WIN_CARD_T = RM ? 1.0 : 2.3;
+const WIN_CARD_T = RM ? 0.8 : 1.2;
+const AUTO_ADV_T = 4.0;
 
 function saveProg() { if (!A.test) store(SAVE_KEY, JSON.stringify(PROG)); }
 function unlocked(i) { return A.test || i === 0 || !!PROG.done[i - 1] || !!PROG.done[i]; }
@@ -664,7 +672,7 @@ function startLevel(lv) {
   const G = newGame(lv);
   A.G = G; A.screen = 'play'; A.paused = false;
   const r = solve(G.L, G.player, G.boxes); A.minPushes = r.pushes ? r.pushes.length : 0;
-  A.hint = null; A.stuck = false; A.idle = 0; A.winT = 0; A.card = false; A.focus = 0; A.hold = null; A.swipe = null;
+  A.hint = null; A.stuck = false; A.idle = 0; A.winT = 0; A.card = false; A.autoAdv = 0; A.focus = 0; A.hold = null; A.swipe = null;
   syncVis(true);
   if (!A.test) { PROG.cur = lv; saveProg(); }
 }
@@ -714,6 +722,7 @@ function doStep(d) {
   if (A.stuck && !was) sfx.stuck();
 }
 function undoAction() {
+  if (!ALLOW_UNDO) return;
   if (!A.G || A.screen !== 'play' || A.paused || A.G.won) return;
   if (undo(A.G)) { sfx.undo(); A.idle = 0; A.hint = null; A.stuck = !solvable(A.G); }
 }
@@ -722,6 +731,7 @@ function restartAction() {
   if (restart(A.G)) { sfx.undo(); A.idle = 0; A.hint = null; A.stuck = false; syncVis(true); }
 }
 function hintAction() {
+  if (!ALLOW_HINT) return;
   if (!playing()) return;
   A.idle = 0;
   const h = hintFor(A.G);
@@ -785,7 +795,7 @@ function playLayout() {
   if (land) {
     // horizontal y bajo: botones en columna a la izquierda, cruceta a la derecha
     lay.counterY = top + 40;
-    const bw = 86, by0 = top + 56, bh = Math.max(40, Math.min(54, (bottom - by0 - 3 * 6) / 4));
+    const bw = 86, by0 = top + (IS_EMBEDDED ? 8 : 56), bh = Math.max(40, Math.min(54, (bottom - by0 - 3 * 6) / 4));
     lay.btns = [0, 1, 2, 3].map(k => ({ x: left, y: by0 + k * (bh + 6), w: bw, h: bh }));
     ax0 = left + bw + 10; ay0 = top + 52;
     if (dp) { ax1 = right - (3 * D + 14); lay.dpad = { cx: right - 1.5 * D, cy: (ay0 + bottom) / 2 + D * 0.2, D }; }
@@ -1116,15 +1126,15 @@ function renderPlay() {
   drawWater();
   // encabezado
   const S = A.safe, top = lay.top;
-  fitText(tr('level', G.lv + 1, LEVELS.length), A.W / 2, top + 22, 19, A.W - 2 * (S.l + 64), '#eef5ff', 'center', 700);
+  fitText(tr('level', G.lv + 1, LEVELS.length), A.W / 2, top + 22, 19, A.W - 2 * (S.l + (IS_EMBEDDED ? 14 : 64)), '#eef5ff', 'center', 700);
   text(tr('counters', G.moves, G.pushes), A.W / 2, lay.counterY, 13, '#9fb3cc', 'center', 500);
   if (A.test) text(tr('test'), S.l + 10, A.H - Math.max(8, S.b) - 8, 11, '#ffb27a', 'left', 600);
   // botones
   const R = lay.btns;
-  const canUndo = G.hist.length > 0 && !won;
+  const canUndo = ALLOW_UNDO && G.hist.length > 0 && !won;
   btn('undo', R[0].x, R[0].y, R[0].w, R[0].h, tr('undo'), undoAction, { icon: 'undo', focusable: false, enabled: canUndo && !A.paused });
   btn('restart', R[1].x, R[1].y, R[1].w, R[1].h, tr('restart'), restartAction, { icon: 'restart', focusable: false, enabled: !won && !A.paused && (G.moves > 0) });
-  btn('hint', R[2].x, R[2].y, R[2].w, R[2].h, tr('hint'), hintAction, { icon: 'hint', focusable: false, enabled: !won && !A.paused, glow: A.idle > 25 && !A.hint && !won });
+  btn('hint', R[2].x, R[2].y, R[2].w, R[2].h, tr('hint'), hintAction, { icon: 'hint', focusable: false, enabled: ALLOW_HINT && !won && !A.paused, glow: ALLOW_HINT && A.idle > 25 && !A.hint && !won });
   btn('menu', R[3].x, R[3].y, R[3].w, R[3].h, tr('menu'), () => pause(true), { icon: 'menu', focusable: false, enabled: !won && !A.paused });
   for (const b of A.buttons) drawButton(b);
   // tablero
@@ -1176,29 +1186,43 @@ function renderPlay() {
 function renderWinCard() {
   const G = A.G, last = G.lv === LEVELS.length - 1;
   A.buttons = [];
-  ctx.fillStyle = 'rgba(4,10,20,0.55)'; ctx.fillRect(0, 0, A.W, A.H);
-  const w = Math.min(360, A.W - 32), h = 250, x = (A.W - w) / 2, y = (A.H - h) / 2;
-  drawPanel(x, y, w, h);
-  fitText(last ? tr('allDone') : tr('won'), A.W / 2, y + 40, 24, w - 24, '#ffe27a', 'center', 800);
-  text(tr('stats', G.pushes, G.moves), A.W / 2, y + 80, 15, '#d6e4f5', 'center', 500);
-  if (last) fitText(tr('allSub'), A.W / 2, y + 108, 14, w - 24, '#9fe9a6', 'center', 600);
-  else if (G.pushes <= A.minPushes) text(tr('perfect'), A.W / 2, y + 108, 14, '#9fe9a6', 'center', 600);
-  const bw = (w - 48) / 2;
-  if (last) btn('levels', x + 16, y + h - 74, bw, 52, tr('levels'), goLevels, { primary: true });
-  else btn('next', x + 16, y + h - 74, bw, 52, tr('next'), () => startLevel(G.lv + 1), { primary: true });
-  btn('replay', x + 32 + bw, y + h - 74, bw, 52, tr('replay'), () => startLevel(G.lv));
+  // Bottom-docked translucent victory bar (no full-board dim so solved dock stays visible)
+  const w = Math.min(410, A.W - A.safe.l - A.safe.r - 24), h = 148;
+  const x = Math.round((A.W - w) / 2), y = Math.round(A.H - A.safe.b - h - 12);
+  rr(x, y, w, h, 16); ctx.fillStyle = 'rgba(10,24,44,0.88)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,226,122,0.6)'; ctx.stroke();
+  fitText(last ? tr('allDone') : tr('won'), x + w / 2, y + 26, 21, w - 24, '#ffe27a', 'center', 800);
+  const sub = last ? tr('allSub') : (G.pushes <= A.minPushes ? tr('stats', G.pushes, G.moves) + ' · ' + tr('perfect') : tr('stats', G.pushes, G.moves));
+  fitText(sub, x + w / 2, y + 54, 13.5, w - 24, G.pushes <= A.minPushes || last ? '#9fe9a6' : '#d6e4f5', 'center', 600);
+  const bw = (w - 40) / 2, by = y + h - 62, bh = 46;
+  if (last) {
+    btn('levels', x + 14, by, bw, bh, tr('levels'), goLevels, { primary: true });
+  } else {
+    const rem = !A.test && A.autoAdv > 0 ? Math.max(1, Math.ceil(AUTO_ADV_T - A.autoAdv)) : 0;
+    const lbl = rem ? tr('next') + ' (' + rem + 's)' : tr('next');
+    btn('next', x + 14, by, bw, bh, lbl, () => startLevel(G.lv + 1), { primary: true });
+  }
+  btn('replay', x + 26 + bw, by, bw, bh, tr('replay'), () => startLevel(G.lv));
   for (const b of A.buttons) drawButton(b);
+  if (!last && !A.test && A.autoAdv > 0) {
+    const k = Math.max(0, Math.min(1, A.autoAdv / AUTO_ADV_T));
+    ctx.save();
+    rr(x + 16, by + bh - 4, (bw - 4) * (1 - k), 3, 1.5);
+    ctx.fillStyle = 'rgba(255,226,122,0.85)'; ctx.fill();
+    ctx.restore();
+  }
 }
 function renderPause() {
   A.buttons = [];
   ctx.fillStyle = 'rgba(4,10,20,0.6)'; ctx.fillRect(0, 0, A.W, A.H);
-  const w = Math.min(320, A.W - 32), h = 272, x = (A.W - w) / 2, y = (A.H - h) / 2;
+  const w = Math.min(320, A.W - 32), h = 330, x = (A.W - w) / 2, y = (A.H - h) / 2;
   drawPanel(x, y, w, h);
   text(tr('paused'), A.W / 2, y + 36, 22, '#eef5ff', 'center', 800);
   const bx = x + 20, bw = w - 40, bh = 48;
   btn('resume', bx, y + 70, bw, bh, tr('resume'), () => pause(false), { primary: true });
-  btn('levels', bx, y + 70 + 58, bw, bh, tr('levels'), goLevels);
-  btn('sound', bx, y + 70 + 116, bw, bh, SND.muted ? tr('soundOff') : tr('soundOn'), toggleMute);
+  btn('restart', bx, y + 70 + 58, bw, bh, tr('restart'), () => startLevel(A.G.lv));
+  btn('levels', bx, y + 70 + 116, bw, bh, tr('levels'), goLevels);
+  btn('sound', bx, y + 70 + 174, bw, bh, SND.muted ? tr('soundOff') : tr('soundOn'), toggleMute);
   for (const b of A.buttons) drawButton(b);
 }
 function renderTitle() {
@@ -1260,6 +1284,7 @@ function render() {
 
 /* ============================================================ simulación (60 Hz fijos) */
 function update(dt) {
+  if (document.hidden) return;
   A.t += dt;
   pollPad(dt);
   for (const p of PARTS) {
@@ -1278,7 +1303,11 @@ function update(dt) {
   if (A.paused) return;
   if (G.won) {
     A.winT += dt;
-    if (A.winT >= WIN_CARD_T && !A.card) { A.card = true; A.focus = 0; }
+    if (A.winT >= WIN_CARD_T && !A.card) { A.card = true; A.focus = 0; A.autoAdv = 0.001; }
+    else if (A.card && !A.test && G.lv < LEVELS.length - 1 && A.autoAdv > 0) {
+      A.autoAdv += dt;
+      if (A.autoAdv >= AUTO_ADV_T) { A.autoAdv = 0; startLevel(G.lv + 1); }
+    }
     return;
   }
   A.idle += dt;
@@ -1314,14 +1343,15 @@ window.addEventListener('keydown', e => {
   if (mode === 'play') {
     A.kbNav = false;
     if (k in KEYDIR) doStep(KEYDIR[k]);
-    else if (k === 'z' || k === 'u' || k === 'Backspace') undoAction();
+    else if (k === 'z' || k === 'u' || k === 'Backspace') { if (ALLOW_UNDO) undoAction(); }
     else if (k === 'r') restartAction();
-    else if (k === 'h') hintAction();
+    else if (k === 'h') { if (ALLOW_HINT) hintAction(); }
     else if (k === 'p' || k === 'Escape') pause(true);
     else if ((k === 'Enter' || k === 'b') && A.stuck) backAction();
     return;
   }
   if (mode === 'anim') { if (!e.repeat) skipWinAnim(); return; }
+  if (A.card && A.autoAdv > 0 && k !== 'Enter' && k !== ' ') A.autoAdv = 0;
   if (e.repeat && (k === 'Enter' || k === ' ')) return;
   A.kbNav = true;
   if (k in KEYDIR) moveFocus(KEYDIR[k]);
@@ -1374,10 +1404,20 @@ function endPointer(e, cancel) {
 }
 canvas.addEventListener('pointerup', e => endPointer(e, false));
 canvas.addEventListener('pointercancel', e => endPointer(e, true));
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => e.preventDefault(), { passive: false });
 ['pointerdown', 'pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => render()));
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    A.hold = null; A.swipe = null; A.press = null;
+    saveProg();
+    if (SND.ctx && SND.ctx.state === 'running') SND.ctx.suspend().catch(() => {});
+  } else {
+    last = performance.now(); acc = 0;
+    if (SND.ctx && SND.ctx.state === 'suspended' && !SND.muted) SND.ctx.resume().catch(() => {});
+  }
+});
+window.addEventListener('blur', () => { A.hold = null; A.swipe = null; A.press = null; saveProg(); });
 window.addEventListener('resize', resize);
 
 /* Mando: cruceta o stick para mover (con repetición), A aceptar, B deshacer/volver, X reiniciar, Y pista, Start pausa. */
@@ -1401,9 +1441,9 @@ function pollPad(dt) {
   }
   if (press(0) || press(1) || press(2) || press(3) || press(9)) audioInit();
   if (mode === 'play') {
-    if (press(1)) undoAction();
+    if (press(1) && ALLOW_UNDO) undoAction();
     if (press(2)) restartAction();
-    if (press(3)) hintAction();
+    if (press(3) && ALLOW_HINT) hintAction();
     if (press(0) && A.stuck) backAction();
     if (press(9)) pause(true);
   } else if (mode === 'anim') {
@@ -1468,7 +1508,7 @@ window.DS = {
 };
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

@@ -54,6 +54,7 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none; }
 </style>
 
 <link rel="stylesheet" href="/privacy-choices.css">
@@ -68,6 +69,9 @@
    Steel Bastion (Bastión de Acero) — versión web (HTML5 Canvas, sin dependencias)
    Port de la versión Android. Mapa de 256x256 unidades; tanque = 16x16.
    ===================================================================== */
+
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 
 const STR = {
   en: {
@@ -85,10 +89,11 @@ const STR = {
     k_pause: 'PAUSE', v_pause: 'P / Esc', k_sound: 'SOUND', v_muted: 'M (muted)', v_sound: 'M',
     fire_btn: 'FIRE',
     tap_cont: 'Tap to continue', enter_cont: 'Press Enter to continue',
+    tap_next: 'Tap for next sector', enter_next: 'Press Enter for next sector',
     tap_again: 'Tap to play again', enter_again: 'Press Enter to play again',
     defend_coop: 'Defend the core together', defend_solo: 'Defend the core',
     game_over: 'GAME OVER', new_hi: 'NEW HIGH SCORE!',
-    paused: 'PAUSED', resume: 'RESUME', leave_game: 'LEAVE GAME', quit_menu: 'QUIT TO MENU',
+    paused: 'PAUSED', resume: 'RESUME', restart: 'RESTART', leave_game: 'LEAVE GAME', quit_menu: 'QUIT TO MENU',
     opt_solo: '1 PLAYER', opt_host: 'ONLINE CO-OP · CREATE ROOM', opt_join: 'ONLINE CO-OP · JOIN ROOM',
     hint_touch: 'Tap an option to play  ·  Joystick on the left, fire on the right',
     hint_keys: 'Up / Down to choose  ·  Enter to start  ·  Arrows / WASD + Space in game  ·  M sound',
@@ -131,10 +136,11 @@ const STR = {
     k_pause: 'PAUSA', v_pause: 'P / Esc', k_sound: 'SONIDO', v_muted: 'M (sil.)', v_sound: 'M',
     fire_btn: 'FUEGO',
     tap_cont: 'Toca para continuar', enter_cont: 'Pulsa Enter para continuar',
-    tap_again: 'Toca para jugar otra vez', enter_again: 'Pulsa Enter para jugar otra vez',
+    tap_next: 'Toca para el siguiente sector', enter_next: 'Pulsa Enter para el siguiente sector',
+    tap_again: 'Toca para jugar de nuevo', enter_again: 'Pulsa Enter para jugar de nuevo',
     defend_coop: 'Defended el núcleo juntos', defend_solo: 'Defiende el núcleo',
     game_over: 'FIN DE PARTIDA', new_hi: '¡NUEVO RÉCORD!',
-    paused: 'PAUSA', resume: 'SEGUIR', leave_game: 'SALIR', quit_menu: 'SALIR AL MENÚ',
+    paused: 'PAUSA', resume: 'SEGUIR', restart: 'REINICIAR', leave_game: 'SALIR', quit_menu: 'SALIR AL MENÚ',
     opt_solo: '1 JUGADOR', opt_host: 'COOP ONLINE · CREAR SALA', opt_join: 'COOP ONLINE · UNIRSE A SALA',
     hint_touch: 'Toca una opción para jugar  ·  Joystick a la izquierda, disparo a la derecha',
     hint_keys: 'Arriba / Abajo elegir  ·  Enter empezar  ·  Flechas / WASD + Espacio jugar  ·  M sonido',
@@ -177,10 +183,11 @@ const STR = {
     k_pause: 'PAUSA', v_pause: 'P / Esc', k_sound: 'SOM', v_muted: 'M (mudo)', v_sound: 'M',
     fire_btn: 'FOGO',
     tap_cont: 'Toque para continuar', enter_cont: 'Pressione Enter para continuar',
+    tap_next: 'Toque para o próximo setor', enter_next: 'Pressione Enter para o próximo setor',
     tap_again: 'Toque para jogar de novo', enter_again: 'Pressione Enter para jogar de novo',
     defend_coop: 'Defendam o núcleo juntos', defend_solo: 'Defenda o núcleo',
     game_over: 'FIM DE JOGO', new_hi: 'NOVO RECORDE!',
-    paused: 'PAUSADO', resume: 'CONTINUAR', leave_game: 'SAIR', quit_menu: 'SAIR AO MENU',
+    paused: 'PAUSADO', resume: 'CONTINUAR', restart: 'REINICIAR', leave_game: 'SAIR', quit_menu: 'SAIR AO MENU',
     opt_solo: '1 JOGADOR', opt_host: 'COOP ONLINE · CRIAR SALA', opt_join: 'COOP ONLINE · ENTRAR NA SALA',
     hint_touch: 'Toque em uma opção para jogar  ·  Analógico à esquerda, tiro à direita',
     hint_keys: 'Cima / Baixo escolher  ·  Enter começar  ·  Setas / WASD + Espaço jogar  ·  M som',
@@ -386,9 +393,9 @@ function buildSector(stage, terrain) {
 
 /* ------------------------------------------------------------ datos */
 const KINDS = [
-  { i: 0, label: tr('k_0'), speed: 30, hp: 1, bullet: 110, fmin: 1.4, fmax: 3.0, points: 100, color: 0x9DB86A },
-  { i: 1, label: tr('k_1'), speed: 54, hp: 1, bullet: 120, fmin: 1.3, fmax: 2.8, points: 200, color: 0xF0B03A },
-  { i: 2, label: tr('k_2'), speed: 34, hp: 1, bullet: 170, fmin: 1.0, fmax: 2.2, points: 300, color: 0xC46BE8 },
+  { i: 0, label: tr('k_0'), speed: 31.5, hp: 1, bullet: 112, fmin: 1.4, fmax: 2.9, points: 100, color: 0x9DB86A },
+  { i: 1, label: tr('k_1'), speed: 57, hp: 1, bullet: 124, fmin: 1.3, fmax: 2.7, points: 200, color: 0xF0B03A },
+  { i: 2, label: tr('k_2'), speed: 36, hp: 1, bullet: 172, fmin: 1.0, fmax: 2.1, points: 300, color: 0xC46BE8 },
   { i: 3, label: tr('k_3'), speed: 26, hp: 3, bullet: 130, fmin: 1.2, fmax: 2.6, points: 400, color: 0xE05252 },
 ];
 const POWERS = [
@@ -400,7 +407,7 @@ const POWERS = [
   { id: 'NUKE',      label: tr('pw_NUKE'),      color: 0xFF6B5A },
 ];
 const makeTank = isPlayer => ({
-  isPlayer, kind: KINDS[0], x: 0, y: 0, dir: UP, alive: false, hp: 1, speed: 46, spawnTimer: 0, shield: 0,
+  isPlayer, kind: KINDS[0], x: 0, y: 0, dir: UP, alive: false, hp: 1, speed: 48, spawnTimer: 0, shield: 0,
   carrier: false, flash: 0, tread: 0, aiTurn: 0, aiFire: 0, stuck: 0, stuckLimit: 0, cooldown: 0, rank: 0,
 });
 const isActive = t => t.alive && t.spawnTimer <= 0;
@@ -474,11 +481,21 @@ const sfx = {
           b.getChannelData(0).set(d);
           this.bufs[i] = b;
         }
+        bgm.init(this.ctx);
       } catch (e) { this.ctx = null; }
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    bgm.sync();
   },
-  toggleMute() { this.muted = !this.muted; if (this.master) this.master.gain.value = this.muted ? 0 : SFX_VOL; },
+  suspend() {
+    bgm.sync(true);
+    if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+  },
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.master) this.master.gain.value = this.muted ? 0 : SFX_VOL;
+    bgm.sync();
+  },
   play(id, vol = 1, rate = 1) {
     netEvent(['a', id, vol, rate]);
     if (!this.ctx || !this.bufs[id]) return;
@@ -492,6 +509,113 @@ const sfx = {
       s.buffer = this.bufs[id]; s.playbackRate.value = rate; g.gain.value = vol * 0.85;
       s.connect(g); g.connect(this.master); s.start();
     } catch (e) { /* sin audio */ }
+  },
+};
+
+/* ---------- marcha táctica procedural (16 compases, lowpass 3000 Hz) */
+const bgm = {
+  timer: null, step: 0, nextTime: 0, gain: null, filter: null, noiseBuf: null, enabled: true, active: false, lastOn: null,
+  STEP_DUR: 0.125,
+  BASS: [38, 38, 34, 33, 38, 36, 34, 33, 43, 38, 34, 36, 38, 41, 43, 33],
+  LEAD: [
+    62, 0, 62, 65, 69, 0, 65, 0,  67, 65, 62, 0, 65, 0, 62, 0,
+    70, 0, 70, 69, 67, 0, 65, 0,  64, 0, 67, 0, 64, 0, 0, 0,
+    62, 0, 65, 69, 74, 0, 72, 0,  72, 70, 69, 67, 65, 0, 67, 0,
+    70, 0, 69, 67, 65, 0, 62, 0,  64, 65, 67, 0, 69, 0, 0, 0,
+    67, 0, 67, 70, 74, 0, 70, 0,  69, 0, 65, 69, 72, 0, 69, 0,
+    70, 0, 70, 72, 74, 0, 70, 0,  72, 0, 72, 74, 76, 0, 0, 0,
+    74, 0, 74, 72, 69, 0, 65, 0,  69, 0, 72, 0, 74, 0, 0, 0,
+    70, 69, 67, 65, 67, 0, 70, 0, 69, 0, 64, 0, 69, 0, 0, 0,
+  ],
+  midi(n) { return 440 * Math.pow(2, (n - 69) / 12); },
+  init(c) {
+    if (this.gain || !c) return;
+    this.filter = c.createBiquadFilter();
+    this.filter.type = 'lowpass';
+    this.filter.frequency.value = 3000;
+    this.filter.Q.value = 0.6;
+    this.gain = c.createGain();
+    this.gain.gain.value = 0;
+    this.gain.connect(this.filter);
+    this.filter.connect(c.destination);
+    const len = Math.floor(c.sampleRate * 0.14);
+    this.noiseBuf = c.createBuffer(1, len, c.sampleRate);
+    const ch = this.noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.035));
+  },
+  shouldPlay() {
+    return this.enabled && !sfx.muted && !document.hidden && !G.paused && (G.state === S.PLAYING || G.state === S.CLEAR);
+  },
+  sync(forceOff) {
+    const c = sfx.ctx;
+    if (!c || !this.gain) return;
+    const on = !forceOff && this.shouldPlay();
+    if (on !== this.lastOn) {
+      this.lastOn = on;
+      try { this.gain.gain.setTargetAtTime(on ? 0.18 : 0, c.currentTime, on ? 0.08 : 0.04); } catch (e) {}
+    }
+    if (on && !this.active) {
+      this.active = true;
+      this.nextTime = Math.max(c.currentTime + 0.05, this.nextTime);
+      if (!this.timer) this.timer = setInterval(() => this.tick(), 60);
+    } else if (!on && this.active) {
+      this.active = false;
+      if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    }
+  },
+  reset() { this.step = 0; },
+  tick() {
+    const c = sfx.ctx;
+    if (!c || !this.active || c.state !== 'running' || !this.shouldPlay()) return;
+    if (this.nextTime < c.currentTime - 0.3) this.nextTime = c.currentTime + 0.04;
+    while (this.nextTime < c.currentTime + 0.18) {
+      this.scheduleStep(this.step, this.nextTime);
+      this.nextTime += this.STEP_DUR;
+      this.step = (this.step + 1) & 255;
+    }
+  },
+  scheduleStep(st, t) {
+    const c = sfx.ctx, out = this.gain;
+    const bar = st >> 4, beatStep = st & 15;
+    if (beatStep === 0 || beatStep === 8 || ((bar & 1) === 1 && beatStep === 14)) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(118, t);
+      o.frequency.exponentialRampToValueAtTime(42, t + 0.09);
+      g.gain.setValueAtTime(0.52, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.12);
+    }
+    if (beatStep === 4 || beatStep === 12 || ((bar & 3) === 3 && beatStep === 15)) {
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = this.noiseBuf;
+      f.type = 'bandpass'; f.frequency.value = 1350; f.Q.value = 0.8;
+      g.gain.setValueAtTime(beatStep === 15 ? 0.16 : 0.26, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + 0.12);
+    }
+    if ((beatStep & 1) === 0) {
+      const root = this.BASS[bar];
+      const off = [0, 7, 0, 12, 0, 7, 7, 5][beatStep >> 1];
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(this.midi(root + off), t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.35, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.22);
+      const idx = st >> 1, note = this.LEAD[idx];
+      if (note) {
+        const dur = this.LEAD[(idx + 1) & 127] ? 0.21 : 0.36;
+        const lo = c.createOscillator(), lg = c.createGain();
+        lo.type = 'square';
+        lo.frequency.setValueAtTime(this.midi(note), t);
+        lg.gain.setValueAtTime(0.001, t);
+        lg.gain.linearRampToValueAtTime(0.14, t + 0.014);
+        lg.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        lo.connect(lg); lg.connect(out); lo.start(t); lo.stop(t + dur + 0.02);
+      }
+    }
   },
 };
 
@@ -566,9 +690,10 @@ function update(dt) {
 }
 
 const canPause = () => G.state === S.INTRO || G.state === S.PLAYING || G.state === S.CLEAR;
-function pauseGame() { if (!G.paused && canPause()) { G.paused = true; resetInputs(); sfx.play(SFX.BLIP); } }
-function resumeGame() { if (G.paused) { G.paused = false; resetInputs(); sfx.play(SFX.BLIP); } }
-function autoPause() { if (canPause()) G.paused = true; resetInputs(); saveHi(); }
+function pauseGame() { if (!G.paused && canPause()) { G.paused = true; resetInputs(); sfx.play(SFX.BLIP); bgm.sync(); } }
+function resumeGame() { if (G.paused) { G.paused = false; resetInputs(); sfx.unlock(); sfx.play(SFX.BLIP); bgm.sync(); } }
+function autoPause() { if (canPause()) G.paused = true; resetInputs(); saveHi(); bgm.sync(); }
+function restartGame() { if (NET.role) return; sfx.unlock(); startGame(false); }
 
 /* Avanzar en pantallas de resumen / fin de partida (lo decide el anfitrión). */
 function hostConfirm() {
@@ -620,6 +745,8 @@ function loadStage() {
   }
   G.state = S.INTRO; G.stateTimer = 2.2; G.paused = false;
   resetInputs();
+  bgm.reset();
+  bgm.sync();
   sfx.play(SFX.STAGE);
 }
 
@@ -654,7 +781,7 @@ function buildFortress(t) {
 }
 function resetPlayer(p, shield) {
   p.alive = true; p.x = PLAYER_XS[p.pid]; p.y = PLAYER_Y; p.dir = UP; p.spawnTimer = 0.7; p.shield = shield;
-  p.flash = 0; p.cooldown = 0; p.speed = 46; p.stun = 0; p.respawnTimer = 0;
+  p.flash = 0; p.cooldown = 0; p.speed = 48; p.stun = 0; p.respawnTimer = 0;
 }
 function saveHi() {
   if (NET.role === 'guest') return;
@@ -701,7 +828,7 @@ function updatePlayer(p, dt) {
   const d = ctrlDir(p);
   if (d >= 0) moveTank(p, d, p.speed * dt);
   p.cooldown -= dt;
-  if (ctrlFire(p) && p.cooldown <= 0 && fire(p)) p.cooldown = p.rank >= 2 ? 0.16 : 0.26;
+  if (ctrlFire(p) && p.cooldown <= 0 && fire(p)) p.cooldown = p.rank >= 2 ? 0.15 : 0.22;
 }
 
 function updateSpawner(dt) {
@@ -714,7 +841,7 @@ function updateSpawner(dt) {
   if (anyTankOverlap(sx, 0, 16, 16)) { G.spawnTimer = 0.25; return; }
   const k = G.queue[G.spawned], e = makeTank(false);
   e.kind = k; e.hp = k.hp; e.speed = k.speed * (1 + Math.min(G.stage - 1, 10) * 0.015);
-  e.x = sx; e.y = 0; e.dir = DOWN; e.alive = true; e.spawnTimer = 1;
+  e.x = sx; e.y = 0; e.dir = DOWN; e.alive = true; e.spawnTimer = 0.85;
   e.aiTurn = rand(0.6, 2); e.aiFire = rand(0.6, 1.6); e.carrier = CARRIERS.includes(G.spawned);
   G.enemies.push(e);
   G.spawned++;
@@ -838,7 +965,7 @@ function fire(t) {
   let n = 0;
   for (const b of G.bullets) if (b.alive && b.owner === t) n++;
   if (n >= maxB) return false;
-  const spd = t.isPlayer ? (t.rank >= 1 ? 280 : 200) : t.kind.bullet;
+  const spd = t.isPlayer ? (t.rank >= 1 ? 290 : 220) : t.kind.bullet;
   const bx = t.x + 8 + dirX(t.dir) * 7, by = t.y + 8 + dirY(t.dir) * 7;
   G.bullets.push({ x: bx, y: by, dir: t.dir, speed: spd, owner: t, power: t.isPlayer && t.rank >= 3, alive: true });
   muzzle(bx, by);
@@ -1092,7 +1219,7 @@ const rect = () => ({ l: 0, t: 0, r: 0, b: 0 });
 const L = {
   w: 0, h: 0, density: 1, portrait: false, mapX: 0, mapY: 0, mapSize: 0, scale: 1,
   left: rect(), right: rect(), joyX: 0, joyY: 0, joyR: 0, fireX: 0, fireY: 0, fireR: 0, font: 16,
-  pauseRect: rect(), resumeRect: rect(), quitRect: rect(),
+  pauseRect: rect(), resumeRect: rect(), restartRect: rect(), quitRect: rect(), quitNetRect: rect(),
 };
 const setR = (o, l, t, r, b) => { o.l = l; o.t = t; o.r = r; o.b = b; };
 const inRect = (o, x, y) => x >= o.l && x <= o.r && y >= o.t && y <= o.b;
@@ -1112,11 +1239,11 @@ function computeLayout(w, h, density) {
     L.joyX = rcx(L.left); L.joyY = h - L.joyR - L.font * 1.2;
     L.fireR = L.joyR * 0.9;
     L.fireX = rcx(L.right); L.fireY = h - L.fireR - L.font * 1.2;
-    const ps = Math.max(L.font * 2.2, 42 * density), m = L.font * 0.7;
-    setR(L.pauseRect, m + 50 * density, m, m + 50 * density + ps, m + ps);
+    const ps = Math.max(L.font * 2.2, 42 * density), m = L.font * 0.7, backPad = IS_EMBEDDED ? 0 : 50 * density;
+    setR(L.pauseRect, m + backPad, m, m + backPad + ps, m + ps);
   } else {
     L.font = Math.min(Math.max(w * 0.04, 10 * density), 26 * density);
-    const hudOffset = 50 * density, top = L.font * 3.4 + hudOffset;
+    const hudOffset = IS_EMBEDDED ? 0 : 50 * density, top = L.font * 3.4 + hudOffset;
     L.mapSize = Math.min(w * 0.98, h * 0.6);
     L.mapX = (w - L.mapSize) / 2; L.mapY = top;
     setR(L.left, 0, 0, w / 2, top); setR(L.right, w / 2, 0, w, top);
@@ -1129,8 +1256,10 @@ function computeLayout(w, h, density) {
   }
   L.scale = L.mapSize / 256;
   const bh = Math.max(L.font * 2.6, 48 * density), bw = Math.min(w * 0.86, Math.max(L.font * 10, bh * 5)), cx = w / 2, cy = h / 2;
-  setR(L.resumeRect, cx - bw / 2, cy - bh * 0.2, cx + bw / 2, cy + bh * 0.8);
-  setR(L.quitRect, cx - bw / 2, cy + bh * 1.1, cx + bw / 2, cy + bh * 2.1);
+  setR(L.resumeRect, cx - bw / 2, cy - bh * 0.9, cx + bw / 2, cy + bh * 0.1);
+  setR(L.restartRect, cx - bw / 2, cy + bh * 0.4, cx + bw / 2, cy + bh * 1.4);
+  setR(L.quitRect, cx - bw / 2, cy + bh * 1.7, cx + bw / 2, cy + bh * 2.7);
+  setR(L.quitNetRect, cx - bw / 2, cy + bh * 0.4, cx + bw / 2, cy + bh * 1.4);
 }
 
 function resize() {
@@ -1602,6 +1731,7 @@ function drawControls() {
 
 /* ---------- superposiciones */
 const continueText = () => touchMode ? tr('tap_cont') : tr('enter_cont');
+const nextSectorText = () => touchMode ? tr('tap_next') : tr('enter_next');
 function drawIntro() {
   const t = G.stateTimer, a = t > 0.6 ? 1 : Math.max(0, t / 0.6), half = L.mapSize / 2 * a;
   fillC(0x0D1117);
@@ -1640,9 +1770,14 @@ function button(r, s, color, f) {
 function drawPause() {
   fillC(0x000000, 0.69); ctx.fillRect(0, 0, L.w, L.h);
   const f = L.font;
-  label(tr('paused'), L.w / 2, L.resumeRect.t - f * 1.6, f * 2.4, TEXT, 'center', 1, 0.3);
+  label(tr('paused'), L.w / 2, L.resumeRect.t - f * 1.4, f * 2.4, TEXT, 'center', 1, 0.3);
   button(L.resumeRect, tr('resume'), PLAYER, f);
-  button(L.quitRect, NET.role ? tr('leave_game') : tr('quit_menu'), 0xFF7A59, f);
+  if (!NET.role) {
+    button(L.restartRect, tr('restart'), ACCENT, f);
+    button(L.quitRect, tr('quit_menu'), 0xFF7A59, f);
+  } else {
+    button(L.quitNetRect, tr('leave_game'), 0xFF7A59, f);
+  }
 }
 
 /* ---------- pantallas */
@@ -1763,7 +1898,7 @@ function drawTally() {
       label(`${tr('team_score')}  ${teamScore()}`, cx, y, u * 0.065, ACCENT);
     } else label(`${tr('score')}  ${teamScore()}`, cx, y, u * 0.065, ACCENT);
   }
-  if (G.tallyTime > 1.2 && (((G.time * 2) | 0) & 1) === 0) label(continueText(), cx, h * 0.94, u * 0.04, MUTED);
+  if (G.tallyTime > 1.2 && (((G.time * 2) | 0) & 1) === 0) label(nextSectorText(), cx, h * 0.94, u * 0.04, MUTED);
 }
 
 /* ============================================================ red (cooperativo online)
@@ -1791,7 +1926,11 @@ function loadPeerJS() {
   });
 }
 function makeCode() { let c = ''; for (let i = 0; i < 5; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return c; }
-const inviteLink = code => `${location.origin}${window.self!==window.top?window.top.location.pathname:location.pathname}#join-${code}`;
+const inviteLink = code => {
+  let p = location.pathname;
+  try { if (IS_EMBEDDED && window.top && window.top.location) p = window.top.location.pathname; } catch (e) {}
+  return `${location.origin}${p}#join-${code}`;
+};
 
 function netCleanup() {
   clearTimeout(NET.joinTimer);
@@ -2035,7 +2174,7 @@ function lobbyOpen(mode, code) {
   if (mode === 'join') {
     const inp = el.querySelector('#lb-input');
     inp.value = code || '';
-    setTimeout(() => inp.focus(), 0);
+    setTimeout(() => inp.focus({ preventScroll: true }), 0);
     if (code) joinRoom(code);
   }
 }
@@ -2061,7 +2200,7 @@ function lobbyClose(connected) {
   lobby.el.hidden = true;
   lobby.mode = null;
   if (!connected) netCleanup();
-  canvas.focus();
+  canvas.focus({ preventScroll: true });
 }
 const lobbyIsOpen = () => !!(lobby.el && !lobby.el.hidden);
 
@@ -2079,6 +2218,7 @@ function resetInputs() { held = []; joyId = -1; fireId = -1; input.releaseAll();
 
 const isMenuState = () => G.state === S.TITLE || G.state === S.TALLY || G.state === S.OVER;
 function goFullscreen() {
+  if (IS_EMBEDDED) return;
   const el = document.documentElement;
   if (!touchMode || document.fullscreenElement || !el.requestFullscreen) return;
   try { el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* no disponible (p. ej. iPhone) */ }
@@ -2106,7 +2246,8 @@ function quitGame() { if (NET.role) leaveGame(); else toTitle(); }
 function onTap(x, y) {
   if (G.paused) {
     if (inRect(L.resumeRect, x, y)) togglePause();
-    else if (inRect(L.quitRect, x, y)) quitGame();
+    else if (!NET.role && inRect(L.restartRect, x, y)) restartGame();
+    else if (inRect(NET.role ? L.quitNetRect : L.quitRect, x, y)) quitGame();
     return;
   }
   if (G.state === S.TITLE) {
@@ -2129,7 +2270,7 @@ function pointerUp(id) {
 canvas.addEventListener('pointerdown', e => {
   if (lobbyIsOpen()) return;
   e.preventDefault();
-  canvas.focus();
+  canvas.focus({ preventScroll: true });
   sfx.unlock();
   if (e.pointerType === 'touch') touchMode = true;
   try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* opcional */ }
@@ -2141,6 +2282,8 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', e => pointerUp(e.pointerId));
 canvas.addEventListener('pointercancel', e => pointerUp(e.pointerId));
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => { if (!e.target || e.target.tagName !== 'INPUT') e.preventDefault(); });
+window.addEventListener('wheel', e => { if (!lobbyIsOpen()) e.preventDefault(); }, { passive: false });
 
 const KEYDIR = { ArrowUp: UP, KeyW: UP, ArrowRight: RIGHT, KeyD: RIGHT, ArrowDown: DOWN, KeyS: DOWN, ArrowLeft: LEFT, KeyA: LEFT };
 const FIRE_KEYS = new Set(['Space', 'KeyJ', 'KeyK', 'Enter', 'NumpadEnter']);
@@ -2167,6 +2310,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (PAUSE_KEYS.has(e.code) && !e.repeat) { resetInputs(); togglePause(); return; }
+  if (e.code === 'KeyR' && G.paused && !NET.role && !e.repeat) { restartGame(); return; }
   if (e.code === 'KeyQ' && G.paused) { quitGame(); return; }
   if (e.code === 'KeyM' && !e.repeat) sfx.toggleMute();
 });
@@ -2175,9 +2319,13 @@ window.addEventListener('keyup', e => {
   if (d !== undefined) { held = held.filter(v => v !== d); input.keyDir = heldDir(); return; }
   if (FIRE_KEYS.has(e.code)) input.fireKey = false;
 });
-window.addEventListener('blur', () => { if (!NET.role) autoPause(); else resetInputs(); });
+window.addEventListener('blur', () => {
+  if (IS_EMBEDDED) { resetInputs(); return; }
+  if (!NET.role) autoPause(); else resetInputs();
+});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
+  sfx.suspend();
   if (NET.role === 'host') { pauseGame(); sendSnapshot(); }
   else if (NET.role === 'guest') { resetInputs(); NET.send({ t: 'i', d: -1, f: false }); NET.sentDir = -1; NET.sentFire = false; }
   else autoPause();
@@ -2240,18 +2388,19 @@ function frame(now) {
   }
   netTick(dt);
   if (NET.role !== 'host') G.terrain.log.length = 0;
+  bgm.sync();
   render();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-canvas.focus();
+canvas.focus({ preventScroll: true });
 {
   const m = /^#join-([A-Za-z0-9]{5})$/.exec(location.hash);
   if (m) lobbyOpen('join', m[1].toUpperCase());
 }
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

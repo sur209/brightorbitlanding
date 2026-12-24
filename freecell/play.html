@@ -12,7 +12,7 @@
 <style>
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; background: #27111c; overflow: hidden; }
-  body { touch-action: auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
          font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #EEF1FA; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
   #bar { position: fixed; z-index: 10; top: 0; right: 0; left: 0; box-sizing: border-box; height: calc(56px + env(safe-area-inset-top));
@@ -106,6 +106,21 @@
           padding: .35rem .4rem .35rem .7rem; border: 1px solid #db916984; border-radius: 10px; background: #2b1721; color: #ffe4c4; font-size: .84rem; }
   #dead[hidden] { display: none; } #dead .tb { height: 36px; padding: 0 .55rem; }
   #ov { background: #180810aa; padding-top: max(52px, env(safe-area-inset-top)); overscroll-behavior: contain; touch-action: pan-y; }
+  #ov.win-mode { background: transparent; pointer-events: none; align-items: flex-end; justify-content: center;
+                 padding: max(12px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
+  #ov.win-mode #s-win { margin: auto auto 0; width: min(30rem, 100%); padding: .85rem 1rem .9rem;
+                        background: rgba(49, 27, 40, .86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+                        border-color: rgba(255, 173, 87, .58); box-shadow: 0 12px 36px rgba(0, 0, 0, .48); pointer-events: auto; }
+  #ov.win-mode #s-win h2 { margin: 0 0 .35rem; font-size: 1.2rem; }
+  #ov.win-mode #s-win .big { font-size: .95rem; margin: 0 0 .25rem; }
+  #ov.win-mode #s-win .rec { font-size: .88rem; margin: .15rem 0 .3rem; min-height: 0; }
+  #ov.win-mode #s-win .stats { margin: .25rem 0 .3rem; gap: .4rem; }
+  #ov.win-mode #s-win .stat { padding: .38rem .25rem; }
+  #ov.win-mode #s-win .stat b { font-size: 1.05rem; }
+  #ov.win-mode #s-win .row { margin-top: .6rem; }
+  #ov.win-mode #s-win button { padding: .55rem .9rem; font-size: .9rem; }
+  html.embedded .arcade-back { display: none !important; }
+  html.embedded #bar { padding-left: max(6px, env(safe-area-inset-left)); }
   .panel { background: #311b28; border-color: #784456; touch-action: pan-y; }
   .panel button { background: #4b293c; border-color: #815167; } .panel button:hover:not(:disabled) { background: #65374f; }
   .panel .stat span, .foot { color: #e2bccc; }
@@ -118,7 +133,6 @@
   @media (max-width: 640px) { #hud { gap: .4rem; } .panel { padding: 1rem; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -177,7 +191,7 @@
   </section>
   <section class="panel" id="s-pause" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <h2 id="pause-title" data-t="paused"></h2>
-    <div class="row"><button type="button" class="pri" data-back data-t="resume"></button></div>
+    <div class="row"><button type="button" class="pri" data-back data-t="resume"></button><button type="button" id="p-restart" data-t="restart"></button></div>
   </section>
   <section class="panel" id="s-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
     <h2 id="confirm-title" data-t="confirm_title"></h2>
@@ -483,7 +497,7 @@ const STR = {
     choose: 'Elegir número', range: 'Número de partida (1 a 50 000)', invalid: 'Elegí un número entero entre 1 y 50 000.',
     daily: 'Partida del día', daily_done: '✓ Partida del día', number: 'Partida #{0}', skipped: 'Se pasó de la #{0} a la #{1}.',
     stats: 'Estadísticas', played: 'Jugadas', won: 'Ganadas', streak: 'Racha', best_time: 'Mejor tiempo', best_moves: 'Menos movimientos',
-    back: 'Volver', play: 'Jugar', resume: 'Seguir jugando', paused: 'En pausa',
+    back: 'Volver', play: 'Jugar', resume: 'Seguir jugando', paused: 'En pausa', restart: 'Reiniciar',
     confirm_title: '¿Cambiar de partida?', confirm_text: 'La partida en curso se reemplazará.', cancel: 'Cancelar',
     how: 'Cómo jugar', goal: 'Llevá las 52 cartas a las fundaciones del As al Rey. En las columnas, alterná colores en orden descendente. Las celdas guardan una carta.',
     help_pointer: 'Tocá una carta para moverla o arrastrala a su destino.',
@@ -503,7 +517,7 @@ const STR = {
     choose: 'Choose deal number', range: 'Deal number (1 to 50,000)', invalid: 'Enter a whole number from 1 to 50,000.',
     daily: 'Daily deal', daily_done: '✓ Daily deal', number: 'Deal #{0}', skipped: 'Skipped from deal #{0} to #{1}.',
     stats: 'Statistics', played: 'Played', won: 'Won', streak: 'Streak', best_time: 'Best time', best_moves: 'Fewest moves',
-    back: 'Back', play: 'Play', resume: 'Keep playing', paused: 'Paused',
+    back: 'Back', play: 'Play', resume: 'Keep playing', paused: 'Paused', restart: 'Restart',
     confirm_title: 'Switch deals?', confirm_text: 'Your current deal will be replaced.', cancel: 'Cancel',
     how: 'How to play', goal: 'Move all 52 cards to the foundations from ace to king. Build columns in descending order, alternating colors. Each free cell holds one card.',
     help_pointer: 'Tap a card to move it or drag it to its destination.',
@@ -523,7 +537,7 @@ const STR = {
     choose: 'Escolher número', range: 'Número da partida (1 a 50.000)', invalid: 'Digite um número inteiro de 1 a 50.000.',
     daily: 'Partida do dia', daily_done: '✓ Partida do dia', number: 'Partida #{0}', skipped: 'A partida saltou da #{0} para a #{1}.',
     stats: 'Estatísticas', played: 'Partidas', won: 'Vitórias', streak: 'Sequência', best_time: 'Melhor tempo', best_moves: 'Menos jogadas',
-    back: 'Voltar', play: 'Jogar', resume: 'Continuar jogando', paused: 'Em pausa',
+    back: 'Voltar', play: 'Jogar', resume: 'Continuar jogando', paused: 'Em pausa', restart: 'Reiniciar',
     confirm_title: 'Trocar de partida?', confirm_text: 'A partida atual será substituída.', cancel: 'Cancelar',
     how: 'Como jogar', goal: 'Leve as 52 cartas às fundações do ás ao rei. Nas colunas, alterne as cores em ordem decrescente. Cada célula guarda uma carta.',
     help_pointer: 'Toque numa carta para movê-la ou arraste-a até o destino.',
@@ -573,6 +587,7 @@ const sfx = {
       const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('freecell-mute', m ? '1' : '0'); renderMenu(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted) return; const t = c.currentTime + (at || 0);
@@ -600,6 +615,8 @@ const sfx = {
   win() { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => this.tone(f, 0.5, i % 2 ? 'triangle' : 'sine', 0.13, i * 0.11)); },
 };
 
+let IS_EMBEDDED = false; try { IS_EMBEDDED = window.self !== window.top; } catch (e) { IS_EMBEDDED = true; }
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 /* Deshacer y pista deshabilitados por ahora (se habilitarán luego con publicidad recompensada). */
 const ALLOW_UNDO = false, ALLOW_HINT = false;
 const LEVELS = ['easy', 'normal', 'hard'];
@@ -1126,7 +1143,7 @@ function render() {
   }
 }
 function onWin(delay) {
-  win = { t: -delay, shown: false, items: [] };
+  win = { t: -delay, elapsed: 0, shown: false, items: [] };
   let k = 0;
   for (let r = 13; r >= 1; r--) for (let s = 0; s < 4; s++) {
     const id = s * 13 + r - 1, sprite = SP[id];
@@ -1134,7 +1151,7 @@ function onWin(delay) {
   }
   win.end = (k - 1) * .045 + 4;
   sfx.win(); dirty = true;
-  if (REDUCE) { win.t = win.end; showWinPanel(); }
+  if (REDUCE) win.t = win.end;
 }
 function drawWin() {
   const cx = W / 2, cy = (L.tabY + H) / 2 - L.ch * 0.3, M = Math.min(W, H - L.topY);
@@ -1385,8 +1402,9 @@ function openPanel(id, from = '') {
   ptr = null; sel = null; dirty = true;
   openId = id; backTo = from;
   for (const panel of document.querySelectorAll('#ov .panel')) panel.hidden = panel.id !== 's-' + id;
+  $('ov').classList.toggle('win-mode', id === 'win');
   $('ov').hidden = false;
-  $('bar').inert = cv.inert = $('dead').inert = true;
+  $('bar').inert = cv.inert = $('dead').inert = id !== 'win';
   if (id === 'menu') { renderMenu(); $('menu-note').hidden = true; }
   if (id === 'stats') renderStats();
   if (id === 'number') { $('deal-input').value = G.seed; $('number-note').hidden = true; }
@@ -1396,6 +1414,7 @@ function openPanel(id, from = '') {
 }
 function closePanel() {
   $('ov').hidden = true;
+  $('ov').classList.remove('win-mode');
   $('bar').inert = cv.inert = $('dead').inert = false;
   openId = backTo = '';
   cv.focus({ preventScroll: true });
@@ -1410,7 +1429,7 @@ function focusStep(d, includeInput = false) {
   const sel = includeInput ? 'button, input' : 'button';
   const bs = [...$('s-' + openId).querySelectorAll(sel)].filter(b => !b.hidden && !b.disabled);
   const i = bs.indexOf(document.activeElement);
-  bs[(i < 0 ? (d > 0 ? 0 : bs.length - 1) : (i + d + bs.length) % bs.length)]?.focus();
+  bs[(i < 0 ? (d > 0 ? 0 : bs.length - 1) : (i + d + bs.length) % bs.length)]?.focus({ preventScroll: true });
 }
 function toast(msg) {
   $('toast').textContent = msg;
@@ -1498,7 +1517,7 @@ $('number-form').onsubmit = e => {
   e.preventDefault();
   const seed = $('deal-input').valueAsNumber;
   if (!Number.isInteger(seed) || seed < 1 || seed > 50000) {
-    $('number-note').hidden = false; $('number-note').textContent = tr('invalid'); $('deal-input').focus(); return;
+    $('number-note').hidden = false; $('number-note').textContent = tr('invalid'); $('deal-input').focus({ preventScroll: true }); return;
   }
   requestNew(() => newGame(seed));
 };
@@ -1506,6 +1525,7 @@ $('c-yes').onclick = () => { const fn = pendingNew; pendingNew = null; if (fn) f
 $('w-new').onclick = () => newGame();
 $('w-next').onclick = () => newGame(G.seed % 50000 + 1);
 $('w-normal').onclick = () => { setLevel('normal'); newGame(); };
+$('p-restart').onclick = () => newGame(G.seed, { level: G.level, daily: G.daily, test: G.test });
 for (const button of document.querySelectorAll('[data-back]')) button.onclick = goBack;
 $('ov').addEventListener('pointerdown', e => { if (e.target === $('ov') && openId !== 'confirm') goBack(); });
 $('o-level').onclick = e => {
@@ -1515,7 +1535,7 @@ $('o-level').onclick = e => {
   if (!G.started && G.daily === null) { newGame(); openPanel('menu'); }
   else { $('menu-note').hidden = false; $('menu-note').textContent = tr('next_list', tr(level)); }
   renderMenu();
-  $('o-level').querySelector('[aria-pressed="true"]').focus();
+  $('o-level').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
 };
 $('o-auto').onclick = e => {
   if (e.target.dataset.v === undefined) return;
@@ -1532,17 +1552,32 @@ $('o-four').onclick = e => {
 };
 $('o-snd').onclick = e => { if (e.target.dataset.v !== undefined) sfx.setMuted(e.target.dataset.v === '0'); };
 document.addEventListener('pointerdown', () => sfx.unlock(), { capture: true, once: true });
-function autoPause() {
-  if (G?.started && !G.won && !isOpen()) { saveGame(); openPanel('pause'); }
+let tabPaused = false;
+function silentPause() {
+  tabPaused = true;
+  if (G?.started && !G.won) saveGame();
+  sfx.suspend();
 }
-window.addEventListener('blur', autoPause);
+function silentResume() { if (!document.hidden) tabPaused = false; }
+window.addEventListener('blur', () => { if (!IS_EMBEDDED) silentPause(); });
+window.addEventListener('focus', silentResume);
 window.addEventListener('pagehide', saveGame);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) silentPause(); else silentResume(); });
+window.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 window.addEventListener('resize', resize);
 
 function update(dt) {
   simT += dt;
-  if (G.started && !G.won && !isOpen() && !document.hidden) {
+  if (G.started && !G.won && !isOpen() && !tabPaused && !document.hidden) {
     const before = Math.floor(G.time);
     G.time += dt; saveT += dt; idleT += dt;
     if (saveT >= 4) saveGame();
@@ -1553,9 +1588,10 @@ function update(dt) {
   if (updateSprites(dt)) dirty = true;
   if (hint) { hint.t -= dt; if (hint.t <= 0) hint = null; dirty = true; }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
-  if (win && win.t < win.end) {
-    win.t += dt; dirty = true;
-    if (win.t >= 4 && !win.shown && !isOpen()) showWinPanel();
+  if (win) {
+    win.elapsed = (win.elapsed || 0) + dt;
+    if (win.t < win.end) { win.t += dt; dirty = true; }
+    if (win.elapsed >= 1.5 && !win.shown && !isOpen()) showWinPanel();
   }
   if (openId === 'menu' && Math.floor(simT) !== Math.floor(simT - dt) && localDay() !== menuDay) renderMenu();
 }
@@ -1594,7 +1630,7 @@ if (G.won) showWinPanel();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

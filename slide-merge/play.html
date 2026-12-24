@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://brightorbitgames.com/2048-slide-merge/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Slide Merge | Bright Orbit Games</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(_){document.documentElement.classList.add('embedded');}</script>
 <style>
   html, body { margin: 0; height: 100%; background: #0b1022; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -37,8 +38,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -179,6 +180,9 @@ function hintDir(cells) {
 /*CORE-END*/
 
 /* ============================================================ app */
+const ALLOW_UNDO = false, ALLOW_HINT = false;
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const TAU = Math.PI * 2;
@@ -196,9 +200,9 @@ const STR = {
   es: {
     title: 'Desliza y Suma', score: 'Puntos', best: 'Récord', bestTile: 'Ficha máx.',
     undo: 'Deshacer', newG: 'Nueva', help: 'Ayuda', sound: 'Sonido', lang: 'Idioma', practice: 'Práctica',
-    paused: 'Pausa', resume: 'Continuar', back: 'Volver',
+    paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', back: 'Volver',
     confirmT: '¿Nueva partida?', confirmS: 'Se pierde la partida actual.', newGame: 'Nueva partida', practiceBtn: 'Tablero de práctica',
-    practiceS: 'Práctica: sin récord y deshaces todo lo que quieras.', cancel: 'Cancelar',
+    practiceS: 'Práctica: tablero libre sin récord.', cancel: 'Cancelar',
     winT: '¡2048!', winS: '¡Lo lograste! Puedes seguir sumando.', keep: 'Seguir jugando',
     overT: 'Sin movimientos', overScore: 'Puntos: {0}', overTile: 'Ficha máxima: {0}', overBest: 'Récord: {0}', newBest: '¡Nuevo récord!',
     helpT: 'Cómo jugar',
@@ -213,9 +217,9 @@ const STR = {
   en: {
     title: 'Slide Merge', score: 'Score', best: 'Best', bestTile: 'Top tile',
     undo: 'Undo', newG: 'New', help: 'Help', sound: 'Sound', lang: 'Language', practice: 'Practice',
-    paused: 'Paused', resume: 'Resume', back: 'Back',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart', back: 'Back',
     confirmT: 'New game?', confirmS: 'The current game will be lost.', newGame: 'New game', practiceBtn: 'Practice board',
-    practiceS: 'Practice: no records and undo as much as you like.', cancel: 'Cancel',
+    practiceS: 'Practice: free board with no records.', cancel: 'Cancel',
     winT: '2048!', winS: 'You made it! You can keep merging.', keep: 'Keep playing',
     overT: 'No moves left', overScore: 'Score: {0}', overTile: 'Top tile: {0}', overBest: 'Best: {0}', newBest: 'New best!',
     helpT: 'How to play',
@@ -230,9 +234,9 @@ const STR = {
   pt: {
     title: 'Deslize e Some', score: 'Pontos', best: 'Recorde', bestTile: 'Peça máx.',
     undo: 'Desfazer', newG: 'Novo', help: 'Ajuda', sound: 'Som', lang: 'Idioma', practice: 'Prática',
-    paused: 'Pausa', resume: 'Continuar', back: 'Voltar',
+    paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', back: 'Voltar',
     confirmT: 'Novo jogo?', confirmS: 'O jogo atual será perdido.', newGame: 'Novo jogo', practiceBtn: 'Tabuleiro de prática',
-    practiceS: 'Prática: sem recorde e desfaça quanto quiser.', cancel: 'Cancelar',
+    practiceS: 'Prática: tabuleiro livre sem recorde.', cancel: 'Cancelar',
     winT: '2048!', winS: 'Você conseguiu! Pode continuar somando.', keep: 'Continuar jogando',
     overT: 'Sem movimentos', overScore: 'Pontos: {0}', overTile: 'Peça máxima: {0}', overBest: 'Recorde: {0}', newBest: 'Novo recorde!',
     helpT: 'Como jogar',
@@ -397,9 +401,10 @@ function resize() {
   const x0 = SA.l, y0 = SA.t, lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
   Lay.side = lw > lh * 1.15 && lw >= 600;
   let B;
+  const backPad = IS_EMBEDDED ? 8 : 58;
   if (!Lay.side) {
     let y = y0 + 6;
-    Lay.title = { x: x0 + 58, y, w: lw - 66, h: 44, align: 'left' }; y += 52;
+    Lay.title = { x: x0 + backPad, y, w: lw - backPad - 8, h: 44, align: 'left' }; y += 52;
     const sh = 54; Lay.stats = rowRects(x0 + 8, y, lw - 16, sh, 3, 8, 140); y += sh + 8;
     const bh = 54; Lay.tools = rowRects(x0 + 8, y, lw - 16, bh, 4, 6, 96); Lay.toolsV = true; y += bh + 12;
     B = Math.floor(Math.min(lw - 16, lh - (y - y0) - 10, 560));
@@ -413,7 +418,7 @@ function resize() {
     const k = Math.max(38, Math.min(58, (lh - 98) / 5));
     const used = 52 + 3 * k + 12 + 14 + 2 * k + 6;
     let y = Math.round(y0 + Math.max(6, (lh - used) / 2));
-    const tl = Math.max(tx, x0 + 58);
+    const tl = Math.max(tx, x0 + backPad);
     Lay.title = { x: tl, y, w: tx + pw - tl, h: 44, align: 'left' }; y += 52;
     Lay.stats = [];
     for (let i = 0; i < 3; i++) { Lay.stats.push({ x: tx, y, w: pw, h: k, row: true }); y += k + 6; }
@@ -579,12 +584,12 @@ function icon(kind, cx, cy, s, col) {
 const TOOLS = [['undo', 'undo'], ['new', 'newG'], ['help', 'help'], ['sound', 'sound']];
 function toolBtn(i) {
   const b = Lay.tools[i], [kind, lbl] = TOOLS[i];
-  const disabled = kind === 'undo' && !(A.G && canUndo(A.G));
-  if (A.scr === 'play') A.btns.push({ x: b.x, y: b.y, w: b.w, h: b.h, act: kind, nofocus: true });
+  const disabled = kind === 'undo' && (!ALLOW_UNDO || !(A.G && canUndo(A.G)));
+  if (A.scr === 'play' && !disabled) A.btns.push({ x: b.x, y: b.y, w: b.w, h: b.h, act: kind, nofocus: true });
   rr(b.x, b.y, b.w, b.h, 12);
-  ctx.fillStyle = 'rgba(20,26,60,0.85)'; ctx.fill();
-  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(170,190,255,0.3)'; ctx.stroke();
-  const col = disabled ? 'rgba(220,228,255,0.3)' : '#e8edff';
+  ctx.fillStyle = disabled ? 'rgba(16,20,48,0.55)' : 'rgba(20,26,60,0.85)'; ctx.fill();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = disabled ? 'rgba(140,160,220,0.16)' : 'rgba(170,190,255,0.3)'; ctx.stroke();
+  const col = disabled ? 'rgba(220,228,255,0.28)' : '#e8edff';
   if (Lay.toolsV) {
     const s = Math.min(26, b.h * 0.48);
     icon(kind, b.x + b.w / 2, b.y + b.h * 0.38, s, col);
@@ -627,11 +632,12 @@ function doMove(dir) {
   }
   updateRecords();
   saveGame();
-  if (r.reached2048) { A.pend = 'win'; A.pendT = SLIDE + POP + 0.15; }
+  if (r.reached2048) { A.pend = 'win'; A.pendT = SLIDE + POP + 0.9; }
   else if (r.over) { A.pend = 'over'; A.pendT = SLIDE + POP + 0.35; }
   return r;
 }
 function doUndo() {
+  if (!ALLOW_UNDO) return false;
   const G = A.G;
   if (!G || !canUndo(G)) { sfx.bad(); return false; }
   undo(G);
@@ -698,7 +704,7 @@ function drawBoard() {
     if (sc > 0.01) drawOrb(v, cellX(i), cellY(i), sc, al);
   }
   // pista: flecha suave en el borde del tablero
-  if (A.hint >= 0 && A.scr === 'play') drawHint(A.hint);
+  if (ALLOW_HINT && A.hint >= 0 && A.scr === 'play') drawHint(A.hint);
 }
 function drawHint(d) {
   const B = Lay.B, cx = Lay.bx + B / 2, cy = Lay.by + B / 2, a = 0.45 + 0.35 * Math.sin(A.t * 3);
@@ -792,9 +798,10 @@ function drawOverlay() {
   const bh = 54;
   if (A.scr === 'pause') {
     dim(0.55);
-    const c = card(170);
-    text(tr('paused'), c.x + c.w / 2, c.y + 46, 30, '#fff', 'center', 900);
-    button(c.x + 24, c.y + c.h - bh - 24, c.w - 48, bh, tr('resume'), 'resume', true);
+    const c = card(236);
+    text(tr('paused'), c.x + c.w / 2, c.y + 44, 30, '#fff', 'center', 900);
+    button(c.x + 24, c.y + 84, c.w - 48, bh, tr('resume'), 'resume', true);
+    button(c.x + 24, c.y + 84 + bh + 14, c.w - 48, bh, tr('restart'), 'restart');
   } else if (A.scr === 'help') {
     dim(0.6);
     const lines = tr('helpL'), fs = 15, wrapped = [];
@@ -820,17 +827,22 @@ function drawOverlay() {
     text(tr('practiceS'), c.x + c.w / 2, y + 11, fitSize(tr('practiceS'), c.w - 30, 13, 600), '#8ff0c4', 'center', 600); y += 28;
     button(c.x + 24, y, c.w - 48, 46, tr('cancel'), 'back');
   } else if (A.scr === 'win') {
-    dim(0.45);
-    const c = card(286);
-    const s = 62 * (1 + (reduceMotion ? 0 : 0.06 * Math.sin(A.t * 4)));
-    ctx.drawImage(orbSprite(2048), c.x + c.w / 2 - s / 2, c.y + 14, s, s);
-    text(tr('winT'), c.x + c.w / 2, c.y + 98, 32, '#ffe26b', 'center', 900);
-    text(tr('winS'), c.x + c.w / 2, c.y + 128, fitSize(tr('winS'), c.w - 30, 15, 600), '#dfe5ff', 'center', 600);
-    button(c.x + 24, c.y + 146, c.w - 48, bh + 4, tr('keep'), 'keep', true);
-    button(c.x + 24, c.y + 146 + bh + 14, c.w - 48, 44, tr('newGame'), 'newNow');
+    // Non-obscuring bottom-docked 2048 victory banner (no full-board dim)
+    const w = Math.min(430, W - SA.l - SA.r - 20), h = 136;
+    const x = Math.round((W - w) / 2), y = Math.round(H - SA.b - h - 12);
+    rr(x, y, w, h, 18); ctx.fillStyle = 'rgba(16,20,54,0.92)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,226,107,0.7)'; ctx.stroke();
+    const s = 48 * (1 + (reduceMotion ? 0 : 0.05 * Math.sin(A.t * 4)));
+    ctx.drawImage(orbSprite(2048), x + 16 + (48 - s) / 2, y + 14 + (48 - s) / 2, s, s);
+    const tx = x + 76, tw = w - 92;
+    text(tr('winT'), tx, y + 28, fitSize(tr('winT'), tw, 24, 900), '#ffe26b', 'left', 900);
+    text(tr('winS'), tx, y + 52, fitSize(tr('winS'), tw, 13.5, 600), '#dfe5ff', 'left', 600);
+    const gap = 10, bw = (w - 32 - gap) / 2;
+    button(x + 16, y + h - 56, bw, 44, tr('keep'), 'keep', true);
+    button(x + 16 + bw + gap, y + h - 56, bw, 44, tr('newGame'), 'newNow');
   } else if (A.scr === 'over') {
     dim(0.55);
-    const G = A.G, can = canUndo(G), nb = !G.practice && !A.noSave && G.score > A.startBest && G.score > 0;
+    const G = A.G, can = ALLOW_UNDO && canUndo(G), nb = !G.practice && !A.noSave && G.score > A.startBest && G.score > 0;
     const c = card(240 + (nb ? 28 : 0) + (can ? bh + 16 : 0));
     text(tr('overT'), c.x + c.w / 2, c.y + 38, 26, '#fff', 'center', 900);
     let y = c.y + 78;
@@ -849,7 +861,8 @@ function doAction(a) {
   if (a !== 'undo') sfx.click();
   A.idle = 0; A.hint = -1;
   switch (a) {
-    case 'undo': doUndo(); break;
+    case 'undo': if (ALLOW_UNDO) doUndo(); break;
+    case 'restart': startGame(A.G ? A.G.practice : false); break;
     case 'new': if (A.G && A.G.over) startGame(false); else setScr('confirm'); break;
     case 'newNormal': case 'newNow': startGame(false); break;
     case 'newPractice': startGame(true); break;
@@ -860,7 +873,7 @@ function doAction(a) {
   }
 }
 function backAction() {
-  if (A.scr === 'over') { doUndo(); return; }
+  if (A.scr === 'over') { if (ALLOW_UNDO) doUndo(); return; }
   if (A.scr !== 'play') doAction(A.scr === 'win' ? 'keep' : 'back');
 }
 
@@ -870,15 +883,16 @@ function keyAction(k) {
   sfx.unlock();
   if (k === 'mute') { sfx.setMuted(!sfx.muted); return; }
   if (k === 'pause') { if (A.scr === 'play') doAction('pause'); else if (A.scr === 'pause') doAction('resume'); else backAction(); return; }
+  if (k === 'hint') { return; }
   const dir = DIRS.indexOf(k);
   if (A.scr === 'play') {
     if (dir >= 0) doMove(dir);
-    else if (k === 'undo' || k === 'back') doUndo();
+    else if (k === 'undo' || k === 'back') { if (ALLOW_UNDO) doUndo(); }
     else if (k === 'new') doAction('new');
     return;
   }
   if (k === 'back') { backAction(); return; }
-  if (k === 'undo') { if (A.scr === 'over') doUndo(); return; }
+  if (k === 'undo') { if (ALLOW_UNDO && A.scr === 'over') doUndo(); return; }
   if (k === 'new' && (A.scr === 'over' || A.scr === 'win')) { doAction('newNow'); return; }
   const fb = A.btns.filter(b => !b.nofocus);
   if (!fb.length) return;
@@ -889,10 +903,10 @@ const KEYMAP = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
   Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'pause', KeyP: 'pause', KeyM: 'mute',
-  KeyU: 'undo', KeyR: 'new', Backspace: 'back',
+  KeyU: 'undo', KeyZ: 'undo', KeyH: 'hint', KeyR: 'new', Backspace: 'back',
 };
 window.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (!e.repeat) keyAction('undo'); return; }
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (ALLOW_UNDO && !e.repeat) keyAction('undo'); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = KEYMAP[e.code]; if (!k) return;
   if (e.target && e.target.id === 'arcadeBack' && k === 'ok') return;
@@ -937,14 +951,25 @@ function pollPad() {
   }
 }
 
-function autoPause() { if (A.scr === 'play') setScr('pause'); saveGame(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    A.drag = null;
+    saveGame();
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {});
+  } else {
+    last = performance.now(); acc = 0;
+    if (sfx.ctx && sfx.ctx.state === 'suspended' && !sfx.muted) sfx.ctx.resume().catch(() => {});
+  }
+});
+window.addEventListener('blur', () => { A.drag = null; saveGame(); });
 window.addEventListener('pagehide', saveGame);
 window.addEventListener('resize', resize);
 
 /* ------------------------------------------------------------ bucle */
 function update(dt) {
+  if (document.hidden) return;
   A.t += dt;
   pollPad();
   if (A.anim) { A.anim.t += dt; if (A.anim.t >= SLIDE + POP + APPEAR) A.anim = null; }
@@ -958,7 +983,7 @@ function update(dt) {
   }
   if (A.scr === 'play' && A.G && !A.G.over && !A.pend) {
     A.idle += dt;
-    if (A.idle >= 20 && A.hint < 0) { A.hint = hintDir(A.G.cells); if (A.hint >= 0) sfx.hint(); }
+    if (ALLOW_HINT && A.idle >= 20 && A.hint < 0) { A.hint = hintDir(A.G.cells); if (A.hint >= 0) sfx.hint(); }
   }
   A.endT += dt;
   for (const o of TEXTS) if (o.on && (o.life += dt) >= o.max) o.on = false;
@@ -1032,7 +1057,7 @@ resize();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

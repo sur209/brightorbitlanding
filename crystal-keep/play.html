@@ -94,8 +94,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -183,10 +183,10 @@ const TOWERS = {
 };
 const ENEMY_KEYS = ['gel', 'hopper', 'shell', 'balloon', 'boss'];
 const ENEMIES = {
-  gel: { hp: 28, speed: 40, bounty: 4, lives: 1, r: 13 },
-  hopper: { hp: 11, speed: 75, bounty: 2, lives: 1, r: 9 },
-  shell: { hp: 80, speed: 34, bounty: 8, lives: 1, r: 15, laserRes: 0.5 },
-  balloon: { hp: 42, speed: 55, bounty: 6, lives: 1, r: 13, fly: true },
+  gel: { hp: 23, speed: 42.5, bounty: 4, lives: 1, r: 13 },
+  hopper: { hp: 9, speed: 79.5, bounty: 2, lives: 1, r: 9 },
+  shell: { hp: 66, speed: 36, bounty: 8, lives: 1, r: 15, laserRes: 0.5 },
+  balloon: { hp: 34, speed: 58.3, bounty: 6, lives: 1, r: 13, fly: true },
   boss: { hp: 700, speed: 20, bounty: 60, lives: 5, r: 26 },
 };
 /* Mapas de 16 × 10 casillas: S = entrada · # = camino · C = cristal · o = lugar de construcción.
@@ -507,6 +507,9 @@ function retryFrom(S, w) {
 }
 /*CORE-END*/
 
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+
 const $ = id => document.getElementById(id);
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -612,10 +615,11 @@ function midi(n) { return 440 * Math.pow(2, (n - 69) / 12); }
 const sfx = {
   ctx: null, out: null, muted: store('crystalkeep-mute') === '1', perFrame: 0, last: {},
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : VOL; this.out.connect(this.ctx.destination); } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : VOL; store('crystalkeep-mute', m ? '1' : '0'); updateSoundBtn(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted) return;
@@ -923,7 +927,7 @@ function coinIcon(x, y, r) { ctx.fillStyle = '#FFD86B'; ctx.strokeStyle = '#8A62
 function gemIcon(x, y, r) { ctx.fillStyle = '#FF9AD9'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.75, y - r * 0.2); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.75, y - r * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke(); }
 function drawHud(S) {
   const sa = L.sa, y = L.top, h = L.TB;
-  const x0 = sa.l + 58, x1 = L.narrow ? W - sa.r - 56 : L.bWave.x - 8;
+  const x0 = sa.l + (IS_EMBEDDED ? 8 : 58), x1 = L.narrow ? W - sa.r - 56 : L.bWave.x - 8;
   const avail = x1 - x0, fs = Math.max(13, Math.min(18, avail / 16));
   pill(x0, y + 4, Math.max(0, avail), h - 8, 'rgba(25,20,60,.72)', 'rgba(255,255,255,.12)');
   const cy = y + h / 2, seg = avail / 3.1;
@@ -1132,7 +1136,7 @@ function tickEnd(dt) {
 function retry() { const S = G.S; if (!S || !retryFrom(S, S.wave)) return; G.screen = 'play'; G.ended = false; G.paused = false; closeMenu(); show(null); sfx.play('click'); }
 function togglePause() {
   if (G.screen !== 'play' || G.ended) return;
-  G.paused = !G.paused; if (G.paused) show('s-pause'); else show(null);
+  G.paused = !G.paused; if (G.paused) show('s-pause'); else { sfx.unlock(); show(null); }
 }
 function autoPause() { if (G.screen === 'play' && !G.ended && !G.paused) togglePause(); }
 function callNext() {
@@ -1204,8 +1208,8 @@ function nextPlayMap() {
 $('go-play').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); startMap(nextPlayMap(), false); });
 $('go-maps').addEventListener('click', () => { sfx.unlock(); sfx.play('click'); toMaps(); });
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); togglePause(); });
-$('pause-resume').addEventListener('click', () => { if (G.paused) togglePause(); });
-$('pause-restart').addEventListener('click', () => startMap(G.mi, G.noSave));
+$('pause-resume').addEventListener('click', () => { sfx.unlock(); if (G.paused) togglePause(); });
+$('pause-restart').addEventListener('click', () => { sfx.unlock(); startMap(G.mi, G.noSave); });
 $('pause-maps').addEventListener('click', toMaps);
 $('win-next').addEventListener('click', () => startMap(Math.min(MAPS.length - 1, G.mi + 1), G.noSave));
 $('win-replay').addEventListener('click', () => startMap(G.mi, G.noSave));
@@ -1284,8 +1288,14 @@ addEventListener('keydown', e => {
     if (used) e.preventDefault();
   }
 });
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+addEventListener('blur', () => { if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { sfx.suspend(); autoPause(); } });
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  const ov = $('ov');
+  if (ov && !ov.hidden && !ov.classList.contains('pass') && ov.contains(e.target)) return;
+  e.preventDefault();
+}, { passive: false });
 
 /* ============================================================ entrada: mando */
 let padPrev = {};
@@ -1313,8 +1323,8 @@ function pollPads() {
     if (sec) {
       const items = Array.from(sec.querySelectorAll('button')).filter(el => !el.disabled && el.offsetParent !== null);
       const i = items.indexOf(document.activeElement);
-      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down') || edge('right')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up') || edge('left')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a') && items.includes(document.activeElement)) document.activeElement.click();
       if (edge('b')) { if (G.paused) togglePause(); else { const back = sec.querySelector('[data-go="s-title"], #win-maps, #lose-maps'); if (back) back.click(); } }
     }
@@ -1364,7 +1374,7 @@ toTitle();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

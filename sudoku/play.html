@@ -8,6 +8,9 @@
 <meta name="description" content="Sudoku: fill the 9x9 grid with the numbers 1 to 9. Four levels with unique solutions, pencil notes, unlimited undo and hints that explain why. A free puzzle by Bright Orbit Games.">
 <link rel="canonical" href="https://brightorbitgames.com/sudoku/">
 <link rel="icon" href="/favicon.svg?v=2">
+<script>
+  try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (_) { document.documentElement.classList.add('embedded'); }
+</script>
 <title>Sudoku | Bright Orbit Games</title>
 <style>
   html, body { margin: 0; height: 100%; background: #f4ecdc; overflow: hidden; }
@@ -37,8 +40,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -489,6 +492,9 @@ function hintStep(vals, sol, prefer) {
 /*CORE-END*/
 
 /* ===================================================================== juego (DOM) */
+const ALLOW_UNDO = true, ALLOW_HINT = false;
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const TAU = Math.PI * 2;
@@ -508,12 +514,12 @@ const STR = {
     backAria: 'Volver a Bright Orbit Games', canvasAria: 'Sudoku: rompecabezas de números',
     title: 'Sudoku', cont: 'Continuar', newGame: 'Nueva partida', lv: ['Muy fácil', 'Fácil', 'Medio', 'Difícil'],
     help: 'Ayuda', theme: 'Tema', themes: { auto: 'Automático', light: 'Claro', dark: 'Oscuro' },
-    lang: 'Idioma', langName: 'Español', sound: 'Sonido', on: 'sí', off: 'no',
+    lang: 'Idioma', langName: 'Español', sound: 'Sonido', ambient: 'Ambiente', on: 'sí', off: 'no',
     errors: 'Errores', errInstant: 'al instante', errEnd: 'al final',
     mode: 'Modo', modeCell: 'casilla primero', modeNum: 'número primero',
-    best: 'Récord {0}', pause: 'Pausa', resume: 'Continuar', menu: 'Menú', back: 'Volver',
+    best: 'Récord {0}', pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', menu: 'Menú', back: 'Volver',
     solved: '¡Resuelto!', time: 'Tiempo', newBest: '¡Nuevo récord!', bestIs: 'Récord: {0}', hintsNoBest: 'Con pistas no cuenta para el récord',
-    another: 'Otra del mismo nivel', generating: 'Preparando el tablero…',
+    another: 'Siguiente partida', generating: 'Preparando el tablero…',
     tUndo: 'Deshacer', tErase: 'Borrar', tPencil: 'Lápiz', tAuto: 'Autonotas', tHint: 'Pista',
     pickCell: 'Elige una casilla primero.',
     errCount1: 'Hay 1 error, marcado en rojo.', errCount: 'Hay {0} errores, marcados en rojo.',
@@ -535,12 +541,12 @@ const STR = {
     backAria: 'Back to Bright Orbit Games', canvasAria: 'Sudoku: number puzzle',
     title: 'Sudoku', cont: 'Continue', newGame: 'New game', lv: ['Very easy', 'Easy', 'Medium', 'Hard'],
     help: 'Help', theme: 'Theme', themes: { auto: 'Automatic', light: 'Light', dark: 'Dark' },
-    lang: 'Language', langName: 'English', sound: 'Sound', on: 'on', off: 'off',
+    lang: 'Language', langName: 'English', sound: 'Sound', ambient: 'Ambient', on: 'on', off: 'off',
     errors: 'Mistakes', errInstant: 'show instantly', errEnd: 'check at the end',
     mode: 'Mode', modeCell: 'cell first', modeNum: 'number first',
-    best: 'Best {0}', pause: 'Paused', resume: 'Resume', menu: 'Menu', back: 'Back',
+    best: 'Best {0}', pause: 'Paused', resume: 'Resume', restart: 'Restart', menu: 'Menu', back: 'Back',
     solved: 'Solved!', time: 'Time', newBest: 'New best time!', bestIs: 'Best: {0}', hintsNoBest: 'Games with hints don’t count for the best time',
-    another: 'Another one, same level', generating: 'Preparing the board…',
+    another: 'Next puzzle', generating: 'Preparing the board…',
     tUndo: 'Undo', tErase: 'Erase', tPencil: 'Pencil', tAuto: 'Auto notes', tHint: 'Hint',
     pickCell: 'Pick a cell first.',
     errCount1: 'There is 1 mistake, marked in red.', errCount: 'There are {0} mistakes, marked in red.',
@@ -562,12 +568,12 @@ const STR = {
     backAria: 'Voltar para Bright Orbit Games', canvasAria: 'Sudoku: quebra-cabeça de números',
     title: 'Sudoku', cont: 'Continuar', newGame: 'Novo jogo', lv: ['Muito fácil', 'Fácil', 'Médio', 'Difícil'],
     help: 'Ajuda', theme: 'Tema', themes: { auto: 'Automático', light: 'Claro', dark: 'Escuro' },
-    lang: 'Idioma', langName: 'Português', sound: 'Som', on: 'sim', off: 'não',
+    lang: 'Idioma', langName: 'Português', sound: 'Som', ambient: 'Ambiente', on: 'sim', off: 'não',
     errors: 'Erros', errInstant: 'na hora', errEnd: 'no final',
     mode: 'Modo', modeCell: 'casa primeiro', modeNum: 'número primeiro',
-    best: 'Recorde {0}', pause: 'Pausa', resume: 'Continuar', menu: 'Menu', back: 'Voltar',
+    best: 'Recorde {0}', pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', menu: 'Menu', back: 'Voltar',
     solved: 'Resolvido!', time: 'Tempo', newBest: 'Novo recorde!', bestIs: 'Recorde: {0}', hintsNoBest: 'Com dicas não conta para o recorde',
-    another: 'Outro do mesmo nível', generating: 'Preparando o tabuleiro…',
+    another: 'Próxima partida', generating: 'Preparando o tabuleiro…',
     tUndo: 'Desfazer', tErase: 'Apagar', tPencil: 'Lápis', tAuto: 'Autonotas', tHint: 'Dica',
     pickCell: 'Escolha uma casa primeiro.',
     errCount1: 'Há 1 erro, marcado em vermelho.', errCount: 'Há {0} erros, marcados em vermelho.',
@@ -628,20 +634,23 @@ const OPT = {
   theme: ['auto', 'light', 'dark'].includes(store('sudoku-theme')) ? store('sudoku-theme') : 'auto',
   check: store('sudoku-check') === 'end' ? 'end' : 'instant',
   numFirst: store('sudoku-numfirst') === '1',
+  ambient: store('sudoku-ambient') === '1',
 };
 const THEMES = {
   light: {
-    bg: '#f4ecdc', bg2: '#ebdfc6', paper: '#fdf8ee', thin: '#cdbd9c', thick: '#4d3f2e',
+    bg: '#f4ecdc', bg2: '#ebdfc6', paper: '#fdf8ee', givenBg: '#f4ecd8', thin: '#cdbd9c', thick: '#4d3f2e',
     given: '#1f1a15', user: '#1f4fbf', err: '#c62828', note: '#6e604c',
     sel: '#f5d77e', peer: '#efe3c8', same: '#e8cf8a', hint: '#cfe3c0', glow: '255,214,110', wave: '255,226,150',
     text: '#3a3026', sub: '#7b6b55', btn: '#efe4cc', btnHi: '#e6d6b3', btnLine: '#c2ae88', acc: '#1f4fbf', accInk: '#ffffff',
+    keyBg: '#fffaf0', keyEdge: '#c9b68f', keyPencil: '#ebe1cb', winBorder: '#1f4fbf',
     panel: 'rgba(253,248,238,0.97)', shade: 'rgba(60,45,25,0.35)', focus: '#d9822b',
   },
   dark: {
-    bg: '#15171c', bg2: '#1c1f26', paper: '#1f232b', thin: '#3a404c', thick: '#a3acbd',
+    bg: '#15171c', bg2: '#1c1f26', paper: '#1f232b', givenBg: '#252a35', thin: '#3a404c', thick: '#a3acbd',
     given: '#ece9e2', user: '#8fb9ff', err: '#ff7d7d', note: '#a2a8b3',
     sel: '#4a5677', peer: '#272c36', same: '#39476a', hint: '#2f4a3a', glow: '140,180,255', wave: '150,190,255',
     text: '#e7e4dd', sub: '#9ba1ad', btn: '#262a33', btnHi: '#313744', btnLine: '#495062', acc: '#8fb9ff', accInk: '#10131a',
+    keyBg: '#2b303c', keyEdge: '#11141b', keyPencil: '#222731', winBorder: '#8fb9ff',
     panel: 'rgba(31,35,43,0.97)', shade: 'rgba(0,0,0,0.55)', focus: '#ffc861',
   },
 };
@@ -656,19 +665,82 @@ function applyTheme() {
 }
 if (darkMQ) { try { darkMQ.addEventListener('change', applyTheme); } catch (e) { try { darkMQ.addListener(applyTheme); } catch (e2) { /* nada */ } } }
 
-/* ------------------------------------------------------------ sonido (suave: senoidales y triangulares) */
+/* ------------------------------------------------------------ sonido (suave: senoidales y triangulares con filtro cálido + ambiente opcional) */
+const AMB_CHORDS = [
+  [261.63, 329.63, 392.0],
+  [220.0, 261.63, 329.63],
+  [174.61, 261.63, 329.63],
+  [196.0, 246.94, 293.66],
+];
 const sfx = {
-  ctx: null, out: null, muted: store('sudoku-mute') === '1', VOL: 0.25,
+  ctx: null, out: null, filt: null, muted: store('sudoku-mute') === '1', VOL: 0.25,
+  ambGain: null, ambOscs: null, ambFilt: null, ambTimer: null, ambStep: 0,
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (OPT.ambient && !this.muted) this.startAmbient();
+      return;
+    }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
+      this.filt = this.ctx.createBiquadFilter(); this.filt.type = 'lowpass'; this.filt.frequency.value = 3200; this.filt.Q.value = 0.7;
       this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : this.VOL;
-      this.out.connect(this.ctx.destination);
+      this.out.connect(this.filt); this.filt.connect(this.ctx.destination);
+      if (OPT.ambient && !this.muted) this.startAmbient();
     } catch (e) { this.ctx = null; }
   },
-  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.VOL; store('sudoku-mute', m ? '1' : '0'); },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
+  resume() { if (this.ctx && this.ctx.state === 'suspended' && !this.muted) this.ctx.resume().catch(() => {}); },
+  startAmbient() {
+    const c = this.ctx; if (!c || this.muted || !OPT.ambient || this.ambOscs) return;
+    try {
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 780; f.Q.value = 0.5;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime);
+      g.gain.linearRampToValueAtTime(0.045, c.currentTime + 1.2);
+      f.connect(g); g.connect(this.out);
+      const chord = AMB_CHORDS[this.ambStep % AMB_CHORDS.length];
+      const oscs = chord.map((hz, idx) => {
+        const o = c.createOscillator(); o.type = idx === 1 ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(hz, c.currentTime);
+        o.detune.setValueAtTime((idx - 1) * 3.5, c.currentTime);
+        o.connect(f); o.start();
+        return o;
+      });
+      this.ambFilt = f; this.ambGain = g; this.ambOscs = oscs;
+      this.ambTimer = setInterval(() => {
+        if (!this.ctx || !this.ambOscs || this.ctx.state !== 'running') return;
+        this.ambStep = (this.ambStep + 1) % AMB_CHORDS.length;
+        const next = AMB_CHORDS[this.ambStep], t = this.ctx.currentTime;
+        this.ambOscs.forEach((o, idx) => {
+          try { o.frequency.exponentialRampToValueAtTime(next[idx], t + 2.4); } catch (_) { /* nada */ }
+        });
+      }, 6500);
+    } catch (e) { this.stopAmbient(); }
+  },
+  stopAmbient() {
+    if (this.ambTimer) { clearInterval(this.ambTimer); this.ambTimer = null; }
+    const oscs = this.ambOscs, g = this.ambGain, f = this.ambFilt, c = this.ctx;
+    this.ambOscs = null; this.ambGain = null; this.ambFilt = null;
+    if (!oscs || !c) return;
+    try {
+      const t = c.currentTime;
+      if (g) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.linearRampToValueAtTime(0.0001, t + 0.35); }
+      oscs.forEach(o => { try { o.stop(t + 0.38); } catch (_) { /* nada */ } });
+      setTimeout(() => { try { g && g.disconnect(); f && f.disconnect(); } catch (_) { /* nada */ } }, 450);
+    } catch (_) { /* nada */ }
+  },
+  setMuted(m) {
+    this.muted = m;
+    if (this.out) this.out.gain.value = m ? 0 : this.VOL;
+    store('sudoku-mute', m ? '1' : '0');
+    if (m) this.stopAmbient(); else if (OPT.ambient) this.startAmbient();
+  },
+  setAmbient(on) {
+    OPT.ambient = !!on;
+    store('sudoku-ambient', OPT.ambient ? '1' : '0');
+    if (OPT.ambient && !this.muted) this.startAmbient(); else this.stopAmbient();
+  },
   tone(f, d, type, v, f2, at) {
     const c = this.ctx; if (!c || this.muted) return;
     try {
@@ -753,6 +825,14 @@ function resumeSaved() {
   A.sel = -1; A.armed = 0; A.pencil = false; A.newBest = false; A.noSave = false;
   resetFx();
   setScr('play');
+}
+function restartGame() {
+  const G = A.G; if (!G) return;
+  G.val.fill(0); G.notes.fill(0); G.time = 0; G.hints = 0; G.won = false;
+  A.undo = []; A.sel = -1; A.armed = 0; A.pencil = false; A.newBest = false;
+  resetFx();
+  setScr('play');
+  saveGame();
 }
 function resetFx() { A.glows.length = 0; A.waveT = -1; A.winT = 0; A.msg = ''; A.msgT = 0; A.hintT = 0; A.hintU = -1; A.hintCell = -1; A.idle = 0; A.wheel = null; }
 function setScr(s) { A.scr = s; A.focus = 0; }
@@ -849,16 +929,15 @@ function hint() {
   const key = { box: 'hBox', row: 'hRow', col: 'hCol', cell: 'hCell', fix: 'hFix', sol: 'hSol' }[h.kind];
   const withT = h.tech && key !== 'hFix' && key !== 'hSol';
   say(withT ? tr(key + 'T', h.d, STR[LANG].tech[h.tech] || h.tech) : tr(key, h.d), 6);
-  sfx.hint();
   let won = true;
   for (let j = 0; j < 81; j++) if (cellV(j) !== G.sol[j]) { won = false; break; }
-  if (won) winGame(h.i); else saveGame();
+  if (won) winGame(h.i); else { sfx.hint(); saveGame(); }
   return h;
 }
 function say(s, t) { A.msg = s; A.msgT = t || 4; }
 function winGame(i) {
   const G = A.G;
-  G.won = true; A.waveT = 0; A.waveC = i; A.winT = 0; A.wheel = null;
+  G.won = true; A.sel = -1; A.armed = 0; A.waveT = 0; A.waveC = i; A.winT = 0; A.wheel = null;
   A.newBest = false;
   if (!G.hints && !A.noSave) {
     const t = Math.max(1, Math.floor(G.time));
@@ -894,11 +973,11 @@ function tapCell(i) {
 function doTool(k) {
   if (!A.G || A.G.won) return;
   A.idle = 0;
-  if (k === 'undo') undo();
+  if (k === 'undo') { if (ALLOW_UNDO) undo(); }
   else if (k === 'erase') { if (A.sel >= 0) eraseCell(A.sel); else say(tr('pickCell'), 2.5); }
   else if (k === 'pencil') { A.pencil = !A.pencil; sfx.click(); }
   else if (k === 'auto') autoNotes();
-  else if (k === 'hint') hint();
+  else if (k === 'hint') { if (ALLOW_HINT) hint(); }
 }
 
 /* ------------------------------------------------------------ disposición */
@@ -917,7 +996,7 @@ function resize() {
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   const lw = W - SA.l - SA.r, lh = H - SA.t - SA.b;
   Lay.land = lw > lh * 1.15 && lw >= 560;
-  const top = SA.t + 6, hudH = 44;
+  const top = SA.t + 6, hudH = 44, backPad = IS_EMBEDDED ? 8 : 56;
   if (!Lay.land) {
     const msgH = 40, toolH = 58, padH = 56, g = 8;
     const rest = msgH + toolH + padH + g * 3;
@@ -925,7 +1004,7 @@ function resize() {
     const cs = Math.max(16, Math.floor(gs / 9)); gs = cs * 9;
     const extra = Math.max(0, lh - 6 - (hudH + g + gs + g + rest));
     const x0 = SA.l + Math.floor((lw - gs) / 2);
-    const hx = Math.max(x0, SA.l + 56);
+    const hx = Math.max(x0, SA.l + backPad);
     Lay.hud = { x: hx, y: top, w: x0 + gs - hx, h: hudH };
     let y = top + hudH + g + Math.floor(extra * 0.4);
     Lay.gx = x0; Lay.gy = y; Lay.cs = cs; Lay.gs = gs;
@@ -941,7 +1020,7 @@ function resize() {
     const total = pw + 2 * g + gs;
     const x0 = SA.l + Math.max(g, Math.floor((lw - total) / 2));
     Lay.gx = x0 + pw + 2 * g; Lay.gy = SA.t + Math.floor((lh - gs) / 2); Lay.cs = cs; Lay.gs = gs;
-    const hx = Math.max(x0, SA.l + 56);
+    const hx = Math.max(x0, SA.l + backPad);
     Lay.hud = { x: hx, y: top, w: x0 + pw - hx, h: hudH };
     const msgH = 52, toolH = 62;
     let y = top + hudH + g;
@@ -1025,11 +1104,11 @@ function drawGrid() {
   ctx.restore();
   if (!G) return;
   const hidden = A.scr === 'pause';
-  const sel = A.sel, selV = sel >= 0 ? cellV(sel) : 0, hl = OPT.numFirst && A.armed ? A.armed : selV;
+  const sel = G.won ? -1 : A.sel, selV = sel >= 0 ? cellV(sel) : 0, hl = G.won ? 0 : (OPT.numFirst && A.armed ? A.armed : selV);
   const errOn = showErrors();
   for (let i = 0; i < 81; i++) {
     const x = gx + COL[i] * cs, y = gy + ROW[i] * cs;
-    let bg = null;
+    let bg = !hidden && G.puz[i] ? C.givenBg : null;
     if (!hidden) {
       if (sel >= 0 && (ROW[i] === ROW[sel] || COL[i] === COL[sel] || BOX[i] === BOX[sel])) bg = C.peer;
       if (A.hintT > 0 && A.hintU >= 0 && unitHas(A.hintU, i)) bg = C.hint;
@@ -1054,10 +1133,10 @@ function drawGrid() {
     if (v) {
       const given = !!G.puz[i], err = !given && errOn && isErr(i);
       const cx = x + cs / 2, cy = y + cs / 2 + cs * 0.03;
-      text(String(v), cx, cy, Math.round(cs * 0.6), given ? C.given : err ? C.err : C.user, 'center', given ? 700 : 500);
+      text(String(v), cx, cy, Math.round(cs * 0.6), given ? C.given : err ? C.err : C.user, 'center', given ? 700 : 600);
       if (err) { ctx.fillStyle = C.err; ctx.fillRect(Math.round(cx - cs * 0.2), Math.round(y + cs * 0.82), Math.round(cs * 0.4), Math.max(2, Math.round(cs * 0.06))); }
     } else if (G.notes[i]) {
-      const n = G.notes[i], fs = Math.max(8, Math.round(cs * 0.26)), sub = cs / 3;
+      const n = G.notes[i], fs = Math.max(8, Math.round(cs * 0.27)), sub = cs / 3;
       for (let d = 1; d <= 9; d++) {
         if (!(n & (1 << (d - 1)))) continue;
         const nx = x + ((d - 1) % 3 + 0.5) * sub, ny = y + (((d - 1) / 3 | 0) + 0.5) * sub + 1;
@@ -1089,14 +1168,22 @@ function drawGrid() {
 }
 function drawHUD() {
   const G = A.G, h = Lay.hud;
-  A.btns.push({ x: h.x + h.w - 44, y: h.y, w: 44, h: 44, act: 'pause', nofocus: true });
-  rr(h.x + h.w - 44, h.y, 44, 44, 8); ctx.fillStyle = C.btn; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
+  const px = h.x + h.w - 44, ax = px - 48;
+  const ambOn = OPT.ambient && !sfx.muted;
+  A.btns.push({ x: ax, y: h.y, w: 42, h: 44, act: 'ambient', nofocus: true });
+  rr(ax, h.y, 42, 44, 8); ctx.fillStyle = ambOn ? C.acc : C.btn; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = ambOn ? C.acc : C.btnLine; ctx.stroke();
+  ctx.strokeStyle = ambOn ? C.accInk : C.sub; ctx.fillStyle = ambOn ? C.accInk : C.sub; ctx.lineWidth = 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ax + 17, h.y + 29); ctx.lineTo(ax + 17, h.y + 15); ctx.lineTo(ax + 29, h.y + 12.5); ctx.lineTo(ax + 29, h.y + 26); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(ax + 14.5, h.y + 29, 3.2, 2.3, -0.35, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(ax + 26.5, h.y + 26, 3.2, 2.3, -0.35, 0, TAU); ctx.fill();
+  A.btns.push({ x: px, y: h.y, w: 44, h: 44, act: 'pause', nofocus: true });
+  rr(px, h.y, 44, 44, 8); ctx.fillStyle = C.btn; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
   ctx.fillStyle = C.text;
-  ctx.fillRect(h.x + h.w - 28, h.y + 14, 5, 16); ctx.fillRect(h.x + h.w - 21, h.y + 14, 5, 16);
+  ctx.fillRect(px + 16, h.y + 14, 5, 16); ctx.fillRect(px + 23, h.y + 14, 5, 16);
   if (!G) return;
   const lv = STR[LANG].lv[G.level];
-  text(lv, h.x + 4, h.y + 22, fitSize(lv, h.w * 0.5, 18, 700), C.text, 'left', 700);
-  text(fmtTime(G.time), h.x + h.w - 56, h.y + 22, 20, C.sub, 'right', 600);
+  text(lv, h.x + 4, h.y + 22, fitSize(lv, Math.max(60, h.w - 164), 18, 700), C.text, 'left', 700);
+  text(fmtTime(G.time), ax - 10, h.y + 22, 19, C.sub, 'right', 600);
 }
 function drawMsg() {
   const m = Lay.msg;
@@ -1135,31 +1222,47 @@ function drawTools() {
   const labels = { undo: tr('tUndo'), erase: tr('tErase'), pencil: tr('tPencil'), auto: tr('tAuto'), hint: tr('tHint') };
   TOOLS.forEach((k, idx) => {
     const r = toolRect(idx);
-    A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'tool:' + k, nofocus: true });
+    const disabled = (k === 'hint' && !ALLOW_HINT) || (k === 'undo' && !ALLOW_UNDO);
+    const emptyUndo = k === 'undo' && ALLOW_UNDO && !A.undo.length;
+    if (!disabled) A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'tool:' + k, nofocus: true });
     const on = k === 'pencil' && A.pencil;
     let pulse = 0;
-    if (k === 'hint' && A.idle > 45 && A.G && !A.G.won && !reduceMotion) pulse = 0.5 + 0.5 * Math.sin(A.t * 4);
+    if (ALLOW_HINT && k === 'hint' && A.idle > 45 && A.G && !A.G.won && !reduceMotion) pulse = 0.5 + 0.5 * Math.sin(A.t * 4);
     rr(r.x, r.y, r.w, r.h, 10);
     ctx.fillStyle = on ? C.acc : C.btn; ctx.fill();
     ctx.lineWidth = 1 + pulse * 2; ctx.strokeStyle = pulse ? C.focus : C.btnLine; ctx.stroke();
-    const ink = on ? C.accInk : C.text;
+    ctx.globalAlpha = disabled ? 0.34 : emptyUndo ? 0.48 : 1;
+    const ink = on ? C.accInk : disabled ? C.sub : C.text;
     const s = Math.min(24, r.h * 0.42);
     toolIcon(k, r.x + r.w / 2, r.y + r.h * 0.36, s, ink);
     const lab = labels[k];
     text(lab, r.x + r.w / 2, r.y + r.h * 0.8, fitSize(lab, r.w - 6, Math.min(13, r.h * 0.22), 600), ink, 'center', 600);
+    ctx.globalAlpha = 1;
   });
 }
 function drawPad() {
   for (let d = 1; d <= 9; d++) {
     const r = padRect(d);
     A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'd' + d, nofocus: true });
-    const armed = OPT.numFirst && A.armed === d, full = A.G && digitCount(d) >= 9;
-    rr(r.x, r.y, r.w, r.h, 9);
-    ctx.fillStyle = armed ? C.acc : C.btn; ctx.fill();
-    ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
-    ctx.globalAlpha = full && !armed ? 0.3 : 1;
-    const size = Math.round(Math.min(r.h * 0.6, r.w * 0.75, 40) * (A.pencil ? 0.7 : 1));
-    text(String(d), r.x + r.w / 2, r.y + r.h / 2 + 1, size, armed ? C.accInk : A.pencil ? C.note : C.user, 'center', A.pencil ? 500 : 600);
+    const count = A.G ? digitCount(d) : 0, armed = OPT.numFirst && A.armed === d, full = count >= 9;
+    const rem = Math.max(0, 9 - count);
+    // base táctil para distinguir claramente el teclado de las casillas de la rejilla
+    rr(r.x, r.y + 2.5, r.w, r.h - 1, 10);
+    ctx.fillStyle = armed ? C.thick : C.keyEdge; ctx.fill();
+    rr(r.x, r.y, r.w, r.h - 2, 10);
+    ctx.fillStyle = armed ? C.acc : A.pencil ? C.keyPencil : C.keyBg; ctx.fill();
+    ctx.lineWidth = armed ? 2 : 1.5; ctx.strokeStyle = armed ? C.acc : C.btnLine; ctx.stroke();
+    if (A.pencil && !armed) {
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = C.note;
+      rr(r.x + 3, r.y + 3, r.w - 6, r.h - 8, 7); ctx.stroke(); ctx.restore();
+    }
+    ctx.globalAlpha = full && !armed ? 0.28 : 1;
+    const showRem = r.h >= 46 && r.w >= 34 && !full && A.G;
+    const size = Math.round(Math.min(r.h * (showRem ? 0.5 : 0.58), r.w * 0.72, 38) * (A.pencil ? 0.78 : 1));
+    text(String(d), r.x + r.w / 2, r.y + (showRem ? r.h * 0.41 : r.h * 0.48), size, armed ? C.accInk : A.pencil ? C.note : C.user, 'center', A.pencil ? 600 : 700);
+    if (showRem) {
+      text(String(rem), r.x + r.w / 2, r.y + r.h * 0.79, Math.max(9, Math.round(Math.min(11, r.h * 0.19))), armed ? C.accInk : C.sub, 'center', 600);
+    }
     ctx.globalAlpha = 1;
   }
 }
@@ -1179,7 +1282,7 @@ function drawWheel() {
   text(A.pencil ? tr('tPencil') : '', cx, cy, 14, '#fff', 'center', 600);
 }
 function card(w, h) {
-  const x = Math.round((W - w) / 2), y = Math.round(SA.t + Math.max(56, (H - SA.t - SA.b - h) / 2));
+  const x = Math.round((W - w) / 2), y = Math.round(SA.t + Math.max(IS_EMBEDDED ? 14 : 56, (H - SA.t - SA.b - h) / 2));
   ctx.fillStyle = C.shade; ctx.fillRect(0, 0, W, H);
   rr(x, y, w, h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.btnLine; ctx.stroke();
   return { x, y };
@@ -1203,7 +1306,7 @@ function drawMenu() {
   const rightH = (optH + 8) * 3;
   const totalH = two ? Math.max(leftH, rightH) : leftH + rightH;
   let x = two ? Math.round(SA.l + lw / 2 - cw - 14) : Math.round(SA.l + (lw - cw) / 2);
-  let y = Math.round(SA.t + Math.max(58, (lh - totalH) / 2));
+  let y = Math.round(SA.t + Math.max(IS_EMBEDDED ? 14 : 58, (lh - totalH) / 2));
   const y0 = y;
   // título
   logo(x, y + 4, 52);
@@ -1227,6 +1330,7 @@ function drawMenu() {
     [tr('errors') + ': ' + (OPT.check === 'instant' ? tr('errInstant') : tr('errEnd')), 'check'],
     [tr('mode') + ': ' + (OPT.numFirst ? tr('modeNum') : tr('modeCell')), 'mode'],
     [tr('sound') + ': ' + (sfx.muted ? tr('off') : tr('on')), 'sound'],
+    [tr('ambient') + ': ' + (OPT.ambient && !sfx.muted ? tr('on') : tr('off')), 'ambient'],
     [tr('help'), 'help'],
   ];
   opts.forEach((o, k) => {
@@ -1246,22 +1350,44 @@ function drawHelp() {
   button(p.x + w / 2 - 90, p.y + h - 54, 180, 44, tr('back'), 'menu', { primary: true });
 }
 function drawPause() {
-  const w = Math.min(320, W - 32), h = 190;
+  const w = Math.min(320, W - 32), h = 246;
   const p = card(w, h);
   text(tr('pause'), p.x + w / 2, p.y + 36, 24, C.text, 'center', 800);
   button(p.x + 20, p.y + 70, w - 40, 46, tr('resume'), 'resume', { primary: true });
-  button(p.x + 20, p.y + 126, w - 40, 46, tr('menu'), 'menu');
+  button(p.x + 20, p.y + 126, w - 40, 46, tr('restart'), 'restart');
+  button(p.x + 20, p.y + 182, w - 40, 46, tr('menu'), 'menu');
 }
 function drawWin() {
-  const G = A.G, w = Math.min(360, W - 32), h = 270;
-  const p = card(w, h);
-  text(tr('solved'), p.x + w / 2, p.y + 38, 28, C.text, 'center', 800);
-  text(STR[LANG].lv[G.level] + ' · ' + tr('time') + ' ' + fmtTime(G.time), p.x + w / 2, p.y + 78, 17, C.text, 'center', 600);
+  const G = A.G;
+  // Tarjeta compacta anclada abajo (o en la columna de controles en apaisado), sin velar ni cubrir la rejilla resuelta.
+  let x, y, w, h;
+  if (Lay.land) {
+    w = Lay.tools.w;
+    h = 158;
+    x = Lay.tools.x;
+    y = Math.round(Math.max(Lay.msg.y, Math.min(H - SA.b - h - 10, Lay.pad.y + Lay.pad.h - h)));
+  } else {
+    w = Math.min(Math.max(Lay.gs, 320), W - SA.l - SA.r - 16);
+    const below = H - SA.b - (Lay.gy + Lay.gs) - 14;
+    h = Math.max(128, Math.min(152, below));
+    x = Math.round(SA.l + (W - SA.l - SA.r - w) / 2);
+    y = Math.round(H - SA.b - h - 10);
+  }
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.24)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 6;
+  rr(x, y, w, h, 16); ctx.fillStyle = C.panel; ctx.fill();
+  ctx.restore();
+  rr(x, y, w, h, 16); ctx.lineWidth = 2; ctx.strokeStyle = C.winBorder; ctx.stroke();
+  const cx = x + w / 2;
+  const titleStr = tr('solved') + '  ·  ' + STR[LANG].lv[G.level] + '  ' + fmtTime(G.time);
+  text(titleStr, cx, y + 28, fitSize(titleStr, w - 28, 19, 800), C.text, 'center', 800);
   let line = G.hints ? tr('hintsNoBest') : A.newBest ? tr('newBest') : BEST[G.level] ? tr('bestIs', fmtTime(BEST[G.level])) : '';
   if (A.noSave && !G.hints) line = '';
-  text(line, p.x + w / 2, p.y + 108, fitSize(line, w - 30, 15, 600), A.newBest ? C.acc : C.sub, 'center', 600);
-  button(p.x + 20, p.y + 140, w - 40, 48, tr('another'), 'again', { primary: true });
-  button(p.x + 20, p.y + 200, w - 40, 46, tr('menu'), 'menu');
+  if (line) text(line, cx, y + 58, fitSize(line, w - 28, 14, 600), A.newBest ? C.acc : C.sub, 'center', 600);
+  const pad = 14, gap = 10, bh = 46, by = y + h - bh - 14;
+  const bw1 = Math.round((w - pad * 2 - gap) * 0.6), bw2 = w - pad * 2 - gap - bw1;
+  button(x + pad, by, bw1, bh, tr('another'), 'again', { primary: true });
+  button(x + pad + bw1 + gap, by, bw2, bh, tr('menu'), 'menu');
 }
 function drawGen() {
   drawGrid();
@@ -1274,7 +1400,8 @@ function render() {
   else if (A.scr === 'help') drawHelp();
   else {
     if (A.scr === 'gen') drawGen(); else drawGrid();
-    drawHUD(); drawMsg(); drawTools(); drawPad();
+    drawHUD(); drawMsg();
+    if (A.scr !== 'win') { drawTools(); drawPad(); }
     if (A.scr === 'play') drawWheel();
     if (A.scr === 'pause') drawPause();
     else if (A.scr === 'win') drawWin();
@@ -1296,11 +1423,13 @@ function doAction(a) {
     case 'menu': saveGame(); A.G = null; loadSaved(); setScr('menu'); break;
     case 'pause': if (A.scr === 'play') { setScr('pause'); saveGame(); } break;
     case 'resume': setScr('play'); break;
+    case 'restart': restartGame(); break;
     case 'again': startGen(A.G ? A.G.level : A.menuLevel); break;
     case 'theme': OPT.theme = OPT.theme === 'auto' ? 'light' : OPT.theme === 'light' ? 'dark' : 'auto'; store('sudoku-theme', OPT.theme); applyTheme(); break;
     case 'check': OPT.check = OPT.check === 'instant' ? 'end' : 'instant'; store('sudoku-check', OPT.check); break;
     case 'mode': OPT.numFirst = !OPT.numFirst; store('sudoku-numfirst', OPT.numFirst ? '1' : '0'); A.armed = 0; break;
     case 'sound': sfx.setMuted(!sfx.muted); break;
+    case 'ambient': if (sfx.muted && !OPT.ambient) sfx.setMuted(false); sfx.setAmbient(!OPT.ambient); break;
   }
 }
 function backAction() {
@@ -1320,6 +1449,7 @@ function moveSel(k) {
   A.sel = r * 9 + c;
 }
 function keyAction(k) {
+  silentPaused = false;
   A.kb = true;
   sfx.unlock();
   if (k === 'mute') { sfx.setMuted(!sfx.muted); return; }
@@ -1333,8 +1463,8 @@ function keyAction(k) {
     else if (k[0] === 'n') inputDigit(+k[1]);
     else if (k === 'erase') doTool('erase');
     else if (k === 'pencil') doTool('pencil');
-    else if (k === 'undo') doTool('undo');
-    else if (k === 'hint') doTool('hint');
+    else if (k === 'undo') { if (ALLOW_UNDO) doTool('undo'); }
+    else if (k === 'hint') { if (ALLOW_HINT) doTool('hint'); }
     return;
   }
   if (A.scr === 'gen') return;
@@ -1362,6 +1492,7 @@ window.addEventListener('keydown', e => {
 
 function ptr(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 canvas.addEventListener('pointerdown', e => {
+  silentPaused = false;
   sfx.unlock();
   A.kb = false;
   const [x, y] = ptr(e);
@@ -1406,8 +1537,8 @@ function pollPad(dt) {
         }
         if (press('b')) keyAction('erase');
         if (press('x')) keyAction('pencil');
-        if (press('y')) keyAction('hint');
-        if (press('lb')) keyAction('undo');
+        if (ALLOW_HINT && press('y')) keyAction('hint');
+        if (ALLOW_UNDO && press('lb')) keyAction('undo');
         if (press('start')) keyAction('pause');
       }
     } else {
@@ -1421,9 +1552,23 @@ function pollPad(dt) {
   }
 }
 
-function autoPause() { if (A.scr === 'play' && A.G && !A.G.won) { setScr('pause'); A.wheel = null; saveGame(); } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
+let silentPaused = false;
+function silentPause(fromBlur) {
+  A.wheel = null;
+  if (A.G && !A.G.won) saveGame();
+  sfx.suspend();
+  if (!fromBlur || !IS_EMBEDDED) silentPaused = true;
+}
+function silentResume() {
+  silentPaused = false;
+  if (!document.hidden && OPT.ambient && !sfx.muted) sfx.resume();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) silentPause(false); else silentResume(); });
+window.addEventListener('blur', () => { if (!IS_EMBEDDED) silentPause(true); });
+window.addEventListener('focus', silentResume);
+window.addEventListener('pagehide', () => { if (A.G && !A.G.won) saveGame(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => e.preventDefault(), { passive: false });
 window.addEventListener('resize', resize);
 
 /* ------------------------------------------------------------ bucle */
@@ -1434,11 +1579,13 @@ function update(dt) {
   const G = A.G;
   if (A.scr === 'play' && G) {
     if (!G.won) {
-      G.time += dt; A.idle += dt;
-      A.saveT += dt; if (A.saveT > 5) { A.saveT = 0; saveGame(); }
+      if (!document.hidden && !silentPaused) {
+        G.time += dt; A.idle += dt;
+        A.saveT += dt; if (A.saveT > 5) { A.saveT = 0; saveGame(); }
+      }
     } else {
       A.winT += dt;
-      if (A.winT > 1.5) setScr('win');
+      if (A.winT >= 1.5) setScr('win');
     }
   }
   if (A.scr !== 'pause') {
@@ -1510,7 +1657,7 @@ resize();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

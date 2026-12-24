@@ -4,17 +4,18 @@
 <meta name="robots" content="noindex, follow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#97c66a">
-<meta name="description" content="Number Fences: a free math logic puzzle. Fill the garden so every row and column has 1 to N once, and each fenced plot makes its sum, difference, product or quotient. Unique solutions, no guessing, a daily garden, pencil notes, undo and hints.">
+<meta name="theme-color" content="#1B2825">
+<meta name="description" content="Number Fences: a free math logic puzzle. Fill the grid so every row and column has 1 to N once, and each fenced cage makes its sum, difference, product or quotient. Unique solutions, no guessing, a daily puzzle, pencil notes and undo.">
 <link rel="canonical" href="https://brightorbitgames.com/number-fences/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Number Fences | Bright Orbit Games</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #97c66a; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #1B2825; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
   #sa { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  html.embedded .arcade-back { display: none !important; }
 </style>
 <style>
   .arcade-back {
@@ -736,7 +737,7 @@ const STR = {
     path: 'Seguir el camino', pathLv: 'Nivel {0}', day: 'Huerta del día', dayN: 'Huerta #{0}', dayDone: 'Hecha · {0}',
     help: 'Ayuda', options: 'Opciones', stats: 'Estadísticas', lang: 'Idioma', langName: 'Español',
     sound: 'Sonido', contrast: 'Alto contraste', errors: 'Avisar errores', on: 'sí', off: 'no',
-    back: 'Volver', menu: 'Menú', play: 'Jugar el nivel {0}', resume: 'Continuar', pause: 'Pausa', cont: 'Continuar',
+    back: 'Volver', menu: 'Menú', play: 'Jugar el nivel {0}', resume: 'Continuar', restart: 'Reiniciar', pause: 'Pausa', cont: 'Continuar',
     level: 'Nivel {0}', size: '{0} × {0}',
     tPencil: 'Lápiz', tErase: 'Borrar', tUndo: 'Deshacer', tHint: 'Pista',
     pickCell: 'Elegí una casilla primero.',
@@ -774,7 +775,7 @@ const STR = {
     path: 'Follow the path', pathLv: 'Level {0}', day: 'Daily garden', dayN: 'Garden #{0}', dayDone: 'Done · {0}',
     help: 'Help', options: 'Options', stats: 'Statistics', lang: 'Language', langName: 'English',
     sound: 'Sound', contrast: 'High contrast', errors: 'Show mistakes', on: 'on', off: 'off',
-    back: 'Back', menu: 'Menu', play: 'Play level {0}', resume: 'Resume', pause: 'Paused', cont: 'Continue',
+    back: 'Back', menu: 'Menu', play: 'Play level {0}', resume: 'Resume', restart: 'Restart', pause: 'Paused', cont: 'Continue',
     level: 'Level {0}', size: '{0} × {0}',
     tPencil: 'Pencil', tErase: 'Erase', tUndo: 'Undo', tHint: 'Hint',
     pickCell: 'Pick a cell first.',
@@ -812,7 +813,7 @@ const STR = {
     path: 'Seguir o caminho', pathLv: 'Nível {0}', day: 'Horta do dia', dayN: 'Horta #{0}', dayDone: 'Feita · {0}',
     help: 'Ajuda', options: 'Opções', stats: 'Estatísticas', lang: 'Idioma', langName: 'Português',
     sound: 'Som', contrast: 'Alto contraste', errors: 'Avisar erros', on: 'sim', off: 'não',
-    back: 'Voltar', menu: 'Menu', play: 'Jogar o nível {0}', resume: 'Continuar', pause: 'Pausa', cont: 'Continuar',
+    back: 'Voltar', menu: 'Menu', play: 'Jogar o nível {0}', resume: 'Continuar', restart: 'Reiniciar', pause: 'Pausa', cont: 'Continuar',
     level: 'Nível {0}', size: '{0} × {0}',
     tPencil: 'Lápis', tErase: 'Apagar', tUndo: 'Desfazer', tHint: 'Dica',
     pickCell: 'Escolha uma casa primeiro.',
@@ -871,6 +872,9 @@ function hintText(h, P, lang) {
 /*CORE-END*/
 
 /* ===================================================================== juego (DOM) */
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+const ALLOW_UNDO = true, ALLOW_HINT = false;
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const TAU = Math.PI * 2;
@@ -936,20 +940,36 @@ function dayResult() { const o = loadJSON('numberfences-day', null); return o &&
 
 const PAL = {
   normal: {
-    g1: '#bfe08f', g2: '#97c66a', ink: '#3a2a18', sub: '#5d4a33', panel: 'rgba(255,250,238,0.97)', shade: 'rgba(40,30,15,0.38)',
-    btn: '#fff7e6', btnHi: '#f5e3bb', btnLine: '#b48d5f', acc: '#c8641f', accInk: '#ffffff', focus: '#1f5fd0',
-    num: '#3b2210', note: '#6a625a', err: '#c62828', sel: 'rgba(255,238,140,0.72)', peer: 'rgba(255,255,255,0.28)', same: 'rgba(255,205,110,0.5)',
-    hint: 'rgba(110,200,120,0.42)', frame: '#8a5a33', frameD: '#5e3b1f', fence: '#6b4425', fenceL: '#b07c4c', thin: 'rgba(110,80,45,0.28)',
-    soil: ['#e7cda4', '#dcbb8d', '#ead3ae', '#cfdaa2'], tex: ['rgba(0,0,0,0)', 'rgba(140,95,50,0.35)', 'rgba(120,80,40,0.38)', 'rgba(80,120,40,0.55)'],
-    sign: '#fbefd3', signLine: '#8a5a33', stone: '#c9c2b3', stoneD: '#9c9483', path: '#d8c9a4',
+    g1: '#243531', g2: '#1B2825', grid: 'rgba(218,194,142,0.055)',
+    ink: '#F3ECDC', sub: '#AFC0B8', panel: 'rgba(22,35,32,0.97)', shade: 'rgba(8,14,12,0.56)',
+    btn: '#263834', btnHi: '#344C46', btnLine: '#4E6B62', cardLine: '#C99E52',
+    acc: '#D6A246', accInk: '#16211E', focus: '#E6B856',
+    padBg: '#1F302C', padLine: '#4F6E65', padInk: '#F7F1E3', padNote: '#A4B9B1',
+    num: '#201913', note: '#655D53', err: '#C62828',
+    sel: 'rgba(214,162,70,0.36)', peer: 'rgba(27,40,37,0.075)', same: 'rgba(201,158,82,0.28)',
+    hint: 'rgba(92,184,124,0.38)',
+    frame: '#3A2A1E', frameD: '#221710', frameTrim: '#C99E52',
+    fence: '#3B281B', fenceL: '#C99E52', thin: 'rgba(84,66,44,0.26)',
+    soil: ['#F6EEDF', '#EDE1CA', '#F2E7D1', '#E5EADE'],
+    tex: ['rgba(0,0,0,0)', 'rgba(116,90,56,0.16)', 'rgba(104,80,48,0.19)', 'rgba(72,102,68,0.22)'],
+    sign: '#FFFDF7', signLine: '#9A773E',
+    stone: '#263834', stoneDone: '#EBE0CA', stoneCur: '#D6A246', stoneD: '#55736A', path: '#2C413C',
   },
   contrast: {
-    g1: '#eef4e4', g2: '#e3ecd5', ink: '#120a03', sub: '#2c2116', panel: 'rgba(255,255,255,0.99)', shade: 'rgba(0,0,0,0.5)',
-    btn: '#ffffff', btnHi: '#ffe9a8', btnLine: '#20140a', acc: '#8a3a00', accInk: '#ffffff', focus: '#0038b8',
-    num: '#120a03', note: '#2a2a2a', err: '#b00000', sel: 'rgba(255,224,60,0.8)', peer: 'rgba(0,0,0,0.06)', same: 'rgba(255,190,60,0.55)',
-    hint: 'rgba(60,170,80,0.45)', frame: '#20140a', frameD: '#000000', fence: '#1d1208', fenceL: '#1d1208', thin: 'rgba(0,0,0,0.35)',
-    soil: ['#fffaf0', '#f6ead2', '#fcf1dc', '#ecf4d6'], tex: ['rgba(0,0,0,0)', 'rgba(90,60,30,0.45)', 'rgba(70,45,20,0.5)', 'rgba(50,90,20,0.6)'],
-    sign: '#ffffff', signLine: '#1d1208', stone: '#e4e0d6', stoneD: '#3a352c', path: '#efe6d0',
+    g1: '#0A0D0C', g2: '#000000', grid: 'rgba(255,255,255,0.06)',
+    ink: '#FFFFFF', sub: '#D4DCD8', panel: 'rgba(0,0,0,0.99)', shade: 'rgba(0,0,0,0.72)',
+    btn: '#121212', btnHi: '#282828', btnLine: '#FFFFFF', cardLine: '#FFD000',
+    acc: '#FFD000', accInk: '#000000', focus: '#00E5FF',
+    padBg: '#0E0E0E', padLine: '#FFFFFF', padInk: '#FFFFFF', padNote: '#CCCCCC',
+    num: '#000000', note: '#222222', err: '#D50000',
+    sel: 'rgba(255,215,0,0.68)', peer: 'rgba(0,0,0,0.07)', same: 'rgba(255,190,40,0.48)',
+    hint: 'rgba(0,200,83,0.4)',
+    frame: '#141414', frameD: '#000000', frameTrim: '#FFFFFF',
+    fence: '#000000', fenceL: '#000000', thin: 'rgba(0,0,0,0.38)',
+    soil: ['#FFFFFF', '#F5EFE2', '#FAF6EC', '#EDF4E8'],
+    tex: ['rgba(0,0,0,0)', 'rgba(60,40,20,0.32)', 'rgba(50,35,15,0.35)', 'rgba(30,70,20,0.4)'],
+    sign: '#FFFFFF', signLine: '#000000',
+    stone: '#181818', stoneDone: '#FFFFFF', stoneCur: '#FFD000', stoneD: '#FFFFFF', path: '#222222',
   },
 };
 let C = PAL.normal;
@@ -1094,6 +1114,7 @@ function toggleNote(i, d) {
   return true;
 }
 function undo() {
+  if (!ALLOW_UNDO) return false;
   const G = A.G; if (!G || G.won) return false;
   const rec = A.undo.pop(); if (!rec) return false;
   for (let k = rec.length - 1; k >= 0; k--) { const [i, v, n] = rec[k]; G.val[i] = v; G.notes[i] = n; }
@@ -1121,6 +1142,7 @@ function afterChange(i, fromHint) {
   saveGame();
 }
 function doHint() {
+  if (!ALLOW_HINT) return null;
   const G = A.G; if (!G || G.won) return null;
   const h = nextHint(G.P, G.val, A.sel);
   if (!h) return null;
@@ -1169,10 +1191,21 @@ function inputDigit(d) {
 }
 function doTool(k) {
   if (!A.G || A.G.won) return;
-  if (k === 'undo') undo();
+  if (k === 'undo') { if (ALLOW_UNDO) undo(); }
   else if (k === 'erase') { if (A.sel >= 0) eraseCell(A.sel); else say(tr('pickCell'), 2.5); }
   else if (k === 'pencil') { A.pencil = !A.pencil; sfx.click(); }
-  else if (k === 'hint') doHint();
+  else if (k === 'hint') { if (ALLOW_HINT) doHint(); }
+}
+
+function restartCurrent() {
+  const G = A.G; if (!G) return;
+  const N = G.P.n * G.P.n;
+  G.val = new Array(N).fill(0);
+  G.notes = new Array(N).fill(0);
+  G.time = 0; G.hints = 0; G.errs = 0; G.won = false;
+  A.undo = [];
+  afterLoad();
+  saveGame();
 }
 
 /* ------------------------------------------------------------ disposición */
@@ -1206,7 +1239,7 @@ function layout() {
     const extra = Math.max(0, lh - rest - tot);
     const x0 = SA.l + Math.floor((lw - tot) / 2);
     const colW = Math.max(tot, Math.min(lw - 12, 460)), cx0 = SA.l + Math.floor((lw - colW) / 2);
-    const hx = Math.max(cx0, SA.l + 56);
+    const hx = IS_EMBEDDED ? cx0 : Math.max(cx0, SA.l + 56);
     Lay.hud = { x: hx, y: top, w: cx0 + colW - hx, h: hudH };
     let y = top + hudH + g + Math.floor(extra * 0.35);
     Lay.fr = fr; Lay.gx = x0 + fr; Lay.gy = y + fr; Lay.cs = cs; Lay.gs = gs;
@@ -1222,7 +1255,7 @@ function layout() {
     const cs = Math.max(20, Math.floor((avail - 2 * fr) / n)), gs = cs * n, tot = gs + 2 * fr;
     const total = tot + g + pw;
     const x0 = SA.l + Math.max(g, Math.floor((lw - total) / 2));
-    const hx = Math.max(x0, SA.l + 56);
+    const hx = IS_EMBEDDED ? x0 : Math.max(x0, SA.l + 56);
     Lay.hud = { x: hx, y: hudY, w: x0 + total - hx, h: hudH };
     const gy0 = hudY + hudH + g + Math.max(0, Math.floor((lh - hudH - 2 * g - tot) / 2) - 4);
     Lay.fr = fr; Lay.gx = x0 + fr; Lay.gy = gy0 + fr; Lay.cs = cs; Lay.gs = gs;
@@ -1294,6 +1327,13 @@ function drawBg() {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, C.g1); g.addColorStop(1, C.g2);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  /* retícula arquitectónica sutil */
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+  const step = 28;
+  ctx.beginPath();
+  for (let x = (W % step) * 0.5; x < W; x += step) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+  for (let y = (H % step) * 0.5; y < H; y += step) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+  ctx.stroke();
 }
 
 /* ------------------------------------------------------------ dibujos: Bruno, plantas y paisaje */
@@ -1451,12 +1491,16 @@ function buildBG() {
     if (r < n - 1 && P.cageOf[i] !== P.cageOf[i + n]) plank(x, y + cs, x + cs, y + cs);
   }
   /* postes en los cruces de cercas */
-  c.fillStyle = C.fence;
   for (let r = 1; r < n; r++) for (let cc = 1; cc < n; cc++) {
     const a = P.cageOf[(r - 1) * n + cc - 1], b = P.cageOf[(r - 1) * n + cc], d = P.cageOf[r * n + cc - 1], e = P.cageOf[r * n + cc];
-    if (a !== b || a !== d || a !== e) { const s = fw * 1.25; c.fillRect(fr + cc * cs - s / 2, fr + r * cs - s / 2, s, s); }
+    if (a !== b || a !== d || a !== e) {
+      const s = fw * 1.25;
+      c.fillStyle = C.fence; c.fillRect(fr + cc * cs - s / 2, fr + r * cs - s / 2, s, s);
+      if (!OPT.contrast) { c.fillStyle = C.fenceL; const b2 = Math.max(2, s * 0.42); c.fillRect(fr + cc * cs - b2 / 2, fr + r * cs - b2 / 2, b2, b2); }
+    }
   }
-  c.strokeStyle = C.frameD; c.lineWidth = 2; c.strokeRect(fr - 1, fr - 1, gs + 2, gs + 2);
+  c.strokeStyle = C.frameTrim; c.lineWidth = 1.5; c.strokeRect(fr - 1.5, fr - 1.5, gs + 3, gs + 3);
+  c.strokeStyle = C.frameD; c.lineWidth = 1.5; c.strokeRect(0.75, 0.75, tot - 1.5, tot - 1.5);
 }
 function cellXY(i) { const n = N_(); return [Lay.gx + (i % n) * Lay.cs, Lay.gy + ((i / n) | 0) * Lay.cs]; }
 function plantCell(k) { const cs = A.G.P.cages[k].cells; return cs.length > 1 ? cs[cs.length - 1] : cs[0]; }
@@ -1516,7 +1560,7 @@ function drawGarden() {
         if (!(m & (1 << (d - 1)))) continue;
         const k = d - 1, col = k % ncols, row = (k / ncols) | 0;
         const hot = selV === d;
-        text(String(d), x0 + (col + 0.5) * w / ncols, y0 + (row + 0.5) * h / 2, nf, hot ? C.ink : C.note, 'center', hot ? 800 : 600);
+        text(String(d), x0 + (col + 0.5) * w / ncols, y0 + (row + 0.5) * h / 2, nf, hot ? C.num : C.note, 'center', hot ? 800 : 600);
       }
     }
   }
@@ -1534,7 +1578,7 @@ function drawGarden() {
   });
   /* casilla de la pista y cursor */
   if (hl) { const [x, y] = cellXY(hl.i); ctx.lineWidth = 3; ctx.strokeStyle = '#2e8b3e'; ctx.strokeRect(x + 2.5, y + 2.5, cs - 5, cs - 5); }
-  if (sel >= 0) { const [x, y] = cellXY(sel); ctx.lineWidth = A.kb ? 3 : 2; ctx.strokeStyle = A.kb ? C.focus : 'rgba(90,60,20,0.8)'; ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4); }
+  if (sel >= 0 && !(G && G.won)) { const [x, y] = cellXY(sel); ctx.lineWidth = A.kb ? 3 : 2.5; ctx.strokeStyle = A.kb ? C.focus : '#B87A1E'; ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4); }
 }
 function drawHUD() {
   const G = A.G, h = Lay.hud;
@@ -1584,17 +1628,21 @@ function drawTools() {
   const labels = { undo: tr('tUndo'), erase: tr('tErase'), pencil: tr('tPencil'), hint: tr('tHint') };
   TOOLS.forEach((k, idx) => {
     const r = toolRect(idx);
-    A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'tool:' + k, nofocus: true });
+    const disabled = (k === 'hint' && !ALLOW_HINT) || (k === 'undo' && !ALLOW_UNDO);
+    if (!disabled) A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'tool:' + k, nofocus: true });
     const on = k === 'pencil' && A.pencil;
     let pulse = 0;
-    if (k === 'hint' && A.idle > 60 && A.G && !A.G.won) pulse = reduceMotion ? 1 : 0.5 + 0.5 * Math.sin(A.t * 4);
+    if (k === 'hint' && ALLOW_HINT && A.idle > 60 && A.G && !A.G.won) pulse = reduceMotion ? 1 : 0.5 + 0.5 * Math.sin(A.t * 4);
+    ctx.save();
+    if (disabled) ctx.globalAlpha = 0.36;
     rr(r.x, r.y, r.w, r.h, 10);
-    ctx.fillStyle = on ? C.acc : pulse ? 'rgba(255,214,90,' + (0.35 + 0.4 * pulse).toFixed(2) + ')' : C.btn; ctx.fill();
-    ctx.lineWidth = 1.2 + pulse * 2; ctx.strokeStyle = pulse ? C.acc : C.btnLine; ctx.stroke();
+    ctx.fillStyle = on ? C.acc : pulse ? 'rgba(214,162,70,' + (0.28 + 0.35 * pulse).toFixed(2) + ')' : C.btn; ctx.fill();
+    ctx.lineWidth = 1.2 + pulse * 2; ctx.strokeStyle = on ? C.acc : pulse ? C.acc : C.btnLine; ctx.stroke();
     const ink = on ? C.accInk : C.ink, s = Math.min(24, r.h * 0.42);
     toolIcon(k, r.x + r.w / 2, r.y + r.h * 0.36, s, ink);
     const lab = labels[k];
     text(lab, r.x + r.w / 2, r.y + r.h * 0.8, fitSize(lab, r.w - 6, Math.min(13, r.h * 0.22), 600), ink, 'center', 600);
+    ctx.restore();
   });
 }
 function drawPad() {
@@ -1602,9 +1650,15 @@ function drawPad() {
   for (let d = 1; d <= n; d++) {
     const r = padRect(d);
     A.btns.push({ x: r.x, y: r.y, w: r.w, h: r.h, act: 'd' + d, nofocus: true });
-    rr(r.x, r.y, r.w, r.h, 10); ctx.fillStyle = C.btn; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.btnLine; ctx.stroke();
+    rr(r.x, r.y, r.w, r.h, 10);
+    ctx.fillStyle = C.padBg; ctx.fill();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = C.padLine; ctx.stroke();
+    if (!OPT.contrast) {
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      rr(r.x + 2, r.y + 2, r.w - 4, Math.max(4, r.h * 0.24), 7); ctx.fill();
+    }
     const size = Math.round(Math.min(r.h * 0.58, r.w * 0.7, 38) * (A.pencil ? 0.7 : 1));
-    text(String(d), r.x + r.w / 2, r.y + r.h / 2 + 1, size, A.pencil ? C.note : C.num, 'center', A.pencil ? 600 : 700);
+    text(String(d), r.x + r.w / 2, r.y + r.h / 2 + 1, size, A.pencil ? C.padNote : C.padInk, 'center', A.pencil ? 600 : 700);
   }
 }
 function drawWheel() {
@@ -1617,15 +1671,15 @@ function drawWheel() {
   for (let d = 1; d <= n; d++) {
     const a = -Math.PI / 2 + (d - 1) / n * TAU, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, on = w.d === d;
     ctx.beginPath(); ctx.arc(x, y, on ? r0 * 1.15 : r0, 0, TAU);
-    ctx.fillStyle = on ? C.acc : C.btn; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.btnLine; ctx.stroke();
-    text(String(d), x, y + 1, Math.round(r0 * 1.05), on ? C.accInk : C.num, 'center', 700);
+    ctx.fillStyle = on ? C.acc : C.padBg; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = on ? C.acc : C.padLine; ctx.stroke();
+    text(String(d), x, y + 1, Math.round(r0 * 1.05), on ? C.accInk : C.padInk, 'center', 700);
   }
   if (A.pencil) text(tr('tPencil'), cx, cy, 14, '#fff', 'center', 700);
 }
 function card(w, h) {
   const x = Math.round((W - w) / 2), y = Math.round(SA.t + Math.max(56, (H - SA.t - SA.b - h) / 2));
   ctx.fillStyle = C.shade; ctx.fillRect(0, 0, W, H);
-  rr(x, y, w, h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.btnLine; ctx.stroke();
+  rr(x, y, w, h, 16); ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.cardLine; ctx.stroke();
   return { x, y };
 }
 
@@ -1704,17 +1758,17 @@ function drawPath() {
     if (y < pg.top - 40 || y > pg.bottom + 40) continue;
     const locked = L > REACHED, cur = L === REACHED, selected = L === A.pathSel;
     const r = cur ? 27 : 23;
-    ctx.fillStyle = locked ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 4, r, r * 0.8, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = locked ? C.stone : cur ? '#f4d77a' : '#e9e1cf'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.82, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = locked ? 'rgba(0,0,0,0.22)' : 'rgba(0,0,0,0.34)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 4, r, r * 0.8, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = locked ? C.stone : cur ? C.stoneCur : C.stoneDone; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.82, 0, 0, TAU); ctx.fill();
     ctx.lineWidth = selected && A.kb ? 3.5 : 1.6; ctx.strokeStyle = selected && A.kb ? C.focus : C.stoneD; ctx.stroke();
-    if (cur && !reduceMotion) { ctx.strokeStyle = 'rgba(200,100,31,' + (0.35 + 0.3 * Math.sin(A.t * 3)).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, r + 6, r * 0.82 + 6, 0, 0, TAU); ctx.stroke(); }
-    text(String(L), x, y + 1, 17, locked ? 'rgba(60,50,40,0.55)' : C.ink, 'center', 800);
+    if (cur && !reduceMotion) { ctx.strokeStyle = 'rgba(214,162,70,' + (0.4 + 0.32 * Math.sin(A.t * 3)).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, r + 6, r * 0.82 + 6, 0, 0, TAU); ctx.stroke(); }
+    text(String(L), x, y + 1, 17, locked ? 'rgba(205,220,212,0.42)' : cur ? C.accInk : C.num, 'center', 800);
     if (L < REACHED) drawPlant(L % 4, x + r * 0.85, y + r * 0.4, 16, 1);
     if (!locked) A.btns.push({ x: x - r, y: y - r, w: 2 * r, h: 2 * r, act: 'lv' + L, nofocus: true });
   }
   ctx.restore();
   /* barra de arriba y botón de jugar */
-  const hx = SA.l + 56;
+  const hx = IS_EMBEDDED ? SA.l + 12 : SA.l + 56;
   text(tr('path'), hx, SA.t + 28, fitSize(tr('path'), W - hx - 130, 22, 800), C.ink, 'left', 800);
   button(W - SA.r - 112, SA.t + 6, 104, 44, tr('back'), 'menu', { nofocus: true });
   const bw = Math.min(360, W - 32), by = H - SA.b - 72;
@@ -1752,32 +1806,55 @@ function drawStats() {
   button(p.x + w / 2 - 80, p.y + h - 58, 160, 44, tr('back'), 'menu', { primary: true });
 }
 function drawPause() {
-  const w = Math.min(320, W - 32), h = 190, p = card(w, h);
+  const w = Math.min(320, W - 32), h = 246, p = card(w, h);
   text(tr('pause'), p.x + w / 2, p.y + 36, 24, C.ink, 'center', 800);
   button(p.x + 20, p.y + 70, w - 40, 46, tr('resume'), 'resume', { primary: true });
-  button(p.x + 20, p.y + 126, w - 40, 46, tr('menu'), 'menu');
+  button(p.x + 20, p.y + 126, w - 40, 46, tr('restart'), 'restart');
+  button(p.x + 20, p.y + 182, w - 40, 46, tr('menu'), 'menu');
 }
 function untilMidnight() { const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); return Math.max(0, Math.round((mid - now) / 1000)); }
 function drawWin() {
-  const G = A.G, day = G.mode === 'day';
-  const w = Math.min(380, W - 32), h = day ? 330 : 290, p = card(w, h);
-  drawBruno(p.x + 40, p.y + 62, 40, 1, A.t);
-  text(tr('done'), p.x + w / 2 + 26, p.y + 40, fitSize(tr('done'), w - 120, 26, 800), C.ink, 'center', 800);
-  let y = p.y + 86;
-  text(tr('time') + ' ' + fmtTime(G.time) + ' · ' + tr('hints') + ' ' + G.hints, p.x + w / 2, y, 17, C.ink, 'center', 600); y += 28;
-  const n = G.P.n;
-  let line = G.noSave ? '' : G.hints ? tr('hintsNoBest') : A.newBest ? tr('newBest', tr('size', n)) : STATS.best[n] ? tr('bestIs', tr('size', n), fmtTime(STATS.best[n])) : '';
-  text(line, p.x + w / 2, y, fitSize(line, w - 30, 14, 600), A.newBest ? C.acc : C.sub, 'center', 600); y += 26;
-  if (day) {
-    text(tr('streak') + ': ' + STATS.dayStreak + ' · ' + tr('nextDay', fmtTime(untilMidnight())), p.x + w / 2, y, fitSize(tr('streak') + ': 00 · ' + tr('nextDay', '00:00:00'), w - 30, 15, 600), C.ink, 'center', 600); y += 22;
-    button(p.x + 20, y + 12, w - 40, 48, tr('share'), 'share', { primary: true }); y += 66;
-    button(p.x + 20, y + 4, w - 40, 46, tr('menu'), 'menu');
+  const G = A.G, day = G.mode === 'day', n = G.P.n;
+  const line = G.noSave ? '' : G.hints ? tr('hintsNoBest') : A.newBest ? tr('newBest', tr('size', n)) : STATS.best[n] ? tr('bestIs', tr('size', n), fmtTime(STATS.best[n])) : '';
+  const extraDay = day ? (tr('streak') + ': ' + STATS.dayStreak + ' · ' + tr('nextDay', fmtTime(untilMidnight()))) : '';
+  const slideK = reduceMotion ? 1 : Math.min(1, Math.max(0, (A.winT - 1.5) / 0.3));
+  const ease = 1 - Math.pow(1 - slideK, 3);
+  const dy = (1 - ease) * 26;
+  const h = day ? 176 : 162;
+  let w, px, py;
+  if (Lay.land && Lay.msg) {
+    w = Math.max(250, Lay.msg.w);
+    px = Math.round(Lay.msg.x);
+    py = Math.round(Math.min(H - SA.b - h - 10, Lay.gy + Lay.gs - h) + dy);
   } else {
-    button(p.x + 20, y + 14, w - 40, 50, tr('next'), 'next', { primary: true, sub: tr('pathLv', G.level + 1) + ' · ' + tr('size', sizeFor(G.level + 1)) }); y += 74;
-    const hw = (w - 48) / 2;
-    button(p.x + 20, y + 4, hw, 46, tr('path'), 'path');
-    button(p.x + 28 + hw, y + 4, hw, 46, tr('menu'), 'menu');
+    w = Math.min(480, W - SA.l - SA.r - 16);
+    px = Math.round(SA.l + (W - SA.l - SA.r - w) / 2);
+    py = Math.round(H - SA.b - h - 10 + dy);
   }
+  ctx.save();
+  ctx.globalAlpha = ease;
+  ctx.shadowColor = 'rgba(0,0,0,0.48)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = -4;
+  rr(px, py, w, h, 16); ctx.fillStyle = C.panel; ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.lineWidth = 2; ctx.strokeStyle = C.cardLine; ctx.stroke();
+  drawBruno(px + 34, py + 48, 34, 1, A.t);
+  const headX = px + 66, headW = w - 80;
+  text(tr('done'), headX, py + 26, fitSize(tr('done'), headW - 64, 21, 800), C.acc, 'left', 800);
+  text(fmtTime(G.time), px + w - 16, py + 26, 20, C.ink, 'right', 800);
+  const sub = line || (tr('size', n) + (G.hints ? ' · ' + tr('hints') + ' ' + G.hints : ''));
+  text(sub, headX, py + 52, fitSize(sub, headW, 13, 600), A.newBest ? C.acc : C.sub, 'left', 600);
+  if (day) {
+    text(extraDay, px + 16, py + 82, fitSize(extraDay, w - 32, 13, 600), C.sub, 'left', 600);
+    const gap = 8, bw = (w - 32 - gap) / 2;
+    button(px + 16, py + h - 58, bw, 46, tr('share'), 'share', { primary: true });
+    button(px + 16 + bw + gap, py + h - 58, bw, 46, tr('menu'), 'menu');
+  } else {
+    const gap = 8, bwPri = (w - 32 - gap * 2) * 0.52, bwSec = (w - 32 - gap * 2 - bwPri) / 2;
+    button(px + 16, py + h - 62, bwPri, 48, tr('next'), 'next', { primary: true, sub: tr('pathLv', G.level + 1) + ' · ' + tr('size', sizeFor(G.level + 1)) });
+    button(px + 16 + bwPri + gap, py + h - 62, bwSec, 48, tr('path'), 'path');
+    button(px + 16 + bwPri + bwSec + gap * 2, py + h - 62, bwSec, 48, tr('menu'), 'menu');
+  }
+  ctx.restore();
 }
 function drawDayDone() {
   const r = dayResult(), w = Math.min(380, W - 32), h = 270, p = card(w, h);
@@ -1811,10 +1888,15 @@ function render() {
   else if (s === 'path') drawPath();
   else if (s === 'gen') { drawHUD(); drawGen(); }
   else if (A.G) {
-    drawGarden(); drawHUD(); drawMsg(); drawTools(); drawPad();
-    if (s === 'play') drawWheel();
-    if (s === 'pause') drawPause();
-    else if (s === 'win') drawWin();
+    drawGarden(); drawHUD();
+    if (s === 'win') {
+      drawWin();
+    } else {
+      drawMsg();
+      if (!A.G.won) { drawTools(); drawPad(); }
+      if (s === 'play') drawWheel();
+      if (s === 'pause') drawPause();
+    }
   }
   drawToast();
   const fb = A.btns.filter(b => !b.nofocus).length;
@@ -1850,6 +1932,7 @@ function doAction(a) {
     case 'menu': if (A.G && !A.G.won) saveGame(); A.G = null; A.gen = null; CUR = loadJSON('numberfences-current', {}); setScr('menu'); break;
     case 'pause': if (A.scr === 'play') { setScr('pause'); A.wheel = null; saveGame(); } break;
     case 'resume': setScr('play'); break;
+    case 'restart': restartCurrent(); break;
     case 'next': { const L = A.G.level + 1, ns = A.G.noSave; A.pathSel = L; if (ns) startGame('path', L, undefined, true); else startGame('path', L); break; }
     case 'share': share(); break;
     case 'sound': sfx.setMuted(!sfx.muted); break;
@@ -1951,10 +2034,14 @@ function endDrag(e) {
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', () => { A.drag = null; });
 canvas.addEventListener('wheel', e => {
-  if (A.scr !== 'path') return;
+  if (A.scr === 'path') {
+    e.preventDefault();
+    const pg = pathGeom(); A.pathY = A.pathYT = Math.max(0, Math.min(pathMaxY(pg), A.pathY + e.deltaY));
+    return;
+  }
   e.preventDefault();
-  const pg = pathGeom(); A.pathY = A.pathYT = Math.max(0, Math.min(pathMaxY(pg), A.pathY + e.deltaY));
 }, { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault());
 
 /* mando: cruceta mueve; mantener A abre la rueda de números (cruceta o stick para elegir, soltar A escribe) */
 const padPrev = {}, padRep = {};
@@ -2003,9 +2090,16 @@ function pollPad(dt) {
   }
 }
 
-function autoPause() { if (A.scr === 'play' && A.G && !A.G.won) { setScr('pause'); A.wheel = null; saveGame(); } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
+function saveOnHide() { if (A.scr === 'play' && A.G && !A.G.won) { A.wheel = null; saveGame(); } }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    saveOnHide();
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {});
+  } else {
+    last = nowMs();
+  }
+});
+window.addEventListener('blur', () => { if (!IS_EMBEDDED) saveOnHide(); });
 window.addEventListener('resize', resize);
 
 /* ------------------------------------------------------------ bucle */
@@ -2018,12 +2112,12 @@ function update(dt) {
   if (n !== lastLayoutN) { lastLayoutN = n; layout(); }
   const G = A.G;
   if (A.scr === 'play' && G) {
-    if (!G.won) {
+    if (!G.won && !document.hidden) {
       G.time += dt; A.idle += dt;
       A.saveT += dt; if (A.saveT > 5) { A.saveT = 0; saveGame(); }
     }
   }
-  if (G && G.won && A.winT >= 0) { A.winT += dt; if (A.winT > 1.7 && A.scr === 'play') setScr('win'); }
+  if (G && G.won && A.winT >= 0) { A.winT += dt; if (A.winT >= (reduceMotion ? 0.3 : 1.5) && A.scr === 'play') setScr('win'); }
   if (A.scr !== 'pause') {
     if (A.msgT > 0) A.msgT -= dt;
     if (A.hint && A.hint.t > 0) A.hint.t -= dt;
@@ -2099,7 +2193,7 @@ resize();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

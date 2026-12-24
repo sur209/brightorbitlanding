@@ -18,7 +18,9 @@
   }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  body { margin:0; min-height:100svh; background:#102828; color:var(--ink); }
+  body { margin:0; min-height:100svh; background:#102828; color:var(--ink); user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  html.embedded .arcade-back { display:none !important; }
+  html.embedded .top { padding-left:0; }
   .arcade-back {
     position: fixed;
     top: max(6px, env(safe-area-inset-top));
@@ -93,7 +95,7 @@
   .actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
   .actions button { font-size:.76rem; min-height:37px; padding:.45rem .25rem; }
   .caption { margin:.65rem 0 0; font-size:.73rem; color:#ebd3b4; }
-  dialog { max-width:min(92vw,460px); width:100%; max-height:90svh; border-radius:16px; border:1px solid #cdad78; padding:22px; color:var(--ink); background:#183737; box-shadow:0 26px 68px #0008; }
+  dialog { max-width:min(92vw,460px); width:100%; max-height:90svh; overflow:auto; touch-action:pan-y; border-radius:16px; border:1px solid #cdad78; padding:22px; color:var(--ink); background:#183737; box-shadow:0 26px 68px #0008; }
   dialog::backdrop { background:#071818a8; }
   dialog header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
   dialog h3 { margin:13px 0 5px; font-size:1.18rem; }
@@ -142,7 +144,6 @@
     <div class="top-actions">
       <button id="pause" type="button" data-t="pause" hidden></button>
       <button id="mute" type="button" aria-pressed="false"></button>
-      <select id="language" aria-label="Language"><option value="es">ES</option><option value="en">EN</option><option value="pt">PT</option></select>
     </div>
   </header>
   <main id="table" class="table is-menu">
@@ -171,10 +172,10 @@
         <p id="status" role="status" aria-live="polite"></p>
         <div class="turn-buttons">
           <button id="rollButton" class="primary" type="button" data-t="roll"></button>
-          <button id="undoButton" type="button" data-t="undo"></button>
+          <button id="undoButton" type="button" data-t="undo" disabled></button>
           <button id="confirmButton" class="primary" type="button" data-t="confirm"></button>
         </div>
-        <div class="actions"><button id="hint" type="button" data-t="hint"></button><button id="doubleButton" type="button" data-t="double" hidden></button></div>
+        <div class="actions"><button id="hint" type="button" data-t="hint" disabled></button><button id="doubleButton" type="button" data-t="double" hidden></button></div>
       </div>
     </section>
   </main>
@@ -1588,7 +1589,7 @@ const STR = {
     difficulty:'Dificultad', match:'Partida a', easy:'Fácil', normal:'Normal', hard:'Difícil',
     one:'1 punto', three:'3 puntos', five:'5 puntos', seven:'7 puntos', language:'Idioma',
     cpuGame:'Jugar contra la CPU', localGame:'2 jugadores', resume:'Continuar', help:'Ayuda', settings:'Opciones',
-    pause:'Pausa', close:'Cerrar', menu:'Menú', mute:'Silenciar', unmute:'Activar sonido',
+    pause:'Pausa', close:'Cerrar', menu:'Menú', restart:'Reiniciar', mute:'Silenciar', unmute:'Activar sonido',
     ivory:'Marfil', walnut:'Nogal', you:'Vos', cpu:'CPU', pips:n=>n+' pips', turn:n=>'Turno de '+n,
     opening:'Tirá un dado por jugador para ver quién empieza.', tie:n=>'Empate con '+n+'. Tirá de nuevo.',
     roll:'Tirar dados', undo:'Deshacer', confirm:'Confirmar', hint:'Consejo', double:'Doblar', noMoves:'Sin movimientos.',
@@ -1602,7 +1603,7 @@ const STR = {
     offer:(x,n)=>x+' ofrece doblar a '+n+'.', take:'Aceptar', drop:'Rechazar', offerWait:'La CPU está evaluando el cubo.',
     single:'Victoria', gammon:'Gammon', backgammon:'Backgammon', loss:'Cubo rechazado',
     outcome:(name,kind,points)=>name+' gana · '+kind+' · +'+points+(points===1?' punto':' puntos'),
-    matchOver:n=>n+' gana el match', next:'Siguiente partida', rematch:'Revancha', other:'Otro nivel',
+    matchOver:n=>n+' gana el match', next:'Siguiente partida', rematch:'Siguiente match', other:'Cambiar nivel',
     helpGoal:'Llevá las fichas a tu casa y sacá las 15. Usá ambos dados cuando puedas. Si solo entra uno, usá el mayor posible. Entrá primero las fichas de la barra.',
     helpTouch:'Tocá o arrastrá las fichas. Con doble toque usás el dado mayor legal. Tocá los dados para tirar.',
     helpKeys:'Flechas y Enter para mover. Espacio tira, Retroceso deshace, C confirma, D dobla. P o Esc pausa y M silencia.',
@@ -1613,7 +1614,7 @@ const STR = {
     difficulty:'Difficulty', match:'Match to', easy:'Easy', normal:'Normal', hard:'Hard',
     one:'1 point', three:'3 points', five:'5 points', seven:'7 points', language:'Language',
     cpuGame:'Play against the CPU', localGame:'2 players', resume:'Continue', help:'Help', settings:'Options',
-    pause:'Pause', close:'Close', menu:'Menu', mute:'Mute', unmute:'Unmute',
+    pause:'Pause', close:'Close', menu:'Menu', restart:'Restart', mute:'Mute', unmute:'Unmute',
     ivory:'Ivory', walnut:'Walnut', you:'You', cpu:'CPU', pips:n=>n+' pips', turn:n=>n+' to move',
     opening:'Roll one die per player to see who goes first.', tie:n=>'Tied on '+n+'. Roll again.',
     roll:'Roll dice', undo:'Undo', confirm:'Confirm', hint:'Hint', double:'Double', noMoves:'No legal moves.',
@@ -1627,7 +1628,7 @@ const STR = {
     offer:(x,n)=>x+' offers to double to '+n+'.', take:'Take', drop:'Drop', offerWait:'CPU is considering the cube.',
     single:'Single', gammon:'Gammon', backgammon:'Backgammon', loss:'Cube declined',
     outcome:(name,kind,points)=>name+' wins · '+kind+' · +'+points+(points===1?' point':' points'),
-    matchOver:n=>n+' wins the match', next:'Next game', rematch:'Rematch', other:'Change level',
+    matchOver:n=>n+' wins the match', next:'Next game', rematch:'Next match', other:'Change level',
     helpGoal:'Bring your checkers home and bear off all 15. Use both dice if possible. If only one can be played, use the higher die when possible. Enter checkers from the bar first.',
     helpTouch:'Tap or drag checkers. Double-tap to use the highest legal die. Tap the dice to roll.',
     helpKeys:'Arrows and Enter move. Space rolls, Backspace undoes, C confirms, D doubles. P or Esc pauses and M mutes.',
@@ -1638,7 +1639,7 @@ const STR = {
     difficulty:'Dificuldade', match:'Partida até', easy:'Fácil', normal:'Normal', hard:'Difícil',
     one:'1 ponto', three:'3 pontos', five:'5 pontos', seven:'7 pontos', language:'Idioma',
     cpuGame:'Jogar contra a CPU', localGame:'2 jogadores', resume:'Continuar', help:'Ajuda', settings:'Opções',
-    pause:'Pausa', close:'Fechar', menu:'Menu', mute:'Silenciar', unmute:'Ativar som',
+    pause:'Pausa', close:'Fechar', menu:'Menu', restart:'Reiniciar', mute:'Silenciar', unmute:'Ativar som',
     ivory:'Marfim', walnut:'Nogueira', you:'Você', cpu:'CPU', pips:n=>n+' pips', turn:n=>'Vez de '+n,
     opening:'Jogue um dado por jogador para decidir quem começa.', tie:n=>'Empate em '+n+'. Jogue novamente.',
     roll:'Jogar dados', undo:'Desfazer', confirm:'Confirmar', hint:'Dica', double:'Dobrar', noMoves:'Sem movimentos.',
@@ -1652,7 +1653,7 @@ const STR = {
     offer:(x,n)=>x+' oferece dobrar para '+n+'.', take:'Aceitar', drop:'Recusar', offerWait:'A CPU está avaliando o cubo.',
     single:'Vitória simples', gammon:'Gamão', backgammon:'Gamão triplo', loss:'Cubo recusado',
     outcome:(name,kind,points)=>name+' vence · '+kind+' · +'+points+(points===1?' ponto':' pontos'),
-    matchOver:n=>n+' vence o confronto', next:'Próxima partida', rematch:'Jogar de novo', other:'Outro nível',
+    matchOver:n=>n+' vence o confronto', next:'Próxima partida', rematch:'Próximo confronto', other:'Trocar nível',
     helpGoal:'Leve as peças para casa e retire as 15. Use os dois dados se possível. Se só puder jogar um, use o maior possível. Recoloque primeiro as peças da barra.',
     helpTouch:'Toque ou arraste as peças. Toque duas vezes para usar o maior dado permitido. Toque nos dados para jogar.',
     helpKeys:'Setas e Enter movem. Espaço joga, Backspace desfaz, C confirma e D dobra. P ou Esc pausa e M silencia.',
@@ -1665,8 +1666,7 @@ const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Me
 const TZ_PT = /^(America\/(Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)|Brazil\/.+|Europe\/Lisbon|Portugal|Atlantic\/(Azores|Madeira|Cape_Verde)|Africa\/(Luanda|Maputo|Bissau|Sao_Tome)|Asia\/Dili)$/;
 const TZ_EN = /^(America\/.+|US\/.+|Canada\/.+|Europe\/(London|Dublin|Belfast|Gibraltar|Isle_of_Man|Jersey|Guernsey)|Australia\/.+|Pacific\/(Auckland|Chatham|Honolulu|Guam|Saipan|Fiji|Port_Moresby)|NZ|Africa\/(Johannesburg|Lagos|Nairobi|Accra|Kampala|Harare|Lusaka|Gaborone|Windhoek|Blantyre|Freetown|Monrovia)|Asia\/(Singapore|Manila|Kolkata|Calcutta|Karachi|Hong_Kong))$/;
 function detectLang() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
-  const saved = store('lang'); if (LANGS.includes(saved)) return saved;
+  try { const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); if (LANGS.includes(q)) return q; } catch (e) { /* nada */ }
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
   if (TZ_ES.test(tz)) return 'es';
   if (TZ_PT.test(tz)) return 'pt';
@@ -1678,6 +1678,9 @@ function detectLang() {
 </script>
 <script>
 const $ = id => document.getElementById(id);
+let IS_EMBEDDED = false; try { IS_EMBEDDED = window.self !== window.top; } catch (e) { IS_EMBEDDED = true; }
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+const ALLOW_UNDO = false, ALLOW_HINT = false;
 const E = createEngine(BEAROFF);
 const mainCanvas = $('board'), W = 928, H = 606;
 const ctx = mainCanvas.getContext('2d');
@@ -1892,14 +1895,14 @@ let s = read('game',null);
 if (s?.version !== 1 || !Array.isArray(s.board) || s.board.length !== 29 ||
     !['opening','roll','move','offer','end'].includes(s.phase) ||
     !['cpu','local'].includes(s.config?.mode)) s = null;
-let screen = 'menu', paused = false, dialogKind = '';
+let screen = 'menu', paused = false, tabPaused = false, dialogKind = '';
 let selected = null, cursorPoint = null, hintPlay = [], destinations = [], liveMoves = [];
 let delay = 0, manual = false, fastTurn = false, noMove = false, forced = false;
 let work = null, queue = [], workId = 0, lastCpuMs = 0;
 let pointer = null, lastTap = null, dirty = true;
 const motion = [];
 const rolling = {time:0, duration:0.44};
-let audio;
+let audio, audioFilter;
 const saveSettings = () => store('options',JSON.stringify(settings));
 const finished = () => s?.scores.some(n => n >= s.config.target);
 const saveGame = () => store('game',s && !finished() ? JSON.stringify(s) : null);
@@ -1912,16 +1915,26 @@ function unlockAudio() {
   if (!settings.sound) return;
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (Audio) {
-    audio ||= new Audio();
+    if (!audio) {
+      audio = new Audio();
+      audioFilter = audio.createBiquadFilter();
+      audioFilter.type = 'lowpass';
+      audioFilter.frequency.value = 3200;
+      audioFilter.Q.value = 0.7;
+      audioFilter.connect(audio.destination);
+    }
     if (audio.state === 'suspended') audio.resume().catch(()=>{});
   }
 }
+function suspendAudio() {
+  if (audio && audio.state === 'running') audio.suspend().catch(()=>{});
+}
 function note(freq, dur, gain, offset=0, type='sine', end=freq) {
-  if (!audio || !settings.sound || audio.state!=='running' || paused || document.hidden) return;
+  if (!audio || !settings.sound || audio.state!=='running' || paused || tabPaused || document.hidden) return;
   const o=audio.createOscillator(), g=audio.createGain(), at=audio.currentTime+offset;
   o.type=type; o.frequency.setValueAtTime(freq,at); o.frequency.exponentialRampToValueAtTime(end,at+dur);
   g.gain.setValueAtTime(.0001,at); g.gain.exponentialRampToValueAtTime(gain*.25,at+.008);
-  g.gain.exponentialRampToValueAtTime(.0001,at+dur); o.connect(g).connect(audio.destination);
+  g.gain.exponentialRampToValueAtTime(.0001,at+dur); o.connect(g).connect(audioFilter || audio.destination);
   o.start(at); o.stop(at+dur+.01);
 }
 function sound(which) {
@@ -1941,8 +1954,6 @@ function translate() {
   for (const el of document.querySelectorAll('[data-t]')) setLabel(el,t(el.dataset.t));
   $('arcadeBack').title = BACK_LABEL[lang];
   $('arcadeBack').setAttribute('aria-label',BACK_LABEL[lang]);
-  $('language').setAttribute('aria-label',t('language'));
-  $('language').value=lang;
   mainCanvas.setAttribute('aria-label',t('board'));
   $('closeDialog').setAttribute('aria-label',t('close'));
   refresh();
@@ -2088,10 +2099,10 @@ function refresh() {
   $('rollButton').hidden=!(phase==='opening'||phase==='roll') || cpu;
   $('rollButton').disabled=rolling.time>0;
   $('undoButton').hidden=!humanMove;
-  $('undoButton').disabled=!s.undo.length;
+  $('undoButton').disabled=!ALLOW_UNDO || !s.undo.length;
   $('confirmButton').hidden=!humanMove;
   $('confirmButton').disabled=!!liveMoves.length || rolling.time>0 || noMove;
-  $('hint').disabled=!humanMove||!liveMoves.length||rolling.time>0;
+  $('hint').disabled=!ALLOW_HINT || !humanMove || !liveMoves.length || rolling.time>0;
   $('doubleButton').hidden=!s.config.cube;
   $('doubleButton').disabled=cpu||!E.canDouble(s);
   $('doubleButton').title=t('cubeValue',s.cube);
@@ -2165,6 +2176,7 @@ function applyMove(m,knownLegal=false) {
   return true;
 }
 function undo() {
+  if (!ALLOW_UNDO) return false;
   if (!s || cpuActing() || !E.undo(s)) return false;
   motion.length=0; queue=[]; manual=true; forced=false; delay=0;
   hintPlay=[]; selected=null; cursorPoint=null; noMove=false;
@@ -2231,7 +2243,7 @@ function requestCpu() {
   });
 }
 function update(dt) {
-  if (screen!=='game'||paused||visibleDialog()) return;
+  if (screen!=='game'||paused||tabPaused||document.hidden||visibleDialog()) return;
   for (let i=motion.length-1;i>=0;i--) {
     const m=motion[i]; m.time+=dt;
     if (m.time>=m.duration) motion.splice(i,1);
@@ -2322,7 +2334,7 @@ function showDialog(kind) {
     }
   } else if (kind==='pause') {
     paused=true;
-    actions([t('resume'),closeDialog,true],[t('menu'),home]);
+    actions([t('resume'),closeDialog,true],[t('restart'),()=>reset(s.config)],[t('menu'),home]);
   } else if (kind==='offer') {
     title=t('cube'); paragraph(t('offer',person(s.side),s.cube*2));
     actions([t('take'),()=>respond(true),true],[t('drop'),()=>respond(false)]);
@@ -2366,7 +2378,7 @@ Object.assign(STR.pt,{
   statsLine:(a,b,c,d,e,f,g,h)=>'Partidas '+a+'–'+b+' · Pontos '+c+'–'+d+' · Gamões '+e+'–'+f+' · Gamões triplos '+g+'–'+h+' (vitórias–derrotas)'
 });
 function showHint() {
-  if ($('hint').disabled) return;
+  if (!ALLOW_HINT || $('hint').disabled) return;
   hintPlay=E.cpuDecide('normal',s)?.moves||[];
   selected=null; setDestinations(); refresh();
 }
@@ -2414,9 +2426,12 @@ function hitPoint(x,y) {
   const col=(a===across?6:0)+Math.floor((x-a)/column);
   return y<H/2 ? 12-col : 13+col;
 }
-function backgroundPause() {
-  if (screen==='game' && !visibleDialog() && s.phase!=='end') showDialog('pause');
+function silentPause() {
+  tabPaused=true;
+  if (screen==='game' && s) saveGame();
+  suspendAudio();
 }
+function silentResume() { if (!document.hidden) tabPaused=false; }
 function pointerDown(ev) {
   if (screen!=='game'||visibleDialog()||ev.button>0||!ev.isPrimary) return;
   unlockAudio();
@@ -2453,8 +2468,19 @@ function pointerUp(ev) {
 mainCanvas.addEventListener('pointerdown',pointerDown);
 mainCanvas.addEventListener('pointerup',pointerUp);
 mainCanvas.addEventListener('pointercancel',()=>{ pointer=null; lastTap=null; });
-window.addEventListener('blur',backgroundPause);
-document.addEventListener('visibilitychange',()=>{ if (document.hidden) backgroundPause(); });
+window.addEventListener('blur',()=>{ if (!IS_EMBEDDED) silentPause(); });
+window.addEventListener('focus',silentResume);
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) silentPause(); else silentResume(); });
+window.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('wheel',e=>{
+  let el=e.target;
+  while (el && el!==document.body && el!==document.documentElement) {
+    const st=getComputedStyle(el);
+    if ((st.overflowY==='auto'||st.overflowY==='scroll')&&el.scrollHeight>el.clientHeight) return;
+    el=el.parentElement;
+  }
+  e.preventDefault();
+},{passive:false});
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
 document.addEventListener('keydown',ev=>{
   if (ev.repeat) return;
@@ -2468,7 +2494,7 @@ document.addEventListener('keydown',ev=>{
   if (key.startsWith('arrow')) { ev.preventDefault(); keyboardCycle(key==='arrowright'||key==='arrowdown'?1:-1); }
   if (key==='enter'&&ev.target.tagName!=='BUTTON') { ev.preventDefault(); keyboardPick(); }
   if (key===' ') { ev.preventDefault(); roll(); }
-  if (key==='backspace') { ev.preventDefault(); undo(); }
+  if (key==='backspace') { ev.preventDefault(); if (ALLOW_UNDO) undo(); }
   if (key==='c'&&canMove()) confirm();
   if (key==='d') offerDouble();
 });
@@ -2498,7 +2524,7 @@ function padTick() {
         input.dispatchEvent(new Event('change',{bubbles:true}));
       } else if (controls.length) controls[(active+(i===12||i===14?-1:1)+controls.length)%controls.length].focus({preventScroll:true});
     } else if (i===0) keyboardPick();
-    else if (i===1) undo();
+    else if (i===1) { if (ALLOW_UNDO) undo(); }
     else if (i===2) { if (s.phase==='move'&&canMove()) confirm(); else roll(); }
     else if (i===3) offerDouble();
     else if (i>=12) keyboardCycle(i===12||i===14?-1:1);
@@ -2510,13 +2536,6 @@ $('dialog').addEventListener('cancel',ev=>{
 $('closeDialog').addEventListener('click',closeDialog);
 $('pause').addEventListener('click',pause);
 $('mute').addEventListener('click',toggleSound);
-$('language').addEventListener('change',()=>{
-  lang=$('language').value; store('lang',lang);
-  const url=new URL(location.href); if (url.searchParams.has('lang')) {
-    url.searchParams.set('lang',lang); history.replaceState(null,'',url);
-  }
-  translate();
-});
 $('level').value=settings.level;
 $('target').value=settings.target;
 $('cpu').addEventListener('click',()=>start('cpu'));
@@ -2571,7 +2590,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

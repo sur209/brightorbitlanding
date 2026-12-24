@@ -14,7 +14,7 @@
   html, body { margin: 0; height: 100%; background: #070A1C; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
          font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #EEF2FF; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
   #safe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
           padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px 16px; box-sizing: border-box; overflow: auto; z-index: 5;
@@ -82,8 +82,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -118,6 +118,7 @@
     <h2 data-t="paused"></h2>
     <div class="btns">
       <button class="pri" id="pause-resume" data-t="resume"></button>
+      <button id="pause-restart" data-t="restart"></button>
       <button type="button" class="snd-btn"></button>
       <button id="pause-menu" data-t="menu"></button>
     </div>
@@ -157,6 +158,9 @@
    Campo lógico de 640 × 860; simulación fija a 60 Hz.
    ===================================================================== */
 
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 
 /* ============================================================ textos */
@@ -164,7 +168,7 @@ const STR = {
   es: {
     tagline: 'Pilota la nave-paleta, haz rebotar la bola de energía y rompe todos los paneles de la estación.',
     new_game: 'Nueva partida', cont: 'Continuar en nivel {0}', how_to_play: 'Cómo jugar', back: 'Volver', menu: 'Menú',
-    paused: 'Pausa', resume: 'Seguir', sound_on: '♪ Sonido: sí', sound_off: '♪ Sonido: no',
+    paused: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', sound_on: '♪ Sonido: sí', sound_off: '♪ Sonido: no',
     best: 'Récord: {0}', max_level: 'Nivel máximo: {0}',
     help: ['<b>Objetivo:</b> rompe todos los paneles para pasar de nivel. No dejes caer la bola. Las cápsulas que caen siempre ayudan.',
       '<b>Ratón:</b> mueve la nave. Clic para lanzar la bola o disparar.',
@@ -187,7 +191,7 @@ const STR = {
   en: {
     tagline: 'Steer your paddle-ship, bounce the energy ball and break every panel on the station.',
     new_game: 'New game', cont: 'Continue at level {0}', how_to_play: 'How to play', back: 'Back', menu: 'Menu',
-    paused: 'Paused', resume: 'Resume', sound_on: '♪ Sound: on', sound_off: '♪ Sound: off',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart', sound_on: '♪ Sound: on', sound_off: '♪ Sound: off',
     best: 'Best: {0}', max_level: 'Highest level: {0}',
     help: ['<b>Goal:</b> break every panel to clear the level. Don\'t let the ball fall. Falling capsules always help.',
       '<b>Mouse:</b> move the ship. Click to launch the ball or fire.',
@@ -210,7 +214,7 @@ const STR = {
   pt: {
     tagline: 'Pilote a nave-raquete, rebata a bola de energia e quebre todos os painéis da estação.',
     new_game: 'Novo jogo', cont: 'Continuar no nível {0}', how_to_play: 'Como jogar', back: 'Voltar', menu: 'Menu',
-    paused: 'Pausa', resume: 'Continuar', sound_on: '♪ Som: sim', sound_off: '♪ Som: não',
+    paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', sound_on: '♪ Som: sim', sound_off: '♪ Som: não',
     best: 'Recorde: {0}', max_level: 'Nível máximo: {0}',
     help: ['<b>Objetivo:</b> quebre todos os painéis para passar de nível. Não deixe a bola cair. As cápsulas que caem sempre ajudam.',
       '<b>Mouse:</b> mova a nave. Clique para lançar a bola ou atirar.',
@@ -495,7 +499,7 @@ for (let i = 0; i < 24; i++) G.lasers.push({ on: false, x: 0, y: 0 });
 
 function baseSpeed() {
   if (G.speedOverride) return G.speedOverride;
-  const v1 = Math.min(440, 300 + 8 * (G.lvl - 1));
+  const v1 = Math.min(460, 330 + 7 * (G.lvl - 1));
   return Math.min(560, v1 + 40 * (G.loop - 1));
 }
 function ballSpeed() { return (baseSpeed() + Math.min(60, 4 * Math.floor(G.hits / 10))) * (G.slowT > 0 ? 0.7 : 1); }
@@ -755,7 +759,7 @@ function levelClear() {
 const sfx = {
   ctx: null, out: null, nbuf: null, muted: store('novabreaker-mute') === '1',
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
@@ -764,6 +768,7 @@ const sfx = {
       const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('novabreaker-mute', m ? '1' : '0'); updateSoundBtns(); },
   tone(f, d, type, v, f2, at) {
     const c = this.ctx; if (!c || this.muted) return;
@@ -855,7 +860,7 @@ function emit(ev, a, b) {
       break;
     }
     case 'lap': UI.toast = { a: tr('lap', a), b: tr('lap_msg'), t: 0, col: '#FFD866' }; break;
-    case 'clear': SND.clear(); saveBest(); UI.pend = { t: 0.9, fn: showClear }; break;
+    case 'clear': SND.clear(); saveBest(); UI.pend = { t: 0.55, fn: showClear }; break;
     case 'over': saveBest(); UI.pend = { t: 1.0, fn: showOver }; break;
   }
 }
@@ -1135,6 +1140,9 @@ window.addEventListener('keydown', e => {
     if (UI.screen === 'play' || UI.screen === 'pause') { togglePause(); e.preventDefault(); }
     return;
   }
+  if (UI.screen === 'clear' && (k === ' ' || k === 'Spacebar' || k === 'Enter') && !e.repeat) {
+    e.preventDefault(); advanceClear(); return;
+  }
   if (UI.screen !== 'play') return;
   sfx.unlock(); UI.lastInput = 'key';
   if (['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(k)) { KEYS.add(k.toLowerCase()); CTL.mode = 'vel'; e.preventDefault(); }
@@ -1179,6 +1187,12 @@ function endPointer(e) {
 window.addEventListener('pointerup', endPointer);
 window.addEventListener('pointercancel', endPointer);
 cv.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  const ov = $('ov');
+  if (ov && !ov.hidden && ov.contains(e.target)) return;
+  e.preventDefault();
+}, { passive: false });
 
 function pads() { const a = navigator.getGamepads ? navigator.getGamepads() : []; return Array.from(a || []).filter(p => p && p.connected); }
 function readInput() {
@@ -1230,13 +1244,17 @@ function startGame(st) {
 }
 function togglePause() {
   if (UI.screen === 'play') { UI.screen = 'pause'; KEYS.clear(); INP.mouseFire = false; show('s-pause'); }
-  else if (UI.screen === 'pause') { UI.screen = 'play'; show(null); }
+  else if (UI.screen === 'pause') { sfx.unlock(); UI.screen = 'play'; show(null); }
+}
+function advanceClear() {
+  if (UI.screen !== 'clear') return;
+  sfx.unlock(); UI.screen = 'play'; UI.count = null; KEYS.clear(); CTL.launch = false; nextLevel(); show(null);
 }
 function showClear() {
   UI.screen = 'clear';
   const ci = G.clearInfo;
   $('clear-title').textContent = tr('clear', G.lvl);
-  UI.count = { t: 0, ci };
+  UI.count = { t: 0, ci, autoT: 2.0 };
   setCount(0);
   show('s-clear');
 }
@@ -1271,14 +1289,16 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
 $('go-new').addEventListener('click', () => { UI.noSave = false; startGame(0); });
 $('go-cont').addEventListener('click', () => { UI.noSave = false; startGame(+store('novabreaker-stage') || 0); });
 $('pause-resume').addEventListener('click', togglePause);
+$('pause-restart').addEventListener('click', () => startGame(UI.noSave ? stage() : 0));
 $('pause-menu').addEventListener('click', () => { saveBest(); toTitle(); });
 $('pause-btn').addEventListener('click', () => { sfx.unlock(); if (UI.screen === 'play') togglePause(); });
-$('clear-next').addEventListener('click', () => { UI.screen = 'play'; UI.count = null; KEYS.clear(); CTL.launch = false; nextLevel(); show(null); });
+$('clear-next').addEventListener('click', advanceClear);
+$('s-clear').addEventListener('click', advanceClear);
 $('over-cont').addEventListener('click', () => startGame(stage()));
 $('over-new').addEventListener('click', () => startGame(0));
 $('over-menu').addEventListener('click', toTitle);
-window.addEventListener('blur', () => { if (UI.screen === 'play') togglePause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && UI.screen === 'play') togglePause(); });
+window.addEventListener('blur', () => { KEYS.clear(); INP.mouseFire = false; if (!IS_EMBEDDED && UI.screen === 'play') togglePause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { KEYS.clear(); INP.mouseFire = false; sfx.suspend(); if (UI.screen === 'play') togglePause(); } });
 window.addEventListener('resize', layout);
 
 /* mando en menús */
@@ -1299,8 +1319,8 @@ function padMenus() {
     if (sec) {
       const items = Array.from(sec.querySelectorAll('button')).filter(el => el.offsetParent !== null);
       const i = items.indexOf(document.activeElement);
-      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus();
-      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus();
+      if (edge('down')) (items[(i + 1) % items.length] || items[0]).focus({ preventScroll: true });
+      if (edge('up')) (items[(i - 1 + items.length) % items.length] || items[0]).focus({ preventScroll: true });
       if (edge('a') && items.includes(document.activeElement)) { sfx.unlock(); INP.padPrevA = true; document.activeElement.click(); }
       if (edge('b')) { const back = sec.querySelector('[data-go="title"], #pause-resume, #over-menu'); if (back) back.click(); }
     }
@@ -1313,10 +1333,14 @@ let last = performance.now(), acc = 0;
 const DT = 1 / 60;
 function uiTick(d) {
   if (UI.pend) { UI.pend.t -= d; if (UI.pend.t <= 0) { const f = UI.pend.fn; UI.pend = null; f(); } }
-  if (UI.count && UI.screen === 'clear' && UI.count.t < 1.2) {
+  if (UI.count && UI.screen === 'clear') {
     const before = Math.floor(UI.count.t * 12); UI.count.t += d;
-    if (Math.floor(UI.count.t * 12) !== before && UI.count.t < 1) SND.tick();
-    setCount(UI.count.t / 1);
+    if (UI.count.t < 0.85) {
+      if (Math.floor(UI.count.t * 12) !== before) SND.tick();
+      setCount(UI.count.t / 0.8);
+    } else setCount(1);
+    UI.count.autoT -= d;
+    if (UI.count.autoT <= 0) advanceClear();
   }
 }
 function frame(now) {
@@ -1347,7 +1371,7 @@ else toTitle();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

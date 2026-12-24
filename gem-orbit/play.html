@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://brightorbitgames.com/match-3-gems/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Gem Orbit | Bright Orbit Games</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(_){document.documentElement.classList.add('embedded');}</script>
 <style>
   html, body { margin: 0; height: 100%; background: #0d0b24; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -37,8 +38,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -557,11 +558,13 @@ function applyLang() {
   canvas.setAttribute('aria-label', tr('canvasAria'));
 }
 
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 /* ------------------------------------------------------------ sonido (suave: senoidales y triangulares) */
 const sfx = {
   ctx: null, out: null, muted: store('gemorbit-mute') === '1', VOL: 0.25,
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
@@ -569,6 +572,7 @@ const sfx = {
       this.out.connect(this.ctx.destination);
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.VOL; store('gemorbit-mute', m ? '1' : '0'); },
   tone(f, d, type, v, f2, at) {
     const c = this.ctx; if (!c || this.muted) return;
@@ -659,7 +663,7 @@ function resize() {
     Lay.cs = Math.max(20, Math.floor(Math.min(aw, ah, 720) / N));
     Lay.bx = Math.round(SA.l + pw + 16 + (aw - Lay.cs * N) / 2);
     Lay.by = Math.round(SA.t + 10 + (ah - Lay.cs * N) / 2);
-    Lay.hud = { x: SA.l + 8, y: SA.t + 58, w: pw, h: lh - 66 };
+    Lay.hud = { x: SA.l + 8, y: SA.t + (IS_EMBEDDED ? 8 : 58), w: pw, h: lh - (IS_EMBEDDED ? 16 : 66) };
   }
   makeSprites();
   makeBg();
@@ -859,8 +863,8 @@ function drawStar(x, y, R, fill, stroke) {
 }
 function panel(x, y, w, h) {
   rr(x, y, w, h, 18);
-  ctx.fillStyle = 'rgba(24,16,62,0.94)'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(190,160,255,0.45)'; ctx.stroke();
+  ctx.fillStyle = 'rgba(18,12,48,0.96)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(205,180,255,0.58)'; ctx.stroke();
 }
 /* Botones: se registran al dibujar para el ratón/táctil y para el foco de teclado y mando. */
 function button(x, y, w, h, label, act, primary, nofocus) {
@@ -1106,14 +1110,15 @@ function drawGemAt(t, s, x, y, scale) {
 function drawBoard() {
   const G = A.G, cs = Lay.cs, bx = Lay.bx, by = Lay.by;
   rr(bx - 8, by - 8, cs * N + 16, cs * N + 16, 16);
-  ctx.fillStyle = 'rgba(16,12,44,0.5)'; ctx.fill();
-  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(170,140,255,0.35)'; ctx.stroke();
+  ctx.fillStyle = 'rgba(8,6,26,0.78)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(195,170,255,0.52)'; ctx.stroke();
   for (let p = 0; p < NN; p++) {
     if (!G.act[p]) continue;
     const x = bx + (p % N) * cs, y = by + ((p / N) | 0) * cs;
     rr(x + 1.5, y + 1.5, cs - 3, cs - 3, cs * 0.16);
-    ctx.fillStyle = ((p % N) + ((p / N) | 0)) & 1 ? 'rgba(120,100,220,0.22)' : 'rgba(150,130,240,0.3)';
+    ctx.fillStyle = ((p % N) + ((p / N) | 0)) & 1 ? 'rgba(34,26,74,0.78)' : 'rgba(52,42,102,0.82)';
     ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(190,170,255,0.16)'; ctx.stroke();
     if (G.ICE[p]) ctx.drawImage(G.ICE[p] > 1 ? SPR.ice2 : SPR.ice1, x, y, cs, cs);
   }
   ctx.save();
@@ -1217,8 +1222,8 @@ function goalIcon(g, x, y, s) {
 }
 function goalLeft(G, g) { return g.k === 's' ? Math.max(0, g.n - G.score) : g.k === 'c' ? Math.max(0, g.n - g.got) : G.iceLeft; }
 function goalChip(G, g, x, y, w, h) {
-  rr(x, y, w, h, 12); ctx.fillStyle = 'rgba(10,8,34,0.7)'; ctx.fill();
-  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.stroke();
+  rr(x, y, w, h, 12); ctx.fillStyle = 'rgba(8,6,28,0.88)'; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(210,192,255,0.38)'; ctx.stroke();
   const s = Math.min(h - 14, 34);
   goalIcon(g, x + 8 + s / 2, y + h / 2, s);
   const done = goalDone(G, g), tx = x + 14 + s, tw = w - s - 20;
@@ -1232,7 +1237,7 @@ function goalChip(G, g, x, y, w, h) {
 }
 function scoreBar(G, x, y, w) {
   const max = Math.max(G.st[1] * 1.08, 1);
-  rr(x, y, w, 10, 5); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+  rr(x, y, w, 10, 5); ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fill();
   const k = Math.min(1, G.score / max);
   if (k > 0) { rr(x, y, Math.max(10, w * k), 10, 5); const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#7f5cff'); g.addColorStop(1, '#ff7ad9'); ctx.fillStyle = g; ctx.fill(); }
   for (let i = 0; i < 2; i++) {
@@ -1245,13 +1250,13 @@ function drawHUD() {
   A.btns.length = 0;
   iconBtn(W - SA.r - 50, SA.t + 6, 44, 'pause', 'pause');
   const movesBox = (x, y, w, hh) => {
-    rr(x, y, w, hh, 12); ctx.fillStyle = 'rgba(10,8,34,0.75)'; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = G.moves <= 3 && !G.won ? '#ff9db0' : 'rgba(255,255,255,0.25)'; ctx.stroke();
+    rr(x, y, w, hh, 12); ctx.fillStyle = 'rgba(8,6,28,0.88)'; ctx.fill();
+    ctx.lineWidth = 1.75; ctx.strokeStyle = G.moves <= 3 && !G.won ? '#ff9db0' : 'rgba(210,192,255,0.42)'; ctx.stroke();
     text(String(G.moves), x + w / 2, y + hh * 0.42, Math.min(30, hh * 0.5), G.moves <= 3 && !G.won ? '#ffc2cf' : '#fff', 'center', 900);
-    text(tr('movesShort'), x + w / 2, y + hh * 0.8, fitSize(tr('movesShort'), w - 6, 12, 700), '#cbbcff', 'center', 700);
+    text(tr('movesShort'), x + w / 2, y + hh * 0.8, fitSize(tr('movesShort'), w - 6, 12, 700), '#e3d8ff', 'center', 700);
   };
   if (!Lay.side) {
-    const x0 = h.x + 58, x1 = W - SA.r - 58;
+    const x0 = h.x + (IS_EMBEDDED ? 12 : 58), x1 = W - SA.r - 58;
     text(tr('level', A.li + 1), x0, h.y + 14, 16, '#e9e2ff', 'left', 800);
     const sc = fmt(G.score);
     text(sc, x1, h.y + 14, 16, '#fff', 'right', 900);
@@ -1530,6 +1535,7 @@ const KEYMAP = {
   Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'pause', Backspace: 'back', KeyP: 'pause', KeyM: 'mute',
 };
 window.addEventListener('keydown', e => {
+  silentPaused = false;
   const k = KEYMAP[e.code]; if (!k) return;
   if (e.target && e.target.id === 'arcadeBack' && k === 'ok') return;
   e.preventDefault();
@@ -1540,6 +1546,7 @@ window.addEventListener('keydown', e => {
 
 function ptr(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 canvas.addEventListener('pointerdown', e => {
+  silentPaused = false;
   sfx.unlock();
   A.kb = false;
   const [x, y] = ptr(e);
@@ -1588,7 +1595,11 @@ canvas.addEventListener('pointerup', e => {
   A.drag = null;
 });
 canvas.addEventListener('pointercancel', () => { A.drag = null; });
-canvas.addEventListener('wheel', e => { if (A.scr === 'map') { A.mapScroll += e.deltaY; clampMap(); e.preventDefault(); } }, { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  if (A.scr === 'map') { A.mapScroll += e.deltaY; clampMap(); }
+  e.preventDefault();
+}, { passive: false });
 
 /* mando */
 const padPrev = {};
@@ -1603,15 +1614,32 @@ function pollPad() {
   }
 }
 
-function autoPause() { if (A.scr === 'play') setScr('pause'); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
+let silentPaused = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    silentPaused = true;
+    A.drag = null;
+    if (!A.noSave) saveProg();
+    sfx.suspend();
+  } else {
+    silentPaused = false;
+    last = performance.now();
+  }
+});
+window.addEventListener('blur', () => {
+  if (IS_EMBEDDED) return;
+  silentPaused = true;
+  A.drag = null;
+});
+window.addEventListener('focus', () => { silentPaused = false; last = performance.now(); });
+window.addEventListener('pagehide', () => { if (!A.noSave) saveProg(); });
 window.addEventListener('resize', resize);
 
 /* ------------------------------------------------------------ bucle */
 function update(dt) {
   A.t += dt;
   pollPad();
+  if (silentPaused || document.hidden) return;
   if (A.scr === 'play' && A.G) updateBoard(dt * A.speed);
   if (A.scr === 'win') {
     const prev = A.endT; A.endT += dt;
@@ -1678,7 +1706,7 @@ resize();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

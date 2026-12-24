@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://brightorbitgames.com/pipe-pressure/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Pipe Pressure | Bright Orbit Games</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(_){document.documentElement.classList.add('embedded');}</script>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -38,6 +39,10 @@ body{
   display:grid;
   place-items:center;
   overflow-x:hidden;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
 }
 #backdrop{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .arcade-back{
@@ -58,6 +63,8 @@ body{
 }
 .arcade-back:hover{background:#252a33}
 .arcade-back:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
+.embedded .arcade-back{display:none!important}
+.embedded main{padding-top:6px}
 main{
   position:relative;
   z-index:1;
@@ -285,6 +292,8 @@ button:disabled{opacity:.48;cursor:default;transform:none}
 dialog{
   width:min(92vw,360px);
   max-height:92svh;
+  overflow:auto;
+  touch-action:auto;
   border:1px solid var(--brass);
   border-top:4px solid var(--brass);
   border-radius:6px;
@@ -293,6 +302,33 @@ dialog{
   color:var(--ink);
   box-shadow:0 22px 60px #000d;
 }
+#winCard{
+  position:fixed;
+  left:50%;
+  bottom:max(12px,env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  z-index:20;
+  width:min(94vw,460px);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 14px;
+  background:rgba(16,23,29,.88);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border:1px solid #49c484cc;
+  border-top:3px solid var(--ok);
+  border-radius:8px;
+  box-shadow:0 12px 32px rgba(0,0,0,.55);
+}
+#winCard .win-info{min-width:0;text-align:left}
+#winCard .win-title{margin:0;font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#7af0b0}
+#winCard .win-meta{margin:3px 0 0;font:700 12px/1.3 "Cascadia Mono","Consolas",monospace;color:#cdd8e0}
+#winCard .win-acts{display:flex;gap:6px;flex:none}
+#winCard button{min-height:38px;padding:6px 12px;font-size:13px}
+#winNext{border-color:#54d090;background:linear-gradient(180deg,#2d7e54,#1e5a3b);color:#effdf5}
+#winNext:hover{background:linear-gradient(180deg,#389766,#26704a)}
 dialog::backdrop{background:#05080bd9}
 dialog h2{margin:0 0 8px;font-size:24px;text-transform:uppercase;letter-spacing:.04em;color:var(--brass-hi)}
 dialog p{margin:0 0 12px;font-size:14px;line-height:1.42;color:#c0ccd5}
@@ -310,6 +346,7 @@ dialog button{width:100%;margin-top:8px}
 @media(max-width:760px) and (min-height:460px){
   body{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)) 8px;align-items:start}
   main{grid-template-columns:1fr;gap:8px;width:100%;max-width:460px;padding:42px 0 4px}
+  .embedded main{padding:4px 0 4px}
   .side{padding:9px 11px;gap:6px}
   .sector-tag{font-size:10px}
   h1{font-size:21px}
@@ -337,6 +374,7 @@ dialog button{width:100%;margin-top:8px}
   .side{padding:8px 10px;gap:5px}
   .sector-tag{display:none}
   h1{font-size:19px;margin-left:38px}
+  .embedded h1{margin-left:0}
   .hud-grid{gap:4px}
   .metric{padding:4px 6px}
   .metric .k{font-size:9px}
@@ -402,8 +440,19 @@ dialog button{width:100%;margin-top:8px}
   <p id="help"></p>
   <label><span id="levelLabel"></span><select id="levels"></select></label>
   <button id="sound" type="button"></button>
+  <button id="menuRestart" type="button"></button>
   <button id="resume" type="button"></button>
 </dialog>
+<div id="winCard" hidden role="status" aria-live="polite">
+  <div class="win-info">
+    <p class="win-title" id="winTitle"></p>
+    <p class="win-meta" id="winMeta"></p>
+  </div>
+  <div class="win-acts">
+    <button id="winNext" type="button"></button>
+    <button id="winReplay" type="button"></button>
+  </div>
+</div>
 
 <script id="rules">
 'use strict';
@@ -1007,6 +1056,7 @@ const STR = {
       s5: 'Alta presión: combiná túneles, reservorios, bombas y válvulas para sellar el colector sin derrames.'
     },
     targetOk: '¡Distancia cumplida! Seguí sumando tramos o pulsá Flujo rápido (F) para cerrar el plano.',
+    winTitle: '¡Circuito sellado!',
     win: '¡Circuito sellado! El petróleo alimentó la caldera sin fugas.',
     winAll: '¡Completó los 24 planos de la caldera industrial!',
     loseSpill: 'Derrame de petróleo: faltaron {n} tramos antes de llegar a una boca abierta.',
@@ -1057,6 +1107,7 @@ const STR = {
       s5: 'High pressure: combine tunnels, reservoirs, boosters, and valves to seal the collector cleanly.'
     },
     targetOk: 'Target length reached! Keep extending for bonus or press Fast Flow (F) to finish.',
+    winTitle: 'Line pressurized!',
     win: 'Line pressurized! Crude oil fed the main boiler cleanly.',
     winAll: 'All 24 industrial boiler blueprints mastered!',
     loseSpill: 'Crude oil spill: {n} more segments needed before hitting an open mouth.',
@@ -1107,6 +1158,7 @@ const STR = {
       s5: 'Alta pressão: combine túneis, tanques, bombas e válvulas para selar o coletor sem vazamentos.'
     },
     targetOk: 'Meta alcançada! Continue para bônus ou pressione Fluxo rápido (F) para encerrar.',
+    winTitle: 'Linha selada!',
     win: 'Linha selada! O petróleo alimentou a caldeira sem vazamentos.',
     winAll: 'Todas as 24 plantas industriais concluídas!',
     loseSpill: 'Vazamento de petróleo: faltaram {n} trechos antes de uma ponta aberta.',
@@ -1117,6 +1169,8 @@ const STR = {
 };
 
 const LANGS = ['es', 'en', 'pt'];
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 function store(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function write(k, v) { try { localStorage.setItem(k, v); } catch {} }
 const TZ_ES = /^(America\/(Argentina\/.+|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Rosario|Montevideo|Santiago|Punta_Arenas|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Ojinaga|Bahia_Banderas|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico)|Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Africa\/Malabo|Pacific\/Galapagos|Pacific\/Easter|Chile\/.+|Mexico\/.+|Cuba)$/;
@@ -1159,6 +1213,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 let paused = false;
 let now = 0;
+let winDelay = 0;
+let winShown = false;
 let selected = -1;
 let hoverCell = -1;
 let boardW = 1, boardH = 1, padX = 20, padY = 20, cellSz = 50;
@@ -1455,6 +1511,7 @@ function updateUI() {
   menu.querySelector('h2').textContent = t.pause;
   $('help').textContent = t.help;
   $('resume').textContent = t.resume;
+  $('menuRestart').textContent = '⟲ ' + t.restart;
   $('levelLabel').textContent = t.stage;
   $('sound').textContent = muted ? t.off : t.on;
 
@@ -1532,6 +1589,15 @@ function updateUI() {
   const nextBtn = $('next');
   nextBtn.hidden = state.phase !== 'won';
   nextBtn.textContent = state.level === LEVELS.length - 1 ? t.choose : t.next;
+  const winCard = $('winCard');
+  const showWin = state.phase === 'won' && winShown;
+  winCard.hidden = !showWin;
+  if (showWin) {
+    $('winTitle').textContent = state.level === LEVELS.length - 1 ? t.winAll : t.winTitle;
+    $('winMeta').textContent = `${t.dist} ${state.filled}/${lv.target} · ${t.score} ${state.score}`;
+    $('winNext').textContent = state.level === LEVELS.length - 1 ? t.choose : t.next;
+    $('winReplay').textContent = '⟲ ' + t.restart;
+  }
 
   const r = Math.floor(selected / lv.cols) + 1;
   const c = (selected % lv.cols) + 1;
@@ -1557,6 +1623,8 @@ function enterLevel(idx, freshSeed = false) {
   if (freshSeed) retrySalt++;
   const seed = freshSeed ? LEVELS[idx].seed + retrySalt * 1009 : LEVELS[idx].seed;
   state = createState(idx, seed);
+  winDelay = 0;
+  winShown = false;
   selected = defaultCursor(state);
   resetBoardDrips();
   resize();
@@ -1584,7 +1652,7 @@ function drainEvents() {
     if (ev.type === 'blast') spawnOilBurst(ev.cell, -1, 14, true);
     else if (ev.type === 'lose') spawnOilBurst(ev.cell, ev.dir, 28, ev.reason === 'backflow');
     else if (ev.type === 'pump') spawnOilBurst(ev.cell, -1, 10, true);
-    else if (ev.type === 'win') saveProgress();
+    else if (ev.type === 'win') { saveProgress(); winDelay = 1.5; winShown = false; }
   }
 }
 
@@ -1593,11 +1661,13 @@ function pause() {
   paused = true;
   updateUI();
   menu.showModal();
-  $('resume').focus();
+  $('resume').focus({ preventScroll: true });
 }
 function resume() {
   if (menu.open) menu.close();
   paused = false;
+  previous = 0; acc = 0;
+  if (ac && ac.state === 'suspended' && !muted) ac.resume().catch(() => {});
   board.focus({ preventScroll: true });
 }
 function toggleSound() {
@@ -1611,13 +1681,37 @@ $('pauseBtn').onclick = pause;
 $('flush').onclick = () => { unlockAudio(); if (!paused && triggerFast(state)) { drainEvents(); updateUI(); } };
 $('restart').onclick = () => { unlockAudio(); enterLevel(state.level, true); };
 $('next').onclick = () => { unlockAudio(); state.level === LEVELS.length - 1 ? pause() : enterLevel(state.level + 1, false); };
+$('winNext').onclick = () => $('next').click();
+$('winReplay').onclick = () => { unlockAudio(); enterLevel(state.level, true); };
+$('menuRestart').onclick = () => { unlockAudio(); resume(); enterLevel(state.level, true); };
 $('resume').onclick = resume;
 $('sound').onclick = toggleSound;
 $('levels').onchange = e => { resume(); enterLevel(Number(e.target.value), false); };
 menu.addEventListener('cancel', e => { e.preventDefault(); resume(); });
 document.addEventListener('pointerdown', unlockAudio, { passive: true });
-window.addEventListener('blur', pause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+function isScrollableTarget(el) {
+  while (el && el !== document.body && el !== document.documentElement) {
+    if (el.tagName === 'SELECT') return true;
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+window.addEventListener('wheel', e => { if (!isScrollableTarget(e.target)) e.preventDefault(); }, { passive: false });
+window.addEventListener('blur', () => {
+  if (IS_EMBEDDED) return;
+  if (state.phase === 'countdown' || state.phase === 'flowing') pause();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (state.phase === 'countdown' || state.phase === 'flowing') pause();
+    if (ac && ac.state === 'running') ac.suspend().catch(() => {});
+  } else {
+    previous = 0; acc = 0;
+  }
+});
 
 function moveCursor(d) {
   const cols = state.lv.cols, rows = state.lv.rows;
@@ -1652,7 +1746,7 @@ board.addEventListener('pointerleave', () => { hoverCell = -1; });
 function menuMove(stepDir) {
   const items = Array.from(menu.querySelectorAll('select,button'));
   const k = items.indexOf(document.activeElement);
-  items[(k + stepDir + items.length) % items.length].focus();
+  items[(k + stepDir + items.length) % items.length].focus({ preventScroll: true });
 }
 function menuAdjust(stepDir) {
   const a = document.activeElement;
@@ -2428,6 +2522,14 @@ function update(dt) {
   const prevFilled = state.filled;
   stepSim(state, dt);
   drainEvents();
+  if (state.phase === 'won' && !winShown) {
+    winDelay = Math.max(0, winDelay - dt);
+    if (winDelay <= 0) {
+      winShown = true;
+      updateUI();
+      if (!matchMedia('(pointer: coarse)').matches) $('winNext').focus({ preventScroll: true });
+    }
+  }
   updateDripsAndParticles(dt);
   uiTick += dt;
   if (uiTick >= 0.08 || state.phase !== prevPhase || state.filled !== prevFilled) {
@@ -2473,6 +2575,8 @@ window.PP = {
   reset: (lvl = state.level, seed) => {
     activeLevel = lvl;
     state = createState(lvl, seed);
+    winDelay = 0;
+    winShown = false;
     selected = defaultCursor(state);
     resetBoardDrips();
     resize();
@@ -2481,7 +2585,7 @@ window.PP = {
 };
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

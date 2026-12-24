@@ -108,6 +108,9 @@ canvas#c {
 .embedded .arcade-back {
   display: none !important;
 }
+.embedded #hud {
+  max-width: calc(100vw - 140px);
+}
 
 /* Top-right corner utility buttons */
 #top-btns {
@@ -1159,7 +1162,7 @@ button.toggle-off {
     padding: 5px 7px;
     font-size: 0.68rem;
   }
-  body.embedded #hud {
+  .embedded #hud {
     left: max(10px, env(safe-area-inset-left));
   }
   #hud .hud-name,
@@ -8238,6 +8241,17 @@ const AudioSys = (() => {
     } catch (_) {}
   }
 
+  function suspend() {
+    if (schedulerTimer) {
+      clearInterval(schedulerTimer);
+      schedulerTimer = null;
+    }
+    musicRunning = false;
+    if (ctx && ctx.state === 'running') {
+      try { ctx.suspend().catch(() => {}); } catch (_) {}
+    }
+  }
+
   function setMuted(m) {
     muted = !!m;
     writeBool(STORAGE_MUTE, muted);
@@ -8459,6 +8473,7 @@ const AudioSys = (() => {
 
   return {
     unlock,
+    suspend,
     setMuted,
     isMuted,
     setMusicMuted,
@@ -11861,10 +11876,11 @@ const Renderer = (() => {
   const MAX_SUBSTEPS = 6;
   const PIXELS_PER_METER = 24;
 
-  const isEmbedded = (() => {
+  const IS_EMBEDDED = (() => {
     try { return window.self !== window.top; } catch (e) { return true; }
   })();
-  if (isEmbedded) document.documentElement.classList.add('embedded');
+  const isEmbedded = IS_EMBEDDED;
+  if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const $ = id => document.getElementById(id);
@@ -13034,6 +13050,18 @@ const Renderer = (() => {
     updatePadVisibility();
     if (isPlaying && canvas && typeof canvas.focus === 'function') {
       try { canvas.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    } else {
+      const focusMap = {
+        pause: 'pause-resume',
+        win: 'win-next',
+        over: 'over-retry',
+        levels: 'levels-back',
+        help: 'help-back'
+      };
+      const targetBtn = focusMap[next] ? $(focusMap[next]) : null;
+      if (targetBtn && typeof targetBtn.focus === 'function') {
+        try { targetBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+      }
     }
   }
 
@@ -13449,7 +13477,7 @@ const Renderer = (() => {
     const gp = pollGamepad();
     if (gp.pauseEdge) {
       if (screen === 'play') setScreen('pause');
-      else if (screen === 'pause') setScreen('play');
+      else if (screen === 'pause') { unlockAudio(); setScreen('play'); }
     }
     if (gp.restartEdge && screen === 'play') {
       restartCurrent();
@@ -13552,14 +13580,17 @@ const Renderer = (() => {
     // Enter / Space shortcut on Transition / Win / Over screens
     if (!e.repeat && (code === 'Enter' || code === 'Space')) {
       if (screen === 'transition') {
+        e.preventDefault();
         advanceFromTransition();
         return;
       }
       if (screen === 'win') {
+        e.preventDefault();
         $('win-next').click();
         return;
       }
       if (screen === 'over') {
+        e.preventDefault();
         $('over-retry').click();
         return;
       }
@@ -13647,7 +13678,17 @@ const Renderer = (() => {
   }
   canvas.addEventListener('pointerup', releaseCanvasPointer);
   canvas.addEventListener('pointercancel', releaseCanvasPointer);
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('wheel', e => {
+    let el = e.target;
+    while (el && el !== document.body && el !== document.documentElement) {
+      const st = getComputedStyle(el);
+      if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+      el = el.parentElement;
+    }
+    e.preventDefault();
+  }, { passive: false });
 
   /* ---------------------------------------------------------------- Virtual Analog Joystick & Touch Action Buttons */
   function syncJoystickTicks() {
@@ -13940,14 +13981,17 @@ const Renderer = (() => {
 
   /* ---------------------------------------------------------------- Visibility & Focus Auto-Pause */
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !isEmbedded && screen === 'play') {
-      setScreen('pause');
+    if (document.hidden) {
+      clearTransientInputs();
+      const a = getAudio();
+      if (a && typeof a.suspend === 'function') a.suspend();
+      if (screen === 'play') setScreen('pause');
     }
   });
 
   window.addEventListener('blur', () => {
     clearTransientInputs();
-    if (!isEmbedded && screen === 'play') {
+    if (!IS_EMBEDDED && screen === 'play') {
       setScreen('pause');
     }
   });
@@ -14090,7 +14134,7 @@ const Renderer = (() => {
 })();
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

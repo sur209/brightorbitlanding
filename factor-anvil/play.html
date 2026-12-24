@@ -22,6 +22,8 @@
          display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, rgba(20, 21, 28, .94), rgba(20, 21, 28, .48));
          pointer-events: none; }
   #bar > * { pointer-events: auto; }
+  html.embedded .arcade-back { display: none !important; }
+  html.embedded #bar { padding-left: max(8px, env(safe-area-inset-left)); }
   #hud { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #hud-left { min-width: 0; display: flex; align-items: center; gap: 8px; }
   #hud-wave { font: 800 15px/1.1 system-ui, sans-serif; color: #F6AD55; white-space: nowrap; }
@@ -200,6 +202,7 @@
     <h2 data-t="paused"></h2>
     <div class="btns">
       <button class="pri" id="p-resume" data-t="resume"></button>
+      <button id="p-restart" data-t="restart"></button>
       <button data-go="help" data-t="how_to"></button>
       <button id="p-snd"></button>
       <button class="ghost" id="p-menu" data-t="menu"></button>
@@ -622,6 +625,7 @@ const STR = {
     off: 'Apagado',
     paused: 'Pausa',
     resume: 'Seguir',
+    restart: 'Reiniciar',
     menu: 'Menú principal',
     next_wave: 'Siguiente oleada',
     game_over: 'Se apagó la forja',
@@ -663,6 +667,7 @@ const STR = {
     off: 'Off',
     paused: 'Paused',
     resume: 'Resume',
+    restart: 'Restart',
     menu: 'Main menu',
     next_wave: 'Next wave',
     game_over: 'Furnace cooled down',
@@ -704,6 +709,7 @@ const STR = {
     off: 'Desligado',
     paused: 'Pausa',
     resume: 'Continuar',
+    restart: 'Reiniciar',
     menu: 'Menu principal',
     next_wave: 'Próxima onda',
     game_over: 'A forja esfriou',
@@ -762,6 +768,8 @@ function detectLang() {
   return 'en';
 }
 
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 let LANG = detectLang();
 const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const OPTS = Object.assign({ snd: 1, hc: 0 }, loadJSON('factoranvil-opts', {}));
@@ -901,6 +909,12 @@ function showPanel(name) {
   if (name === 'stats') renderStats();
   if (name === 'wave') renderWavePanel();
   if (name === 'over') renderOverPanel();
+  if (!inGame) {
+    const f = $('s-' + name).querySelector('button.pri:not([hidden]):not(:disabled)') || $('s-' + name).querySelector('button:not([hidden]):not(:disabled)');
+    if (f) try { f.focus({ preventScroll: true }); } catch (_) {}
+  } else {
+    try { cv.focus({ preventScroll: true }); } catch (_) {}
+  }
 }
 
 function updateToggles() {
@@ -1107,9 +1121,25 @@ function drawTomi(x, y) {
   ctx.strokeStyle = '#E5B84B'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.arc(6, -15, 6.5, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = 'rgba(130, 220, 230, 0.35)'; ctx.fill();
-  ctx.fillStyle = '#1E2028';
-  ctx.beginPath(); ctx.arc(-5, -15, 2.3, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(6, -15, 2.3, 0, Math.PI * 2); ctx.fill();
+  const blink = !REDUCE && UI.tomiKind === 'idle' && (UI.time % 4.2) > 4.06;
+  if (blink) {
+    ctx.strokeStyle = '#1E2028'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-7.5, -15); ctx.lineTo(-2.5, -15); ctx.moveTo(3.5, -15); ctx.lineTo(8.5, -15); ctx.stroke();
+  } else if (UI.tomiKind === 'proud') {
+    ctx.strokeStyle = '#1E2028'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-5, -14, 2.6, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(6, -14, 2.6, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#1E2028';
+    ctx.beginPath(); ctx.arc(-5, -15, 2.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -15, 2.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath(); ctx.arc(-5.8, -15.8, 0.8, 0, Math.PI * 2); ctx.arc(5.2, -15.8, 0.8, 0, Math.PI * 2); ctx.fill();
+  }
+  if (UI.tomiKind === 'oops') {
+    ctx.fillStyle = '#63B3ED';
+    ctx.beginPath(); ctx.arc(-14, -22, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
   // Martillo / postura según estado
   const ang = UI.tomiKind === 'hit' ? -0.9 : UI.tomiKind === 'proud' ? -1.4 : 0.2;
   ctx.save();
@@ -1312,6 +1342,7 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
 $('btn-play').addEventListener('click', () => { sfx.unlock(); startRun(1); });
 $('b-pause').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('p-resume').addEventListener('click', togglePause);
+$('p-restart').addEventListener('click', () => { sfx.unlock(); if (G) startRun(G.wave, undefined, BAL.startHearts, G.waveStartScore); });
 $('p-menu').addEventListener('click', () => { G = null; showPanel('title'); });
 $('w-next').addEventListener('click', () => { if (G) startRun(G.wave + 1, undefined, G.hearts, G.score); });
 $('o-cont').addEventListener('click', () => { if (G) startRun(G.wave, undefined, BAL.startHearts, G.waveStartScore); });
@@ -1319,8 +1350,25 @@ $('o-retry').addEventListener('click', () => startRun(1));
 $('o-menu').addEventListener('click', () => { G = null; showPanel('title'); });
 
 function autoPause() { if (UI.screen === 'play') togglePause(); }
-addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+addEventListener('blur', () => { if (!IS_EMBEDDED) autoPause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    autoPause();
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {});
+  } else {
+    last = performance.now();
+  }
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 addEventListener('resize', layout);
 addEventListener('orientationchange', () => setTimeout(layout, 60));
 
@@ -1372,7 +1420,7 @@ applyI18n();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

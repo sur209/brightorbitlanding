@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://brightorbitgames.com/memory-match-game/">
 <link rel="icon" href="/favicon.svg?v=2">
 <title>Lantern Pairs | Bright Orbit Games</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embedded');}catch(_){document.documentElement.classList.add('embedded');}</script>
 <style>
   :root { color-scheme: dark; --round: ui-rounded, "Arial Rounded MT Bold", "Nunito", "Quicksand", "Trebuchet MS", system-ui, sans-serif; }
   html, body { margin: 0; height: 100%; background: #141a3a; overflow: hidden; }
@@ -20,6 +21,7 @@
   #ov { position: fixed; inset: 0; z-index: 5; display: flex; box-sizing: border-box; overflow: auto;
     padding: max(58px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     background: rgba(8, 10, 30, .55); }
+  .embedded #ov { padding-top: max(14px, env(safe-area-inset-top)); }
   #ov[hidden], #ov [hidden] { display: none !important; }
   .panel { width: min(23rem, 100%); margin: auto; box-sizing: border-box; text-align: center; touch-action: auto;
     background: linear-gradient(180deg, #232a5e, #1a1f48); border: 3px solid #e9b24f; border-radius: 22px; padding: 1.1rem 1.2rem 1.1rem;
@@ -54,11 +56,14 @@
   .stat.tot b { color: #ffcf6a; font-size: 1.45rem; }
   .rec { margin: 0 0 .6rem; color: #ffcf6a; font-weight: 900; font-size: 1.1rem; }
   .rec:empty { display: none; }
+  .stars { margin: -.25rem 0 .45rem; font-size: 1.55rem; letter-spacing: .16em; color: #ffcf6a; text-shadow: 0 0 12px rgba(255, 207, 106, .45); }
+  .stars .dim { color: rgba(255, 255, 255, .2); text-shadow: none; }
   .corner { position: fixed; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); z-index: 4; display: grid; place-items: center; box-sizing: border-box;
     width: 44px; height: 44px; padding: 0; border: 1px solid #ffffff45; border-radius: 8px; background: #0a0d12; color: #fff; font: 700 16px/1 system-ui, sans-serif; box-shadow: none; }
   .corner:hover { background: #252a33; }
   .corner:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #hud { position: fixed; z-index: 3; top: max(6px, env(safe-area-inset-top)); left: 56px; right: 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  .embedded #hud { left: max(8px, env(safe-area-inset-left)); }
   #hud[hidden], #msg[hidden], #peek-btn[hidden], .corner[hidden] { display: none; }
   .pill { display: flex; gap: .7rem; align-items: center; height: 44px; box-sizing: border-box; padding: 0 1rem; border-radius: 22px; background: rgba(10, 12, 34, .78); border: 1px solid #ffffff30;
     font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 100%; }
@@ -102,8 +107,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -153,13 +158,14 @@
     <p class="tag" id="p-size"></p>
     <div class="btns">
       <button class="pri" type="button" data-act="resume" data-t="resume"></button>
+      <button type="button" id="pause-restart" data-act="reshuffle" data-t="reshuffle"></button>
       <button type="button" class="snd-btn"></button>
-      <button type="button" data-act="reshuffle" data-t="reshuffle"></button>
       <button type="button" data-act="menu" data-t="menu"></button>
     </div>
   </section>
   <section class="panel" id="s-done" hidden>
     <h2 data-t="doneT"></h2>
+    <div class="stars" id="d-stars" aria-hidden="true"></div>
     <p class="rec" id="d-rec"></p>
     <div class="stats">
       <div class="stat tot"><span data-t="turns"></span><b id="d-turns"></b></div>
@@ -182,12 +188,12 @@
    no toca el DOM: lo usan también las pruebas de Node (tools/).
    ===================================================================== */
 /*CORE-START*/
-const SIZES = [3, 6, 8, 10];          // pares por tablero
+const SIZES = [6, 8, 10, 12];         // pares por tablero (12, 16, 20, 24 faroles)
 const PREVIEW_T = [3, 4, 5, 6];       // segundos con todo a la vista antes del primer turno
 const CMP_MATCH_T = 0.55;             // comparación de un par correcto
 const CMP_MISS_T = 1.0;               // comparación de dos distintos (luego se tapan)
 const PEEK_T = 2.0;                   // «Mirar otra vez»
-const NFIG = 10;
+const NFIG = 12;
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -320,8 +326,13 @@ const FIG_DEF = [
                            { p: F_ell(0, 0.05, 0.1, 0.6) }, { p: F_bar(-0.03, -0.5, -0.3, -0.95, 0.07) }, { p: F_bar(0.03, -0.5, 0.3, -0.95, 0.07) }],
   /* 9 barco */     () => [{ p: [-0.98, 0.36, 0.98, 0.36, 0.62, 0.82, -0.62, 0.82] }, { p: [-0.04, -0.92, 0.04, -0.92, 0.04, 0.4, -0.04, 0.4] }, { p: [0.12, -0.86, 0.12, 0.26, 0.8, 0.26] },
                            { p: [-0.12, -0.58, -0.12, 0.26, -0.62, 0.26] }, { p: [0.04, -0.92, 0.34, -0.83, 0.04, -0.74] }],
+  /* 10 llave */    () => [{ p: F_circ(0, -0.5, 0.48, 32) }, { p: F_circ(0, -0.5, 0.18, 20), h: 1 }, { p: F_bar(0, -0.1, 0, 0.95, 0.24) },
+                           { p: F_bar(0.06, 0.42, 0.58, 0.42, 0.18) }, { p: F_bar(0.06, 0.76, 0.46, 0.76, 0.18) }],
+  /* 11 corona */   () => [{ p: [-0.92, 0.66, -0.92, 0.42, -0.82, 0.42, -0.94, -0.44, -0.4, 0.06, 0, -0.66, 0.4, 0.06, 0.94, -0.44, 0.82, 0.42, 0.92, 0.42, 0.92, 0.66] },
+                           { p: F_circ(-0.94, -0.52, 0.11, 16) }, { p: F_circ(0, -0.74, 0.12, 16) }, { p: F_circ(0.94, -0.52, 0.11, 16) },
+                           { p: F_circ(-0.36, 0.46, 0.08, 16), h: 1 }, { p: F_circ(0.36, 0.46, 0.08, 16), h: 1 }],
 ];
-const FIG_INK = ['#2c3d94', '#8a5a00', '#0b6e7c', '#5d2f82', '#a8285c', '#b3261e', '#23702a', '#c2410c', '#1d56b0', '#5b3412'];
+const FIG_INK = ['#2c3d94', '#8a5a00', '#0b6e7c', '#5d2f82', '#a8285c', '#b3261e', '#23702a', '#c2410c', '#1d56b0', '#5b3412', '#0f5e4b', '#8c2463'];
 function F_area(p) { let a = 0; for (let i = 0, n = p.length; i < n; i += 2) { const j = (i + 2) % n; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return a / 2; }
 function F_rev(p) { const q = []; for (let i = p.length - 2; i >= 0; i -= 2) q.push(p[i], p[i + 1]); return q; }
 /* Centra cada figura, la lleva a un lado mayor de 1,8 y orienta los polígonos (agujeros al revés). */
@@ -342,6 +353,8 @@ const FIGS = buildFigs();
 /*CORE-END*/
 
 /* ============================================================ guardado e idioma */
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 const LANGS = ['es', 'en', 'pt'];
 function store(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ }
@@ -370,7 +383,7 @@ const STR = {
     title: 'Faroles Gemelos', logo1: 'Faroles', logo2: 'Gemelos', tagline: 'Destapa dos faroles por turno y enciende todos los pares.',
     play: 'Jugar', playN: 'Jugar · {0} pares', cont: 'Continuar · {0} pares', sizeT: 'Tamaño', pairsW: 'pares', bestS: 'Mejor: {0}', lockedA: 'Bloqueado: completa {0} pares',
     help: 'Ayuda', helpT: 'Cómo jugar', back: 'Volver', soundOn: 'Sonido: sí', soundOff: 'Sonido: no',
-    paused: 'Pausa', resume: 'Continuar', reshuffle: 'Barajar de nuevo', menu: 'Menú', sizeLine: 'Tablero de {0} pares',
+    paused: 'Pausa', resume: 'Continuar', reshuffle: 'Reiniciar', menu: 'Menú', sizeLine: 'Tablero de {0} pares',
     pairsOf: 'Pares {0}/{1}', turnsN: 'Turnos {0}', memo: 'Memoriza los faroles', look: 'Mira bien…', hint: 'Elige dos faroles iguales', peek: 'Mirar otra vez',
     doneT: '¡Feria iluminada!', turns: 'Turnos', time: 'Tiempo', best: 'Mejor', newBest: '¡Nuevo récord!', next: 'Siguiente: {0} pares', repeat: 'Repetir', again: 'Jugar otra vez',
     helpL: ['Destapa dos faroles. Si son iguales, quedan encendidos.',
@@ -379,7 +392,7 @@ const STR = {
       'Táctil o ratón: toca un farol.',
       'Teclado: flechas mueven · Espacio destapa · H mira · P pausa · M sonido.',
       'Mando: cruceta mueve · A destapa · X mira · Start pausa.'],
-    figs: ['luna', 'estrella', 'pez', 'gato', 'flor', 'corazón', 'árbol', 'paraguas', 'mariposa', 'barco'],
+    figs: ['luna', 'estrella', 'pez', 'gato', 'flor', 'corazón', 'árbol', 'paraguas', 'mariposa', 'barco', 'llave', 'corona'],
     liveMatch: '¡Par de {0}!', liveDone: 'Tablero completo',
     backAria: 'Volver a Bright Orbit Games', canvasAria: 'Faroles Gemelos: juego de memoria', pauseAria: 'Pausa',
   },
@@ -387,7 +400,7 @@ const STR = {
     title: 'Lantern Pairs', logo1: 'Lantern', logo2: 'Pairs', tagline: 'Uncover two lanterns per turn and light up every pair.',
     play: 'Play', playN: 'Play · {0} pairs', cont: 'Continue · {0} pairs', sizeT: 'Board size', pairsW: 'pairs', bestS: 'Best: {0}', lockedA: 'Locked: finish {0} pairs',
     help: 'Help', helpT: 'How to play', back: 'Back', soundOn: 'Sound: on', soundOff: 'Sound: off',
-    paused: 'Paused', resume: 'Resume', reshuffle: 'Shuffle again', menu: 'Menu', sizeLine: 'Board of {0} pairs',
+    paused: 'Paused', resume: 'Resume', reshuffle: 'Restart', menu: 'Menu', sizeLine: 'Board of {0} pairs',
     pairsOf: 'Pairs {0}/{1}', turnsN: 'Turns {0}', memo: 'Remember the lanterns', look: 'Take a look…', hint: 'Pick two matching lanterns', peek: 'Peek again',
     doneT: 'The fair is lit!', turns: 'Turns', time: 'Time', best: 'Best', newBest: 'New best!', next: 'Next: {0} pairs', repeat: 'Play this size again', again: 'Play again',
     helpL: ['Uncover two lanterns. If they match, they stay lit.',
@@ -396,7 +409,7 @@ const STR = {
       'Touch or mouse: tap a lantern.',
       'Keyboard: arrows move · Space uncovers · H peeks · P pause · M sound.',
       'Gamepad: d-pad moves · A uncovers · X peeks · Start pause.'],
-    figs: ['moon', 'star', 'fish', 'cat', 'flower', 'heart', 'tree', 'umbrella', 'butterfly', 'boat'],
+    figs: ['moon', 'star', 'fish', 'cat', 'flower', 'heart', 'tree', 'umbrella', 'butterfly', 'boat', 'key', 'crown'],
     liveMatch: 'Pair of {0}!', liveDone: 'Board complete',
     backAria: 'Back to Bright Orbit Games', canvasAria: 'Lantern Pairs: memory game', pauseAria: 'Pause',
   },
@@ -404,7 +417,7 @@ const STR = {
     title: 'Lanternas Gêmeas', logo1: 'Lanternas', logo2: 'Gêmeas', tagline: 'Descubra duas lanternas por vez e acenda todos os pares.',
     play: 'Jogar', playN: 'Jogar · {0} pares', cont: 'Continuar · {0} pares', sizeT: 'Tamanho', pairsW: 'pares', bestS: 'Melhor: {0}', lockedA: 'Bloqueado: complete {0} pares',
     help: 'Ajuda', helpT: 'Como jogar', back: 'Voltar', soundOn: 'Som: sim', soundOff: 'Som: não',
-    paused: 'Pausa', resume: 'Continuar', reshuffle: 'Embaralhar de novo', menu: 'Menu', sizeLine: 'Tabuleiro de {0} pares',
+    paused: 'Pausa', resume: 'Continuar', reshuffle: 'Reiniciar', menu: 'Menu', sizeLine: 'Tabuleiro de {0} pares',
     pairsOf: 'Pares {0}/{1}', turnsN: 'Jogadas {0}', memo: 'Memorize as lanternas', look: 'Olhe bem…', hint: 'Escolha duas lanternas iguais', peek: 'Olhar de novo',
     doneT: 'A feira acendeu!', turns: 'Jogadas', time: 'Tempo', best: 'Melhor', newBest: 'Novo recorde!', next: 'Próximo: {0} pares', repeat: 'Repetir', again: 'Jogar de novo',
     helpL: ['Descubra duas lanternas. Se forem iguais, ficam acesas.',
@@ -413,7 +426,7 @@ const STR = {
       'Toque ou mouse: toque numa lanterna.',
       'Teclado: setas movem · Espaço descobre · H olha · P pausa · M som.',
       'Controle: direcional move · A descobre · X olha · Start pausa.'],
-    figs: ['lua', 'estrela', 'peixe', 'gato', 'flor', 'coração', 'árvore', 'guarda-chuva', 'borboleta', 'barco'],
+    figs: ['lua', 'estrela', 'peixe', 'gato', 'flor', 'coração', 'árvore', 'guarda-chuva', 'borboleta', 'barco', 'chave', 'coroa'],
     liveMatch: 'Par de {0}!', liveDone: 'Tabuleiro completo',
     backAria: 'Voltar para Bright Orbit Games', canvasAria: 'Lanternas Gêmeas: jogo da memória', pauseAria: 'Pausa',
   },
@@ -456,7 +469,7 @@ const canvas = $('c'), ctx = canvas.getContext('2d');
 const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const A = {
   scr: 'menu', G: null, t: 0, level: 0, noSave: false, cursor: 0, showCursor: false, doneT: 0,
-  flip: new Float32Array(20), pop: new Float32Array(20), wob: new Float32Array(20),
+  flip: new Float32Array(24), pop: new Float32Array(24), wob: new Float32Array(24),
   best: storeJSON('lanternpairs-best') || {}, cleared: parseInt(store('lanternpairs-cleared') || '-1', 10),
   hud: '', lastRec: '',
 };
@@ -555,7 +568,7 @@ function layout() {
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   const sf = safe();
   const top = sf.t + 58 + 40, bottom = sf.b + 74, left = sf.l + 8, right = sf.r + 8;
-  const n = A.G ? A.G.deck.length : 6;
+  const n = A.G ? A.G.deck.length : SIZES[0] * 2;
   const bw = Math.max(100, W - left - right), bh = Math.max(100, H - top - bottom);
   const gd = chooseGrid(n, bw, bh);
   L.cols = gd.cols; L.rows = gd.rows; L.n = n;
@@ -735,6 +748,8 @@ function finishBoard() {
 }
 function fillDone() {
   const G = A.G; if (!G) return;
+  const stars = G.turns <= Math.ceil(G.pairs * 1.45) && G.peeks === 0 ? 3 : G.turns <= G.pairs * 2 ? 2 : 1;
+  $('d-stars').innerHTML = '★'.repeat(stars) + '<span class="dim">' + '★'.repeat(3 - stars) + '</span>';
   $('d-turns').textContent = G.turns; $('d-time').textContent = fmtTime(G.time);
   $('d-best').textContent = A.best[G.pairs] || G.turns; $('d-rec').textContent = A.lastRec ? tr('newBest') : '';
   const last = G.level >= SIZES.length - 1;
@@ -809,11 +824,20 @@ canvas.addEventListener('pointerdown', e => {
   const i = hitCard(e.clientX, e.clientY);
   if (i >= 0) { A.cursor = i; tryPick(i); }
 });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+function isScrollableTarget(el) {
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+window.addEventListener('wheel', e => { if (!isScrollableTarget(e.target)) e.preventDefault(); }, { passive: false });
 function menuNav(d) {
   const sec = $('s-' + A.scr); if (!sec) return;
   const it = Array.from(sec.querySelectorAll('button')).filter(b => !b.hidden && !b.disabled && b.offsetParent !== null), i = it.indexOf(document.activeElement);
-  if (it.length) it[i < 0 ? 0 : (i + d + it.length) % it.length].focus();
+  if (it.length) it[i < 0 ? 0 : (i + d + it.length) % it.length].focus({ preventScroll: true });
 }
 function backAct() { if (A.scr === 'pause') resumeGame(); else if (A.scr === 'help') show('menu'); else if (A.scr === 'done') act('menu'); }
 window.addEventListener('keydown', e => {
@@ -855,14 +879,23 @@ function pollPad() {
   }
   for (const k in PADN) PADP[k] = PADN[k];
 }
-window.addEventListener('blur', () => pauseGame());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); saveGame(); } });
+window.addEventListener('blur', () => saveGame());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    saveGame();
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {});
+  } else {
+    last = performance.now(); acc = 0;
+    if (sfx.ctx && sfx.ctx.state === 'suspended' && !sfx.muted) sfx.ctx.resume().catch(() => {});
+  }
+});
 window.addEventListener('pagehide', saveGame);
 window.addEventListener('resize', layout);
 
 /* ============================================================ bucle (60 Hz fijos) */
 const DT = 1 / 60;
 function tick() {
+  if (document.hidden) return;
   pollPad();
   if (A.scr === 'pause') return;
   A.t += DT;
@@ -914,7 +947,7 @@ window.LP = {
 })();
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

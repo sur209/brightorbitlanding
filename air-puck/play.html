@@ -37,8 +37,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none !important; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -282,6 +282,8 @@ function aiThink(S, ai) {
 /* ============================================================ app */
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
+const IS_EMBEDDED = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 const TAU = Math.PI * 2;
 let W = 0, H = 0, dpr = 1;
 const SA = { t: 0, r: 0, b: 0, l: 0 };
@@ -298,7 +300,7 @@ const STR = {
     title: 'Hockey de Aire', tagline: 'Gana el primero en llegar a 7', vsCpu: 'Contra la CPU', diff: 'Nivel', easy: 'Fácil', normal: 'Normal', hard: 'Difícil',
     twoP: '2 jugadores', how: 'Cómo jugar', langLbl: 'Idioma', langName: 'Español', sound: 'Sonido', on: 'Sí', off: 'No', back: 'Volver',
     you: 'Tú', cpu: 'CPU', p1: 'Jugador 1', p2: 'Jugador 2', goal: '¡Gol!', winYou: '¡Ganaste!', winCpu: 'Gana la CPU', winName: '¡Gana {0}!',
-    rematch: 'Revancha', menu: 'Menú', paused: 'Pausa', resume: 'Continuar',
+    rematch: 'Revancha', menu: 'Menú', paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar',
     help: ['Mete el disco en el arco rival. Gana el primero en llegar a 7 goles.',
       'Tu paleta no puede cruzar la línea central.',
       'Ratón o táctil: la paleta sigue al puntero o al dedo. En 2 jugadores, cada uno toca su mitad.',
@@ -310,7 +312,7 @@ const STR = {
     title: 'Air Puck', tagline: 'First to 7 wins', vsCpu: 'Play the CPU', diff: 'Level', easy: 'Easy', normal: 'Normal', hard: 'Hard',
     twoP: '2 players', how: 'How to play', langLbl: 'Language', langName: 'English', sound: 'Sound', on: 'On', off: 'Off', back: 'Back',
     you: 'You', cpu: 'CPU', p1: 'Player 1', p2: 'Player 2', goal: 'Goal!', winYou: 'You win!', winCpu: 'The CPU wins', winName: '{0} wins!',
-    rematch: 'Rematch', menu: 'Menu', paused: 'Paused', resume: 'Resume',
+    rematch: 'Rematch', menu: 'Menu', paused: 'Paused', resume: 'Resume', restart: 'Restart',
     help: ['Shoot the puck into the other goal. First to 7 goals wins.',
       'Your mallet cannot cross the center line.',
       'Mouse or touch: the mallet follows the pointer or your finger. With 2 players, each one touches their own half.',
@@ -322,7 +324,7 @@ const STR = {
     title: 'Hóquei de Mesa', tagline: 'Vence quem chegar a 7 primeiro', vsCpu: 'Contra a CPU', diff: 'Nível', easy: 'Fácil', normal: 'Normal', hard: 'Difícil',
     twoP: '2 jogadores', how: 'Como jogar', langLbl: 'Idioma', langName: 'Português', sound: 'Som', on: 'Sim', off: 'Não', back: 'Voltar',
     you: 'Você', cpu: 'CPU', p1: 'Jogador 1', p2: 'Jogador 2', goal: 'Gol!', winYou: 'Você venceu!', winCpu: 'A CPU venceu', winName: '{0} venceu!',
-    rematch: 'Revanche', menu: 'Menu', paused: 'Pausa', resume: 'Continuar',
+    rematch: 'Revanche', menu: 'Menu', paused: 'Pausa', resume: 'Continuar', restart: 'Reiniciar',
     help: ['Coloque o disco no gol adversário. Vence quem fizer 7 gols primeiro.',
       'Seu rebatedor não pode cruzar a linha central.',
       'Mouse ou toque: o rebatedor segue o ponteiro ou o dedo. Com 2 jogadores, cada um toca a sua metade.',
@@ -364,11 +366,12 @@ function applyLang() {
 const sfx = {
   ctx: null, out: null, muted: store('airpuck-mute') === '1', VOL: 0.25, n: 0, lastWall: 0, lastHit: 0,
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : this.VOL; this.out.connect(this.ctx.destination); }
     catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.VOL; store('airpuck-mute', m ? '1' : '0'); },
   tone(f, d, type, v, f2, at) {
     const c = this.ctx; if (!c || this.muted || v <= 0.002) return;
@@ -390,7 +393,7 @@ const sfx = {
     if (!this.ctx || this.n >= 3 || v < 60 || this.ctx.currentTime - this.lastWall < 0.06) return; this.n++; this.lastWall = this.ctx.currentTime;
     const k = Math.min(1, v / 1400); this.tone(150, 0.12, 'sine', 0.04 + k * 0.18, 95);
   },
-  goal() { [523.25, 659.25, 783.99].forEach(f => this.tone(f, 0.5, 'triangle', 0.09)); this.tone(1046.5, 0.5, 'sine', 0.05, null, 0.12); },
+  goal() { [523.25, 659.25, 783.99].forEach(f => this.tone(f, 0.3, 'triangle', 0.09)); this.tone(1046.5, 0.3, 'sine', 0.05, null, 0.07); },
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i === 3 ? 0.6 : 0.22, 'triangle', 0.13, null, i * 0.13)); },
   lose() { [440, 392, 349].forEach((f, i) => this.tone(f, 0.32, 'sine', 0.12, null, i * 0.2)); },
 };
@@ -424,9 +427,9 @@ function resize() {
     V.s = Math.max(0.1, Math.min(aw / (TW + 2 * BORD), ah / (TH + 2 * BORD)));
     V.ox = SA.l + 6 + (aw - TW * V.s) / 2; V.oy = SA.t + top + (ah - TH * V.s) / 2;
   } else {
-    const side = 58, aw = W - SA.l - SA.r - 2 * side, ah = H - SA.t - SA.b - 12;
+    const leftSide = IS_EMBEDDED ? 8 : 58, rightSide = 58, aw = W - SA.l - SA.r - leftSide - rightSide, ah = H - SA.t - SA.b - 12;
     V.s = Math.max(0.1, Math.min(aw / (TH + 2 * BORD), ah / (TW + 2 * BORD)));
-    V.ox = SA.l + side + (aw - TH * V.s) / 2; V.oy = SA.t + 6 + (ah - TW * V.s) / 2;
+    V.ox = SA.l + leftSide + (aw - TH * V.s) / 2; V.oy = SA.t + 6 + (ah - TW * V.s) / 2;
   }
   makeTable();
 }
@@ -526,7 +529,7 @@ function burst(x, y, side, n) {
   for (let k = 0, i = 0; i < NPART && k < n; i++) {
     const p = parts[i]; if (p.t > 0) continue;
     const a = Math.random() * TAU, v = 120 + Math.random() * 380;
-    p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.t = 0.7; p.c = side; k++;
+    p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.t = 0.45; p.c = side; k++;
   }
 }
 
@@ -587,11 +590,11 @@ function simHook(kind, v, side) {
   else if (kind === 'wall') sfx.wall(v);
 }
 function onGoal(scorer) {
-  A.phase = 'goal'; A.goalT = 1.2; A.scorer = scorer; A.flashT = 0.6;
+  A.phase = 'goal'; A.goalT = 0.65; A.scorer = scorer; A.flashT = 0.32;
   sfx.goal();
   burst(TW / 2, scorer === 0 ? 0 : TH, scorer, 24);
-  if (!reduceMotion) A.shake = 0.3;
-  if (A.S.score[scorer] >= WIN_GOALS) { A.winner = scorer; A.goalT = 1.5; A.firstServe = 1 - scorer; }
+  if (!reduceMotion) A.shake = 0.16;
+  if (A.S.score[scorer] >= WIN_GOALS) { A.winner = scorer; A.goalT = 0.8; A.firstServe = 1 - scorer; }
 }
 function humanControl(i) {
   const m = A.S.m[i], I = A.inp[i], K = A.keys;
@@ -618,7 +621,7 @@ function drawScores() {
     const [x, y] = t2s(TW / 2, s === 0 ? MIDY + 125 : MIDY - 125);
     ctx.save(); ctx.translate(x, y);
     if (!V.land && s === 1 && A.mode === '2p') ctx.rotate(Math.PI);
-    const pop = A.phase === 'goal' && A.scorer === s ? 1 + 0.25 * Math.max(0, A.goalT - 0.7) : 1;
+    const pop = A.phase === 'goal' && A.scorer === s ? 1 + 0.3 * Math.max(0, (A.goalT - 0.35) / 0.3) : 1;
     ctx.scale(pop, pop);
     text(String(S.score[s]), 0, 0, fs, 'rgba(' + COLA[s] + ',' + (A.phase === 'goal' && A.scorer === s ? 0.6 : 0.26) + ')', 'center', 900);
     ctx.restore();
@@ -628,21 +631,21 @@ function drawPlay() {
   const S = A.S;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   let sx = 0, sy = 0;
-  if (A.shake > 0) { sx = (Math.random() - 0.5) * 8 * A.shake / 0.3; sy = (Math.random() - 0.5) * 8 * A.shake / 0.3; }
+  if (A.shake > 0) { sx = (Math.random() - 0.5) * 8 * A.shake / 0.16; sy = (Math.random() - 0.5) * 8 * A.shake / 0.16; }
   if (tableC && tableC.width > 1) ctx.drawImage(tableC, sx * dpr, sy * dpr);
   screenXf(); ctx.translate(sx, sy);
   drawScores();
   tableXf(ctx, sx, sy);
   // destello del arco tras un gol
   if (A.flashT > 0) {
-    const a = A.flashT / 0.6, gy = A.scorer === 0 ? 0 : TH;
+    const a = A.flashT / 0.32, gy = A.scorer === 0 ? 0 : TH;
     const g = ctx.createRadialGradient(TW / 2, gy, 10, TW / 2, gy, 260);
     g.addColorStop(0, 'rgba(' + COLA[A.scorer] + ',' + (0.45 * a) + ')'); g.addColorStop(1, 'rgba(' + COLA[A.scorer] + ',0)');
     ctx.fillStyle = g; ctx.fillRect(0, gy === 0 ? 0 : TH - 260, TW, 260);
   }
   if (A.phase !== 'goal') drawPuck(S.puck, 1);
   drawMallet(S.m[0]); drawMallet(S.m[1]);
-  for (const p of parts) if (p.t > 0) { ctx.fillStyle = 'rgba(' + COLA[p.c] + ',' + Math.min(1, p.t * 1.6) + ')'; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
+  for (const p of parts) if (p.t > 0) { ctx.fillStyle = 'rgba(' + COLA[p.c] + ',' + Math.min(1, p.t * 2.4) + ')'; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
   screenXf();
   if (A.phase === 'goal' && A.scorer >= 0 && A.scr !== 'over') {
     const [cx, cy] = t2s(TW / 2, MIDY);
@@ -713,10 +716,11 @@ function drawHelp() {
 }
 function drawPause() {
   drawPlay(); screenXf(); dim(0.6); A.btns.length = 0;
-  const c = cardRect(320, 270); panel(c.x, c.y, c.w, c.h);
+  const c = cardRect(320, 330); panel(c.x, c.y, c.w, c.h);
   text(tr('paused'), c.x + c.w / 2, c.y + 36, 26, '#fff');
   const bw = c.w - 56; let y = c.y + 70;
   button(c.x + 28, y, bw, 48, tr('resume'), 'resume', true); y += 60;
+  button(c.x + 28, y, bw, 48, tr('restart'), 'restart'); y += 60;
   button(c.x + 28, y, bw, 48, tr('menu'), 'menu'); y += 60;
   button(c.x + 28, y, bw, 48, tr('sound') + ': ' + (sfx.muted ? tr('off') : tr('on')), 'sound');
 }
@@ -748,6 +752,7 @@ function doAction(a) {
     case 'sound': sfx.setMuted(!sfx.muted); break;
     case 'pause': if (A.scr === 'play') setScr('pause'); break;
     case 'resume': setScr('play'); break;
+    case 'restart': startMatch(A.mode); break;
     case 'rematch': startMatch(A.mode); break;
   }
 }
@@ -847,8 +852,23 @@ function pollPad() {
 }
 
 function autoPause() { if (A.scr === 'play') setScr('pause'); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-window.addEventListener('blur', autoPause);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { autoPause(); sfx.suspend(); }
+});
+window.addEventListener('blur', () => {
+  A.inp[0].ptr = A.inp[1].ptr = false; ptrOwner.clear(); A.keys = {};
+  if (!IS_EMBEDDED) autoPause();
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 window.addEventListener('resize', resize);
 
 /* ------------------------------------------------------------ bucle */
@@ -920,7 +940,7 @@ resize();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

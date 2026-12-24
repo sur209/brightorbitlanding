@@ -22,6 +22,8 @@
          display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, rgba(16, 32, 31, .94), rgba(16, 32, 31, .52));
          pointer-events: none; }
   #bar > * { pointer-events: auto; }
+  html.embedded .arcade-back { display: none !important; }
+  html.embedded #bar { padding-left: max(8px, env(safe-area-inset-left)); }
   #ttl { flex: 1; min-width: 0; text-align: center; line-height: 1.1; white-space: nowrap; overflow: hidden; }
   #ttl b { display: block; font: 800 16px/1.15 system-ui, sans-serif; color: #E5B84B; overflow: hidden; text-overflow: ellipsis; }
   #ttl small { display: block; font: 700 12px/1.15 system-ui, sans-serif; color: #B9CCC7; font-variant-numeric: tabular-nums; }
@@ -74,6 +76,9 @@
   #pad button:active { transform: translateY(1px); box-shadow: 0 1px 0 #0E1F1E; }
   #pad button.act { background: #314755; border-color: #7095AA; font-size: 13px; }
   #pad button.pri { background: #E5B84B; border-color: #FFD97D; color: #1E1808; font-size: 13px; box-shadow: 0 2px 0 #8F6D1D; }
+  #pad button:disabled { opacity: .36; cursor: default; filter: grayscale(.35); box-shadow: none; transform: none; }
+  #pad button:disabled:hover { background: #1E3937; }
+  #pad button.pri:disabled, #pad button.pri:disabled:hover { background: #4B4A3A; border-color: #6B6A58; color: #A9A694; }
   #toast { position: fixed; z-index: 15; left: 50%; bottom: calc(174px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90vw;
            background: #F7F1E3; color: #172B2A; font: 800 14px/1.35 system-ui, sans-serif; padding: 9px 15px; border-radius: 10px;
            border: 2px solid #E5B84B; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); opacity: 0; transition: opacity .16s; pointer-events: none; text-align: center; }
@@ -244,6 +249,7 @@
     <h2 data-t="paused"></h2>
     <div class="btns">
       <button class="pri" id="pa-resume" data-t="resume"></button>
+      <button id="pa-restart" data-t="restart"></button>
       <button id="pa-daily" data-t="play_daily"></button>
       <div class="row3">
         <button class="p-tier" data-tier="soft" data-t="tier_soft"></button>
@@ -945,6 +951,7 @@ const STR = {
     off: 'Apagado',
     paused: 'Pausa',
     resume: 'Seguir',
+    restart: 'Reiniciar',
     menu: 'Menú principal',
     undo: 'Deshacer',
     clear: 'Limpiar',
@@ -992,6 +999,7 @@ const STR = {
     off: 'Off',
     paused: 'Paused',
     resume: 'Resume',
+    restart: 'Restart',
     menu: 'Main menu',
     undo: 'Undo',
     clear: 'Clear',
@@ -1039,6 +1047,7 @@ const STR = {
     off: 'Desligado',
     paused: 'Pausa',
     resume: 'Continuar',
+    restart: 'Reiniciar',
     menu: 'Menu principal',
     undo: 'Desfazer',
     clear: 'Limpar',
@@ -1096,6 +1105,9 @@ function detectLang() {
   return 'en';
 }
 
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+const ALLOW_UNDO = true, ALLOW_HINT = false;
 let LANG = detectLang();
 const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const OPTS = Object.assign({ snd: 1, hc: 0 }, loadJSON('weightchimes-opts', {}));
@@ -1191,6 +1203,12 @@ function showPanel(name) {
   if (name === 'stats') renderStats();
   if (name === 'win') renderWin();
   if (name === 'menu') renderMenuDaily();
+  if (!inGame) {
+    const f = $('s-' + name).querySelector('button.pri:not([hidden]):not(:disabled)') || $('s-' + name).querySelector('button:not([hidden]):not(:disabled)');
+    if (f) try { f.focus({ preventScroll: true }); } catch (_) {}
+  } else {
+    try { cv.focus({ preventScroll: true }); } catch (_) {}
+  }
 }
 
 function updateToggles() {
@@ -1676,7 +1694,7 @@ function doBackspace() {
 }
 
 function doUndo() {
-  if (!G || G.won || !G.undo.length) return;
+  if (!ALLOW_UNDO || !G || G.won || !G.undo.length) return;
   G.vals = G.undo.pop();
   sfx.tap();
   renderSlots();
@@ -1693,7 +1711,7 @@ function doClear() {
 }
 
 function doHint() {
-  if (!G || G.won) return;
+  if (!ALLOW_HINT || !G || G.won) return;
   const h = nextHint(G.puzzle, G.vals, LANG);
   if (!h) return;
   G.hints++;
@@ -1701,6 +1719,41 @@ function doHint() {
   if (h.v !== undefined) { UI.selVar = h.v; renderSlots(); }
   showToast(h.text, 3.2);
   saveProgress();
+}
+
+function syncPadButtons() {
+  const hb = $('p-hint');
+  if (hb) {
+    hb.disabled = !ALLOW_HINT;
+    hb.setAttribute('aria-disabled', String(!ALLOW_HINT));
+  }
+  const ub = $('p-undo');
+  if (ub) {
+    ub.disabled = !ALLOW_UNDO;
+    ub.setAttribute('aria-disabled', String(!ALLOW_UNDO));
+  }
+}
+
+function restartCurrent() {
+  if (!G) return;
+  if (UI.winTimer) { clearTimeout(UI.winTimer); UI.winTimer = null; }
+  G.vals = randomInitialVals(G.puzzle);
+  G.undo = [];
+  G.elapsed = 0;
+  G.hints = 0;
+  G.won = false;
+  UI.selVar = 0;
+  UI.replaceNext = true;
+  UI.angles = {};
+  UI.avel = {};
+  UI.pipoMood = 'idle';
+  UI.medNumPx = targetNumeratorPx(evalNodePartial(G.puzzle.root, G.vals), G.puzzle.root.total);
+  UI.toastT = 0; $('toast').classList.remove('on');
+  cancelSlotsIntro();
+  renderSlots();
+  updateTitleBar();
+  saveProgress();
+  showPanel('play');
 }
 
 /* ============================================================ dibujo Canvas 2D + física de vigas */
@@ -2317,8 +2370,8 @@ addEventListener('keydown', e => {
     else if (k === 'ArrowLeft') { e.preventDefault(); if (UI.introActive) cancelSlotsIntro(); stepSlotOrder(-1); }
     else if (k === 'ArrowRight' || k === 'Tab') { e.preventDefault(); if (UI.introActive) cancelSlotsIntro(); stepSlotOrder(1); }
     else if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); doBackspace(); }
-    else if (k === 'z' || k === 'Z') { e.preventDefault(); doUndo(); }
-    else if (k === 'h' || k === 'H') { e.preventDefault(); doHint(); }
+    else if (k === 'z' || k === 'Z') { e.preventDefault(); if (ALLOW_UNDO) doUndo(); }
+    else if (k === 'h' || k === 'H') { e.preventDefault(); if (ALLOW_HINT) doHint(); }
     else if (k === 'p' || k === 'P' || k === 'Escape') { e.preventDefault(); togglePause(); }
   } else if (k === 'p' || k === 'P' || k === 'Escape') {
     if (UI.screen === 'pause') togglePause();
@@ -2337,8 +2390,8 @@ function pollPad() {
     if (edge(15)) stepSlotOrder(1);
     if (edge(12)) { const cur = G.vals[UI.selVar] || 0; setShapeValue(UI.selVar, Math.min(99, cur + 1)); }
     if (edge(13)) { const cur = G.vals[UI.selVar] || 1; setShapeValue(UI.selVar, cur <= 1 ? null : cur - 1); }
-    if (edge(3)) doHint();
-    if (edge(4)) doUndo();
+    if (edge(3)) { if (ALLOW_HINT) doHint(); }
+    if (edge(4)) { if (ALLOW_UNDO) doUndo(); }
     if (edge(9)) togglePause();
   } else {
     if (edge(0) && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.click();
@@ -2360,6 +2413,7 @@ $('b-help').addEventListener('click', () => { sfx.unlock(); UI.prev = UI.screen;
 $('b-stats').addEventListener('click', () => { sfx.unlock(); UI.prev = UI.screen; showPanel('stats'); });
 $('b-pause').addEventListener('click', () => { sfx.unlock(); togglePause(); });
 $('pa-resume').addEventListener('click', togglePause);
+$('pa-restart').addEventListener('click', () => { sfx.unlock(); restartCurrent(); });
 $('pa-menu').addEventListener('click', () => showPanel('menu'));
 $('pa-daily').addEventListener('click', () => startDaily());
 $('m-daily').addEventListener('click', () => startDaily());
@@ -2389,8 +2443,25 @@ function startDaily() {
 }
 
 function saveOnHide() { if (UI.screen === 'play') saveProgress(); }
-addEventListener('blur', saveOnHide);
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveOnHide(); });
+addEventListener('blur', () => { if (!IS_EMBEDDED) saveOnHide(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    saveOnHide();
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {});
+  } else {
+    last = performance.now();
+  }
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 addEventListener('resize', layout);
 addEventListener('orientationchange', () => setTimeout(layout, 60));
 
@@ -2429,6 +2500,7 @@ window.WC = {
 };
 
 layout();
+syncPadButtons();
 applyI18n();
 (function boot() {
   const mDay = /^#(?:dia|day)-(\d{1,4})$/.exec(location.hash || '');
@@ -2440,7 +2512,7 @@ applyI18n();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

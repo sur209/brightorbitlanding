@@ -45,6 +45,21 @@
   #ov { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(60px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
         box-sizing: border-box; overflow: auto; background: rgba(4, 8, 24, .62); }
   #ov[hidden], #ov [hidden] { display: none !important; }
+  #ov.win-mode { background: transparent; pointer-events: none; align-items: flex-end; justify-content: center;
+                 padding: max(12px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
+  #ov.win-mode #s-win { margin: auto auto 0; width: min(30rem, 100%); padding: .85rem 1.05rem .9rem;
+                        background: rgba(12, 19, 46, .84); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+                        border-color: rgba(255, 173, 87, .55); box-shadow: 0 12px 36px rgba(0, 0, 0, .45); pointer-events: auto; }
+  #ov.win-mode #s-win h2 { margin: 0 0 .35rem; font-size: 1.2rem; }
+  #ov.win-mode #s-win .big { font-size: .95rem; margin: 0 0 .25rem; }
+  #ov.win-mode #s-win .rec { font-size: .88rem; margin: .15rem 0 .3rem; min-height: 0; }
+  #ov.win-mode #s-win .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .38rem; margin: .25rem 0 .3rem; }
+  #ov.win-mode #s-win .stat { padding: .38rem .25rem; }
+  #ov.win-mode #s-win .stat b { font-size: 1.05rem; }
+  #ov.win-mode #s-win .row { margin-top: .6rem; }
+  #ov.win-mode #s-win button { padding: .55rem .95rem; font-size: .9rem; }
+  html.embedded .arcade-back { display: none !important; }
+  html.embedded #bar { padding-left: max(6px, env(safe-area-inset-left)); }
   .panel { width: min(28rem, 100%); margin: auto; box-sizing: border-box; background: rgba(16, 24, 56, .97); border: 2px solid #2C3B74; border-radius: 14px;
            padding: 1.3rem 1.3rem 1.2rem; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); text-align: center; touch-action: auto; }
   h2 { margin: 0 0 1rem; font: 800 1.45rem/1.15 system-ui, sans-serif; letter-spacing: .02em; color: #FFC88A; }
@@ -97,7 +112,6 @@
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -145,7 +159,7 @@
   </section>
   <section class="panel" id="s-pause" hidden>
     <h2 data-t="paused"></h2>
-    <div class="row"><button type="button" class="pri" data-back data-t="continue"></button></div>
+    <div class="row"><button type="button" class="pri" data-back data-t="continue"></button><button type="button" id="p-restart" data-t="restart"></button></div>
   </section>
   <section class="panel" id="s-confirm" hidden>
     <h2 data-t="confirm_title"></h2>
@@ -162,12 +176,14 @@
     <p class="big" id="win-line"></p>
     <p class="rec" id="win-rec"></p>
     <div class="stats" id="win-stats"></div>
-    <div class="row"><button type="button" class="pri" id="w-new" data-t="new_game"></button><button type="button" data-back data-t="see_table"></button></div>
+    <div class="row"><button type="button" class="pri" id="w-new" data-t="next_deal"></button><button type="button" data-back data-t="see_table"></button></div>
   </section>
 </div>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+let IS_EMBEDDED = false; try { IS_EMBEDDED = window.self !== window.top; } catch (e) { IS_EMBEDDED = true; }
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
 /* Deshacer y pista deshabilitados por ahora (se habilitarán luego con publicidad recompensada). */
 const ALLOW_UNDO = false, ALLOW_HINT = false;
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
@@ -180,8 +196,8 @@ const STR = {
     draw: 'Robar', draw1: '1 carta', draw3: '3 cartas', solvable: 'Solo partidas con solución', four: 'Baraja de 4 colores', sound: 'Sonido',
     language: 'Idioma', yes: 'Sí', no: 'No', stats: 'Estadísticas', how: 'Cómo jugar', resume: 'Volver a la mesa', back: 'Volver', play: 'Jugar',
     daily: 'Partida del día', daily_done: 'Partida del día ✓', daily_tag: 'Del día', next_note: 'Se aplica desde la próxima partida.',
-    deal_info: 'Partida n.º {0} · robar {1}', paused: 'Pausa', continue: 'Continuar',
-    confirm_title: '¿Empezar otra partida?', confirm_text: 'La partida actual contará como no ganada.', cancel: 'Cancelar',
+    deal_info: 'Partida n.º {0} · robar {1}', paused: 'Pausa', continue: 'Continuar', restart: 'Reiniciar', next_deal: 'Siguiente partida',
+    confirm_title: '¿Empezar nueva partida?', confirm_text: 'La partida actual contará como no ganada.', cancel: 'Cancelar',
     stuck_title: 'Sin movimientos', stuck_text: 'No queda ningún movimiento útil. ¿Nueva partida o deshacer?', keep_looking: 'Seguir mirando',
     win_title: '¡Ganaste!', win_line: 'Tiempo {0} · {1} movimientos', see_table: 'Ver la mesa',
     rec_time: '¡Nuevo mejor tiempo!', rec_moves: '¡Récord de menos movimientos!', rec_both: '¡Mejor tiempo y menos movimientos!', rec_daily: 'Completaste la partida del día.',
@@ -203,7 +219,7 @@ const STR = {
     draw: 'Draw', draw1: '1 card', draw3: '3 cards', solvable: 'Winnable deals only', four: '4-color deck', sound: 'Sound',
     language: 'Language', yes: 'On', no: 'Off', stats: 'Statistics', how: 'How to play', resume: 'Back to the table', back: 'Back', play: 'Play',
     daily: 'Daily deal', daily_done: 'Daily deal ✓', daily_tag: 'Daily', next_note: 'Applies from the next deal.',
-    deal_info: 'Deal #{0} · draw {1}', paused: 'Paused', continue: 'Continue',
+    deal_info: 'Deal #{0} · draw {1}', paused: 'Paused', continue: 'Continue', restart: 'Restart', next_deal: 'Next deal',
     confirm_title: 'Start a new game?', confirm_text: 'The current game will count as not won.', cancel: 'Cancel',
     stuck_title: 'No moves left', stuck_text: 'There are no useful moves left. New game or undo?', keep_looking: 'Keep looking',
     win_title: 'You won!', win_line: 'Time {0} · {1} moves', see_table: 'See the table',
@@ -226,8 +242,8 @@ const STR = {
     draw: 'Comprar', draw1: '1 carta', draw3: '3 cartas', solvable: 'Só partidas com solução', four: 'Baralho de 4 cores', sound: 'Som',
     language: 'Idioma', yes: 'Sim', no: 'Não', stats: 'Estatísticas', how: 'Como jogar', resume: 'Voltar à mesa', back: 'Voltar', play: 'Jogar',
     daily: 'Partida do dia', daily_done: 'Partida do dia ✓', daily_tag: 'Do dia', next_note: 'Vale a partir da próxima partida.',
-    deal_info: 'Partida nº {0} · comprar {1}', paused: 'Pausa', continue: 'Continuar',
-    confirm_title: 'Começar outra partida?', confirm_text: 'A partida atual vai contar como não vencida.', cancel: 'Cancelar',
+    deal_info: 'Partida nº {0} · comprar {1}', paused: 'Pausa', continue: 'Continuar', restart: 'Reiniciar', next_deal: 'Próxima partida',
+    confirm_title: 'Começar nova partida?', confirm_text: 'A partida atual vai contar como não vencida.', cancel: 'Cancelar',
     stuck_title: 'Sem jogadas', stuck_text: 'Não sobrou nenhuma jogada útil. Nova partida ou desfazer?', keep_looking: 'Continuar olhando',
     win_title: 'Você venceu!', win_line: 'Tempo {0} · {1} jogadas', see_table: 'Ver a mesa',
     rec_time: 'Novo melhor tempo!', rec_moves: 'Recorde de menos jogadas!', rec_both: 'Melhor tempo e menos jogadas!', rec_daily: 'Você completou a partida do dia.',
@@ -273,7 +289,7 @@ const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: redu
 const sfx = {
   ctx: null, out: null, nbuf: null, muted: store('solitaire-mute') === '1',
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
@@ -282,6 +298,7 @@ const sfx = {
       const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('solitaire-mute', m ? '1' : '0'); renderMenu(); },
   tone(f, d, type, v, at, f2) {
     const c = this.ctx; if (!c || this.muted) return; const t = c.currentTime + (at || 0);
@@ -874,7 +891,7 @@ function onWin() {
     rec = rt && rm ? 'rec_both' : rt ? 'rec_time' : rm ? 'rec_moves' : '';
     if (G.daily) store('solitaire-daily', G.daily + ':' + G.draw);
   }
-  win = { t: 0, rec, shown: false, items: [] };
+  win = { t: 0, elapsed: 0, rec, shown: false, items: [] };
   let k = 0;
   for (let r = 13; r >= 1; r--) for (let s = 0; s < 4; s++) {
     const id = s * 13 + r - 1, sp = SP[id];
@@ -1112,13 +1129,14 @@ let openId = '', backTo = '';
 const isOpen = () => !!openId;
 function openPanel(id, from) {
   for (const s of document.querySelectorAll('#ov .panel')) s.hidden = s.id !== 's-' + id;
+  $('ov').classList.toggle('win-mode', id === 'win');
   $('ov').hidden = false; openId = id; backTo = from || '';
   if (id === 'menu') { renderMenu(); $('menu-note').textContent = ''; } if (id === 'stats') renderStats($('stats-grid')); if (id === 'help') renderHelp();
   if (drag) endDrag(false); ptr = null;
   const f = $('s-' + id).querySelector('button.pri') || $('s-' + id).querySelector('button'); if (f) f.focus({ preventScroll: true });
 }
 function closePanel() {
-  $('ov').hidden = true; openId = ''; backTo = '';
+  $('ov').hidden = true; $('ov').classList.remove('win-mode'); openId = ''; backTo = '';
   if (win && !win.shown) win.shown = true;
   cv.focus({ preventScroll: true }); dirty = true;
 }
@@ -1126,7 +1144,7 @@ function goBack() { if (backTo) openPanel(backTo); else closePanel(); }
 function focusStep(d) {
   const sec = $('s-' + openId); if (!sec) return;
   const bs = [...sec.querySelectorAll('button')].filter(b => !b.hidden && !b.disabled && b.offsetParent !== null);
-  const i = bs.indexOf(document.activeElement); const n = bs[(i + d + bs.length) % bs.length]; if (n) n.focus();
+  const i = bs.indexOf(document.activeElement); const n = bs[(i + d + bs.length) % bs.length]; if (n) n.focus({ preventScroll: true });
 }
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = 2.2; }
@@ -1199,26 +1217,44 @@ $('c-yes').addEventListener('click', () => { const fn = pendingNew; pendingNew =
 $('k-new').addEventListener('click', () => { closePanel(); newGame(null, set.draw); });
 $('k-undo').addEventListener('click', () => { if (!ALLOW_UNDO) return; closePanel(); undo(); });
 $('w-new').addEventListener('click', () => { closePanel(); newGame(null, set.draw); });
+$('p-restart').addEventListener('click', () => { sfx.unlock(); closePanel(); newGame(G.seed, G.draw, { daily: G.daily, test: G.test }); });
 for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => goBack());
 $('ov').addEventListener('pointerdown', e => { if (e.target === $('ov') && openId !== 'confirm' && openId !== 'stuck') goBack(); });
 
-/* Pausa automática al perder el foco */
-function autoPause() { if (G.started && !G.won && !isOpen()) openPanel('pause'); }
-window.addEventListener('blur', autoPause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+/* Pausa silenciosa al cambiar de pestaña o perder foco */
+let tabPaused = false;
+function silentPause() { tabPaused = true; sfx.suspend(); }
+function silentResume() { if (!document.hidden) tabPaused = false; }
+window.addEventListener('blur', () => { if (!IS_EMBEDDED) silentPause(); });
+window.addEventListener('focus', silentResume);
+document.addEventListener('visibilitychange', () => { if (document.hidden) silentPause(); else silentResume(); });
+window.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('wheel', e => {
+  let el = e.target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const st = getComputedStyle(el);
+    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive: false });
 window.addEventListener('resize', () => { resize(); });
 
 /* ============================================================ bucle (simulación fija a 60 Hz) */
 function update(dt) {
   simT += dt;
-  if (G.started && !G.won && !isOpen()) {
+  if (G.started && !G.won && !isOpen() && !tabPaused && !document.hidden) {
     const before = Math.floor(G.time); G.time += dt; if (Math.floor(G.time) !== before) $('hud-time').textContent = fmtTime(G.time);
     if (ALLOW_HINT) { idleT += dt; if (idleT > 30 && !hint) { idleT = -60; $('b-hint').classList.add('pulse'); } }
   }
   if (updateSprites(dt)) dirty = true;
   if (autoRun) { autoT -= dt; if (autoT <= 0) { autoT = REDUCE ? 0.05 : 0.085; autoStep(); } }
   if (hint) { hint.t -= dt; if (hint.t <= 0) hint = null; dirty = true; }
-  if (win) { if (win.t < win.end) { win.t += dt; dirty = true; } if (win.t >= Math.min(4, win.end) && !win.shown) showWinPanel(); }
+  if (win) {
+    win.elapsed = (win.elapsed || 0) + dt;
+    if (win.t < win.end) { win.t += dt; dirty = true; }
+    if (win.elapsed >= 1.5 && !win.shown) showWinPanel();
+  }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
 }
 let acc = 0, last = performance.now();
@@ -1248,7 +1284,7 @@ resize();
 requestAnimationFrame(frame);
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>

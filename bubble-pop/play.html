@@ -14,7 +14,7 @@
   html, body { margin: 0; height: 100%; background: #0B0A1F; overflow: hidden; }
   body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
          font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #F1EEFF; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
   #safe { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
           padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #ov { position: fixed; inset: 0; display: flex; padding: max(58px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: auto; z-index: 5;
@@ -114,8 +114,8 @@
   }
   .arcade-back:hover { background: #252a33; }
   .arcade-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .embedded .arcade-back { display: none; }
 </style>
-
 <link rel="stylesheet" href="/privacy-choices.css">
 <script defer src="/privacy-choices.js"></script>
 </head>
@@ -158,7 +158,7 @@
     <h2 data-t="pause"></h2>
     <div class="btns">
       <button class="pri" type="button" id="p-resume" data-t="resume"></button>
-      <button type="button" id="p-retry" data-t="retry"></button>
+      <button type="button" id="p-retry" data-t="restart"></button>
       <button type="button" id="p-map" data-t="map"></button>
     </div>
     <div class="langs"><button type="button" class="snd-btn"></button></div>
@@ -446,6 +446,9 @@ function botPlay(n, seed, noise) {
 <script>
 'use strict';
 /* ============================================================ utilidades */
+const IS_EMBEDDED = window.self !== window.top;
+if (IS_EMBEDDED) document.documentElement.classList.add('embedded');
+
 const $ = id => document.getElementById(id);
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } return null; }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -459,8 +462,8 @@ const STR = {
     play: 'Jugar', how: 'Cómo jugar', back: 'Volver', sound_on: 'Sonido: sí', sound_off: 'Sonido: no',
     total_stars: '★ {0} / 90', map_title: 'Elige un nivel', level: 'Nivel {0}',
     node_aria: 'Nivel {0}: {1} de 3 estrellas', node_locked: 'Nivel {0}: bloqueado',
-    pause: 'Pausa', resume: 'Seguir', retry: 'Reintentar', map: 'Mapa', next: 'Siguiente',
-    win: '¡Nivel superado!', lose: '¡Llegaron a la línea!', lose_tip: 'Las burbujas cruzaron la línea de abajo. ¡Inténtalo otra vez!',
+    pause: 'Pausa', resume: 'Seguir', restart: 'Reiniciar', retry: 'Reintentar', map: 'Mapa', next: 'Siguiente nivel',
+    win: '¡Nivel superado!', lose: '¡Llegaron a la línea!', lose_tip: 'Las burbujas cruzaron la línea de abajo. ¡Inténtalo de nuevo!',
     score: 'Puntos', best: 'Récord', new_best: '¡Nuevo récord!', all_done: '¡Completaste los 30 niveles!', test_run: 'Partida de prueba: no se guarda.',
     hint1: 'Apunta y lanza: junta 3 del mismo color', got_bomb: '¡Bomba!', got_rainbow: '¡Arcoíris!',
     pause_btn: 'Pausa', back_arcade: 'Volver a Bright Orbit Games', canvas_aria: 'Revienta Burbujas: lanzador de burbujas',
@@ -482,8 +485,8 @@ const STR = {
     play: 'Play', how: 'How to play', back: 'Back', sound_on: 'Sound: on', sound_off: 'Sound: off',
     total_stars: '★ {0} / 90', map_title: 'Choose a level', level: 'Level {0}',
     node_aria: 'Level {0}: {1} of 3 stars', node_locked: 'Level {0}: locked',
-    pause: 'Paused', resume: 'Resume', retry: 'Retry', map: 'Map', next: 'Next',
-    win: 'Level clear!', lose: 'They reached the line!', lose_tip: 'The bubbles crossed the bottom line. Give it another go!',
+    pause: 'Paused', resume: 'Resume', restart: 'Restart', retry: 'Retry', map: 'Map', next: 'Next level',
+    win: 'Level clear!', lose: 'They reached the line!', lose_tip: 'The bubbles crossed the bottom line. Try again!',
     score: 'Score', best: 'Best', new_best: 'New best!', all_done: 'You finished all 30 levels!', test_run: 'Test run: progress is not saved.',
     hint1: 'Aim and shoot: match 3 of the same color', got_bomb: 'Bomb!', got_rainbow: 'Rainbow!',
     pause_btn: 'Pause', back_arcade: 'Back to Bright Orbit Games', canvas_aria: 'Bubble Pop: bubble shooter',
@@ -505,8 +508,8 @@ const STR = {
     play: 'Jogar', how: 'Como jogar', back: 'Voltar', sound_on: 'Som: ligado', sound_off: 'Som: desligado',
     total_stars: '★ {0} / 90', map_title: 'Escolha um nível', level: 'Nível {0}',
     node_aria: 'Nível {0}: {1} de 3 estrelas', node_locked: 'Nível {0}: bloqueado',
-    pause: 'Pausa', resume: 'Continuar', retry: 'Tentar de novo', map: 'Mapa', next: 'Próximo',
-    win: 'Nível concluído!', lose: 'Chegaram à linha!', lose_tip: 'As bolhas cruzaram a linha de baixo. Tente outra vez!',
+    pause: 'Pausa', resume: 'Continuar', restart: 'Reiniciar', retry: 'Tentar de novo', map: 'Mapa', next: 'Próximo nível',
+    win: 'Nível concluído!', lose: 'Chegaram à linha!', lose_tip: 'As bolhas cruzaram a linha de baixo. Tente de novo!',
     score: 'Pontos', best: 'Recorde', new_best: 'Novo recorde!', all_done: 'Você completou os 30 níveis!', test_run: 'Partida de teste: o progresso não é salvo.',
     hint1: 'Mire e lance: junte 3 da mesma cor', got_bomb: 'Bomba!', got_rainbow: 'Arco-íris!',
     pause_btn: 'Pausar', back_arcade: 'Voltar para Bright Orbit Games', canvas_aria: 'Estoura Bolhas: lançador de bolhas',
@@ -554,7 +557,7 @@ const PENTA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349
 const sfx = {
   ctx: null, out: null, nbuf: null, muted: store('bubblepop-mute') === '1',
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
       this.ctx = new AC();
@@ -563,6 +566,7 @@ const sfx = {
       const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ctx = null; }
   },
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : 0.25; store('bubblepop-mute', m ? '1' : '0'); updateSoundBtns(); },
   tone(f, d, type, v, f2, at) {
     const c = this.ctx; if (!c || this.muted) return; const t = c.currentTime + (at || 0);
@@ -686,8 +690,8 @@ function land() {
   if (ev.gained.includes('b')) { popup(BX, SY - 46, tr('got_bomb'), '#FFB070'); sfx.play('gain'); }
   if (ev.gained.includes('r')) { popup(RX, SY - 70, tr('got_rainbow'), '#9FE7FF'); sfx.play('gain'); }
   if (ev.dropped) { G.dropWait = np * stag + 0.25; setTimeout(() => { if (G.S === S) sfx.play('ceil'); }, G.dropWait * 1000); }
-  if (S.status === 'win') { if (ev.bonus) popup(LX, LY - 90, '+' + fmt(ev.bonus), '#9FE7FF'); G.endT = 1.3; }
-  else if (S.status === 'lose') G.endT = 1.1;
+  if (S.status === 'win') { if (ev.bonus) popup(LX, LY - 90, '+' + fmt(ev.bonus), '#9FE7FF'); G.endT = 0.7; }
+  else if (S.status === 'lose') G.endT = 0.8;
 }
 
 /* ============================================================ simulación (60 Hz fijos) */
@@ -1047,7 +1051,7 @@ function openMap() {
 }
 function openTitle() { G.paused = false; setScreen('title'); G.S = null; clearFx(); renderTitle(); show('s-title'); }
 function pause() { if (G.screen !== 'play' || G.paused || !G.S || G.S.status !== 'play') return; G.paused = true; KEYS.clear(); show('s-pause'); }
-function resume() { if (!G.paused) return; G.paused = false; show(null); }
+function resume() { if (!G.paused) return; sfx.unlock(); G.paused = false; show(null); }
 function finish() {
   const S = G.S; if (!S) return;
   if (S.status === 'win') {
@@ -1067,7 +1071,7 @@ function finish() {
     const ws = $('win-stars').children;
     for (let i = 0; i < 3; i++) {
       ws[i].classList.remove('on'); void ws[i].offsetWidth;
-      if (i < stars) { ws[i].style.animationDelay = (0.25 + i * 0.3) + 's'; ws[i].classList.add('on'); setTimeout(() => sfx.play('star', i), (250 + i * 300)); }
+      if (i < stars) { ws[i].style.animationDelay = (0.15 + i * 0.18) + 's'; ws[i].classList.add('on'); setTimeout(() => sfx.play('star', i), (150 + i * 180)); }
     }
     $('win-stars').setAttribute('aria-label', stars + '/3');
     sfx.play('win');
@@ -1123,7 +1127,13 @@ function pointerEnd(e, cancel) {
 cv.addEventListener('pointerup', e => pointerEnd(e, false));
 cv.addEventListener('pointercancel', e => pointerEnd(e, true));
 cv.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => { e.preventDefault(); if (G.time - G.wheelT > 0.25) { G.wheelT = G.time; swap(); } }, { passive: false });
+window.addEventListener('wheel', e => {
+  const ov = $('ov');
+  if (ov && !ov.hidden && ov.contains(e.target)) return;
+  e.preventDefault();
+}, { passive: false });
 document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') G.input = 'touch'; }, true);
 
 function moveFocus(dir) {
@@ -1134,11 +1144,11 @@ function moveFocus(dir) {
   if (sec.id === 's-map' && document.activeElement && document.activeElement.classList.contains('node')) {
     const nodes = list.filter(b => b.classList.contains('node')); const j = nodes.indexOf(document.activeElement);
     const to = nodes[clamp(j + (dir < 0 ? 1 : -1), 0, nodes.length - 1)];
-    if (to) { to.focus(); to.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); }
+    if (to) { to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); }
     return;
   }
   i = i < 0 ? 0 : (i + dir + list.length) % list.length;
-  list[i].focus();
+  list[i].focus({ preventScroll: true });
 }
 function goBack() {
   const sec = curSection(); if (!sec) return;
@@ -1174,8 +1184,8 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => KEYS.delete(e.code));
-addEventListener('blur', () => { KEYS.clear(); pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('blur', () => { KEYS.clear(); if (!IS_EMBEDDED) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { KEYS.clear(); sfx.suspend(); pause(); } });
 
 /* mando */
 const padPrev = [];
@@ -1212,7 +1222,7 @@ for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('clic
 for (const b of document.querySelectorAll('.snd-btn')) b.addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); });
 $('pause-btn').addEventListener('click', () => { if (G.paused) resume(); else pause(); });
 $('p-resume').addEventListener('click', resume);
-$('p-retry').addEventListener('click', () => startLevel(G.level, G.test));
+$('p-retry').addEventListener('click', () => { sfx.unlock(); startLevel(G.level, G.test); });
 $('p-map').addEventListener('click', openMap);
 $('w-map').addEventListener('click', openMap);
 $('w-retry').addEventListener('click', () => startLevel(G.level, G.test));
@@ -1273,7 +1283,7 @@ window.BP = {
 };
 </script>
 <script data-bog-embed="1">
-(function(){if(window.self===window.top)return;var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
+(function(){if(window.self===window.top)return;document.documentElement.classList.add('embedded','bog-embedded');var s=document.createElement('style');s.textContent='.arcade-back{display:none!important}';document.head.appendChild(s);var last=0;function ping(){var n=Date.now();if(n-last<4000)return;last=n;try{window.parent.postMessage({bogEvent:'activity'},location.origin);}catch(e){}}window.addEventListener('pointerdown',ping,{passive:true,capture:true});window.addEventListener('keydown',ping,{passive:true,capture:true});window.addEventListener('touchstart',ping,{passive:true,capture:true});})();
 </script>
 </body>
 </html>
